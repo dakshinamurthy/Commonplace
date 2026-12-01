@@ -529,7 +529,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E-015 | Graph opens a note | P0 | UF-004 | T-008 | done | `e2e/graph.spec.ts` |
 | E2E-016 | Delete all data | P1 | UF-016 | T-014 | done | `e2e/delete-all.spec.ts` |
 | E2E-017 | Crafted route | P1 | UF-019 | T-014 | done | `e2e/routes.spec.ts` |
-| E2E-018 | Hostile text renders as text | P0 | UF-017 | T-015 | pending | — |
+| E2E-018 | Hostile text renders as text | P0 | UF-017 | T-015 | done | `e2e/hostile-content.spec.ts` (TC-041 manual) |
 | E2E-019 | Headers and framing | P1 | UF-019 | T-001 | pending | — |
 | E2E-020 | Same-origin only during OCR | P1 | UF-001 | T-003 | pending | — |
 | E2E-021 | Matched rule row (P1) | P2 | UF-006 | T-016 | pending | — |

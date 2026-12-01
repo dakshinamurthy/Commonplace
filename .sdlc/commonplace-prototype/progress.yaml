@@ -70,8 +70,8 @@ source_control:
     answers: {Q-P1: "Image is too large: max 25 megapixels", Q-P2: accessible node list, Q-P3: fix spec TL;DR, Q-P4: one-page wireframe per screen before T-002, TC-SEC-001: stays in T-013}
     artifact_versions:
       user-flows.md: 2cfbcde9b34b19784ad1eed8e79b2b148910d7dd0846a238916fbbb8ec6d24d6
-      test-plan.md: e1090c9aa4915fb5a01cfd1420ba02d607e612b31e73e6ad92715e09d7759d30
-      tasks.md: 21f220567c32bd9bf42427864ab6c028656e44e7b376cf3c75cea62a7e953b52
+      test-plan.md: 5b7a8ba589acf3389c89ebbd28c2a8bc129f3fc4525ae2bc4c046c4dce07e3ab
+      tasks.md: 4702565923d6e99857ac25e7c5f44cc7f2f0a940a584a5424b299d47d891edb5
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
     inputs_read:
       feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
@@ -80,9 +80,10 @@ source_control:
   eval-plan: {status: skipped, reason: not AI-driven}
   build:
     status: in_progress
-    current_task: T-015
+    current_task: T-018
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+      T-015: {status: done, approved: {by: user, said: "Go ahead and mark as done"}, checks: "lint, tsc, 390 unit, audit 0, 164 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, handoff: "TC-041 manual cross-browser smoke (user)"}
       T-014: {status: done, approved: {by: user, said: "Yes"}, checks: "lint, tsc, 371 unit, audit 0, 155 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, user_check: "Settings panel look"}
       T-013: {status: done, approved: {by: user, said: "Yes"}, accepted: [demo-note-box, keep-tesseract-js-in-demo, drop-wasm-unsafe-eval], dod: {DoD-1: met, DoD-2: met, DoD-3: met}, user_check: "demo in Chrome plus Safari/Firefox"}
       T-012: {status: done, approved: {by: user, said: "Yes"}, checks: "lint, tsc, 335 unit, audit 0, 131 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, plan_updates: "banner text, E2E-013 wording, E2E-008/013 files, new T-019"}
@@ -127,6 +128,7 @@ back_propagation_log:
     approved: "Approved"
     stale_phases: []
 back_propagation_log_extra:
+  - {phase: build (T-015), edit: "tasks.md: T-015 done, TC-041 handed off, notes.json dropped from likely files; test-plan.md: E2E-018 file", approved: "Go ahead and mark as done", stale_phases: []}
   - {phase: build (T-014), edit: "test-plan.md: E2E-016 step 1 uses a stale connection; E2E-016/017 files; tasks.md: demo delete-all E2E added to T-015", approved: "Yes", stale_phases: []}
   - {phase: build (T-013), edit: "technical-design.md D-13 and security-review.md M-1: demo script-src without 'wasm-unsafe-eval'; test-plan.md: E2E-009 file", approved: "Yes", stale_phases: []}
   - {phase: build (T-012), edit: "tasks.md: banner wording, new T-019 (Use default rules); test-plan.md: E2E-008 banner text, E2E-013 error wording, E2E-008/013 files", approved: "Yes", stale_phases: []}
@@ -149,3 +151,4 @@ autonomy_log:
   - {gate: "T-012 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "artifacts disagree (banner text, unknown-verdict wording, file-input label); resolving needs tasks.md/test-plan edits", at: 2026-12-02}
   - {gate: "T-013 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "adds demo-only UI (Demo note box) not in the criteria; CI workflow changed; proposed security-wording change (drop wasm-unsafe-eval from demo)", at: 2026-12-02}
   - {gate: "T-014 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "criterion (close on versionchange) conflicts with E2E-016 step 1; resolving needs a test-plan edit", at: 2026-12-02}
+  - {gate: "T-015 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "TC-041 manual cross-browser smoke is a 'you check' item; task left in_progress", at: 2026-12-02}

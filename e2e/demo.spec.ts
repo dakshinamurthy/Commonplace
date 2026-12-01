@@ -85,6 +85,78 @@ test.describe('E2E-009 standalone demo on file://', () => {
   })
 })
 
+// Another app's database in the same browser profile: what a demo opened from disk shares its
+// origin-less storage with (M-11). Made by hand, because only the demo's own code runs in the page.
+async function createNeighbourDatabase(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('commonplace', 1)
+        request.onupgradeneeded = () => request.result.createObjectStore('notes', { keyPath: 'id' })
+        request.onerror = () => reject(new Error('could not create the neighbour database'))
+        request.onsuccess = () => {
+          const db = request.result
+          const tx = db.transaction('notes', 'readwrite')
+          tx.objectStore('notes').put({ id: 'served-app-note' })
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+        }
+      }),
+  )
+}
+
+// Reads the neighbour database without creating it: `undefined` when it does not exist.
+async function neighbourNoteCount(page: Page): Promise<number | undefined> {
+  return page.evaluate(async () => {
+    const existing = (await indexedDB.databases()).some((database) => database.name === 'commonplace')
+    if (!existing) return undefined
+    return new Promise<number>((resolve, reject) => {
+      const request = indexedDB.open('commonplace')
+      request.onerror = () => reject(new Error('could not open the neighbour database'))
+      request.onsuccess = () => {
+        const db = request.result
+        const count = db.transaction('notes').objectStore('notes').count()
+        count.onsuccess = () => {
+          db.close()
+          resolve(count.result)
+        }
+      }
+    })
+  })
+}
+
+// T-015 (moved from T-014), E2E-016 / TC-SEC-011 in the demo build: Delete all data removes the
+// database named `commonplace-demo` and nothing else (D-13, D-24, M-11).
+test.describe('E2E-016 delete all data in the demo build', () => {
+  test('clears only commonplace-demo and leaves another database of the same profile alone', async ({ page }) => {
+    await page.goto(DEMO_URL)
+    await createNeighbourDatabase(page)
+    await addDemoNote(page, 'Agent talk')
+    await page.addInitScript(() => {
+      const original = IDBFactory.prototype.deleteDatabase
+      IDBFactory.prototype.deleteDatabase = function (this: IDBFactory, name: string) {
+        sessionStorage.setItem('deleted', [sessionStorage.getItem('deleted'), name].filter(Boolean).join(','))
+        return original.call(this, name)
+      }
+    })
+    await page.reload()
+    expect((await page.evaluate(async () => (await indexedDB.databases()).map((database) => database.name))).sort()).toEqual(['commonplace', 'commonplace-demo'])
+
+    await page.getByRole('link', { name: 'Notes', exact: true }).click()
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('button', { name: 'Delete all data' }).click()
+    await page.getByRole('button', { name: 'Yes, delete everything' }).click()
+
+    await expect(page.getByText('No notes yet — upload a screenshot')).toBeVisible()
+    expect(await page.evaluate(() => sessionStorage.getItem('deleted'))).toBe('commonplace-demo')
+    expect(await neighbourNoteCount(page)).toBe(1)
+    await page.getByRole('link', { name: 'Notes', exact: true }).click()
+    await expect(page.getByText('No notes yet — upload a screenshot')).toBeVisible()
+  })
+})
+
 // TC-SEC-001 (F-1, M-1), demo half: the hash policy is enforced by the browser, and an insecure
 // context gets its message (M-15).
 test.describe('TC-SEC-001 demo CSP in the browser', () => {

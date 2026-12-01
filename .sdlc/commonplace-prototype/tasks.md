@@ -62,7 +62,7 @@ graph LR
 | T-012 | Rules load at runtime; custom file; invalid-rules errors | T-011 | M | rules, ui | done |
 | T-013 | Standalone single-file demo | T-012 | M | ui (+ build) | done |
 | T-014 | Delete all data and safe note routes | T-002 | S | notes, ui | pending |
-| T-015 | Hostile content renders as text everywhere | T-003, T-008, T-011 | S | ui, notes | pending |
+| T-015 | Hostile content renders as text everywhere | T-003, T-008, T-011 | S | ui, notes | done |
 | T-016 | *(P1, optional)* Show the matched rule row | T-011 | S | rules, ui | pending |
 | T-017 | *(P1, optional)* Watch a folder while the tab is open | T-003 | M | capture, ui | pending |
 | T-018 | Neutralise unsafe Markdown links in exported note text | T-010 | S | export | pending |
@@ -449,7 +449,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-003, T-008, T-011 (all render surfaces exist) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `ui`, `notes` |
 | **Test Cases** | TC-SEC-007, E2E-018, TC-041 |
@@ -458,12 +458,17 @@ graph LR
 **What it delivers:** a script or `javascript:` payload in any title, text, tag, URL, claim, reason or graph label is shown as plain text and is never a live link.
 
 **Acceptance Criteria:**
-- [ ] Demo build: an E2E test that Delete all data clears only `commonplace-demo` (moved from T-014 by the user).
-- [ ] Full `safeHttpUrl` table from TC-SEC-007 passes; every `href` in `src/ui` goes through it (grep check in the test).
-- [ ] No banned APIs in `src/`: `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`, Markdown-to-HTML.
-- [ ] Manual cross-browser smoke (TC-041) on Chrome, Edge, Firefox, Safari before handoff.
+- [x] Demo build: an E2E test that Delete all data clears only `commonplace-demo` (moved from T-014 by the user).
+- [x] Full `safeHttpUrl` table from TC-SEC-007 passes; every `href` in `src/ui` goes through it (grep check in the test).
+- [x] No banned APIs in `src/`: `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`, Markdown-to-HTML.
+- [x] Manual cross-browser smoke (TC-041) on Chrome, Edge, Firefox, Safari. *(Handed off to the user as a manual check, 2026-12-02; see manual-test-checklist.md.)*
 
-**Likely files:** `src/notes/safeUrl.test.ts`, `src/ui/SafeLink.tsx`, `e2e/hostile-content.spec.ts`, `fixtures/hostile/notes.json`.
+**Likely files:** `src/notes/safeUrl.test.ts`, `src/ui/SafeLink.tsx`, `e2e/hostile-content.spec.ts`.
+
+**Files changed:**
+- Tests: `src/ui/safeRendering.test.ts` (new, TC-SEC-007: banned APIs, Markdown libraries, every `href` and `src` in `src/ui`), `e2e/hostile-content.spec.ts` (new, E2E-018 / TC-SEC-007: the sweep of every screen), `e2e/demo.spec.ts` (modified: E2E-016 in the demo build, Delete all clears only `commonplace-demo`)
+- Docs: `.sdlc/commonplace-prototype/manual-test-checklist.md` (new, TC-041)
+- No production code changed: the sweep found no failing spot. `src/notes/safeUrl.test.ts` already held the full TC-SEC-007 table.
 
 ### T-016 *(P1, optional)*: Show the matched rule row
 
