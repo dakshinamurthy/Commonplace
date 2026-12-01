@@ -80,9 +80,10 @@ source_control:
   eval-plan: {status: skipped, reason: not AI-driven}
   build:
     status: in_progress
-    current_task: T-002
+    current_task: T-003
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+      T-002: {status: done, approved: "Approved", checks: "lint, tsc, 74 unit, audit 0, 31 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, accepted_choices: [safeUrl-now, M-12-caps-now, ocrStatus-done-until-T-003, inbox-empty-text, notes-tab-empty-until-T-006, import-lint-later]}
     definition_of_done:
       set_by: user
       set_at: 2026-12-01

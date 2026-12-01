@@ -13,6 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "idb": "8.0.4",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
@@ -24,6 +25,7 @@
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "6.3.0",
     "eslint": "9.39.5",
+    "fake-indexeddb": "6.2.8",
     "globals": "17.15.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0",

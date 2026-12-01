@@ -1,4 +1,8 @@
 import './app.css'
+import { Inbox } from './inbox/Inbox'
+import { useDrafts } from './inbox/useDrafts'
+import { EMPTY_MESSAGE } from './messages'
+import { NoteView } from './notes/NoteView'
 import { type Route, routeHash, useRoute } from './routes'
 
 const TABS = [
@@ -6,8 +10,6 @@ const TABS = [
   { label: 'Notes', screen: 'notes' },
   { label: 'Graph', screen: 'graph' },
 ] as const
-
-const EMPTY_MESSAGE = 'No notes yet — upload a screenshot'
 
 // D-24: shown on every screen, because anyone using this browser profile can read the notes.
 const PRIVACY_NOTICE =
@@ -29,6 +31,8 @@ function InsecureContext() {
 
 function Shell() {
   const route = useRoute()
+  const drafts = useDrafts()
+  const draftCount = drafts.status === 'ready' ? drafts.drafts.length : 0
   return (
     <div className="page">
       <header>
@@ -41,6 +45,7 @@ function Shell() {
               aria-current={isActiveTab(route, tab.screen) ? 'page' : undefined}
             >
               {tab.label}
+              {tab.screen === 'inbox' && draftCount > 0 && ` (${draftCount})`}
             </a>
           ))}
         </nav>
@@ -61,7 +66,8 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
 }
 
 function Screen({ route }: { route: Route }) {
-  // Notes and drafts arrive in later tasks; until then every screen is empty.
-  if (route.screen === 'note') return <p>This note does not exist.</p>
+  if (route.screen === 'inbox') return <Inbox />
+  if (route.screen === 'note') return <NoteView key={route.id} id={route.id} />
+  // The Notes list and the Graph arrive in later tasks; until then they are empty.
   return <p>{EMPTY_MESSAGE}</p>
 }

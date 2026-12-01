@@ -49,7 +49,7 @@ graph LR
 | ID | Title | Blocked by | Cx | Modules | Status |
 |----|-------|-----------|----|---------|--------|
 | T-001 | Project scaffold, CI and empty app shell | None | M | ui (+ build, CI) | done |
-| T-002 | Upload a screenshot and keep it as a note (tracer) | T-001 | M | ui, capture, notes | pending |
+| T-002 | Upload a screenshot and keep it as a note (tracer) | T-001 | M | ui, capture, notes | done |
 | T-003 | OCR text and clickable URLs in the draft | T-002 | M | capture, ocr, notes, ui | pending |
 | T-004 | Edit a kept note within limits | T-002 | S | notes, ui | pending |
 | T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | pending |
@@ -105,7 +105,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-001 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `ui`, `capture`, `notes` |
 | **Test Cases** | TC-017, TC-018, TC-010, E2E-010, TC-007, E2E-007 |
@@ -114,13 +114,20 @@ graph LR
 **What it delivers:** the user uploads a PNG/JPEG/WebP, sees it as a draft beside an (empty for now) extraction, edits title/text/tags/URLs, and Keeps or Discards it; kept notes survive reload.
 
 **Acceptance Criteria:**
-- [ ] `capture` validates by magic bytes (PNG, JPEG, WebP `RIFF....WEBP`), ≤10 MB, and header dimensions ≤25 MP **before** decode; otherwise "File must be a PNG, JPEG or WebP under 10 MB" / "Image is too large: max 25 megapixels"; nothing stored (D-18, M-5).
-- [ ] IndexedDB stores `drafts`, `notes`, `links`, `attachments` via `idb`; only `notes` and `capture` write (architecture map). UUIDs from `crypto.randomUUID()`.
-- [ ] `keepDraft` is one `readwrite` transaction over `drafts`, `notes`, `attachments` (M-10); Discard deletes draft and image together.
-- [ ] Note keeps the original image and `capturedAt`; title ≤200 chars, "Untitled" placeholder allowed.
-- [ ] All text rendered as text (no `dangerouslySetInnerHTML`, `innerHTML`).
+- [x] `capture` validates by magic bytes (PNG, JPEG, WebP `RIFF....WEBP`), ≤10 MB, and header dimensions ≤25 MP **before** decode; otherwise "File must be a PNG, JPEG or WebP under 10 MB" / "Image is too large: max 25 megapixels"; nothing stored (D-18, M-5).
+- [x] IndexedDB stores `drafts`, `notes`, `links`, `attachments` via `idb`; only `notes` and `capture` write (architecture map). UUIDs from `crypto.randomUUID()`.
+- [x] `keepDraft` is one `readwrite` transaction over `drafts`, `notes`, `attachments` (M-10); Discard deletes draft and image together.
+- [x] Note keeps the original image and `capturedAt`; title ≤200 chars, "Untitled" placeholder allowed.
+- [x] All text rendered as text (no `dangerouslySetInnerHTML`, `innerHTML`).
 
 **Likely files:** `src/capture/validateUpload.ts`, `src/capture/addImage.ts`, `src/notes/db.ts`, `src/notes/drafts.ts`, `src/notes/notes.ts`, `src/ui/inbox/*`, `src/ui/notes/NoteView.tsx`, `e2e/upload-rejected.spec.ts`, `e2e/discard.spec.ts`.
+
+**Files changed:**
+- Dependencies: `package.json` (modified: `idb` 8.0.4, dev `fake-indexeddb` 6.2.8), `package-lock.json` (modified)
+- `capture`: `src/capture/validateUpload.ts` (new), `src/capture/imageHeader.ts` (new), `src/capture/addImage.ts` (new), `src/capture/index.ts` (new)
+- `notes`: `src/notes/db.ts` (new), `src/notes/types.ts` (new), `src/notes/drafts.ts` (new), `src/notes/notes.ts` (new), `src/notes/noteFields.ts` (new), `src/notes/safeUrl.ts` (new), `src/notes/index.ts` (new)
+- `ui`: `src/ui/App.tsx` (modified), `src/ui/app.css` (modified), `src/ui/messages.ts` (new), `src/ui/logFailure.ts` (new), `src/ui/useAttachmentUrl.ts` (new), `src/ui/inbox/Inbox.tsx` (new), `src/ui/inbox/DraftReview.tsx` (new), `src/ui/inbox/useDraftForm.ts` (new), `src/ui/inbox/useDrafts.ts` (new), `src/ui/notes/NoteView.tsx` (new)
+- Tests: `src/capture/validateUpload.test.ts` (new, TC-017), `src/capture/addImage.test.ts` (new, TC-010 below the browser), `src/notes/drafts.test.ts` (new, TC-018), `src/notes/safeUrl.test.ts` (new), `e2e/upload-rejected.spec.ts` (new, E2E-010 / TC-010), `e2e/discard.spec.ts` (new, E2E-007 / TC-007), `e2e/keep-note.spec.ts` (new, tracer), `e2e/fixtures/images.ts` (new), `e2e/fixtures/upload.ts` (new)
 
 ### T-003: OCR text and clickable URLs in the draft
 
