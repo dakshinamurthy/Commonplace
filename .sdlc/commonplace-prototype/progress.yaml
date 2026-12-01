@@ -71,7 +71,7 @@ source_control:
     artifact_versions:
       user-flows.md: 2cfbcde9b34b19784ad1eed8e79b2b148910d7dd0846a238916fbbb8ec6d24d6
       test-plan.md: 5b7a8ba589acf3389c89ebbd28c2a8bc129f3fc4525ae2bc4c046c4dce07e3ab
-      tasks.md: 8a5db041e504b7381ee3bf9264d0eb224ceca1f209dce094552039da73647573
+      tasks.md: cfe068f587813c8c18ca8c639387a807ebb66ef453512ce37bc8dca137174085
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
     inputs_read:
       feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
@@ -80,9 +80,10 @@ source_control:
   eval-plan: {status: skipped, reason: not AI-driven}
   build:
     status: in_progress
-    current_task: T-019
+    current_task: null   # required tasks done; T-016/T-017 optional
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+      T-019: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["2 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 432 unit, audit 0, 171 e2e green (orchestrator re-run)", "untested-red demo case mutation-proven", "0 new cross-module hops", "no Critical/High"]}, followups: ["add TC-043 / E2E-022 to test-plan (plan edit, needs user)"]}
       T-018: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["3 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 429 unit, audit 0, 164 e2e green (orchestrator re-run)", "untested-red cases mutation-proven", "trace 3 hops", "no Critical/High"]}}
       T-015: {status: done, approved: {by: user, said: "Go ahead and mark as done"}, checks: "lint, tsc, 390 unit, audit 0, 164 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, handoff: "TC-041 manual cross-browser smoke (user)"}
       T-014: {status: done, approved: {by: user, said: "Yes"}, checks: "lint, tsc, 371 unit, audit 0, 155 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, user_check: "Settings panel look"}
@@ -155,3 +156,4 @@ autonomy_log:
   - {gate: "T-015 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "TC-041 manual cross-browser smoke is a 'you check' item; task left in_progress", at: 2026-12-02}
   - {gate: "T-018 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-02}
   - {note: "tasks.md T-014 table row corrected to done (bookkeeping missed at T-014 commit)", at: 2026-12-02}
+  - {gate: "T-019 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-02}

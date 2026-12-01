@@ -75,6 +75,24 @@ test.describe('E2E-009 standalone demo on file://', () => {
     await expect(page.getByRole('region', { name: 'Verdict' })).toContainText('Custom says watch')
   })
 
+  // E2E-022 / TC-043 (R-014): in the demo, Use default rules returns to the embedded rules.
+  test('Use default rules goes back to the embedded rules and the banner goes', async ({ page }) => {
+    await page.goto(DEMO_URL)
+    await addDemoNote(page, 'Agent talk')
+    await page.getByRole('button', { name: 'Worth watching?' }).click()
+    await page.getByLabel('Goal', { exact: true }).fill('learn agent loops')
+    await page.getByLabel('Reviewed', { exact: true }).selectOption('metadata')
+    await page.getByLabel('Load rules file').setInputFiles(custom)
+    await page.getByRole('button', { name: 'Classify' }).click()
+    await expect(page.getByRole('region', { name: 'Verdict' })).toContainText('Custom says watch')
+
+    await page.getByRole('button', { name: 'Use default rules' }).click()
+    await page.getByRole('button', { name: 'Classify' }).click()
+
+    await expect(page.getByText('Using custom rules from rules-custom-watch.md (this tab only)')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Verdict' })).toContainText('Not enough evidence')
+  })
+
   test('keeps its notes in its own database, apart from the served app', async ({ page }) => {
     await page.goto(DEMO_URL)
     await addDemoNote(page, 'Agent talk')

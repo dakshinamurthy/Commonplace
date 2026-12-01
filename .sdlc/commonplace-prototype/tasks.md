@@ -66,7 +66,7 @@ graph LR
 | T-016 | *(P1, optional)* Show the matched rule row | T-011 | S | rules, ui | pending |
 | T-017 | *(P1, optional)* Watch a folder while the tab is open | T-003 | M | capture, ui | pending |
 | T-018 | Neutralise unsafe Markdown links in exported note text | T-010 | S | export | done |
-| T-019 | "Use default rules" button on the custom-rules banner | T-012 | S | ui | pending |
+| T-019 | "Use default rules" button on the custom-rules banner | T-012 | S | ui | done |
 
 ---
 
@@ -538,7 +538,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-012 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `ui` |
 | **Test Cases** | (add with the task) |
@@ -547,12 +547,14 @@ graph LR
 **What it delivers:** a user who loaded a custom rules file can return to the served default rules without reloading the page.
 
 **Acceptance Criteria:**
-- [ ] The custom-rules banner has a **Use default rules** button that drops the in-memory custom file; the next Classify reads `/rules/viewing-rules.md`.
-- [ ] The banner disappears once default rules are in use.
+- [x] The custom-rules banner has a **Use default rules** button that drops the in-memory custom file; the next Classify reads `/rules/viewing-rules.md`.
+- [x] The banner disappears once default rules are in use.
 
 **Likely files:** `src/ui/watch/RulesBanner.tsx`, `src/ui/watch/useRules.ts`, an E2E test.
 
-**Files changed:** *(filled in by implement)*
+**Files changed:**
+- `ui`: `src/ui/watch/useRules.ts` (modified: `holdCustomRules`, `dropCustomRules`, `loadHeldRules` exported; hook gains `useDefault`, which also clears the error), `src/ui/watch/RulesBanner.tsx` (modified: **Use default rules** button, new `onUseDefault` prop), `src/ui/watch/WorthWatching.tsx` (modified: passes `rules.useDefault`), `src/ui/app.css` (modified: banner paragraph margin)
+- Tests: `src/ui/watch/useRules.test.ts` (new, proposed TC-043), `e2e/rules-default.spec.ts` (new, proposed E2E-022), `e2e/demo.spec.ts` (modified: one test added for the demo build)
 
 ## Coverage Check
 

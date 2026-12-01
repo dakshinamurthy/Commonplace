@@ -39,7 +39,7 @@ function Panel({ note, onSaved }: WorthWatchingProps) {
           <button type="button" className="primary" onClick={form.run}>
             Classify
           </button>
-          <RulesBanner custom={rules.custom} onChoose={rules.chooseFile} />
+          <RulesBanner custom={rules.custom} onChoose={rules.chooseFile} onUseDefault={rules.useDefault} />
         </div>
         {form.result && <Verdict result={form.result} />}
       </div>
