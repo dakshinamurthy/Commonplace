@@ -125,6 +125,7 @@ flowchart LR
 - Account integrations, MCP enrichment, ongoing/unattended capture, camera-roll access.
 - Cross-device sync, accounts, sharing, multi-user.
 - Non-English OCR; mobile browsers.
+- **Backlog (added by the user, 2026-12-01):** auto-generate a title and tags when a capture has none (e.g. from the OCR text). Not designed yet: decide at design time whether it's keyword extraction (local, non-AI) or an LLM (which would make the feature AI-driven: prompt.md, golden data, evals).
 
 ## 6. Success Metrics
 

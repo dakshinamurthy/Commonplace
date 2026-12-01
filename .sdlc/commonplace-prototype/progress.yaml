@@ -16,7 +16,7 @@ phases:
     assumptions_accepted: [Q-1, Q-2, Q-3, Q-4, Q-5, Q-6, Q-7, Q-8]
     feature_profile: {ai_driven: false}
     artifact_versions:
-      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
     definition_of_done:
       set_by: user
       set_at: 2026-12-01
@@ -26,7 +26,7 @@ phases:
     approved_at: 2026-12-01
     approval: "Approve"
     inputs_read:
-      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
     artifact_versions:
       technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
     grill: {status: completed, rounds: 2, decisions: 17}
@@ -61,7 +61,7 @@ source_control:
     design_edits_applied: [E-1, E-2, export-standard-links]
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for security"
     inputs_read:
-      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
       technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
   plan:
     status: completed
@@ -74,7 +74,7 @@ source_control:
       tasks.md: 720ab5aea14d1005bbc7b92f334947082f2a81c6ed03ccf19045dfbd53fe3bbb
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
     inputs_read:
-      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
       technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
       security-review.md: 32c5bd54073ed55a1f28c3b2906e844dd6fb4842c0026d1b3575c382f6fd9856
   eval-plan: {status: skipped, reason: not AI-driven}
@@ -119,6 +119,7 @@ back_propagation_log:
     approved: "Approved"
     stale_phases: []
 back_propagation_log_extra:
+  - {phase: build, edit: "feature-spec.md §5: backlog item — auto-generate title and tags when none", requested_by_user: "Add it to the backlog of features", stale_phases: [], note: "deferred only; no MVP requirement changed"}
   - {phase: build (T-006), edit: "tasks.md: T-014 removes deleted notes from the search index; test-plan.md: E2E-001 file recorded; ocr.spec test renamed", approved: "Yes", stale_phases: []}
   - {phase: build (T-005), edit: "tasks.md: Export button moved to T-010; test-plan.md: E2E-012 file recorded", approved: "Export button can be built after T-010", stale_phases: []}
   - {phase: build (T-004), edit: "tasks.md: findings caps moved T-004 -> T-011; test-plan.md: E2E-002 file recorded", approved: "Move to T-011, approve", stale_phases: []}
