@@ -35,7 +35,13 @@ export async function updateNote(id: string, edits: NoteEdits): Promise<UpdateRe
   return orStorageFull(() => updatePrepared(id, prepared.fields))
 }
 
-async function updatePrepared(id: string, fields: NoteEdits): Promise<UpdateResult> {
+function updatePrepared(id: string, fields: NoteEdits): Promise<UpdateResult> {
+  return rewriteNote(id, (note) => ({ ...note, ...fields }))
+}
+
+// Reads a note, changes it and writes it back in one transaction, so the change cannot revive a
+// note that was deleted in another tab. `updatedAt` is set; the image and `capturedAt` stay.
+export async function rewriteNote(id: string, change: (note: Note) => Note): Promise<UpdateResult> {
   const tx = (await getDb()).transaction('notes', 'readwrite')
   const note = await tx.store.get(id)
   if (!note) {
@@ -43,7 +49,7 @@ async function updatePrepared(id: string, fields: NoteEdits): Promise<UpdateResu
     return { ok: false, reason: 'missing', message: 'This note no longer exists.' }
   }
 
-  const updated: Note = { ...note, ...fields, updatedAt: new Date().toISOString() }
+  const updated: Note = { ...change(note), updatedAt: new Date().toISOString() }
   await Promise.all([tx.store.put(updated), tx.done])
   return { ok: true, note: updated }
 }

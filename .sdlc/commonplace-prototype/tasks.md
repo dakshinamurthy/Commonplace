@@ -58,7 +58,7 @@ graph LR
 | T-008 | Graph view opens notes | T-007 | S | ui | done |
 | T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | done |
 | T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | done |
-| T-011 | Worth watching? classifies findings with the default rules | T-004 | M | rules, notes, ui | pending |
+| T-011 | Worth watching? classifies findings with the default rules | T-004 | M | rules, notes, ui | done |
 | T-012 | Rules load at runtime; custom file; invalid-rules errors | T-011 | M | rules, ui | pending |
 | T-013 | Standalone single-file demo | T-012 | M | ui (+ build) | pending |
 | T-014 | Delete all data and safe note routes | T-002 | S | notes, ui | pending |
@@ -343,7 +343,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-004 (findings are saved and validated by the note) |
-| **Status** | in_progress |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `rules`, `notes`, `ui` |
 | **Test Cases** | TC-028, TC-029, TC-030, TC-005, E2E-005 |
@@ -352,13 +352,19 @@ graph LR
 **What it delivers:** on a note, the user enters goal, what was reviewed, segment, reference and claims, clicks Classify and sees the verdict and reason ("Based on your findings"), with claims listed separately.
 
 **Acceptance Criteria:**
-- [ ] `rules/` is pure (no React, no storage): `parseRules(md)` → `{ok, rules}` / `{ok:false, error:{row,message}}`; `classify(rules, findings)` first match wins; `always` row required (D-11, D-15).
-- [ ] Findings caps enforced in `notes` on write (M-12, moved from T-004): goal ≤500, claims ≤50 each ≤500, `reference.supports` ≤500, and a type guard for the enums and `mm:ss`; covered by TC-SEC-012's findings cases.
-- [ ] Parsing into `Map`s with a fixed field list in code; placeholders resolved by a `switch`, URLs returned as tagged segments that `ui` renders through `safeHttpUrl` (M-6, M-7).
-- [ ] `public/rules/viewing-rules.md` holds the design's default table and Signals section.
-- [ ] Claim statuses come from the reviewer, never the rules (D-20).
+- [x] `rules/` is pure (no React, no storage): `parseRules(md)` → `{ok, rules}` / `{ok:false, error:{row,message}}`; `classify(rules, findings)` first match wins; `always` row required (D-11, D-15).
+- [x] Findings caps enforced in `notes` on write (M-12, moved from T-004): goal ≤500, claims ≤50 each ≤500, `reference.supports` ≤500, and a type guard for the enums and `mm:ss`; covered by TC-SEC-012's findings cases.
+- [x] Parsing into `Map`s with a fixed field list in code; placeholders resolved by a `switch`, URLs returned as tagged segments that `ui` renders through `safeHttpUrl` (M-6, M-7).
+- [x] `public/rules/viewing-rules.md` holds the design's default table and Signals section.
+- [x] Claim statuses come from the reviewer, never the rules (D-20).
 
 **Likely files:** `src/rules/parseRules.ts`, `src/rules/classify.ts`, `public/rules/viewing-rules.md`, `src/ui/watch/WorthWatching.tsx`, `e2e/classify.spec.ts`.
+
+**Files changed:**
+- `rules` (new): `src/rules/index.ts`, `src/rules/types.ts`, `src/rules/signals.ts` (fixed field, verdict and placeholder `Map`s), `src/rules/parseRules.ts`, `src/rules/parseCondition.ts`, `src/rules/classify.ts`; data: `public/rules/viewing-rules.md` (new)
+- `notes`: `src/notes/types.ts` (modified: `Findings`, `Claim`, `Note.findings`), `src/notes/findingsFields.ts` (new: `prepareFindings`, the M-12 caps and type guard), `src/notes/findings.ts` (new: `saveFindings`), `src/notes/notes.ts` (modified: `rewriteNote` shared by `updateNote` and `saveFindings`), `src/notes/index.ts` (modified: exports)
+- `ui`: `src/ui/watch/WorthWatching.tsx`, `FindingsFields.tsx`, `ClaimsFields.tsx`, `Verdict.tsx`, `useWorthWatching.ts`, `useRules.ts`, `findingsForm.ts` (all new), `src/ui/SelectField.tsx` (new), `src/ui/notes/NoteView.tsx` (modified: renders the panel), `src/ui/app.css` (modified)
+- Tests: `src/rules/classify.test.ts` (new, TC-029, TC-030), `src/rules/parseRules.test.ts` (new, grammar and M-6 refusals), `src/notes/findings.test.ts` (new, TC-028, TC-SEC-012 findings cases), `src/ui/watch/findingsForm.test.ts` (new), `e2e/classify.spec.ts` (new, E2E-005 / TC-005, plus TC-028, TC-SEC-012 and TC-029 at the screen)
 
 ### T-012: Rules load at runtime; custom file; invalid-rules errors
 
