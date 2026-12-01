@@ -164,3 +164,81 @@ describe('buildExport escaping', () => {
     expect(note).toContain('- [\\[x\\](javascript:alert(1)) &lt;b> \\[\\[w\\]\\]](x%28javascriptalert%281%29%29-b-w.md)')
   })
 })
+
+// TC-SEC-016 (F-3, CWE-79): a link in note text that is not http(s) is written as plain text, so a
+// Markdown viewer cannot make it clickable; a safe http(s) link stays as written.
+describe('buildExport links in note text', () => {
+  async function bodyOf(text: string): Promise<string> {
+    await keepNote({ title: 'Links', text })
+    const note = await read(await exported(), 'links.md')
+    return note.slice(note.indexOf('.png)\n\n') + '.png)\n\n'.length)
+  }
+
+  it.each([
+    ['[x](javascript:alert(1))', '[x]\\(javascript:alert(1))'],
+    ['![img](data:text/html;base64,PHNjcmlwdD4=)', '![img]\\(data:text/html;base64,PHNjcmlwdD4=)'],
+    ['[x](  JavaScript:alert(1) "t")', '[x]\\(  JavaScript:alert(1) "t")'],
+    ['[x](java&#115;cript:alert(1))', '[x]\\(java&#115;cript:alert(1))'],
+    ['[x](vbscript:msgbox(1))', '[x]\\(vbscript:msgbox(1))'],
+    ['[x](file:///etc/passwd)', '[x]\\(file:///etc/passwd)'],
+    ['[x](//evil.example/a)', '[x]\\(//evil.example/a)'],
+    ['[x](https://user:pw@example.com/)', '[x]\\(https://user:pw@example.com/)'],
+    ['[x](<javascript:alert(1)>)', '[x]\\(&lt;javascript:alert(1)>)'],
+    ['[x]: javascript:alert(1)', '[x]\\: javascript:alert(1)'],
+    ['[x]:\n  data:text/html,hi', '[x]\\:\n  data:text/html,hi'],
+    ['[x]: <javascript:alert(1)> "t"', '[x]\\: &lt;javascript:alert(1)> "t"'],
+    ['[a][x] and [x][]\n\n[x]: vbscript:go', '[a][x] and [x][]\n\n[x]\\: vbscript:go'],
+    ['<javascript:alert(1)> and <data:text/html,hi>', '&lt;javascript:alert(1)> and &lt;data:text/html,hi>'],
+  ])('writes %j as plain text', async (text, expected) => {
+    expect(await bodyOf(text)).toBe(`${expected}\n`)
+  })
+
+  it.each([
+    '[ok](https://example.com)',
+    '[ok](http://example.com/a?b=1&c=2#d "title")',
+    '![pic](HTTPS://example.com/p.png)',
+    '[ok](https://example.com/a_(b))',
+    '[ok][r] and\n\n[r]: https://example.com/ref',
+  ])('keeps %j as written', async (text) => {
+    expect(await bodyOf(text)).toBe(`${text}\n`)
+  })
+
+  // Dataview runs a code span that starts with `=` (a query) or `$=` (JavaScript).
+  it.each([
+    ['`= this.file.name`', '&#96;= this.file.name`'],
+    ['`$= dv.pages().length`', '&#96;$= dv.pages().length`'],
+    ['`   = 1+1`', '&#96;   = 1+1`'],
+    ['``$=await dv.io.load("x")``', '&#96;&#96;$=await dv.io.load("x")``'],
+    ['`\n= 1`', '&#96;\n= 1`'],
+    ['> `\n> = 1`', '> &#96;\n> = 1`'],
+    ['\\`= 1`', '\\&#96;= 1`'],
+    ['a `b` = c', 'a `b&#96; = c'],
+  ])('writes the query span %j as plain text', async (text, expected) => {
+    const body = await bodyOf(text)
+
+    expect(body).toBe(`${expected}\n`)
+    expect(body).not.toMatch(/`\s*[>\s]*\$?=/)
+  })
+
+  // The longest note allowed is 100,000 characters; text built to make a scanner re-read the
+  // same characters must still be escaped in well under a second.
+  it.each([
+    ['](http://'.repeat(11_111)],
+    ['](('.repeat(33_333)],
+    ['`'.repeat(100_000)],
+    ['`  '.repeat(33_333)],
+    ['[ '.repeat(50_000)],
+    [`](${'a'.repeat(100_000 - 4)})`],
+    [`]:${' '.repeat(99_990)}x`],
+  ])('escapes hostile text of 100,000 characters in linear time (%#)', async (text) => {
+    const started = performance.now()
+    const body = await bodyOf(text)
+
+    expect(performance.now() - started).toBeLessThan(1000)
+    expect(body.length).toBeGreaterThanOrEqual(text.length)
+  })
+
+  it.each(['`code = 1`', '`x=1` and `$x`', '`$ = 1`', '1 + 1 = 2 and `a`', 'two `a` and `b`'])('keeps %j as written', async (text) => {
+    expect(await bodyOf(text)).toBe(`${text}\n`)
+  })
+})
