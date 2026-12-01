@@ -65,6 +65,7 @@ graph LR
 | T-015 | Hostile content renders as text everywhere | T-003, T-008, T-011 | S | ui, notes | pending |
 | T-016 | *(P1, optional)* Show the matched rule row | T-011 | S | rules, ui | pending |
 | T-017 | *(P1, optional)* Watch a folder while the tab is open | T-003 | M | capture, ui | pending |
+| T-018 | Neutralise unsafe Markdown links in exported note text | T-010 | S | export | pending |
 
 ---
 
@@ -342,7 +343,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-004 (findings are saved and validated by the note) |
-| **Status** | pending |
+| **Status** | in_progress |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `rules`, `notes`, `ui` |
 | **Test Cases** | TC-028, TC-029, TC-030, TC-005, E2E-005 |
@@ -479,6 +480,28 @@ graph LR
 **Likely files:** `src/capture/folderWatch.ts`, `src/ui/inbox/WatchFolder.tsx`, `fixtures/hostile/fakeDirectoryHandle.ts`.
 
 ---
+
+### T-018: Neutralise unsafe Markdown links in exported note text
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-010 |
+| **Status** | pending |
+| **Complexity** | S |
+| **Stacks / modules** | frontend · `export` |
+| **Test Cases** | TC-SEC-016 |
+| **Requirements** | R-010; security F-3 / M-3 (gap found in T-010, added by the user 2026-12-01) |
+
+**What it delivers:** an exported note can't carry a clickable `javascript:`, `data:` or other non-http(s) link, or an executable inline query, into a Markdown viewer.
+
+**Acceptance Criteria:**
+- [ ] In exported note bodies, Markdown links and autolinks whose target is not `http(s)` (checked with `safeHttpUrl`) are written as plain text, not as links.
+- [ ] Inline-code query prefixes used by viewer plugins (e.g. `` `= `` and `` `$= ``) are neutralised like the fences M-3 already handles.
+- [ ] Safe `http(s)` links in note text are kept as written.
+
+**Likely files:** `src/export/escape.ts`, `src/export/buildExport.test.ts`.
+
+**Files changed:** *(filled in by implement)*
 
 ## Coverage Check
 

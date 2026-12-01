@@ -70,8 +70,8 @@ source_control:
     answers: {Q-P1: "Image is too large: max 25 megapixels", Q-P2: accessible node list, Q-P3: fix spec TL;DR, Q-P4: one-page wireframe per screen before T-002, TC-SEC-001: stays in T-013}
     artifact_versions:
       user-flows.md: 2cfbcde9b34b19784ad1eed8e79b2b148910d7dd0846a238916fbbb8ec6d24d6
-      test-plan.md: 5d35cfd630da51c188164310fb7d490f869d8f6f7bbf3b2012a47670a47c5600
-      tasks.md: 720ab5aea14d1005bbc7b92f334947082f2a81c6ed03ccf19045dfbd53fe3bbb
+      test-plan.md: b0542df33b7361305712a9ff651b50ccfb3f3956f6d45a557dd2af66e0430af3
+      tasks.md: a2f20b509d224cd532df3da536f4d3419ef22e8a6623e44a7b447c8fe1a5f683
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
     inputs_read:
       feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
@@ -83,7 +83,7 @@ source_control:
     current_task: T-011
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
-      T-010: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all criteria ticked incl. storage-full Export button", "DoD-1..3 met; TC-042 manual left to user", "lint, tsc, 242 unit, audit 0, 107 e2e green (orchestrator re-run)", "trace 2 hops", "M-3/M-4 applied; no Critical/High"]}, followups: ["E2E-004 registry file e2e/export.spec.ts (plan edit, needs user)", "possible security follow-up: neutralise Markdown links/javascript: in exported bodies (not in M-3; needs user)", "TC-042 manual check by user"]}
+      T-010: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all criteria ticked incl. storage-full Export button", "DoD-1..3 met; TC-042 manual left to user", "lint, tsc, 242 unit, audit 0, 107 e2e green (orchestrator re-run)", "trace 2 hops", "M-3/M-4 applied; no Critical/High"]}, followups: ["E2E-004 registry recorded (user: Yes)", "security follow-up added as T-018 (user: Yes)", "TC-042 manual check by user"]}
       T-009: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["2 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 208 unit, audit 0, 101 e2e green (orchestrator re-run)", "trace 2 cross-module hops", "no Critical/High", "answers keep D-6 behaviour"]}, followups: ["E2E-006 registry file recorded (user: Yes)"]}
       T-008: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["3 criteria ticked with files", "DoD-1..3 met; TC-040 manual left to user", "lint, tsc, 202 unit, audit 0, 97 e2e green (orchestrator re-run)", "trace: 1 module hop ui->notes (agent counted 7 in-module steps; rule counts cross-module calls)", "CSP unchanged; Cytoscape inline-style workaround keeps style-src 'self'", "no Critical/High"]}, followups: ["E2E-015 registry file recorded (user: Yes)", "TC-040 manual check by user"]}
       T-007: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["both criteria ticked with files", "DoD-1..3 met", "lint, tsc, 192 unit, audit 0, 87 e2e green (orchestrator re-run)", "trace 2 hops, all mapped", "no Critical/High", "answers Q2/Q3 keep D-6 behaviour"]}, followups: ["E2E-003 registry file recorded (user: Yes)", "E2E-007 discard flake fixed separately"]}
@@ -123,6 +123,7 @@ back_propagation_log:
     approved: "Approved"
     stale_phases: []
 back_propagation_log_extra:
+  - {phase: build (T-010), edit: "tasks.md: new T-018 (neutralise unsafe Markdown links in export); test-plan.md: TC-SEC-016 added, E2E-004 file recorded", approved: "Yes", stale_phases: []}
   - {phase: build, edit: "feature-spec.md §5: backlog item — auto-generate title and tags when none", requested_by_user: "Add it to the backlog of features", stale_phases: [], note: "deferred only; no MVP requirement changed"}
   - {phase: build (T-006), edit: "tasks.md: T-014 removes deleted notes from the search index; test-plan.md: E2E-001 file recorded; ocr.spec test renamed", approved: "Yes", stale_phases: []}
   - {phase: build (T-005), edit: "tasks.md: Export button moved to T-010; test-plan.md: E2E-012 file recorded", approved: "Export button can be built after T-010", stale_phases: []}

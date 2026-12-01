@@ -175,6 +175,7 @@ Given/When/Then is compressed into one cell to keep the plan readable. All rows 
 | TC-SEC-013 | P2 | F-13 · CWE-400 (P1 feature) | Vitest, fake directory handle | Automated — Unit | UF-020 | Baseline, dedupe, 10-per-poll cap, partial-file skip, read-only mode |
 | TC-SEC-014 | P1 | F-14 · CWE-532 | Vitest (console spy) | Automated — Unit | UF-012, UF-004 | Forced failures log only `err.name` + static text: no note text, URLs or file names |
 | TC-SEC-015 | P1 | F-7 (routes) · CWE-79 | Playwright | Automated — Playwright (E2E-017) | UF-019 | `#/notes/<script>` and non-UUID ids show "Note not found", no DB call, no echo |
+| TC-SEC-016 | P1 | F-3 (export body links) · CWE-79 | Vitest | Automated — unit | — | Exported body: `[x](javascript:alert(1))`, `<data:…>` and `` `= `` queries come out as plain text; `[ok](https://example.com)` is kept |
 
 TC-SEC-010 is counted under Integration in the summary; the other eight Vitest `TC-SEC-` cases under Unit.
 
@@ -514,7 +515,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E-001 | Upload, keep and find a screenshot | P0 | UF-001 | T-006 | done | `e2e/capture-to-search.spec.ts` (OCR steps also in `e2e/ocr.spec.ts`) |
 | E2E-002 | Edit a note and reload | P0 | UF-002 | T-004 | done | `e2e/edit-note.spec.ts` |
 | E2E-003 | Link a related note and remove it | P0 | UF-003 | T-007 | done | `e2e/links.spec.ts` |
-| E2E-004 | Export a Markdown zip | P0 | UF-005 | T-010 | pending | — |
+| E2E-004 | Export a Markdown zip | P0 | UF-005 | T-010 | done | `e2e/export.spec.ts` |
 | E2E-005 | Classify findings as Skim | P0 | UF-006 | T-011 | pending | — |
 | E2E-006 | Repeated idea hint | P0 | UF-007 | T-009 | done | `e2e/repeated.spec.ts` |
 | E2E-007 | Discard a draft | P1 | UF-008 | T-002 | pending | — |
