@@ -70,8 +70,8 @@ source_control:
     answers: {Q-P1: "Image is too large: max 25 megapixels", Q-P2: accessible node list, Q-P3: fix spec TL;DR, Q-P4: one-page wireframe per screen before T-002, TC-SEC-001: stays in T-013}
     artifact_versions:
       user-flows.md: 2cfbcde9b34b19784ad1eed8e79b2b148910d7dd0846a238916fbbb8ec6d24d6
-      test-plan.md: 269196121dfd70be4121d0650ba52508a04f7ef6d6e0c4d5b647fe220f690a4d
-      tasks.md: 83ef2ce29b5700427f026e76b01e5a81cf134dfb6bcb6103de26e990c642ede0
+      test-plan.md: 46e7be06e24dacc45a26c64dd8c9525f6b240897bb78b9fd5e14e93ea367b46f
+      tasks.md: 720ab5aea14d1005bbc7b92f334947082f2a81c6ed03ccf19045dfbd53fe3bbb
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
     inputs_read:
       feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
@@ -83,7 +83,7 @@ source_control:
     current_task: T-007
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
-      T-006: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all T-006 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 177 unit, audit 0, 77 e2e green (orchestrator re-run)", "trace 5 hops, all mapped", "no Critical/High", "Q1 recommendation consistent with plan"]}, pending_user: ["add 'call search remove on delete' to T-014", "E2E-001 registry file + rename ocr.spec E2E-001 test"]}
+      T-006: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all T-006 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 177 unit, audit 0, 77 e2e green (orchestrator re-run)", "trace 5 hops, all mapped", "no Critical/High", "Q1 recommendation consistent with plan"]}, plan_updates: "applied with user approval (Yes)"}
       T-005: {status: done, approved: "Go to T-006. Export button can be built after T-010", by: user, checks: "lint, tsc, 159 unit, audit 0, 59 e2e (one flaky retry of E2E-007 on first run)", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, note: "Export button removed; moved to T-010"}
       T-004: {status: done, approved: "Move to T-011, approve", by: user, checks: "lint, tsc, 155 unit, audit 0, 51 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, note: "findings caps moved to T-011"}
       T-003: {status: done, approved: "Approved", checks: "lint, tsc, 140 unit, audit 0, 41 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, accepted: [keep-worker-alive, T-014-cancelAllOcr, generate-ocr-assets, pin-node-engines-followup]}
@@ -119,6 +119,7 @@ back_propagation_log:
     approved: "Approved"
     stale_phases: []
 back_propagation_log_extra:
+  - {phase: build (T-006), edit: "tasks.md: T-014 removes deleted notes from the search index; test-plan.md: E2E-001 file recorded; ocr.spec test renamed", approved: "Yes", stale_phases: []}
   - {phase: build (T-005), edit: "tasks.md: Export button moved to T-010; test-plan.md: E2E-012 file recorded", approved: "Export button can be built after T-010", stale_phases: []}
   - {phase: build (T-004), edit: "tasks.md: findings caps moved T-004 -> T-011; test-plan.md: E2E-002 file recorded", approved: "Move to T-011, approve", stale_phases: []}
 autonomy_log:

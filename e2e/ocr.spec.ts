@@ -8,7 +8,7 @@ test.describe.configure({ timeout: 90_000 })
 
 // E2E-001, steps 1-3 (search is T-006): the screenshot's text and link show in the draft, the link
 // opens safely, and Keep makes a note that still has them (R-002, R-003, M-7).
-test('E2E-001 OCR text and a safe link appear in the draft and survive Keep', async ({ page }) => {
+test('E2E-001 steps 1-3: OCR text and a safe link appear in the draft and survive Keep', async ({ page }) => {
   await page.goto('/#/inbox')
   await upload(page, await guideAgent(page))
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()

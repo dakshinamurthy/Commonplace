@@ -393,6 +393,7 @@ graph LR
 **What it delivers:** Settings → Delete all data (with confirm) removes everything, or tells the user to close other tabs; bad note links show "Note not found".
 
 **Acceptance Criteria:**
+- [ ] Deleting notes also removes them from the search index (`search` `remove`, built in T-006).
 - [ ] Delete all: cancel OCR, close connections on `versionchange`, `deleteDatabase`, `onblocked` → "Close other Commonplace tabs", clear search index, revoke blob URLs, reload (M-11).
 - [ ] Route ids validated as UUID before any DB call; unknown ids and failures show "Note not found" without echoing the id.
 
