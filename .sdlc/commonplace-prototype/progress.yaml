@@ -51,7 +51,18 @@ source_control:
   branch: feature/commonplace-prototype
   base_branch: main
   repositories: [Commonplace]
-  security: {status: pending}
+  security:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approved security review"
+    verdict: Approve
+    artifact_versions:
+      security-review.md: 544f5d90f81367ca55144d18f615a4829540987056010d6662e774e4ec1515e8
+    pending_design_edits: [E-1, E-2, E-3]   # awaiting user decision
+    definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for security"
+    inputs_read:
+      feature-spec.md: 5abd9f5bdbce3f2642cdf0f7abc187d18914790aa2a1c46f61e9c8d70a89c433
+      technical-design.md: ed6d9dbd0206f8372ed320244c2f2313e98971f8094d7cb96f6dcbe22438ecef
   plan:     {status: pending}
   eval-plan: {status: skipped, reason: not AI-driven}
   build:    {status: pending}
