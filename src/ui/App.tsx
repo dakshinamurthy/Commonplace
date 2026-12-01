@@ -1,7 +1,7 @@
 import './app.css'
 import { Inbox } from './inbox/Inbox'
 import { useDrafts } from './inbox/useDrafts'
-import { EMPTY_MESSAGE } from './messages'
+import { Graph } from './graph/Graph'
 import { Notes } from './notes/Notes'
 import { type Route, routeHash, useRoute } from './routes'
 
@@ -70,6 +70,5 @@ function Screen({ route }: { route: Route }) {
   // One component for both routes, so the search keeps its query while a note is opened beside it.
   if (route.screen === 'notes') return <Notes selectedId={undefined} />
   if (route.screen === 'note') return <Notes selectedId={route.id} />
-  // The Graph arrives in a later task; until then it is empty.
-  return <p>{EMPTY_MESSAGE}</p>
+  return <Graph />
 }

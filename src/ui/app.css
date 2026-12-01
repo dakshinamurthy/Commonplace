@@ -176,3 +176,32 @@ button.primary {
   font-weight: 700;
   margin-bottom: 0.25rem;
 }
+
+.graph {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.graph-main {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.graph-side {
+  flex: 0 1 15rem;
+  min-width: 0;
+}
+
+.graph-canvas {
+  position: relative; /* Cytoscape's own rule, kept here because its inline <style> is blocked by the CSP */
+  height: 24rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+
+.graph-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

@@ -55,7 +55,7 @@ graph LR
 | T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | done |
 | T-006 | Search notes | T-003 | S | search, ui | done |
 | T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | done |
-| T-008 | Graph view opens notes | T-007 | S | ui | pending |
+| T-008 | Graph view opens notes | T-007 | S | ui | done |
 | T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | pending |
 | T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | pending |
 | T-011 | Worth watching? classifies findings with the default rules | T-004 | M | rules, notes, ui | pending |
@@ -265,7 +265,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-007 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `ui` |
 | **Test Cases** | TC-015, E2E-015, TC-040 |
@@ -274,11 +274,16 @@ graph LR
 **What it delivers:** the Graph tab shows notes as nodes and links as edges; clicking a node opens the note; if the graph fails, the list still works.
 
 **Acceptance Criteria:**
-- [ ] `cytoscape` force layout; labels via `data(label)` only; no HTML-label or popper plugins; no selectors built from titles.
-- [ ] An accessible node list (buttons per note, "N notes, M links") beside the canvas, used by keyboard users and E2E-015.
-- [ ] Render failure caught; list view stays; static log message.
+- [x] `cytoscape` force layout; labels via `data(label)` only; no HTML-label or popper plugins; no selectors built from titles.
+- [x] An accessible node list (buttons per note, "N notes, M links") beside the canvas, used by keyboard users and E2E-015.
+- [x] Render failure caught; list view stays; static log message.
 
 **Likely files:** `src/ui/graph/GraphView.tsx`, `e2e/graph.spec.ts`.
+
+**Files changed:**
+- Config: `package.json` (modified: `cytoscape` 3.35.0), `package-lock.json` (modified)
+- App: `src/ui/graph/Graph.tsx` (new), `src/ui/graph/GraphCanvas.tsx` (new), `src/ui/graph/GraphList.tsx` (new), `src/ui/graph/useGraph.ts` (new), `src/ui/graph/graphModel.ts` (new), `src/ui/graph/drawGraph.ts` (new), `src/ui/graph/cytoscapeStyles.ts` (new), `src/ui/App.tsx` (modified), `src/ui/app.css` (modified)
+- Tests: `src/ui/graph/graphModel.test.ts` (new, TC-015 / TC-025 read side), `src/ui/graph/drawGraph.test.ts` (new, TC-015 / TC-040 part), `e2e/graph.spec.ts` (new, E2E-015 / TC-015)
 
 ### T-009: Repeated idea points to the existing note
 
