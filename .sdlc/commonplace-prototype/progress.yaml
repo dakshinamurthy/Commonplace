@@ -16,7 +16,7 @@ phases:
     assumptions_accepted: [Q-1, Q-2, Q-3, Q-4, Q-5, Q-6, Q-7, Q-8]
     feature_profile: {ai_driven: false}
     artifact_versions:
-      feature-spec.md: dad4aeedce9f579fa3c295a4a329f6de3df876d0718bead574c57c94db471551
+      feature-spec.md: 5abd9f5bdbce3f2642cdf0f7abc187d18914790aa2a1c46f61e9c8d70a89c433
     definition_of_done:
       set_by: user
       set_at: 2026-12-01
@@ -26,7 +26,7 @@ phases:
     approved_at: 2026-12-01
     approval: "Approve"
     inputs_read:
-      feature-spec.md: dad4aeedce9f579fa3c295a4a329f6de3df876d0718bead574c57c94db471551
+      feature-spec.md: 5abd9f5bdbce3f2642cdf0f7abc187d18914790aa2a1c46f61e9c8d70a89c433
     artifact_versions:
       technical-design.md: ed6d9dbd0206f8372ed320244c2f2313e98971f8094d7cb96f6dcbe22438ecef
     grill: {status: completed, rounds: 2, decisions: 17}
@@ -58,3 +58,8 @@ source_control:
   verify:   {status: pending}
   review:   {status: pending}
   ship:     {status: pending}
+back_propagation_log:
+  - phase: design
+    edit: "feature-spec.md §12: Q-1, Q-4, Q-7, Q-8 marked resolved (D-11, D-20, D-6, D-8)"
+    approved: "Yes, update spec"
+    stale_phases: []

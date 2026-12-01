@@ -228,17 +228,17 @@ I could not reach the user; each question carries the recommended answer used as
 
 ### Blocking (must resolve before technical design)
 
-- [ ] **Q-1** Rules file format: what columns and signals? *Recommended:* one Markdown table with columns `Verdict | When (conditions on findings) | Reason`, plus a "Signals" list defining finding fields; conditions are simple `field = value` / `field present` joined by AND.
+- [x] **Q-1** Rules file format: what columns and signals? *Recommended:* one Markdown table with columns `Verdict | When (conditions on findings) | Reason`, plus a "Signals" list defining finding fields; conditions are simple `field = value` / `field present` joined by AND. **Resolved in design (D-11).**
 - [ ] **Q-2** Is folder watch required for the prototype? *Recommended:* P1 — the core loop works with upload.
 
 ### Non-blocking
 
 - [ ] **Q-3** Treat OCR as non-AI? *Recommended:* yes (local, non-generative, user-reviewed).
-- [ ] **Q-4** Where does the separate claim-support judgment come from — rules or reviewer? *Recommended:* reviewer-entered claim statuses displayed separately; only the verdict comes from rules.
+- [x] **Q-4** Where does the separate claim-support judgment come from — rules or reviewer? *Recommended:* reviewer-entered claim statuses displayed separately; only the verdict comes from rules. **Resolved in design (D-20).**
 - [ ] **Q-5** Pilot targets in §6? *Recommended:* as written; revisit after the first 20 examples.
 - [ ] **Q-6** Confirm greenfield (no existing code). *Recommended:* yes.
-- [ ] **Q-7** "Strong overlap" for R-009? *Recommended:* design picks a word-overlap threshold and documents it.
-- [ ] **Q-8** Export format: zip vs folder? *Recommended:* `.zip`.
+- [x] **Q-7** "Strong overlap" for R-009? *Recommended:* design picks a word-overlap threshold and documents it. **Resolved in design (D-6).**
+- [x] **Q-8** Export format: zip vs folder? *Recommended:* `.zip`. **Resolved in design (D-8).**
 
 ---
 
