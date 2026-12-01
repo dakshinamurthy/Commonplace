@@ -18,6 +18,7 @@
     "@tesseract.js-data/eng": "1.0.0",
     "cytoscape": "3.35.0",
     "idb": "8.0.4",
+    "jszip": "3.10.1",
     "minisearch": "7.2.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",

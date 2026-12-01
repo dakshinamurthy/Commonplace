@@ -1,6 +1,7 @@
 import './app.css'
 import { Inbox } from './inbox/Inbox'
 import { useDrafts } from './inbox/useDrafts'
+import { ExportButton } from './ExportButton'
 import { Graph } from './graph/Graph'
 import { Notes } from './notes/Notes'
 import { type Route, routeHash, useRoute } from './routes'
@@ -49,6 +50,7 @@ function Shell() {
             </a>
           ))}
         </nav>
+        {isNotesScreen(route) && <ExportButton label="Export .zip" />}
       </header>
       <main>
         <Screen route={route} />
@@ -63,6 +65,11 @@ function Shell() {
 // A single note is opened from the Notes tab, so that tab stays active on `#/notes/:id`.
 function isActiveTab(route: Route, screen: Route['screen']): boolean {
   return route.screen === screen || (route.screen === 'note' && screen === 'notes')
+}
+
+// Export sits in the header of the Notes screen and of an opened note (wireframe 2).
+function isNotesScreen(route: Route): boolean {
+  return route.screen === 'notes' || route.screen === 'note'
 }
 
 function Screen({ route }: { route: Route }) {

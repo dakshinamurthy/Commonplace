@@ -57,7 +57,7 @@ graph LR
 | T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | done |
 | T-008 | Graph view opens notes | T-007 | S | ui | done |
 | T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | done |
-| T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | pending |
+| T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | done |
 | T-011 | Worth watching? classifies findings with the default rules | T-004 | M | rules, notes, ui | pending |
 | T-012 | Rules load at runtime; custom file; invalid-rules errors | T-011 | M | rules, ui | pending |
 | T-013 | Standalone single-file demo | T-012 | M | ui (+ build) | pending |
@@ -313,7 +313,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-007 (links must exist to export) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `export`, `ui` |
 | **Test Cases** | TC-027, TC-004, E2E-004, TC-042, TC-SEC-003, TC-SEC-004 |
@@ -322,14 +322,20 @@ graph LR
 **What it delivers:** Export downloads `commonplace-export.zip` with one `.md` per note, standard relative links between notes and images in `attachments/`.
 
 **Acceptance Criteria:**
-- [ ] Add an Export button to the storage-full message (`src/ui/StorageFull.tsx`) that runs this export (moved from T-005 by the user).
-- [ ] Links are standard relative Markdown links `[Note Title](note-title.md)` using final filenames; **no wiki links** (R-010, D-8, D-17).
-- [ ] Front matter keys `title`, `tags`, `captured`, `source`, each value `JSON.stringify`-ed; `source` passes `safeHttpUrl` (M-3, M-7).
-- [ ] `escapeBody()`: `<` → `&lt;`, `[[`/`![[` escaped, line-leading fences and `{{` neutralised (M-3).
-- [ ] `safeFilename()` per M-4, NFC + lowercase clash check with `-2`, `-3`; attachments `attachments/<uuid>.<ext>` from the sniffed type; every path matches `^(attachments/)?[^/\\]+$`.
-- [ ] `jszip` ≥3.10.1, pinned. Wires the T-005 storage-full Export button.
+- [x] Add an Export button to the storage-full message (`src/ui/StorageFull.tsx`) that runs this export (moved from T-005 by the user).
+- [x] Links are standard relative Markdown links `[Note Title](note-title.md)` using final filenames; **no wiki links** (R-010, D-8, D-17).
+- [x] Front matter keys `title`, `tags`, `captured`, `source`, each value `JSON.stringify`-ed; `source` passes `safeHttpUrl` (M-3, M-7).
+- [x] `escapeBody()`: `<` → `&lt;`, `[[`/`![[` escaped, line-leading fences and `{{` neutralised (M-3).
+- [x] `safeFilename()` per M-4, NFC + lowercase clash check with `-2`, `-3`; attachments `attachments/<uuid>.<ext>` from the sniffed type; every path matches `^(attachments/)?[^/\\]+$`.
+- [x] `jszip` ≥3.10.1, pinned. Wires the T-005 storage-full Export button.
 
 **Likely files:** `src/export/buildExport.ts`, `src/export/safeFilename.ts`, `src/export/escape.ts`, `src/ui/ExportButton.tsx`, `e2e/export.spec.ts`.
+
+**Files changed:**
+- `export` (new): `src/export/index.ts`, `src/export/buildExport.ts`, `src/export/escape.ts` (`escapeBody`, `escapeLinkText`, `encodeLinkTarget`, `frontMatterValue`), `src/export/safeFilename.ts` (`safeFilename`, `assignFilenames`)
+- `ui`: `src/ui/ExportButton.tsx` (new), `src/ui/StorageFull.tsx` (modified: Export button), `src/ui/App.tsx` (modified: Export .zip in the Notes header)
+- Dependency: `package.json`, `package-lock.json` (modified: `jszip` 3.10.1, pinned)
+- Tests: `src/export/buildExport.test.ts` (new, TC-027, TC-SEC-003, TC-SEC-004), `src/export/safeFilename.test.ts` (new, TC-SEC-004), `e2e/export.spec.ts` (new, E2E-004 / TC-004), `e2e/storage-full.spec.ts` (modified: the Export button is now expected in the message, plus a download test)
 
 ### T-011: Worth watching? classifies findings with the default rules
 
