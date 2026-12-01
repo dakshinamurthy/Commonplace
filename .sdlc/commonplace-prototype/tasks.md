@@ -54,7 +54,7 @@ graph LR
 | T-004 | Edit a kept note within limits | T-002 | S | notes, ui | done |
 | T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | done |
 | T-006 | Search notes | T-003 | S | search, ui | done |
-| T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | pending |
+| T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | done |
 | T-008 | Graph view opens notes | T-007 | S | ui | pending |
 | T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | pending |
 | T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | pending |
@@ -240,7 +240,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `related`, `notes`, `ui` |
 | **Test Cases** | TC-024, TC-025, TC-003, E2E-003 |
@@ -249,10 +249,16 @@ graph LR
 **What it delivers:** a note suggests related notes with a reason; Add link creates a link, the target shows a backlink, and removing it clears both.
 
 **Acceptance Criteria:**
-- [ ] Suggest when ≥3 shared non-stop words or ≥1 shared tag; reasons "Shared tag: <tag>" / "Shared words: …" (D-6); Dismiss hides it for the view.
-- [ ] `links` keyed `[fromId, toId]` with a `toId` index; backlinks derived, never stored (D-10).
+- [x] Suggest when ≥3 shared non-stop words or ≥1 shared tag; reasons "Shared tag: <tag>" / "Shared words: …" (D-6); Dismiss hides it for the view.
+- [x] `links` keyed `[fromId, toId]` with a `toId` index; backlinks derived, never stored (D-10).
 
 **Likely files:** `src/related/score.ts`, `src/notes/links.ts`, `src/ui/notes/Related.tsx`, `src/ui/notes/Backlinks.tsx`, `e2e/links.spec.ts`.
+
+**Files changed:**
+- `related`: `src/related/index.ts` (new: `relatedFor`; one file instead of `score.ts`), `src/related/stopWords.ts` (new)
+- `notes`: `src/notes/links.ts` (new: `addLink`, `removeLink`, `linksFrom`, `backlinksOf`), `src/notes/index.ts` (modified: exports)
+- `ui`: `src/ui/notes/RelatedPanels.tsx` (new), `src/ui/notes/Related.tsx` (new), `src/ui/notes/Backlinks.tsx` (new), `src/ui/notes/useRelated.ts` (new), `src/ui/notes/NoteView.tsx` (modified: shows the panels), `src/ui/app.css` (modified)
+- Tests: `src/related/related.test.ts` (new, TC-024), `src/notes/links.test.ts` (new, TC-025), `e2e/links.spec.ts` (new, E2E-003 / TC-003, plus reload, Dismiss, shared words, hostile title)
 
 ### T-008: Graph view opens notes
 

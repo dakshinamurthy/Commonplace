@@ -4,6 +4,7 @@ import { logFailure } from '../logFailure'
 import { SafeLink } from '../SafeLink'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { NoteEditor } from './NoteEditor'
+import { RelatedPanels } from './RelatedPanels'
 
 type NoteState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; note: Note | undefined }
 
@@ -59,6 +60,7 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
       ) : (
         <NoteContent note={note} />
       )}
+      {!editing && <RelatedPanels note={note} />}
     </article>
   )
 }

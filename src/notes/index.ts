@@ -3,6 +3,8 @@ export { discardDraft, keepDraft, listDrafts, saveDraft, updateDraftIfExists } f
 export type { DraftOcrFields, KeepResult } from './drafts'
 export { STORAGE_FULL_MESSAGE } from './errors'
 export type { StorageFull } from './errors'
+export { addLink, backlinksOf, linksFrom, removeLink } from './links'
+export type { AddLinkResult } from './links'
 export { countNotes, getAttachment, getNote, listNotes, updateNote } from './notes'
 export type { UpdateResult } from './notes'
 export { safeHttpUrl } from './safeUrl'

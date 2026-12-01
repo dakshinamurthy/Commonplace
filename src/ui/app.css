@@ -149,3 +149,30 @@ button.primary {
   padding-left: 1.25rem;
   overflow-wrap: anywhere;
 }
+
+.related-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.related-row > * {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.related {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.related li {
+  margin-bottom: 0.5rem;
+}
+
+.label {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
