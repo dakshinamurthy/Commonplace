@@ -16,7 +16,7 @@ phases:
     assumptions_accepted: [Q-1, Q-2, Q-3, Q-4, Q-5, Q-6, Q-7, Q-8]
     feature_profile: {ai_driven: false}
     artifact_versions:
-      feature-spec.md: 4df3b47e1423f1fc7f52889538fb5ebd959d2b86b63d1a0d6069339b8ebf443d
+      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
     definition_of_done:
       set_by: user
       set_at: 2026-12-01
@@ -26,7 +26,7 @@ phases:
     approved_at: 2026-12-01
     approval: "Approve"
     inputs_read:
-      feature-spec.md: 4df3b47e1423f1fc7f52889538fb5ebd959d2b86b63d1a0d6069339b8ebf443d
+      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
     artifact_versions:
       technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
     grill: {status: completed, rounds: 2, decisions: 17}
@@ -61,9 +61,22 @@ source_control:
     design_edits_applied: [E-1, E-2, export-standard-links]
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for security"
     inputs_read:
-      feature-spec.md: 4df3b47e1423f1fc7f52889538fb5ebd959d2b86b63d1a0d6069339b8ebf443d
+      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
       technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
-  plan:     {status: pending}
+  plan:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approve all"
+    answers: {Q-P1: "Image is too large: max 25 megapixels", Q-P2: accessible node list, Q-P3: fix spec TL;DR, Q-P4: one-page wireframe per screen before T-002, TC-SEC-001: stays in T-013}
+    artifact_versions:
+      user-flows.md: 2cfbcde9b34b19784ad1eed8e79b2b148910d7dd0846a238916fbbb8ec6d24d6
+      test-plan.md: 4154f05abb73b533f61a65e2c1cba4ac9c0478af402bfbea300ea8f0683b4d86
+      tasks.md: c0b92b647046bd642a928a3610844a875ee083dc251f859ca9bca7c3b3d9d5b2
+    definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
+    inputs_read:
+      feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
+      technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
+      security-review.md: 32c5bd54073ed55a1f28c3b2906e844dd6fb4842c0026d1b3575c382f6fd9856
   eval-plan: {status: skipped, reason: not AI-driven}
   build:    {status: pending}
   verify:   {status: pending}
@@ -78,4 +91,8 @@ back_propagation_log:
     edit: "E-1 demo without OCR + hash CSP (D-13); E-2 limits; R-010/D-8/D-17 switched from Obsidian wiki links to standard relative links; CSP M-2 additions"
     files: [feature-spec.md, technical-design.md, security-review.md]
     approved: "Yes, all three"
+    stale_phases: []
+  - phase: plan
+    edit: "feature-spec.md TL;DR: removed leftover '; wiki links' (R-010 unchanged)"
+    approved: "Approve all"
     stale_phases: []

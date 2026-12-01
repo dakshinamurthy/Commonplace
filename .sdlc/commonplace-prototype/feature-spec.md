@@ -6,7 +6,7 @@
 
 - **Problem:** self-directed learners save screenshots and videos across apps, rarely revisit them, can't find an idea later, and can't tell whether a saved video deserves their time.
 - **Who:** one individual learner/builder, using a desktop browser, several times a week.
-- **MVP:** a browser-local app: upload a screenshot → English OCR + detected URLs → review inbox → editable note → search, related-note suggestions, links, backlinks, graph → Markdown export (standard relative links; wiki links). Plus a **Worth watching?** panel that classifies *reviewer-entered findings* against an editable Markdown rules file (first matching row wins), showing **watch value** and **claim support** separately.
+- **MVP:** a browser-local app: upload a screenshot → English OCR + detected URLs → review inbox → editable note → search, related-note suggestions, links, backlinks, graph → Markdown export (standard relative links). Plus a **Worth watching?** panel that classifies *reviewer-entered findings* against an editable Markdown rules file (first matching row wins), showing **watch value** and **claim support** separately.
 - **Deferred:** web/video capture, video upload, transcript-backed review, chat and backlog imports, account integrations, sync (full list in §5).
 - **Blocking open questions:** none block design if the recommended answers in §12 (all marked *Assumption*) are accepted; the user should confirm Q-1 (rules-file format) and Q-2 (folder-watch is P1, not P0).
 
