@@ -2,7 +2,7 @@ import './app.css'
 import { Inbox } from './inbox/Inbox'
 import { useDrafts } from './inbox/useDrafts'
 import { EMPTY_MESSAGE } from './messages'
-import { NoteView } from './notes/NoteView'
+import { Notes } from './notes/Notes'
 import { type Route, routeHash, useRoute } from './routes'
 
 const TABS = [
@@ -67,7 +67,9 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
 
 function Screen({ route }: { route: Route }) {
   if (route.screen === 'inbox') return <Inbox />
-  if (route.screen === 'note') return <NoteView key={route.id} id={route.id} />
-  // The Notes list and the Graph arrive in later tasks; until then they are empty.
+  // One component for both routes, so the search keeps its query while a note is opened beside it.
+  if (route.screen === 'notes') return <Notes selectedId={undefined} />
+  if (route.screen === 'note') return <Notes selectedId={route.id} />
+  // The Graph arrives in a later task; until then it is empty.
   return <p>{EMPTY_MESSAGE}</p>
 }

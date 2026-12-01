@@ -3,7 +3,7 @@ export { discardDraft, keepDraft, listDrafts, saveDraft, updateDraftIfExists } f
 export type { DraftOcrFields, KeepResult } from './drafts'
 export { STORAGE_FULL_MESSAGE } from './errors'
 export type { StorageFull } from './errors'
-export { countNotes, getAttachment, getNote, updateNote } from './notes'
+export { countNotes, getAttachment, getNote, listNotes, updateNote } from './notes'
 export type { UpdateResult } from './notes'
 export { safeHttpUrl } from './safeUrl'
 export type { Attachment, Draft, Note, NoteEdits } from './types'

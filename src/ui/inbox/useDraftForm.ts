@@ -2,6 +2,7 @@ import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 
 import { discardDraft } from '../../capture'
 import { type Draft, keepDraft } from '../../notes'
 import { logFailure } from '../logFailure'
+import { reindexNote } from '../notes/noteSearch'
 import { routeHash } from '../routes'
 import { notifyDraftsChanged } from './useDrafts'
 
@@ -24,9 +25,7 @@ export function useDraftForm(draft: Draft) {
     try {
       const result = await keepDraft(draft.id, edits)
       if (result.ok) {
-        notifyDraftsChanged()
-        window.location.hash = routeHash({ screen: 'note', id: result.noteId })
-        return
+        return openKeptNote(result.noteId)
       }
       // Nothing is reloaded or cleared: the form and the draft stay as they are (D-23).
       if (result.reason === 'storage-full') return setStorageFull(true)
@@ -50,6 +49,13 @@ export function useDraftForm(draft: Draft) {
   }
 
   return { values, setField, error, storageFull, keep, discard }
+}
+
+// After Keep: the search index learns of the note (D-5), the Inbox drops the draft, and the note opens.
+function openKeptNote(noteId: string): void {
+  void reindexNote(noteId)
+  notifyDraftsChanged()
+  window.location.hash = routeHash({ screen: 'note', id: noteId })
 }
 
 function ocrValues(draft: Draft): Pick<DraftValues, 'text' | 'urls'> {

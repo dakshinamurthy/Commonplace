@@ -12,6 +12,12 @@ export async function getNote(id: string): Promise<Note | undefined> {
   return (await getDb()).get('notes', id)
 }
 
+// Every kept note, the most recently captured first (the order the Notes tab lists them in).
+export async function listNotes(): Promise<Note[]> {
+  const notes = await (await getDb()).getAll('notes')
+  return notes.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
+}
+
 export async function getAttachment(id: string): Promise<Attachment | undefined> {
   return (await getDb()).get('attachments', id)
 }

@@ -53,7 +53,7 @@ graph LR
 | T-003 | OCR text and clickable URLs in the draft | T-002 | M | capture, ocr, notes, ui | done |
 | T-004 | Edit a kept note within limits | T-002 | S | notes, ui | done |
 | T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | done |
-| T-006 | Search notes | T-003 | S | search, ui | pending |
+| T-006 | Search notes | T-003 | S | search, ui | done |
 | T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | pending |
 | T-008 | Graph view opens notes | T-007 | S | ui | pending |
 | T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | pending |
@@ -214,7 +214,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-003 (E2E-001 needs OCR text) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `search`, `ui` |
 | **Test Cases** | TC-023, TC-001, E2E-001 |
@@ -223,10 +223,17 @@ graph LR
 **What it delivers:** typing in the Notes search finds notes by title, text, tags or URLs, case-insensitively.
 
 **Acceptance Criteria:**
-- [ ] `minisearch` index rebuilt on load and updated on save/delete (D-5); reads notes only through `notes` read functions.
-- [ ] Highlighting via React elements, not string replace; "No notes match" when empty.
+- [x] `minisearch` index rebuilt on load and updated on save/delete (D-5); reads notes only through `notes` read functions. (`remove` is built and tested; the Delete action that calls it is T-014.)
+- [x] Highlighting via React elements, not string replace; "No notes match" when empty.
 
 **Likely files:** `src/search/index.ts`, `src/ui/notes/SearchBox.tsx`, `e2e/capture-to-search.spec.ts`.
+
+**Files changed:**
+- Config: `package.json` (modified: `minisearch` 7.2.0), `package-lock.json` (modified)
+- search: `src/search/index.ts` (new), `src/search/noteIndex.ts` (new), `src/search/highlight.ts` (new)
+- notes: `src/notes/notes.ts` (modified: `listNotes`), `src/notes/index.ts` (modified: export)
+- ui: `src/ui/notes/Notes.tsx` (new), `src/ui/notes/SearchBox.tsx` (new), `src/ui/notes/NoteList.tsx` (new), `src/ui/notes/noteSearch.ts` (new), `src/ui/notes/useNoteSearch.ts` (new), `src/ui/App.tsx` (modified: Notes tab), `src/ui/app.css` (modified), `src/ui/inbox/useDraftForm.ts` (modified: index updated on Keep), `src/ui/notes/useNoteForm.ts` (modified: index updated on save)
+- Tests: `src/search/search.test.ts` (new, TC-023), `src/notes/listNotes.test.ts` (new), `e2e/capture-to-search.spec.ts` (new, E2E-001 / TC-001 and TC-023 at the screen)
 
 ### T-007: Related-note suggestions become links and backlinks
 

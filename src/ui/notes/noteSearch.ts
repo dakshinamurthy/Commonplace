@@ -1,0 +1,32 @@
+import { getNote } from '../../notes'
+import { buildSearchIndex, type SearchIndex } from '../../search'
+
+const CHANGED = 'commonplace:search-index-changed'
+
+// One index per tab, built from the stored notes the first time a screen needs it (D-5: rebuilt on
+// load). A failed build is forgotten, so the next visit to the Notes tab tries again.
+let loading: Promise<SearchIndex> | undefined
+
+export function loadSearchIndex(): Promise<SearchIndex> {
+  loading ??= buildSearchIndex().catch((error: unknown) => {
+    loading = undefined
+    throw error
+  })
+  return loading
+}
+
+// Tells the Notes tab (when it is showing) that the index changed, so it lists again.
+export function onSearchIndexChanged(listener: () => void): () => void {
+  window.addEventListener(CHANGED, listener)
+  return () => window.removeEventListener(CHANGED, listener)
+}
+
+// Called after a note is kept or saved (D-5: updated on save): the stored note replaces the one in
+// the index. With no index built yet there is nothing to update; the first build reads the new note.
+export async function reindexNote(id: string): Promise<void> {
+  if (!loading) return
+  const [index, note] = await Promise.all([loading, getNote(id)])
+  if (!note) return
+  index.upsert(note)
+  window.dispatchEvent(new Event(CHANGED))
+}

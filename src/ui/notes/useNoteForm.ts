@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { type Note, updateNote } from '../../notes'
 import { logFailure } from '../logFailure'
+import { reindexNote } from './noteSearch'
 
 export type NoteValues = { title: string; text: string; tags: string; urls: string }
 
@@ -29,7 +30,10 @@ export function useNoteForm(note: Note, onSaved: (saved: Note) => void) {
     const edits = { ...values, tags: values.tags.split(','), urls: values.urls.split('\n') }
     try {
       const result = await updateNote(note.id, edits)
-      if (result.ok) onSaved(result.note)
+      if (result.ok) {
+        void reindexNote(note.id)
+        onSaved(result.note)
+      }
       else if (result.reason === 'storage-full') setStorageFull(true)
       else setError(result.message)
     } catch (failure) {
