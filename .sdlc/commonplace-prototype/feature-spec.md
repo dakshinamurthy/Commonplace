@@ -6,7 +6,7 @@
 
 - **Problem:** self-directed learners save screenshots and videos across apps, rarely revisit them, can't find an idea later, and can't tell whether a saved video deserves their time.
 - **Who:** one individual learner/builder, using a desktop browser, several times a week.
-- **MVP:** a browser-local app: upload a screenshot → English OCR + detected URLs → review inbox → editable note → search, related-note suggestions, links, backlinks, graph → Markdown export (Obsidian wiki links). Plus a **Worth watching?** panel that classifies *reviewer-entered findings* against an editable Markdown rules file (first matching row wins), showing **watch value** and **claim support** separately.
+- **MVP:** a browser-local app: upload a screenshot → English OCR + detected URLs → review inbox → editable note → search, related-note suggestions, links, backlinks, graph → Markdown export (standard relative links; wiki links). Plus a **Worth watching?** panel that classifies *reviewer-entered findings* against an editable Markdown rules file (first matching row wins), showing **watch value** and **claim support** separately.
 - **Deferred:** web/video capture, video upload, transcript-backed review, chat and backlog imports, account integrations, sync (full list in §5).
 - **Blocking open questions:** none block design if the recommended answers in §12 (all marked *Assumption*) are accepted; the user should confirm Q-1 (rules-file format) and Q-2 (folder-watch is P1, not P0).
 
@@ -58,7 +58,7 @@ flowchart LR
 | **Problem validity** | Source spec describes a concrete user who saves and rarely revisits, and wants to know which part of a talk to watch (worked example: Skim · 10:38–16:40). | 4/5 |
 | **Why now** | No external trigger stated; the trigger is de-risking the review flow before building video capture ("next release"). | 2/5 |
 | **Impact breadth** | Single-user personal tool; no user counts given. | 2/5 |
-| **Alternatives considered** | Obsidian/notes apps hold notes but don't OCR, recommend, or show provenance; the prototype exports to Obsidian instead of replacing it. | 4/5 |
+| **Alternatives considered** | Obsidian/notes apps hold notes but don't OCR, recommend, or show provenance; the prototype is standalone and exports plain Markdown any of them can open. | 4/5 |
 | **Measurable outcome** | Pilot measures named (reviewer agreement, evidence links, retrieval time); targets set below as *Assumptions* (source says "establish targets after testing"). | 4/5 |
 | **Total** | | **16/25** |
 
@@ -88,7 +88,7 @@ flowchart LR
 | R-007 | Related-note suggestions from shared words and tags, with a reason | Given two notes sharing tag `ai-coding`, When viewing one, Then the other is suggested with reason "Shared tag: ai-coding". The user can Add link or Dismiss. |
 | R-008 | Links, backlinks and graph | Given note A linked to B, Then B shows a backlink to A, and the graph shows an edge A–B; clicking either node opens the note. Removing the link removes both. |
 | R-009 | Repeated idea points to the existing note | Given a new draft whose text strongly overlaps an existing note, When reviewing, Then the draft shows "You may already have this: <note title>" with a link. |
-| R-010 | Markdown export with attachments and Obsidian wiki links | Given kept notes with links and images, When the user exports, Then they get a `.zip` with one `.md` per note (front matter: title, tags, capture date, source URL), links as `[[Note Title]]`, and the images in `attachments/` referenced by relative path. |
+| R-010 | Markdown export with attachments and standard relative links | Given kept notes with links and images, When the user exports, Then they get a `.zip` with one `.md` per note (front matter: title, tags, capture date, source URL), links as standard relative Markdown links `[Note Title](note-title.md)`, and the images in `attachments/` referenced by relative path. |
 | R-011 | Worth watching? panel: reviewer enters goal and findings | Given a note, When the user opens Worth watching?, Then they can enter goal, what was reviewed (metadata-only / transcript / footage), relevant segment (start–end), checked reference (URL + what it supports), and claims (text, timestamp, status: supported / contradicted / unverified). |
 | R-012 | Classify via rules file: first matching row gives verdict + reason | Given findings "reviewed: transcript, relevant segment 10:38–16:40, rest off-goal", When classified with the default rules, Then the verdict is **Skim · 10:38–16:40** with the row's reason, and the output names the goal and what was reviewed. Given only a title, Then **Not enough evidence**. Given a checked official guide that answers the goal and low added value, Then **Go to the source** with the guide link. |
 | R-013 | Watch value and claim support are separate | Given a useful technique segment and a headline claim marked unverified, When classified, Then the panel shows the verdict and, separately, a claim-support list with each claim's status and timestamp. |
@@ -218,7 +218,7 @@ No LLM, agent, retrieval, or AI-generated content surface in this feature. Reaso
 | # | Category | Severity Hint | Concern | Why | Suggested Direction | For `security` |
 |---|----------|---------------|---------|-----|---------------------|:------------:|
 | SC-001 | Sensitive data | Low | Screenshots with PII persist in browser storage | Shared machines expose them | Notice in UI (RK-2); "Delete all data" control | Yes |
-| SC-002 | New attack surface | Med | OCR text, notes and exported Markdown could carry `javascript:` URLs or HTML | XSS in the app or in Obsidian | Render as text; allow only http/https links; escape on export | Yes |
+| SC-002 | New attack surface | Med | OCR text, notes and exported Markdown could carry `javascript:` URLs or HTML | XSS in the app or in a Markdown viewer that opens the export | Render as text; allow only http/https links; escape on export | Yes |
 | SC-003 | New attack surface | Med | Custom rules file is parsed and rendered | Malicious file could inject HTML or hang the parser | Treat as data, cap size (e.g. 256 KB), escape output | Yes |
 | SC-004 | External dependencies | Low | New OCR/zip/Markdown packages | Supply-chain risk | Pin versions, use well-known packages | Yes |
 

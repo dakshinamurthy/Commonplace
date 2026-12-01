@@ -16,7 +16,7 @@ phases:
     assumptions_accepted: [Q-1, Q-2, Q-3, Q-4, Q-5, Q-6, Q-7, Q-8]
     feature_profile: {ai_driven: false}
     artifact_versions:
-      feature-spec.md: 5abd9f5bdbce3f2642cdf0f7abc187d18914790aa2a1c46f61e9c8d70a89c433
+      feature-spec.md: 4df3b47e1423f1fc7f52889538fb5ebd959d2b86b63d1a0d6069339b8ebf443d
     definition_of_done:
       set_by: user
       set_at: 2026-12-01
@@ -26,9 +26,9 @@ phases:
     approved_at: 2026-12-01
     approval: "Approve"
     inputs_read:
-      feature-spec.md: 5abd9f5bdbce3f2642cdf0f7abc187d18914790aa2a1c46f61e9c8d70a89c433
+      feature-spec.md: 4df3b47e1423f1fc7f52889538fb5ebd959d2b86b63d1a0d6069339b8ebf443d
     artifact_versions:
-      technical-design.md: ed6d9dbd0206f8372ed320244c2f2313e98971f8094d7cb96f6dcbe22438ecef
+      technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
     grill: {status: completed, rounds: 2, decisions: 17}
     adrs: [0001, 0002, 0003, 0004, 0005, 0006]
     definition_of_done_result: {DoD-1: met, DoD-2: met, DoD-3: met}
@@ -57,12 +57,12 @@ source_control:
     approval: "Approved security review"
     verdict: Approve
     artifact_versions:
-      security-review.md: 544f5d90f81367ca55144d18f615a4829540987056010d6662e774e4ec1515e8
-    pending_design_edits: [E-1, E-2, E-3]   # awaiting user decision
+      security-review.md: 32c5bd54073ed55a1f28c3b2906e844dd6fb4842c0026d1b3575c382f6fd9856
+    design_edits_applied: [E-1, E-2, export-standard-links]
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for security"
     inputs_read:
-      feature-spec.md: 5abd9f5bdbce3f2642cdf0f7abc187d18914790aa2a1c46f61e9c8d70a89c433
-      technical-design.md: ed6d9dbd0206f8372ed320244c2f2313e98971f8094d7cb96f6dcbe22438ecef
+      feature-spec.md: 4df3b47e1423f1fc7f52889538fb5ebd959d2b86b63d1a0d6069339b8ebf443d
+      technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
   plan:     {status: pending}
   eval-plan: {status: skipped, reason: not AI-driven}
   build:    {status: pending}
@@ -73,4 +73,9 @@ back_propagation_log:
   - phase: design
     edit: "feature-spec.md §12: Q-1, Q-4, Q-7, Q-8 marked resolved (D-11, D-20, D-6, D-8)"
     approved: "Yes, update spec"
+    stale_phases: []
+  - phase: security
+    edit: "E-1 demo without OCR + hash CSP (D-13); E-2 limits; R-010/D-8/D-17 switched from Obsidian wiki links to standard relative links; CSP M-2 additions"
+    files: [feature-spec.md, technical-design.md, security-review.md]
+    approved: "Yes, all three"
     stale_phases: []

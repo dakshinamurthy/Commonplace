@@ -6,7 +6,7 @@
 
 - **Verdict: Approve.** No Critical or High findings. The design's core stance (no backend, no network, untrusted text rendered as text, strict CSP) is sound.
 - **17 findings: 0 Critical, 0 High, 5 Medium, 9 Low, 3 Info.** All four spec callouts (SC-001..SC-004) are **Resolved**; none waived.
-- **Biggest gaps:** the single-file demo cannot satisfy the stated CSP (F-1); the Markdown export can carry content that runs inside Obsidian plugins (F-3); image decode and OCR have no dimension or time bound (F-5); rules parsing and URL validation need tighter rules than the design states (F-6, F-7).
+- **Biggest gaps:** the single-file demo cannot satisfy the stated CSP (F-1); the Markdown export can carry content that runs inside Markdown-tool plugins (F-3); image decode and OCR have no dimension or time bound (F-5); rules parsing and URL validation need tighter rules than the design states (F-6, F-7).
 - **Before the plan phase:** take the three proposed design edits (E-1..E-3, below) to the user. Everything else is carried by the hand-off notes.
 - **Not AI-driven:** no LLM surface. If a later release fills findings automatically from transcripts, re-run this review with the AI steps.
 
@@ -14,7 +14,7 @@
 
 ## Executive Summary
 
-Commonplace is a single-user, browser-only app with no accounts, server or network calls, so the classic web risks (authN/authZ, CSRF, SSRF, SQL injection) do not apply. The real surface is **untrusted content entering the tab** (images, OCR text, a user-loaded rules file, typed findings) and **untrusted content leaving it** (the exported Markdown zip, opened later in Obsidian). Five Medium findings cover those two paths plus resource exhaustion; each is fixed inside the existing modules with no map or ADR change.
+Commonplace is a single-user, browser-only app with no accounts, server or network calls, so the classic web risks (authN/authZ, CSRF, SSRF, SQL injection) do not apply. The real surface is **untrusted content entering the tab** (images, OCR text, a user-loaded rules file, typed findings) and **untrusted content leaving it** (the exported Markdown zip, opened later in a Markdown viewer). Five Medium findings cover those two paths plus resource exhaustion; each is fixed inside the existing modules with no map or ADR change.
 
 ## Attack Surface
 
@@ -28,7 +28,7 @@ Commonplace is a single-user, browser-only app with no accounts, server or netwo
 | Rules file, served | `fetch('/rules/viewing-rules.md')` | Whoever can change the static host's files | Every verdict |
 | Rules file, loaded | File picker, in memory per tab | Whoever handed the user the file | Verdicts for that tab |
 | Hash routes | `#/notes/:id` | Any link the user clicks | DB lookup, rendering |
-| Export | `export/` builds the `.zip` | Local user; consumer is Obsidian/unzip | Files on disk, Obsidian plugins |
+| Export | `export/` builds the `.zip` | Local user; consumer is any Markdown viewer/unzip | Files on disk, Markdown-tool plugins |
 | Delete all data | Settings | Local user; a framing page (clickjacking) | All stored data |
 | Same-origin storage | IndexedDB | Any other page on the same origin | All notes and images |
 | Dependencies and OCR assets | npm packages, WASM, `eng.traineddata` | Package authors, mirrors | Code running in the tab |
@@ -54,7 +54,7 @@ flowchart LR
         DB[(IndexedDB)]
     end
     subgraph Out["Leaves the app"]
-        ZIP[Markdown zip, then Obsidian]
+        ZIP[Markdown zip, then any viewer]
         EXT[External link, new tab]
     end
     IMG -- X1 F-5 F-13 --> CAP
@@ -102,7 +102,7 @@ flowchart LR
 |---|-----|----------|-----------|----------|---------|------------|
 | F-1 | Med | Misconfig / XSS defence | CWE-693, A05 | design D-13 vs D-14, Security table | The single-file demo inlines script and CSS, which `script-src 'self'` blocks. On `file://` there is no `'self'` origin either. As written, the demo breaks or someone adds `'unsafe-inline'`. | M-1 |
 | F-2 | Low | CSP gaps, clickjacking | CWE-1021, A05 | Security table (CSP) | No `object-src`, `base-uri`, `form-action`, `frame-src`. A `<meta>` CSP cannot set `frame-ancestors`, so a hostile page can frame the app and trick a click on **Delete all data**. | M-2 |
-| F-3 | Med | Output encoding (downstream) | CWE-116, CWE-94, A03 | D-8, D-17, `export/` | Note text is untrusted OCR. Exported as Markdown it can hold a `dataviewjs` fence or `<% %>` (Obsidian plugins execute these), raw HTML, or `[[` links. A title with a newline or `---` can inject front-matter keys. Design only says "escapes front matter values". | M-3 |
+| F-3 | Med | Output encoding (downstream) | CWE-116, CWE-94, A03 | D-8, D-17, `export/` | Note text is untrusted OCR. Exported as Markdown it can hold a `dataviewjs` fence or `<% %>` (executed by some Markdown tools' plugins), raw HTML, or `[[` links. A title with a newline or `---` can inject front-matter keys. Design only says "escapes front matter values". | M-3 |
 | F-4 | Low | Path handling | CWE-22, CWE-73 | D-17 | "Filename-safe title" is undefined: `..`, `/`, `:`, reserved names, wiki-link characters, and case-insensitive clashes (macOS/Windows) are not covered. | M-4 |
 | F-5 | Med | Resource exhaustion | CWE-400, CWE-409 | D-18, Limits | 10 MB caps file size only. A small PNG can declare 30000×30000 pixels and exhaust memory on decode or OCR. OCR has no timeout or queue limit. Folder watch (P1) feeds files with no user action. | M-5 |
 | F-6 | Med | Injection into parser | CWE-1321, CWE-1333, A03 | D-11, D-21 | The rules file is attacker-controlled. Field names and `{reason.placeholders}` from it could reach object keys (`__proto__`) or walk arbitrary paths. Per-cell and per-row-condition limits are absent. A loaded custom file overrides verdicts with no visible sign. | M-6 |
@@ -139,7 +139,7 @@ Each row names where, what, and the test in Hand-Off Notes that proves it.
 |---|-------|------|-------------|
 | M-1 (F-1) | `vite.config.ts`, `index.html` | Generate the CSP at build, two variants. Served build: as in the design plus M-2. Demo build: hash-based (`script-src 'sha256-…' 'wasm-unsafe-eval'`, `style-src 'sha256-…'`) computed from the inlined blocks; never `'unsafe-inline'`. See E-1 for what the demo does about OCR. | TC-SEC-001 |
 | M-2 (F-2) | CSP + host config | Add `object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'self'`. Hosting must send `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`; `vite preview` sets the same. Delete-all keeps its confirm step. | TC-SEC-001, 002 |
-| M-3 (F-3) | `src/export/` | Every front-matter value via `JSON.stringify` (valid YAML, no raw newlines). Body goes through `escapeBody()`: `<` to `&lt;`, `[[` and `![[` backslash-escaped, line-leading fences (backtick or tilde) and `{{` neutralised. Wiki links use the sanitised file stem only (M-4). | TC-SEC-003 |
+| M-3 (F-3) | `src/export/` | Every front-matter value via `JSON.stringify` (valid YAML, no raw newlines). Body goes through `escapeBody()`: `<` to `&lt;`, `[[` and `![[` backslash-escaped, line-leading fences (backtick or tilde) and `{{` neutralised. Relative links use the sanitised filename only (M-4). | TC-SEC-003 |
 | M-4 (F-4) | `src/export/` | `safeFilename()`: drop `/ \ : * ? " < > \| # ^ [ ]` and control chars; trim dots and spaces; reject Windows reserved names; ≤100 chars; empty becomes "Untitled"; clash check is NFC + lowercase. Attachments are `attachments/<uuid>.<ext>` with the extension from the sniffed type. Assert each zip path matches `^(attachments/)?[^/\\]+$`. | TC-SEC-004 |
 | M-5 (F-5) | `src/capture/`, `src/ocr/` | Read dimensions from the PNG/JPEG/WebP header before any decode; reject over 25 megapixels. Magic-byte check includes the WebP `RIFF....WEBP` form. OCR queue: one job at a time, at most 20 pending. 60 s OCR timeout marks the draft `failed` and recreates the worker. | TC-SEC-005 |
 | M-6 (F-6) | `src/rules/` | Parse into `Map`s. Valid fields are a **fixed list in code**; the Signals section may only name a subset. Unknown field, `__proto__`, `constructor`, `prototype` give a row error. Placeholders resolve through a `switch` on that list, never a dynamic path walk. Caps: 10 conditions per row, 500 chars per cell, 50 placeholders per reason. Check `file.size` before `.text()`. While a custom file is loaded the panel shows "Custom rules: <name>". | TC-SEC-006 |
@@ -199,3 +199,7 @@ The CSP string in the Security table also needs the M-2 additions; fold that int
 ## Verdict Rationale
 
 **Approve**: there are no Critical or High findings, and no Medium changes user flows or the structure of the test plan. The five Mediums are bounded implementation rules inside modules the design already has, plus one demo-CSP decision (E-1) that the user should confirm. If the user prefers the design document itself to carry E-1..E-3 before planning starts, treat this as **Request Changes** until they are applied; no finding would change.
+
+## Resolution of proposed edits
+
+User approved E-1, E-2 and, in place of E-3, a change to standard relative Markdown links in the export (R-010, D-8, D-17); M-3 and M-4 apply to it. Applied to `technical-design.md` and `feature-spec.md` on 2026-12-01.

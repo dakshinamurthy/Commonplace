@@ -43,16 +43,16 @@ New dependencies, all required by an MVP requirement: `idb` (R-005), `tesseract.
 | D-5 | Search | `minisearch` index over title, text, tags, URLs; rebuilt on load, updated on save | Linear `includes()` scan | Case-insensitive, ranked, fast at thousands of notes (R-006) |
 | D-6 | Related and repeated | Stop-word-filtered word sets per note; suggest when ≥3 shared words or ≥1 shared tag, with the reason; repeated idea when Jaccard overlap ≥0.6 | Embeddings | No AI in the MVP; reasons are explainable (R-007, R-009; settles Q-7) |
 | D-7 | Graph | `cytoscape` with a force layout; click a node to open the note | Hand-drawn SVG; d3 | Mature, handles clicks and layout (R-008) |
-| D-8 | Export | `jszip`: one `.md` per note with front matter, `[[wiki links]]`, `attachments/` | Folder download | One file to save; Obsidian-ready (R-010; settles Q-8) |
+| D-8 | Export | `jszip`: one `.md` per note with front matter, standard relative links `[Title](file.md)`, `attachments/`; front matter and body escaped per security M-3 | Folder download; `[[wiki links]]` | One file to save; standard links open in any Markdown viewer; the app is standalone, not tied to one tool (R-010; settles Q-8) |
 | D-9 | Tests | Vitest for units; Playwright for E2E | Jest; Cypress | Native to Vite; Playwright covers the acceptance cases |
 | D-10 | Data model | Stores below; UUID ids; backlinks derived from `links`, never stored | Backlinks stored on notes | One source of truth; removing a link removes both views (R-008) |
 | D-11 | Rules syntax | Table `Verdict \| When \| Reason`; `When` is `AND`-joined `field op value` (`=`, `!=`, `>=`, `<=`, `has`) over fields in a **Signals** section; `{placeholders}` in reasons; last row `always` required | Full expression language with OR and nesting | Readable by non-programmers; OR is written as another row (R-012; settles Q-1) |
 | D-12 | Loading rules | Fetch `/rules/viewing-rules.md` with `cache: 'no-store'` on every classification; a loaded custom file lives in memory for that tab | Parse once at build | Edits apply without a rebuild (R-014) |
-| D-13 | Standalone demo | Second Vite build (`build:demo`) → one HTML file with the default rules embedded as text | Separate demo app | Same code, no server needed (R-016) |
+| D-13 | Standalone demo | Second Vite build (`build:demo`) → one HTML file with the default rules embedded as text and a hash-based CSP; no OCR in the demo: upload is disabled with "Upload needs the served app" | Separate demo app; OCR in the demo | Same code, no server needed; `file://` can't load the OCR data under the CSP, and R-016 needs only classification (security E-1) |
 | D-14 | Untrusted content | Note text, OCR text and rule reasons rendered as text, never HTML; links only for `http:`/`https:` with `target="_blank" rel="noopener noreferrer"`; strict CSP | Markdown-to-HTML rendering | Closes XSS paths in SC-002 and SC-003 (R-002) |
 | D-15 | Classifier placement | Pure module `src/rules/` exporting `parseRules(md)` and `classify(rules, findings)`; no React or storage | Logic inside components | Most important logic, easiest to unit test; keeps the trace short |
 | D-16 | Folder watch (P1) | File System Access API; poll the chosen folder every 5 s while the tab is open; hidden where unsupported | Background sync | Only option without native access (R-100) |
-| D-17 | Export filenames | Filename-safe title; `-2`, `-3` on clashes; wiki links use the final names | Note ids as filenames | Readable in Obsidian and links resolve (R-010) |
+| D-17 | Export filenames | `safeFilename()` per security M-4 (strip path and reserved characters, reserved names, ≤100 chars, "Untitled" when empty); case-insensitive `-2`, `-3` on clashes; links use the final names | Note ids as filenames | Readable, safe on every OS, and links resolve (R-010) |
 | D-18 | Upload validation | Accept `image/png`, `image/jpeg`, `image/webp` by checking the file's magic bytes, ≤10 MB; reject anything else with the R-001 message before storing | Trusting the `type` field | The browser's type field is just the extension; magic bytes are reliable (R-001, SC-002) |
 | D-19 | Screens and navigation | Three tabs: **Inbox** (drafts), **Notes** (search + list + note view with related, backlinks and Worth watching?), **Graph**; hash routes `#/inbox`, `#/notes/:id`, `#/graph` | Multi-page app | Static hosting and the single-file demo both work with hash routes (R-003, R-016) |
 | D-20 | Claim support | Reviewer sets each claim's status; shown as a separate list under the verdict; the rules decide only the verdict | Rules also judge claims | Keeps watch value and claim support apart (R-013; settles Q-4) |
@@ -203,9 +203,9 @@ Creates `docs/architecture.md` (first feature) with the modules above. Allowed d
 
 | Area | What the MVP does |
 |------|-------------------|
-| **Auth & input** | No accounts (single user, local). Uploads: magic-byte type check, ≤10 MB (D-18). All text rendered as text; links `http(s)` only (D-14). Rules files ≤256 KB / 200 rows (D-21). CSP: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; connect-src 'self'`. |
+| **Auth & input** | No accounts (single user, local). Uploads: magic-byte type check, ≤10 MB (D-18). All text rendered as text; links `http(s)` only (D-14). Rules files ≤256 KB / 200 rows (D-21). CSP: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'self'`; hosting sends `frame-ancestors 'none'` (security M-2). |
 | **Failure behaviour** | OCR fails or finds nothing → draft with "No text found" (R-002). Storage full → draft kept in memory with the R-005 message (D-23). Invalid rules → error, no verdict (D-22). Graph library fails → list view still works. |
-| **Limits** | 10 MB per image; 256 KB / 200 rows per rules file; tags ≤20 per note; title ≤200 chars. |
+| **Limits** | 10 MB and ≤25 megapixels per image; OCR 60 s timeout, ≤20 pending; 256 KB / 200 rows per rules file; note text ≤100,000 chars; title ≤200 chars; tags ≤20 per note, ≤50 chars each; findings caps per security M-12 (security E-2). |
 | **Logging** | `console.error` for caught failures only; no telemetry. |
 
 ## Testing Approach
@@ -215,10 +215,10 @@ Creates `docs/architecture.md` (first feature) with the modules above. Allowed d
 | `rules/parseRules`, `rules/classify` | Vitest unit | Every verdict, first-match order, each error message (R-012, R-013, R-015) |
 | `related/` scoring | Vitest unit | Suggestion thresholds and reasons; repeated-idea threshold (R-007, R-009) |
 | `capture/` validation and URL detection | Vitest unit | Type and size rejection; only http/https links (R-001, R-002) |
-| `export/` | Vitest unit | Filenames, clashes, wiki links, front matter escaping (R-010) |
+| `export/` | Vitest unit | Filenames, clashes, relative links, front matter and body escaping (R-010) |
 | Upload → keep → search → export | Playwright E2E | The core acceptance case end to end |
 | Edit rules file → classify again | Playwright E2E | Runtime reload and invalid-rule error (R-014, R-015) |
-| Single-file demo | Playwright E2E on `file://` | Embedded rules classify (R-016) |
+| Single-file demo | Playwright E2E on `file://` | Embedded rules classify; upload shows "Upload needs the served app" (R-016) |
 
 ## Rollout
 
