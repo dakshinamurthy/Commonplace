@@ -1,0 +1,49 @@
+import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
+
+// Served-build CSP (technical-design security table plus M-2). `unsafe-inline` is never allowed.
+const CSP_DIRECTIVES = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "img-src 'self' blob: data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-src 'none'",
+  "style-src 'self'",
+]
+
+// A <meta> CSP cannot carry `frame-ancestors`, so the header version adds it (F-2, M-2).
+const CSP_META = CSP_DIRECTIVES.join('; ')
+const CSP_HEADER = `${CSP_META}; frame-ancestors 'none'`
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': CSP_HEADER,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+}
+
+// Build only: the dev server needs inline HMR scripts, so a CSP there would break it (F-16).
+const cspMetaTag: Plugin = {
+  name: 'commonplace-csp-meta',
+  apply: 'build',
+  transformIndexHtml: () => [
+    {
+      tag: 'meta',
+      attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP_META },
+      injectTo: 'head-prepend',
+    },
+  ],
+}
+
+export default defineConfig({
+  plugins: [react(), cspMetaTag],
+  // `vite preview` stands in for the real host, which must send the same headers (M-2).
+  preview: { headers: SECURITY_HEADERS },
+  test: {
+    include: ['src/**/*.test.ts', 'tooling/**/*.test.ts'],
+  },
+})

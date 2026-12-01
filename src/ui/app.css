@@ -1,0 +1,30 @@
+/* style-src 'self': all styling lives in this file, never inline (security M-2). */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
+nav a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.notice {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}

@@ -48,7 +48,7 @@ graph LR
 
 | ID | Title | Blocked by | Cx | Modules | Status |
 |----|-------|-----------|----|---------|--------|
-| T-001 | Project scaffold, CI and empty app shell | None | M | ui (+ build, CI) | pending |
+| T-001 | Project scaffold, CI and empty app shell | None | M | ui (+ build, CI) | done |
 | T-002 | Upload a screenshot and keep it as a note (tracer) | T-001 | M | ui, capture, notes | pending |
 | T-003 | OCR text and clickable URLs in the draft | T-002 | M | capture, ocr, notes, ui | pending |
 | T-004 | Edit a kept note within limits | T-002 | S | notes, ui | pending |
@@ -75,7 +75,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None (can start immediately) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `ui`, build config, CI |
 | **Test Cases** | TC-035, TC-014, E2E-014, TC-SEC-002, E2E-019 |
@@ -84,18 +84,21 @@ graph LR
 **What it delivers:** a developer can clone, install and run the app; a user opening it sees the three empty tabs and the privacy notice; every push is checked by CI.
 
 **Acceptance Criteria:**
-- [ ] Vite + React 18 + TypeScript app with hash routes `#/inbox`, `#/notes/:id`, `#/graph` and empty states ("No notes yet — upload a screenshot").
-- [ ] Vitest and Playwright installed; `playwright.config.ts` has a `preview` project (`webServer`: `npm run build && npx vite preview --port 4173`) used by CI (F-16, M-16).
-- [ ] ESLint with the readable-code limits: `max-lines-per-function` 40, `max-lines` 300, `max-depth` 3, `complexity` 10, `max-params` 4 (tests and generated files exempt); `no-console` allowing only `console.error` (M-14); TC-035 fixtures prove each rule fires.
-- [ ] Dependencies pinned to exact versions, lockfile committed, `.npmrc` with `save-exact=true` and `ignore-scripts=true`; each package name checked on the npm registry before first install.
-- [ ] GitHub Actions workflow `.github/workflows/ci.yml`: `npm ci`, lint, `tsc --noEmit`, Vitest, `npm audit --audit-level=high`, Playwright against `vite preview` of the production build. The project has no CI today.
-- [ ] Served-build CSP from the design plus M-2 (`object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'self'`); `vite preview` sends `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` (TC-SEC-002).
-- [ ] Insecure context shows "Open over HTTPS or localhost" (M-15; asserted later by TC-SEC-001 in T-013).
-- [ ] Notice: "Data lives only in this browser — anyone using this browser profile can read your notes. Export regularly."
+- [x] Vite + React 18 + TypeScript app with hash routes `#/inbox`, `#/notes/:id`, `#/graph` and empty states ("No notes yet — upload a screenshot").
+- [x] Vitest and Playwright installed; `playwright.config.ts` has a `preview` project (`webServer`: `npm run build && npx vite preview --port 4173`) used by CI (F-16, M-16).
+- [x] ESLint with the readable-code limits: `max-lines-per-function` 40, `max-lines` 300, `max-depth` 3, `complexity` 10, `max-params` 4 (tests and generated files exempt); `no-console` allowing only `console.error` (M-14); TC-035 fixtures prove each rule fires.
+- [x] Dependencies pinned to exact versions, lockfile committed, `.npmrc` with `save-exact=true` and `ignore-scripts=true`; each package name checked on the npm registry before first install.
+- [x] GitHub Actions workflow `.github/workflows/ci.yml`: `npm ci`, lint, `tsc --noEmit`, Vitest, `npm audit --audit-level=high`, Playwright against `vite preview` of the production build. The project has no CI today.
+- [x] Served-build CSP from the design plus M-2 (`object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'self'`); `vite preview` sends `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` (TC-SEC-002).
+- [x] Insecure context shows "Open over HTTPS or localhost" (M-15; asserted later by TC-SEC-001 in T-013).
+- [x] Notice: "Data lives only in this browser — anyone using this browser profile can read your notes. Export regularly."
 
 **Likely files:** `package.json`, `.npmrc`, `vite.config.ts`, `index.html`, `eslint.config.js`, `playwright.config.ts`, `.github/workflows/ci.yml`, `src/ui/App.tsx`, `src/ui/routes.ts`, `e2e/empty-state.spec.ts`, `e2e/headers.spec.ts`.
 
-**Files changed:** *(filled in by implement)*
+**Files changed:**
+- Config and tooling: `package.json` (new), `package-lock.json` (new), `.npmrc` (new), `.gitignore` (new), `tsconfig.json` (new), `vite.config.ts` (new), `eslint.config.js` (new), `playwright.config.ts` (new), `.github/workflows/ci.yml` (new)
+- App: `index.html` (new), `src/ui/main.tsx` (new), `src/ui/App.tsx` (new), `src/ui/routes.ts` (new), `src/ui/app.css` (new)
+- Tests: `src/ui/routes.test.ts` (new), `tooling/lint-rules.test.ts` (new, TC-035), `e2e/empty-state.spec.ts` (new, E2E-014 / TC-014), `e2e/headers.spec.ts` (new, E2E-019 / TC-SEC-002)
 
 ### T-002: Upload a screenshot and keep it as a note (tracer bullet)
 

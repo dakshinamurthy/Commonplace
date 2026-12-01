@@ -78,7 +78,20 @@ source_control:
       technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
       security-review.md: 32c5bd54073ed55a1f28c3b2906e844dd6fb4842c0026d1b3575c382f6fd9856
   eval-plan: {status: skipped, reason: not AI-driven}
-  build:    {status: pending}
+  build:
+    status: in_progress
+    current_task: T-002
+    tasks:
+      T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-01
+      waived: false
+      verbatim: "Be able to implement, run tests and show me the output. Start the server locally."
+      items:
+        - {id: DoD-1, item: "The task's behaviour is implemented (acceptance criteria met)", check: agent}
+        - {id: DoD-2, item: "The full test suite runs and its output is shown to the user", check: agent}
+        - {id: DoD-3, item: "The app server is started locally and its URL is given to the user", check: agent}
   verify:   {status: pending}
   review:   {status: pending}
   ship:     {status: pending}
