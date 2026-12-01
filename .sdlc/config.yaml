@@ -1,0 +1,27 @@
+project:
+  name: commonplace
+  artifact_dir: .sdlc
+
+bob:
+  module_path: /Users/dakshinamurthybm/Downloads/bmad-sdlc-module/.claude/worktrees/codebase-onboarding-2a24a0
+
+
+
+templates:
+  spec_evaluation: true
+
+conversation_capture:
+  enabled: true
+
+stack:
+  frontend:
+    language: typescript
+    framework: react
+    test_framework: vitest
+    source_dirs: [src/]
+    test_dir: src/
+
+e2e:
+  framework: playwright
+  test_dir: e2e/
+  base_url: http://localhost:5173

@@ -1,0 +1,60 @@
+feature:
+  slug: commonplace-prototype
+  request: "Here is a spec i have, let's run it through the orchestrator to build this feature out. Scope: Prototype only. Stack: let design decide."
+  source: source-spec.md
+  started_at: 2026-12-01
+stacks:
+  backends: []
+  frontends:
+    - {name: frontend, language: typescript, framework: react, test_framework: vitest, source_dirs: [src/], test_dir: src/}
+stacks_in_scope: [frontend]
+phases:
+  spec:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approve as is"
+    assumptions_accepted: [Q-1, Q-2, Q-3, Q-4, Q-5, Q-6, Q-7, Q-8]
+    feature_profile: {ai_driven: false}
+    artifact_versions:
+      feature-spec.md: dad4aeedce9f579fa3c295a4a329f6de3df876d0718bead574c57c94db471551
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-01
+      waived: true      # user: "No DoD for spec"
+  design:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approve"
+    inputs_read:
+      feature-spec.md: dad4aeedce9f579fa3c295a4a329f6de3df876d0718bead574c57c94db471551
+    artifact_versions:
+      technical-design.md: ed6d9dbd0206f8372ed320244c2f2313e98971f8094d7cb96f6dcbe22438ecef
+    grill: {status: completed, rounds: 2, decisions: 17}
+    adrs: [0001, 0002, 0003, 0004, 0005, 0006]
+    definition_of_done_result: {DoD-1: met, DoD-2: met, DoD-3: met}
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-01
+      waived: false
+      verbatim: "The DoD will be a design doc that covers what we have outlined in MVP. We need not account for any requirements from beyond mvp, but keep them for any reference for future implementations. Make sure every feature gets a design decision accounted for."
+      items:
+        - id: DoD-1
+          item: "technical-design.md covers every MVP (in-scope) requirement in feature-spec.md"
+          check: agent
+        - id: DoD-2
+          item: "Nothing beyond the MVP is designed; deferred items are listed for future reference only"
+          check: agent
+        - id: DoD-3
+          item: "Every MVP feature has at least one Decision Log entry"
+          check: agent
+source_control:
+  branch: feature/commonplace-prototype
+  base_branch: main
+  repositories: [Commonplace]
+  security: {status: pending}
+  plan:     {status: pending}
+  eval-plan: {status: skipped, reason: not AI-driven}
+  build:    {status: pending}
+  verify:   {status: pending}
+  review:   {status: pending}
+  ship:     {status: pending}
