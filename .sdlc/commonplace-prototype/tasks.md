@@ -51,7 +51,7 @@ graph LR
 | T-001 | Project scaffold, CI and empty app shell | None | M | ui (+ build, CI) | done |
 | T-002 | Upload a screenshot and keep it as a note (tracer) | T-001 | M | ui, capture, notes | done |
 | T-003 | OCR text and clickable URLs in the draft | T-002 | M | capture, ocr, notes, ui | done |
-| T-004 | Edit a kept note within limits | T-002 | S | notes, ui | pending |
+| T-004 | Edit a kept note within limits | T-002 | S | notes, ui | done |
 | T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | pending |
 | T-006 | Search notes | T-003 | S | search, ui | pending |
 | T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | pending |
@@ -165,7 +165,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `notes`, `ui` |
 | **Test Cases** | TC-021, TC-002, E2E-002, TC-SEC-012 |
@@ -174,10 +174,15 @@ graph LR
 **What it delivers:** the user edits a note's title, text, tags and URLs, saves, and sees the change after reload; over-long input is refused with a field message.
 
 **Acceptance Criteria:**
-- [ ] Caps enforced in `notes` on write (M-12): text ≤100,000; title ≤200; tags ≤20, each ≤50, lowercased; URLs ≤100 and pass `safeHttpUrl`; findings: goal ≤500, claims ≤50 each ≤500, `reference.supports` ≤500, type guard for enums and `mm:ss`.
-- [ ] `updatedAt` set on save.
+- [x] Caps enforced in `notes` on write (M-12): text ≤100,000; title ≤200; tags ≤20, each ≤50, lowercased; URLs ≤100 and pass `safeHttpUrl` — `updateNote` via `prepareNoteFields`. *(Findings caps moved to T-011 by the user, 2026-12-01: findings don't exist until T-011.)*
+- [x] `updatedAt` set on save.
 
 **Likely files:** `src/notes/validate.ts`, `src/notes/notes.ts`, `src/ui/notes/NoteEditor.tsx`, `e2e/edit-note.spec.ts`.
+
+**Files changed:**
+- `notes`: `src/notes/notes.ts` (modified: `updateNote`, `UpdateResult`), `src/notes/index.ts` (modified: exports)
+- `ui`: `src/ui/notes/NoteView.tsx` (modified: Edit button, editing state), `src/ui/notes/NoteEditor.tsx` (new), `src/ui/notes/useNoteForm.ts` (new), `src/ui/TextField.tsx` (new, moved out of `DraftReview.tsx` for its second use), `src/ui/inbox/DraftReview.tsx` (modified: imports `TextField`)
+- Tests: `src/notes/notes.test.ts` (new, TC-021, TC-SEC-012), `e2e/edit-note.spec.ts` (new, E2E-002 / TC-002, TC-SEC-012 at the screen)
 
 ### T-005: Storage full keeps the draft
 
@@ -311,6 +316,7 @@ graph LR
 
 **Acceptance Criteria:**
 - [ ] `rules/` is pure (no React, no storage): `parseRules(md)` → `{ok, rules}` / `{ok:false, error:{row,message}}`; `classify(rules, findings)` first match wins; `always` row required (D-11, D-15).
+- [ ] Findings caps enforced in `notes` on write (M-12, moved from T-004): goal ≤500, claims ≤50 each ≤500, `reference.supports` ≤500, and a type guard for the enums and `mm:ss`; covered by TC-SEC-012's findings cases.
 - [ ] Parsing into `Map`s with a fixed field list in code; placeholders resolved by a `switch`, URLs returned as tagged segments that `ui` renders through `safeHttpUrl` (M-6, M-7).
 - [ ] `public/rules/viewing-rules.md` holds the design's default table and Signals section.
 - [ ] Claim statuses come from the reviewer, never the rules (D-20).
@@ -444,7 +450,7 @@ graph LR
 | Requirements R-001..R-016, R-100, R-101 | Each in ≥1 task (R-005 spans T-001, T-002, T-004, T-005, T-014) |
 | 57 test cases (42 `TC-`, 15 `TC-SEC-`) | Each in exactly one task, including the 4 manual cases |
 | 21 E2E cases | Each in exactly one task (registry in test-plan.md) |
-| Security mitigations M-1..M-16 | M-1 T-013; M-2 T-001; M-3, M-4 T-010; M-5, M-8, M-9, M-10, M-14 T-003 (M-5 upload half T-002, M-10 keep half T-002); M-6 T-011/T-012; M-7 T-003/T-015; M-11 T-014/T-013; M-12 T-004; M-13 T-017; M-15, M-16 T-001 |
+| Security mitigations M-1..M-16 | M-1 T-013; M-2 T-001; M-3, M-4 T-010; M-5, M-8, M-9, M-10, M-14 T-003 (M-5 upload half T-002, M-10 keep half T-002); M-6 T-011/T-012; M-7 T-003/T-015; M-11 T-014/T-013; M-12 T-004 (findings caps T-011); M-13 T-017; M-15, M-16 T-001 |
 | `GD-` cases | None (not AI-driven) |
 
 ## Open Questions (user to check)

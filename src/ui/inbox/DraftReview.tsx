@@ -1,7 +1,7 @@
-import { useId } from 'react'
 import type { Draft } from '../../notes'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { SafeLink } from '../SafeLink'
+import { TextField } from '../TextField'
 import { useDraftForm } from './useDraftForm'
 
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
@@ -60,29 +60,5 @@ function LinkList({ urlsText }: { urlsText: string }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-type TextFieldProps = { label: string; value: string; onChange: (value: string) => void; rows?: number; hint?: string }
-
-// A labelled input, or a textarea when `rows` is given. The label names the field by `htmlFor`
-// rather than wrapping it: a textarea's contents would otherwise become part of the label's text.
-function TextField({ label, value, onChange, rows, hint }: TextFieldProps) {
-  const id = useId()
-  const hintId = hint ? `${id}-hint` : undefined
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {rows ? (
-        <textarea id={id} value={value} rows={rows} aria-describedby={hintId} onChange={(e) => onChange(e.target.value)} />
-      ) : (
-        <input id={id} type="text" value={value} aria-describedby={hintId} onChange={(e) => onChange(e.target.value)} />
-      )}
-      {hint && (
-        <span id={hintId} className="hint">
-          {hint}
-        </span>
-      )}
-    </div>
   )
 }

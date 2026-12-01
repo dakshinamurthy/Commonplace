@@ -1,5 +1,10 @@
 import { getDb } from './db'
-import type { Attachment, Note } from './types'
+import { prepareNoteFields } from './noteFields'
+import type { Attachment, Note, NoteEdits } from './types'
+
+export type UpdateResult =
+  | { ok: true; note: Note }
+  | { ok: false; reason: 'missing' | 'invalid'; message: string }
 
 export async function getNote(id: string): Promise<Note | undefined> {
   return (await getDb()).get('notes', id)
@@ -11,4 +16,23 @@ export async function getAttachment(id: string): Promise<Attachment | undefined>
 
 export async function countNotes(): Promise<number> {
   return (await getDb()).count('notes')
+}
+
+// Saves an edited note. The caps and the URL check are the ones Keep applies (M-12), and nothing is
+// written when one fails. Read and write share one transaction so an edit cannot revive a note
+// that was deleted in another tab. The image and `capturedAt` stay as they were.
+export async function updateNote(id: string, edits: NoteEdits): Promise<UpdateResult> {
+  const prepared = prepareNoteFields(edits)
+  if (!prepared.ok) return { ok: false, reason: 'invalid', message: prepared.message }
+
+  const tx = (await getDb()).transaction('notes', 'readwrite')
+  const note = await tx.store.get(id)
+  if (!note) {
+    await tx.done
+    return { ok: false, reason: 'missing', message: 'This note no longer exists.' }
+  }
+
+  const updated: Note = { ...note, ...prepared.fields, updatedAt: new Date().toISOString() }
+  await Promise.all([tx.store.put(updated), tx.done])
+  return { ok: true, note: updated }
 }

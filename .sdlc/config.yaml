@@ -25,3 +25,6 @@ e2e:
   framework: playwright
   test_dir: e2e/
   base_url: http://localhost:5173
+
+autonomy:
+  mode: moderate

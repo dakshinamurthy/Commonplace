@@ -512,7 +512,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E ID | Title | Priority | User flow | Task | Playwright file | Issue |
 |--------|-------|----------|-----------|------|-----------------|-------|
 | E2E-001 | Upload, keep and find a screenshot | P0 | UF-001 | T-006 | pending | — |
-| E2E-002 | Edit a note and reload | P0 | UF-002 | T-004 | pending | — |
+| E2E-002 | Edit a note and reload | P0 | UF-002 | T-004 | done | `e2e/edit-note.spec.ts` |
 | E2E-003 | Link a related note and remove it | P0 | UF-003 | T-007 | pending | — |
 | E2E-004 | Export a Markdown zip | P0 | UF-005 | T-010 | pending | — |
 | E2E-005 | Classify findings as Skim | P0 | UF-006 | T-011 | pending | — |
