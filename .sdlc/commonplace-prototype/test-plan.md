@@ -520,7 +520,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E-006 | Repeated idea hint | P0 | UF-007 | T-009 | done | `e2e/repeated.spec.ts` |
 | E2E-007 | Discard a draft | P1 | UF-008 | T-002 | pending | — |
 | E2E-008 | Rules change without a rebuild; custom file | P0 | UF-009 | T-012 | done | `e2e/rules-runtime.spec.ts` |
-| E2E-009 | Standalone demo on file:// | P0 | UF-010 | T-013 | pending | — |
+| E2E-009 | Standalone demo on file:// | P0 | UF-010 | T-013 | done | `e2e/demo.spec.ts` (+ `e2e/demo.setup.ts`, project `demo`) |
 | E2E-010 | Rejected uploads | P0 | UF-011 | T-002 | pending | — |
 | E2E-011 | No text found | P0 | UF-012 | T-003 | pending | — |
 | E2E-012 | Storage full keeps the draft | P1 | UF-013 | T-005 | done | `e2e/storage-full.spec.ts` |

@@ -1,4 +1,5 @@
 import { LIMITS, parseRules, type Rule, type RulesError } from '../../rules'
+import { demoRules } from '../demoMode'
 import { logFailure } from '../logFailure'
 
 export type RulesResult = { ok: true; rules: Rule[] } | { ok: false; message: string }
@@ -11,10 +12,13 @@ const COULD_NOT_LOAD = 'Rules error: could not load the rules file'
 const COULD_NOT_READ = 'Rules error: could not read the file'
 
 // The rules for one Classify: the custom file when one is loaded, otherwise the served file read
-// again right now, so an edit applies without a rebuild (R-014). A problem is returned as an
+// again right now, so an edit applies without a rebuild (R-014). The standalone demo has no server,
+// so it uses the default rules embedded in the page (R-016, D-13). A problem is returned as an
 // error and never as earlier rules (D-22).
 export async function loadRules(custom?: CustomRules): Promise<RulesResult> {
   if (custom) return custom.result
+  const embedded = demoRules()
+  if (embedded !== undefined) return readRules(embedded)
   try {
     const response = await fetch(RULES_URL, { cache: 'no-store' })
     if (!response.ok) return { ok: false, message: COULD_NOT_LOAD }

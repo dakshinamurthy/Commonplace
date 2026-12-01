@@ -28,7 +28,7 @@ phases:
     inputs_read:
       feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
     artifact_versions:
-      technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
+      technical-design.md: bcc7d4c4a24ce4c8cccb35032670218409318389b4571a5128cd5e33e27e12ac
     grill: {status: completed, rounds: 2, decisions: 17}
     adrs: [0001, 0002, 0003, 0004, 0005, 0006]
     definition_of_done_result: {DoD-1: met, DoD-2: met, DoD-3: met}
@@ -57,12 +57,12 @@ source_control:
     approval: "Approved security review"
     verdict: Approve
     artifact_versions:
-      security-review.md: 32c5bd54073ed55a1f28c3b2906e844dd6fb4842c0026d1b3575c382f6fd9856
+      security-review.md: 3521455ecd73f89d64aa5cdad759529324b16485f10cc94b05134ea103a88d55
     design_edits_applied: [E-1, E-2, export-standard-links]
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for security"
     inputs_read:
       feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
-      technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
+      technical-design.md: bcc7d4c4a24ce4c8cccb35032670218409318389b4571a5128cd5e33e27e12ac
   plan:
     status: completed
     approved_at: 2026-12-01
@@ -70,19 +70,20 @@ source_control:
     answers: {Q-P1: "Image is too large: max 25 megapixels", Q-P2: accessible node list, Q-P3: fix spec TL;DR, Q-P4: one-page wireframe per screen before T-002, TC-SEC-001: stays in T-013}
     artifact_versions:
       user-flows.md: 2cfbcde9b34b19784ad1eed8e79b2b148910d7dd0846a238916fbbb8ec6d24d6
-      test-plan.md: ef68dd328e6af25205bf875b49140840b7941f32acf1366704ece672c0dbf31d
+      test-plan.md: d12df069a7bdf2e4213f51b6397469ff263c3b4d94fc1bb936fe1ce128c60bf2
       tasks.md: 56523faf2ff88427e0002f818a49c238602e0410a362006ffeecd5892dec64ae
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
     inputs_read:
       feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
-      technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
-      security-review.md: 32c5bd54073ed55a1f28c3b2906e844dd6fb4842c0026d1b3575c382f6fd9856
+      technical-design.md: bcc7d4c4a24ce4c8cccb35032670218409318389b4571a5128cd5e33e27e12ac
+      security-review.md: 3521455ecd73f89d64aa5cdad759529324b16485f10cc94b05134ea103a88d55
   eval-plan: {status: skipped, reason: not AI-driven}
   build:
     status: in_progress
-    current_task: T-013
+    current_task: T-014
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+      T-013: {status: done, approved: {by: user, said: "Yes"}, accepted: [demo-note-box, keep-tesseract-js-in-demo, drop-wasm-unsafe-eval], dod: {DoD-1: met, DoD-2: met, DoD-3: met}, user_check: "demo in Chrome plus Safari/Firefox"}
       T-012: {status: done, approved: {by: user, said: "Yes"}, checks: "lint, tsc, 335 unit, audit 0, 131 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, plan_updates: "banner text, E2E-013 wording, E2E-008/013 files, new T-019"}
       T-011: {status: done, approved: {by: user, said: "Use the tests as is. For the failing tests, open an issue we can fix after this build."}, checks: "lint, tsc, 302 unit, audit 0, 117 e2e green", mutation_check: "22/23 killed; 4 gaps -> docs/issues/0001", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, followups: ["E2E-005 registry recorded (user: Yes)", "issue 0001 after build"]}
       T-010: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all criteria ticked incl. storage-full Export button", "DoD-1..3 met; TC-042 manual left to user", "lint, tsc, 242 unit, audit 0, 107 e2e green (orchestrator re-run)", "trace 2 hops", "M-3/M-4 applied; no Critical/High"]}, followups: ["E2E-004 registry recorded (user: Yes)", "security follow-up added as T-018 (user: Yes)", "TC-042 manual check by user"]}
@@ -125,6 +126,7 @@ back_propagation_log:
     approved: "Approved"
     stale_phases: []
 back_propagation_log_extra:
+  - {phase: build (T-013), edit: "technical-design.md D-13 and security-review.md M-1: demo script-src without 'wasm-unsafe-eval'; test-plan.md: E2E-009 file", approved: "Yes", stale_phases: []}
   - {phase: build (T-012), edit: "tasks.md: banner wording, new T-019 (Use default rules); test-plan.md: E2E-008 banner text, E2E-013 error wording, E2E-008/013 files", approved: "Yes", stale_phases: []}
   - {phase: build (T-010), edit: "tasks.md: new T-018 (neutralise unsafe Markdown links in export); test-plan.md: TC-SEC-016 added, E2E-004 file recorded", approved: "Yes", stale_phases: []}
   - {phase: build, edit: "feature-spec.md §5: backlog item — auto-generate title and tags when none", requested_by_user: "Add it to the backlog of features", stale_phases: [], note: "deferred only; no MVP requirement changed"}
@@ -143,3 +145,4 @@ autonomy_log:
   - {gate: "T-011 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "Step 4 Done-when not strictly met: TC-030 (5) and parseRules (22) tests never went red first; mutation check only partial. Checks otherwise green.", at: 2026-12-01}
   - {gate: "T-011 approval", mode: moderate, by: user, decision: approve, note: "test gaps tracked as docs/issues/0001", at: 2026-12-02}
   - {gate: "T-012 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "artifacts disagree (banner text, unknown-verdict wording, file-input label); resolving needs tasks.md/test-plan edits", at: 2026-12-02}
+  - {gate: "T-013 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "adds demo-only UI (Demo note box) not in the criteria; CI workflow changed; proposed security-wording change (drop wasm-unsafe-eval from demo)", at: 2026-12-02}

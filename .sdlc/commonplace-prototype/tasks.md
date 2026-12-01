@@ -60,7 +60,7 @@ graph LR
 | T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | done |
 | T-011 | Worth watching? classifies findings with the default rules | T-004 | M | rules, notes, ui | done |
 | T-012 | Rules load at runtime; custom file; invalid-rules errors | T-011 | M | rules, ui | done |
-| T-013 | Standalone single-file demo | T-012 | M | ui (+ build) | pending |
+| T-013 | Standalone single-file demo | T-012 | M | ui (+ build) | done |
 | T-014 | Delete all data and safe note routes | T-002 | S | notes, ui | pending |
 | T-015 | Hostile content renders as text everywhere | T-003, T-008, T-011 | S | ui, notes | pending |
 | T-016 | *(P1, optional)* Show the matched rule row | T-011 | S | rules, ui | pending |
@@ -398,7 +398,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-012 (custom-file load must work in the demo) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `ui`, build config |
 | **Test Cases** | TC-034, TC-009, E2E-009, TC-SEC-001 |
@@ -407,12 +407,17 @@ graph LR
 **What it delivers:** `npm run build:demo` produces one HTML file that classifies findings with embedded default rules when opened from disk.
 
 **Acceptance Criteria:**
-- [ ] `vite-plugin-singlefile` build embeds the default rules as text; hash-based CSP (`script-src 'sha256-…' 'wasm-unsafe-eval'`, `style-src 'sha256-…'`), never `'unsafe-inline'` (D-13, M-1).
-- [ ] **No OCR in the demo:** upload shows "Upload needs the served app" and stores nothing (D-13).
-- [ ] Own DB name and banner "demo: do not store sensitive screenshots" (M-11).
-- [ ] TC-SEC-001 covers both served and demo CSP and the insecure-context message from T-001.
+- [x] `vite-plugin-singlefile` build embeds the default rules as text; hash-based CSP (`script-src 'sha256-…' 'wasm-unsafe-eval'`, `style-src 'sha256-…'`), never `'unsafe-inline'` (D-13, M-1).
+- [x] **No OCR in the demo:** upload shows "Upload needs the served app" and stores nothing (D-13).
+- [x] Own DB name and banner "demo: do not store sensitive screenshots" (M-11).
+- [x] TC-SEC-001 covers both served and demo CSP and the insecure-context message from T-001.
 
 **Likely files:** `vite.demo.config.ts`, `scripts/csp-hashes.mjs`, `src/ui/demoMode.ts`, `e2e/demo.spec.ts`.
+
+**Files changed:**
+- Build config and tooling: `vite.demo.config.ts` (new), `scripts/csp-hashes.mjs` (new), `scripts/csp-hashes.d.mts` (new), `package.json` (modified: `build:demo`, `vite-plugin-singlefile` 2.3.4), `package-lock.json` (modified), `.gitignore` (modified: `dist-demo/`), `eslint.config.js` (modified: ignore `dist-demo/`), `tsconfig.json` (modified: include `vite.demo.config.ts`), `playwright.config.ts` (modified: `demo-build` and `demo` projects), `.github/workflows/ci.yml` (modified: runs the `demo` project)
+- App: `src/ui/demoMode.ts` (new), `src/env.d.ts` (new), `src/ui/inbox/DemoInbox.tsx` (new), `src/ui/App.tsx` (modified: demo banner), `src/ui/inbox/Inbox.tsx` (modified: demo upload box), `src/ui/inbox/useDraftForm.ts` (modified: `openKeptNote` exported), `src/ui/watch/loadRules.ts` (modified: embedded rules), `src/notes/db.ts` (modified: database name from `VITE_DB_NAME`)
+- Tests: `tooling/csp-hashes.test.ts` (new), `tooling/demo-build.test.ts` (new), `src/notes/db.test.ts` (new), `src/ui/watch/loadRules.test.ts` (modified: demo cases added), `e2e/demo.spec.ts` (new), `e2e/demo.setup.ts` (new), `e2e/csp.spec.ts` (new)
 
 ### T-014: Delete all data and safe note routes
 

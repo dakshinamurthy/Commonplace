@@ -1,7 +1,9 @@
 import { type ChangeEvent, useState } from 'react'
 import type { Draft } from '../../notes'
+import { isDemo } from '../demoMode'
 import { EMPTY_MESSAGE } from '../messages'
 import { StorageFull } from '../StorageFull'
+import { DemoNoteBox, DemoUploadBox } from './DemoInbox'
 import { DraftReview } from './DraftReview'
 import { useDrafts } from './useDrafts'
 import { useUpload } from './useUpload'
@@ -41,6 +43,15 @@ type UploadBoxProps = {
 }
 
 function UploadBox({ onFileChosen, error, storageFull }: UploadBoxProps) {
+  // The standalone demo has no OCR: upload is disabled and a title-only note stands in (D-13).
+  if (isDemo()) {
+    return (
+      <>
+        <DemoUploadBox />
+        <DemoNoteBox />
+      </>
+    )
+  }
   return (
     <section className="box">
       <h2>Upload</h2>

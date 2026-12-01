@@ -1,4 +1,5 @@
 import './app.css'
+import { DEMO_BANNER, isDemo } from './demoMode'
 import { Inbox } from './inbox/Inbox'
 import { useDrafts } from './inbox/useDrafts'
 import { ExportButton } from './ExportButton'
@@ -38,6 +39,11 @@ function Shell() {
     <div className="page">
       <header>
         <h1>Commonplace</h1>
+        {isDemo() && (
+          <p role="status" className="banner">
+            {DEMO_BANNER}
+          </p>
+        )}
         <nav aria-label="Screens">
           {TABS.map((tab) => (
             <a

@@ -21,9 +21,14 @@ const DB_VERSION = 1
 
 let opened: Promise<Db> | undefined
 
+// The standalone demo sets its own name, so it never shares a database with a served app (M-11, D-13).
+function dbName(): string {
+  return import.meta.env.VITE_DB_NAME ?? DB_NAME
+}
+
 // One connection per tab, opened on first use.
 export function getDb(): Promise<Db> {
-  opened ??= openDB<CommonplaceDb>(DB_NAME, DB_VERSION, { upgrade: createStores })
+  opened ??= openDB<CommonplaceDb>(dbName(), DB_VERSION, { upgrade: createStores })
   return opened
 }
 

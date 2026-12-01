@@ -52,7 +52,7 @@ export function useDraftForm(draft: Draft) {
 }
 
 // After Keep: the search index learns of the note (D-5), the Inbox drops the draft, and the note opens.
-function openKeptNote(noteId: string): void {
+export function openKeptNote(noteId: string): void {
   void reindexNote(noteId)
   notifyDraftsChanged()
   window.location.hash = routeHash({ screen: 'note', id: noteId })

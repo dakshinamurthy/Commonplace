@@ -155,3 +155,35 @@ describe('a custom rules file', () => {
     expect(custom.result).toEqual({ ok: false, message: 'Rules error: could not read the file' })
   })
 })
+
+// TC-009, TC-034 (R-016, D-13): the standalone demo has the default rules embedded as text, so
+// Classify never fetches; a custom file still replaces them.
+describe('the standalone demo', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('classifies with the embedded rules and does not fetch', async () => {
+    vi.stubEnv('VITE_DEMO_RULES', WATCH)
+    const fetchMock = served(SKIP)
+
+    const result = await loadRules()
+
+    expect(verdictsOf(result)).toEqual(['Watch'])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('still uses a loaded custom file instead of the embedded rules', async () => {
+    vi.stubEnv('VITE_DEMO_RULES', WATCH)
+    const custom = await readCustomRules(fakeFile('mine.md', 100, SKIP).file)
+
+    expect(verdictsOf(await loadRules(custom))).toEqual(['Skip'])
+  })
+
+  it('shows a rules error, with no rules, when the embedded text is not valid rules', async () => {
+    vi.stubEnv('VITE_DEMO_RULES', 'not a rules file')
+
+    const result = await loadRules()
+
+    expect(result.ok).toBe(false)
+    expect(result.ok ? '' : result.message).toContain('Rules error: no Signals section found')
+  })
+})
