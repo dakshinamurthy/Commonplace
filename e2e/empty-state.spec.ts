@@ -43,16 +43,15 @@ test.describe('E2E-014 first-use empty states', () => {
     await expect(page).toHaveURL(/#\/inbox$/)
   })
 
-  test('an unknown or malformed route falls back to the Inbox', async ({ page }) => {
-    await page.goto('/#/notes/not-a-uuid')
-    await expect(page).toHaveURL(/#\/inbox$/)
+  // A bad note address is "Note not found" instead (E2E-017, routes.spec.ts).
+  test('an unknown route falls back to the Inbox', async ({ page }) => {
     await page.goto('/#/nowhere')
     await expect(page).toHaveURL(/#\/inbox$/)
   })
 
   test('a well-formed note id that does not exist says so', async ({ page }) => {
     await page.goto('/#/notes/123e4567-e89b-42d3-a456-426614174000')
-    await expect(page.getByText('This note does not exist.')).toBeVisible()
+    await expect(page.getByText('Note not found')).toBeVisible()
   })
 })
 

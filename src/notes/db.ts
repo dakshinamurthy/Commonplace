@@ -26,9 +26,16 @@ function dbName(): string {
   return import.meta.env.VITE_DB_NAME ?? DB_NAME
 }
 
-// One connection per tab, opened on first use.
+// The name of the database this build stores in, for Delete all to remove exactly that one.
+export function databaseName(): string {
+  return dbName()
+}
+
+// One connection per tab, opened on first use. When the database is deleted or upgraded from
+// another tab (Delete all), this tab closes its connection so it never blocks that tab (M-11); the
+// next read opens the database again.
 export function getDb(): Promise<Db> {
-  opened ??= openDB<CommonplaceDb>(dbName(), DB_VERSION, { upgrade: createStores })
+  opened ??= openDB<CommonplaceDb>(dbName(), DB_VERSION, { upgrade: createStores, blocking: () => void closeDb() })
   return opened
 }
 

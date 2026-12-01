@@ -4,8 +4,10 @@ import { Inbox } from './inbox/Inbox'
 import { useDrafts } from './inbox/useDrafts'
 import { ExportButton } from './ExportButton'
 import { Graph } from './graph/Graph'
+import { NOTE_NOT_FOUND } from './messages'
 import { Notes } from './notes/Notes'
 import { type Route, routeHash, useRoute } from './routes'
+import { Settings } from './settings/Settings'
 
 const TABS = [
   { label: 'Inbox', screen: 'inbox' },
@@ -56,7 +58,7 @@ function Shell() {
             </a>
           ))}
         </nav>
-        {isNotesScreen(route) && <ExportButton label="Export .zip" />}
+        {isNotesScreen(route) && <NotesTools />}
       </header>
       <main>
         <Screen route={route} />
@@ -73,7 +75,16 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
   return route.screen === screen || (route.screen === 'note' && screen === 'notes')
 }
 
-// Export sits in the header of the Notes screen and of an opened note (wireframe 2).
+// Export and Settings sit in the header of the Notes screen and of an opened note (wireframe 2).
+function NotesTools() {
+  return (
+    <>
+      <ExportButton label="Export .zip" />
+      <Settings />
+    </>
+  )
+}
+
 function isNotesScreen(route: Route): boolean {
   return route.screen === 'notes' || route.screen === 'note'
 }
@@ -83,5 +94,7 @@ function Screen({ route }: { route: Route }) {
   // One component for both routes, so the search keeps its query while a note is opened beside it.
   if (route.screen === 'notes') return <Notes selectedId={undefined} />
   if (route.screen === 'note') return <Notes selectedId={route.id} />
+  // No lookup and no echo: the address is untrusted and carries no id (TC-SEC-015).
+  if (route.screen === 'note-not-found') return <p role="alert">{NOTE_NOT_FOUND}</p>
   return <Graph />
 }

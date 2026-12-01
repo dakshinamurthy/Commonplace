@@ -459,7 +459,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 
 | # | Action | Test data | Expected result |
 |---|--------|-----------|-----------------|
-| 1 | Open a second page in the same context on `/#/inbox`; in page 1 Settings → Delete all data → Confirm | — | "Close other Commonplace tabs"; note still present |
+| 1 | Hold a stale IndexedDB connection in a second page that ignores versionchange (a normal second app tab closes itself and does not block) | — | "Close other Commonplace tabs" shown; nothing deleted yet |
 | 2 | Close page 2; Delete all data → Confirm | — | Reload to empty Inbox; `indexedDB.databases()` has no Commonplace DB |
 
 ### E2E-017: Crafted route (TC-SEC-015)
@@ -527,8 +527,8 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E-013 | Invalid rules error | P0 | UF-014 | T-012 | done | `e2e/rules-invalid.spec.ts` |
 | E2E-014 | First-use empty states | P1 | UF-015 | T-001 | pending | — |
 | E2E-015 | Graph opens a note | P0 | UF-004 | T-008 | done | `e2e/graph.spec.ts` |
-| E2E-016 | Delete all data | P1 | UF-016 | T-014 | pending | — |
-| E2E-017 | Crafted route | P1 | UF-019 | T-014 | pending | — |
+| E2E-016 | Delete all data | P1 | UF-016 | T-014 | done | `e2e/delete-all.spec.ts` |
+| E2E-017 | Crafted route | P1 | UF-019 | T-014 | done | `e2e/routes.spec.ts` |
 | E2E-018 | Hostile text renders as text | P0 | UF-017 | T-015 | pending | — |
 | E2E-019 | Headers and framing | P1 | UF-019 | T-001 | pending | — |
 | E2E-020 | Same-origin only during OCR | P1 | UF-001 | T-003 | pending | — |

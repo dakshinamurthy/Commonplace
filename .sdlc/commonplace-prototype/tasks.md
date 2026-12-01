@@ -424,7 +424,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `notes`, `ui` |
 | **Test Cases** | TC-SEC-011, E2E-016, TC-SEC-015, E2E-017 |
@@ -433,11 +433,16 @@ graph LR
 **What it delivers:** Settings → Delete all data (with confirm) removes everything, or tells the user to close other tabs; bad note links show "Note not found".
 
 **Acceptance Criteria:**
-- [ ] Deleting notes also removes them from the search index (`search` `remove`, built in T-006).
-- [ ] Delete all: cancel OCR, close connections on `versionchange`, `deleteDatabase`, `onblocked` → "Close other Commonplace tabs", clear search index, revoke blob URLs, reload (M-11).
-- [ ] Route ids validated as UUID before any DB call; unknown ids and failures show "Note not found" without echoing the id.
+- [x] Deleting notes also removes them from the search index (`search` `remove`, built in T-006). (Delete all is the only delete; it calls `remove` for every note: `clearSearchIndex` in `src/ui/notes/noteSearch.ts`.)
+- [x] Delete all: cancel OCR, close connections on `versionchange`, `deleteDatabase`, `onblocked` → "Close other Commonplace tabs", clear search index, revoke blob URLs, reload (M-11).
+- [x] Route ids validated as UUID before any DB call; unknown ids and failures show "Note not found" without echoing the id.
 
 **Likely files:** `src/notes/deleteAll.ts`, `src/ui/settings/Settings.tsx`, `src/ui/routes.ts`, `e2e/delete-all.spec.ts`, `e2e/routes.spec.ts`.
+
+**Files changed:**
+- notes: `src/notes/deleteAll.ts` (new: `deleteAllData`), `src/notes/db.ts` (modified: `blocking` closes the connection, `databaseName`), `src/notes/index.ts` (modified: exports)
+- ui: `src/ui/settings/Settings.tsx` (new), `src/ui/settings/useDeleteAll.ts` (new), `src/ui/settings/deleteEverything.ts` (new), `src/ui/blobUrls.ts` (new), `src/ui/useAttachmentUrl.ts` (modified: tracked blob URLs), `src/ui/notes/noteSearch.ts` (modified: `clearSearchIndex`), `src/ui/routes.ts` (modified: `note-not-found`), `src/ui/App.tsx` (modified: Settings in the Notes header, not-found screen), `src/ui/messages.ts` (modified: `NOTE_NOT_FOUND`), `src/ui/notes/NoteView.tsx` (modified: "Note not found"), `src/ui/app.css` (modified)
+- Tests: `src/notes/deleteAll.test.ts` (new, TC-SEC-011), `src/ui/settings/deleteEverything.test.ts` (new, TC-SEC-011), `src/ui/routes.test.ts` (modified: TC-SEC-015, non-UUID ids are not found instead of the Inbox), `e2e/delete-all.spec.ts` (new, E2E-016 / TC-SEC-011), `e2e/routes.spec.ts` (new, E2E-017 / TC-SEC-015), `e2e/empty-state.spec.ts` (modified: malformed note id and missing note now "Note not found")
 
 ### T-015: Hostile content renders as text everywhere
 
@@ -453,6 +458,7 @@ graph LR
 **What it delivers:** a script or `javascript:` payload in any title, text, tag, URL, claim, reason or graph label is shown as plain text and is never a live link.
 
 **Acceptance Criteria:**
+- [ ] Demo build: an E2E test that Delete all data clears only `commonplace-demo` (moved from T-014 by the user).
 - [ ] Full `safeHttpUrl` table from TC-SEC-007 passes; every `href` in `src/ui` goes through it (grep check in the test).
 - [ ] No banned APIs in `src/`: `dangerouslySetInnerHTML`, `innerHTML`, `eval`, `new Function`, Markdown-to-HTML.
 - [ ] Manual cross-browser smoke (TC-041) on Chrome, Edge, Firefox, Safari before handoff.

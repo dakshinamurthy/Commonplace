@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getNote, type Note } from '../../notes'
 import { logFailure } from '../logFailure'
+import { NOTE_NOT_FOUND } from '../messages'
 import { SafeLink } from '../SafeLink'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { WorthWatching } from '../watch/WorthWatching'
@@ -36,8 +37,7 @@ function useNote(id: string): [NoteState, (saved: Note) => void] {
 export function NoteView({ id }: { id: string }) {
   const [state, replaceNote] = useNote(id)
   if (state.status === 'loading') return <p>Loading…</p>
-  if (state.status === 'error') return <p role="alert">Could not open this note.</p>
-  if (!state.note) return <p>This note does not exist.</p>
+  if (state.status === 'error' || !state.note) return <p role="alert">{NOTE_NOT_FOUND}</p>
   return <NoteBody note={state.note} onSaved={replaceNote} />
 }
 
