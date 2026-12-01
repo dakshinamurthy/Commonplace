@@ -516,7 +516,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E-002 | Edit a note and reload | P0 | UF-002 | T-004 | done | `e2e/edit-note.spec.ts` |
 | E2E-003 | Link a related note and remove it | P0 | UF-003 | T-007 | done | `e2e/links.spec.ts` |
 | E2E-004 | Export a Markdown zip | P0 | UF-005 | T-010 | done | `e2e/export.spec.ts` |
-| E2E-005 | Classify findings as Skim | P0 | UF-006 | T-011 | pending | — |
+| E2E-005 | Classify findings as Skim | P0 | UF-006 | T-011 | done | `e2e/classify.spec.ts` |
 | E2E-006 | Repeated idea hint | P0 | UF-007 | T-009 | done | `e2e/repeated.spec.ts` |
 | E2E-007 | Discard a draft | P1 | UF-008 | T-002 | pending | — |
 | E2E-008 | Rules change without a rebuild; custom file | P0 | UF-009 | T-012 | pending | — |
