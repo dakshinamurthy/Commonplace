@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getNote, type Note, safeHttpUrl } from '../../notes'
+import { getNote, type Note } from '../../notes'
 import { logFailure } from '../logFailure'
+import { SafeLink } from '../SafeLink'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 
 type NoteState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; note: Note | undefined }
@@ -51,20 +52,10 @@ function NoteBody({ note }: { note: Note }) {
       <ul className="urls">
         {note.urls.map((url) => (
           <li key={url}>
-            <NoteLink url={url} />
+            <SafeLink url={url} />
           </li>
         ))}
       </ul>
     </article>
-  )
-}
-
-function NoteLink({ url }: { url: string }) {
-  const href = safeHttpUrl(url)
-  if (!href) return <span>{url}</span>
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {url}
-    </a>
   )
 }

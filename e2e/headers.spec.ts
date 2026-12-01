@@ -12,7 +12,7 @@ test.describe('E2E-019 headers and framing', () => {
     for (const directive of [
       "default-src 'self'",
       "script-src 'self' 'wasm-unsafe-eval'",
-      "worker-src 'self' blob:",
+      "worker-src 'self'",
       "img-src 'self' blob: data:",
       "connect-src 'self'",
       "object-src 'none'",
@@ -23,6 +23,8 @@ test.describe('E2E-019 headers and framing', () => {
     ]) {
       expect(csp).toContain(directive)
     }
+    // M-8: the OCR worker starts from its own file, so `blob:` workers are not allowed.
+    expect(csp).not.toMatch(/worker-src[^;]*blob:/)
     expect(headers['x-content-type-options']).toBe('nosniff')
     expect(headers['referrer-policy']).toBe('no-referrer')
   })

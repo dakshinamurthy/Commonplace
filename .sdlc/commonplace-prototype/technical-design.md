@@ -203,7 +203,7 @@ Creates `docs/architecture.md` (first feature) with the modules above. Allowed d
 
 | Area | What the MVP does |
 |------|-------------------|
-| **Auth & input** | No accounts (single user, local). Uploads: magic-byte type check, ≤10 MB (D-18). All text rendered as text; links `http(s)` only (D-14). Rules files ≤256 KB / 200 rows (D-21). CSP: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'self'`; hosting sends `frame-ancestors 'none'` (security M-2). |
+| **Auth & input** | No accounts (single user, local). Uploads: magic-byte type check, ≤10 MB (D-18). All text rendered as text; links `http(s)` only (D-14). Rules files ≤256 KB / 200 rows (D-21). CSP: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'self'`; hosting sends `frame-ancestors 'none'` (security M-2). |
 | **Failure behaviour** | OCR fails or finds nothing → draft with "No text found" (R-002). Storage full → draft kept in memory with the R-005 message (D-23). Invalid rules → error, no verdict (D-22). Graph library fails → list view still works. |
 | **Limits** | 10 MB and ≤25 megapixels per image; OCR 60 s timeout, ≤20 pending; 256 KB / 200 rows per rules file; note text ≤100,000 chars; title ≤200 chars; tags ≤20 per note, ≤50 chars each; findings caps per security M-12 (security E-2). |
 | **Logging** | `console.error` for caught failures only; no telemetry. |

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { closeDb, getDb } from './db'
-import { discardDraft, keepDraft, listDrafts, saveDraft } from './drafts'
+import { discardDraft, keepDraft, listDrafts, saveDraft, updateDraftIfExists } from './drafts'
 import { getAttachment, getNote } from './notes'
 import type { Attachment, Draft } from './types'
 
@@ -147,5 +147,42 @@ describe('TC-018 discardDraft', () => {
 
   it('does nothing for a draft that is already gone', async () => {
     await expect(discardDraft('gone')).resolves.toBeUndefined()
+  })
+})
+
+// M-10: an OCR result is written only if the draft is still there, read and written in one transaction.
+describe('TC-SEC-010 updateDraftIfExists', () => {
+  it('writes the OCR fields into the draft and leaves the others as they were', async () => {
+    const { draft, attachment } = aDraft()
+    await saveDraft({ ...draft, ocrStatus: 'pending' }, attachment)
+
+    const written = await updateDraftIfExists('d1', { ocrText: 'Agent guide', urls: ['https://example.com/'], ocrStatus: 'done' })
+
+    expect(written).toBe(true)
+    expect(await listDrafts()).toEqual([
+      { ...draft, ocrText: 'Agent guide', urls: ['https://example.com/'], ocrStatus: 'done' },
+    ])
+  })
+
+  it('writes nothing, and does not bring the draft back, once it was discarded', async () => {
+    const { draft, attachment } = aDraft()
+    await saveDraft(draft, attachment)
+    await discardDraft('d1')
+
+    const written = await updateDraftIfExists('d1', { ocrText: 'late result', ocrStatus: 'done' })
+
+    expect(written).toBe(false)
+    expect(await count('drafts')).toBe(0)
+  })
+
+  it('reads and writes in one readwrite transaction on drafts', async () => {
+    const { draft, attachment } = aDraft()
+    await saveDraft(draft, attachment)
+    const transaction = vi.spyOn(IDBDatabase.prototype, 'transaction')
+
+    await updateDraftIfExists('d1', { ocrStatus: 'failed' })
+
+    expect(transaction).toHaveBeenCalledTimes(1)
+    expect(transaction.mock.calls[0]).toEqual(['drafts', 'readwrite'])
   })
 })

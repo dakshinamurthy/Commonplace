@@ -14,7 +14,8 @@ const READABLE_CODE_LIMITS = {
 }
 
 export default defineConfig([
-  globalIgnores(['dist/', 'test-results/', 'playwright-report/']),
+  // public/ocr/ holds vendored OCR files copied from npm packages (checked by SHA256SUMS), not our code.
+  globalIgnores(['dist/', 'test-results/', 'playwright-report/', 'public/ocr/']),
   js.configs.recommended,
   tseslint.configs.recommended,
   {

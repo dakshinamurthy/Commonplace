@@ -50,7 +50,7 @@ graph LR
 |----|-------|-----------|----|---------|--------|
 | T-001 | Project scaffold, CI and empty app shell | None | M | ui (+ build, CI) | done |
 | T-002 | Upload a screenshot and keep it as a note (tracer) | T-001 | M | ui, capture, notes | done |
-| T-003 | OCR text and clickable URLs in the draft | T-002 | M | capture, ocr, notes, ui | pending |
+| T-003 | OCR text and clickable URLs in the draft | T-002 | M | capture, ocr, notes, ui | done |
 | T-004 | Edit a kept note within limits | T-002 | S | notes, ui | pending |
 | T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | pending |
 | T-006 | Search notes | T-003 | S | search, ui | pending |
@@ -134,7 +134,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `capture`, `ocr`, `notes` (`safeUrl.ts`), `ui` |
 | **Test Cases** | TC-019, TC-020, TC-011, E2E-011, TC-039, TC-SEC-005, TC-SEC-008, E2E-020, TC-SEC-009, TC-SEC-010, TC-SEC-014 |
@@ -143,14 +143,22 @@ graph LR
 **What it delivers:** after upload the draft shows extracted English text and clickable http(s) links; an image with no text shows "No text found" and can still be kept.
 
 **Acceptance Criteria:**
-- [ ] `tesseract.js` worker with local `workerPath`, `corePath`, `langPath`, `workerBlobURL: false`; drop `blob:` from `worker-src` if the build still works (M-8). No CDN requests (TC-SEC-008).
-- [ ] Prebuild script copies pinned `tesseract.js-core` and `@tesseract.js-data/eng` into `public/ocr/`; `SHA256SUMS` committed and checked by a test (M-9).
-- [ ] One OCR job at a time, ≤20 pending, 60 s timeout → draft `failed` and worker recreated (M-5).
-- [ ] OCR results written through `updateDraftIfExists` with a generation token; Discard cancels the job (M-10).
-- [ ] URL detection is linear-time and `https?://` only; every `href` passes `safeHttpUrl` (`new URL`, http/https, no credentials, ≤2048 chars) with `target="_blank" rel="noopener noreferrer"` (M-7).
-- [ ] Caught errors log only `err.name` plus a static message (M-14).
+- [x] `tesseract.js` worker with local `workerPath`, `corePath`, `langPath`, `workerBlobURL: false`; drop `blob:` from `worker-src` if the build still works (M-8; dropped, build and OCR work). No CDN requests (TC-SEC-008).
+- [x] Prebuild script copies pinned `tesseract.js-core` and `@tesseract.js-data/eng` into `public/ocr/`; `SHA256SUMS` committed and checked by a test (M-9).
+- [x] One OCR job at a time, ≤20 pending, 60 s timeout → draft `failed` and worker recreated (M-5).
+- [x] OCR results written through `updateDraftIfExists` with a generation token; Discard cancels the job (M-10).
+- [x] URL detection is linear-time and `https?://` only; every `href` passes `safeHttpUrl` (`new URL`, http/https, no credentials, ≤2048 chars) with `target="_blank" rel="noopener noreferrer"` (M-7).
+- [x] Caught errors log only `err.name` plus a static message (M-14).
 
 **Likely files:** `src/ocr/worker.ts`, `src/capture/ocrQueue.ts`, `src/capture/detectUrls.ts`, `src/notes/safeUrl.ts`, `scripts/copy-ocr-assets.mjs`, `public/ocr/SHA256SUMS`, `e2e/ocr.spec.ts`.
+
+**Files changed:**
+- Config and tooling: `package.json` (modified: tesseract.js 7.0.0, tesseract.js-core 7.0.0, @tesseract.js-data/eng 1.0.0, `dev`/`build` copy the OCR assets), `package-lock.json` (modified), `.gitignore` (modified), `tsconfig.json` (modified), `eslint.config.js` (modified), `vite.config.ts` (modified: `blob:` dropped from `worker-src`), `scripts/copy-ocr-assets.mjs` (new), `scripts/copy-ocr-assets.d.mts` (new), `public/ocr/SHA256SUMS` (new; the other `public/ocr/` files are generated and ignored)
+- ocr: `src/ocr/worker.ts` (new), `src/ocr/index.ts` (new)
+- capture: `src/capture/addImage.ts` (modified), `src/capture/index.ts` (modified), `src/capture/ocrQueue.ts` (new), `src/capture/sharedQueue.ts` (new), `src/capture/detectUrls.ts` (new), `src/capture/discardDraft.ts` (new), `src/capture/failInterruptedOcr.ts` (new), `src/capture/logFailure.ts` (new)
+- notes: `src/notes/drafts.ts` (modified: `updateDraftIfExists`), `src/notes/index.ts` (modified)
+- ui: `src/ui/SafeLink.tsx` (new), `src/ui/notes/NoteView.tsx` (modified), `src/ui/inbox/DraftReview.tsx` (modified), `src/ui/inbox/Inbox.tsx` (modified), `src/ui/inbox/useDraftForm.ts` (modified), `src/ui/inbox/useUpload.ts` (new)
+- Tests: `src/capture/detectUrls.test.ts` (new, TC-019), `src/capture/ocrQueue.test.ts` (new, TC-020, TC-SEC-005, TC-SEC-014), `src/capture/addImage.test.ts` (modified, TC-SEC-010), `src/ocr/worker.test.ts` (new, TC-SEC-008 code half), `src/notes/drafts.test.ts` (modified, TC-SEC-010), `src/notes/safeUrl.test.ts` (modified, TC-SEC-007 table), `tooling/ocr-assets.test.ts` (new, TC-SEC-009), `e2e/ocr.spec.ts` (new, E2E-001 steps 1-3, E2E-011 / TC-011, E2E-020 / TC-SEC-008, hostile text, Discard during OCR), `e2e/fixtures/textImage.ts` (new), `e2e/headers.spec.ts` (modified)
 
 ### T-004: Edit a kept note within limits
 

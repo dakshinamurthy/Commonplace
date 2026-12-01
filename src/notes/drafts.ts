@@ -50,3 +50,18 @@ export async function discardDraft(id: string): Promise<void> {
   }
   await tx.done
 }
+
+export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus'>
+
+// Writes the OCR result into a draft only if the draft still exists, reading and writing in one
+// transaction (M-10). Without that, a result arriving after Discard would bring the draft back.
+export async function updateDraftIfExists(id: string, fields: Partial<DraftOcrFields>): Promise<boolean> {
+  const tx = (await getDb()).transaction('drafts', 'readwrite')
+  const draft = await tx.store.get(id)
+  if (!draft) {
+    await tx.done
+    return false
+  }
+  await Promise.all([tx.store.put({ ...draft, ...fields }), tx.done])
+  return true
+}

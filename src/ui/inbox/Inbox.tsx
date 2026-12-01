@@ -1,33 +1,15 @@
 import { type ChangeEvent, useState } from 'react'
-import { addImage } from '../../capture'
 import type { Draft } from '../../notes'
-import { logFailure } from '../logFailure'
 import { EMPTY_MESSAGE } from '../messages'
 import { DraftReview } from './DraftReview'
-import { notifyDraftsChanged, useDrafts } from './useDrafts'
+import { useDrafts } from './useDrafts'
+import { useUpload } from './useUpload'
 
 // Inbox (wireframe 1): upload on the left with the list of drafts, the selected draft on the right.
 export function Inbox() {
   const state = useDrafts()
   const [selectedId, setSelectedId] = useState<string>()
-  const [uploadError, setUploadError] = useState<string>()
-
-  async function onFileChosen(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const input = event.currentTarget
-    const file = input.files?.[0]
-    if (!file) return
-    try {
-      const result = await addImage(file)
-      setUploadError(result.ok ? undefined : result.message)
-      if (result.ok) setSelectedId(result.draftId)
-      notifyDraftsChanged()
-    } catch (failure) {
-      logFailure('Could not store the upload.', failure)
-      setUploadError('Could not store this file. Please try again.')
-    }
-    // Clearing the input lets the same file be chosen again.
-    input.value = ''
-  }
+  const { uploadError, onFileChosen } = useUpload(setSelectedId)
 
   if (state.status === 'loading') return <p>Loading…</p>
   if (state.status === 'error') return <p role="alert">Could not read your drafts.</p>

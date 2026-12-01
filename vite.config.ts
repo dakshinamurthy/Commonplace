@@ -6,7 +6,8 @@ import { defineConfig } from 'vitest/config'
 const CSP_DIRECTIVES = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
-  "worker-src 'self' blob:",
+  // The OCR worker starts from its own file (`workerBlobURL: false`), so no `blob:` workers (M-8).
+  "worker-src 'self'",
   "img-src 'self' blob: data:",
   "connect-src 'self'",
   "object-src 'none'",

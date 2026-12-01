@@ -28,7 +28,7 @@ phases:
     inputs_read:
       feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
     artifact_versions:
-      technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
+      technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
     grill: {status: completed, rounds: 2, decisions: 17}
     adrs: [0001, 0002, 0003, 0004, 0005, 0006]
     definition_of_done_result: {DoD-1: met, DoD-2: met, DoD-3: met}
@@ -62,7 +62,7 @@ source_control:
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for security"
     inputs_read:
       feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
-      technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
+      technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
   plan:
     status: completed
     approved_at: 2026-12-01
@@ -75,14 +75,15 @@ source_control:
     definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
     inputs_read:
       feature-spec.md: 0636597546ff1ee318e98927db20b7ee3d959fb41b35abdc1a1b83ba0bead68e
-      technical-design.md: f0aa6ccb1e7f1d30dda951008cc75b2ddc9e7293cc7e9fb323d8ca0d1c19c7fa
+      technical-design.md: 70d0f8acc0ab68ae4672a61e1dc95d7e81d97e9aea083a3b6b1144ba42dc0a19
       security-review.md: 32c5bd54073ed55a1f28c3b2906e844dd6fb4842c0026d1b3575c382f6fd9856
   eval-plan: {status: skipped, reason: not AI-driven}
   build:
     status: in_progress
-    current_task: T-003
+    current_task: T-004
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+      T-003: {status: done, approved: "Approved", checks: "lint, tsc, 140 unit, audit 0, 41 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, accepted: [keep-worker-alive, T-014-cancelAllOcr, generate-ocr-assets, pin-node-engines-followup]}
       T-002: {status: done, approved: "Approved", checks: "lint, tsc, 74 unit, audit 0, 31 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, accepted_choices: [safeUrl-now, M-12-caps-now, ocrStatus-done-until-T-003, inbox-empty-text, notes-tab-empty-until-T-006, import-lint-later]}
     definition_of_done:
       set_by: user
@@ -109,4 +110,8 @@ back_propagation_log:
   - phase: plan
     edit: "feature-spec.md TL;DR: removed leftover '; wiki links' (R-010 unchanged)"
     approved: "Approve all"
+    stale_phases: []
+  - phase: build (T-003)
+    edit: "technical-design.md CSP: worker-src 'self' (blob: dropped)"
+    approved: "Approved"
     stale_phases: []
