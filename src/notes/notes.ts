@@ -1,10 +1,12 @@
 import { getDb } from './db'
+import { orStorageFull, type StorageFull } from './errors'
 import { prepareNoteFields } from './noteFields'
 import type { Attachment, Note, NoteEdits } from './types'
 
 export type UpdateResult =
   | { ok: true; note: Note }
   | { ok: false; reason: 'missing' | 'invalid'; message: string }
+  | StorageFull
 
 export async function getNote(id: string): Promise<Note | undefined> {
   return (await getDb()).get('notes', id)
@@ -24,7 +26,10 @@ export async function countNotes(): Promise<number> {
 export async function updateNote(id: string, edits: NoteEdits): Promise<UpdateResult> {
   const prepared = prepareNoteFields(edits)
   if (!prepared.ok) return { ok: false, reason: 'invalid', message: prepared.message }
+  return orStorageFull(() => updatePrepared(id, prepared.fields))
+}
 
+async function updatePrepared(id: string, fields: NoteEdits): Promise<UpdateResult> {
   const tx = (await getDb()).transaction('notes', 'readwrite')
   const note = await tx.store.get(id)
   if (!note) {
@@ -32,7 +37,7 @@ export async function updateNote(id: string, edits: NoteEdits): Promise<UpdateRe
     return { ok: false, reason: 'missing', message: 'This note no longer exists.' }
   }
 
-  const updated: Note = { ...note, ...prepared.fields, updatedAt: new Date().toISOString() }
+  const updated: Note = { ...note, ...fields, updatedAt: new Date().toISOString() }
   await Promise.all([tx.store.put(updated), tx.done])
   return { ok: true, note: updated }
 }

@@ -1,12 +1,13 @@
 import type { Draft } from '../../notes'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { SafeLink } from '../SafeLink'
+import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
 import { useDraftForm } from './useDraftForm'
 
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
-  const { values, setField, error, keep, discard } = useDraftForm(draft)
+  const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
   const imageUrl = useAttachmentUrl(draft.attachmentId)
 
   return (
@@ -24,6 +25,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
         </div>
       </div>
       {error && <p role="alert">{error}</p>}
+      {storageFull && <StorageFull />}
       <button type="button" className="primary" onClick={keep}>
         Keep
       </button>

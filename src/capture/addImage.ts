@@ -1,4 +1,4 @@
-import { saveDraft, updateDraftIfExists } from '../notes'
+import { saveDraft, type StorageFull, updateDraftIfExists } from '../notes'
 import { detectUrls } from './detectUrls'
 import { logFailure } from './logFailure'
 import type { OcrJob, OcrOutcome, OcrQueue } from './ocrQueue'
@@ -8,8 +8,12 @@ import { MAX_UPLOAD_BYTES, NOT_AN_IMAGE_MESSAGE, validateUpload } from './valida
 export const BUSY_MESSAGE = 'Too many screenshots are waiting to be read. Try again in a moment.'
 
 // `ocrDone` settles once the text has been read and written to the draft (or reading failed or was
-// cancelled); it never rejects. The draft itself is usable straight away, as `pending`.
-export type AddImageResult = { ok: true; draftId: string; ocrDone: Promise<void> } | { ok: false; message: string }
+// cancelled); it never rejects. The draft itself is usable straight away, as `pending`. When the
+// browser is full the image is not stored and no OCR runs (R-005).
+export type AddImageResult =
+  | { ok: true; draftId: string; ocrDone: Promise<void> }
+  | { ok: false; message: string }
+  | StorageFull
 
 // Upload: check the file, store it as a pending draft with its image, and queue it for OCR (D-18,
 // M-5). A refused file leaves nothing behind.
@@ -26,7 +30,8 @@ export async function addImage(file: File, queue: OcrQueue = sharedOcrQueue()): 
   // The stored type is the sniffed one; `file.type` is only what the file name suggests.
   const image = { id: attachmentId, data: new Blob([bytes], { type: check.mime }), mime: check.mime }
   const capturedAt = new Date().toISOString()
-  await saveDraft({ id: draftId, attachmentId, ocrText: '', urls: [], ocrStatus: 'pending', capturedAt }, image)
+  const saved = await saveDraft({ id: draftId, attachmentId, ocrText: '', urls: [], ocrStatus: 'pending', capturedAt }, image)
+  if (!saved.ok) return saved
 
   const job = queue.enqueue(draftId, image.data)
   return { ok: true, draftId, ocrDone: finishOcr(draftId, job) }

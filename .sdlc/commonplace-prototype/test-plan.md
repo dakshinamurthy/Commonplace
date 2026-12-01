@@ -522,7 +522,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E-009 | Standalone demo on file:// | P0 | UF-010 | T-013 | pending | — |
 | E2E-010 | Rejected uploads | P0 | UF-011 | T-002 | pending | — |
 | E2E-011 | No text found | P0 | UF-012 | T-003 | pending | — |
-| E2E-012 | Storage full keeps the draft | P1 | UF-013 | T-005 | pending | — |
+| E2E-012 | Storage full keeps the draft | P1 | UF-013 | T-005 | done | `e2e/storage-full.spec.ts` |
 | E2E-013 | Invalid rules error | P0 | UF-014 | T-012 | pending | — |
 | E2E-014 | First-use empty states | P1 | UF-015 | T-001 | pending | — |
 | E2E-015 | Graph opens a note | P0 | UF-004 | T-008 | pending | — |

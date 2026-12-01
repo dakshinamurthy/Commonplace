@@ -52,7 +52,7 @@ graph LR
 | T-002 | Upload a screenshot and keep it as a note (tracer) | T-001 | M | ui, capture, notes | done |
 | T-003 | OCR text and clickable URLs in the draft | T-002 | M | capture, ocr, notes, ui | done |
 | T-004 | Edit a kept note within limits | T-002 | S | notes, ui | done |
-| T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | pending |
+| T-005 | Storage full keeps the draft | T-002 | S | notes, capture, ui | done |
 | T-006 | Search notes | T-003 | S | search, ui | pending |
 | T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | pending |
 | T-008 | Graph view opens notes | T-007 | S | ui | pending |
@@ -189,7 +189,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `notes`, `capture`, `ui` |
 | **Test Cases** | TC-022, TC-012, E2E-012 |
@@ -198,10 +198,16 @@ graph LR
 **What it delivers:** when the browser is out of space, the user's draft stays on screen with "Browser storage is full — export and remove notes" and an Export button.
 
 **Acceptance Criteria:**
-- [ ] `QuotaExceededError` caught in `notes`/`capture` and returned as a typed result; the draft is held in React state (D-23).
-- [ ] The Export button appears once T-010 has landed (T-010 wires it); until then the message alone is shown. Not a blocker.
+- [x] `QuotaExceededError` caught in `notes`/`capture` and returned as a typed result; the draft is held in React state (D-23) — `orStorageFull` in `src/notes/errors.ts`, used by `keepDraft`, `saveDraft`, `updateNote`; `addImage` passes it on; the forms keep their values.
+- [x] The Export button appears once T-010 has landed (T-010 wires it); until then the message alone is shown. Not a blocker. *(Confirmed by the user, 2026-12-01: no button until T-010.)*
 
 **Likely files:** `src/notes/errors.ts`, `src/ui/inbox/StorageFull.tsx`, `e2e/storage-full.spec.ts`.
+
+**Files changed:**
+- `notes`: `src/notes/errors.ts` (new), `src/notes/drafts.ts` (modified: `saveDraft`, `keepDraft` return `storage-full`), `src/notes/notes.ts` (modified: `updateNote`), `src/notes/index.ts` (modified: exports)
+- `capture`: `src/capture/addImage.ts` (modified: passes `storage-full` on)
+- `ui`: `src/ui/StorageFull.tsx` (new, shared by Inbox and note editor), `src/ui/inbox/useDraftForm.ts`, `src/ui/inbox/DraftReview.tsx`, `src/ui/inbox/useUpload.ts`, `src/ui/inbox/Inbox.tsx`, `src/ui/notes/useNoteForm.ts`, `src/ui/notes/NoteEditor.tsx` (all modified)
+- Tests: `src/notes/storageFull.test.ts` (new, TC-022), `src/capture/storageFull.test.ts` (new), `e2e/storage-full.spec.ts` (new, E2E-012 / TC-012)
 
 ### T-006: Search notes
 
@@ -293,6 +299,7 @@ graph LR
 **What it delivers:** Export downloads `commonplace-export.zip` with one `.md` per note, standard relative links between notes and images in `attachments/`.
 
 **Acceptance Criteria:**
+- [ ] Add an Export button to the storage-full message (`src/ui/StorageFull.tsx`) that runs this export (moved from T-005 by the user).
 - [ ] Links are standard relative Markdown links `[Note Title](note-title.md)` using final filenames; **no wiki links** (R-010, D-8, D-17).
 - [ ] Front matter keys `title`, `tags`, `captured`, `source`, each value `JSON.stringify`-ed; `source` passes `safeHttpUrl` (M-3, M-7).
 - [ ] `escapeBody()`: `<` → `&lt;`, `[[`/`![[` escaped, line-leading fences and `{{` neutralised (M-3).

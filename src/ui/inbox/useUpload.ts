@@ -8,6 +8,7 @@ import { notifyDraftsChanged } from './useDrafts'
 // is marked failed when the Inbox opens.
 export function useUpload(select: (draftId: string) => void) {
   const [uploadError, setUploadError] = useState<string>()
+  const [storageFull, setStorageFull] = useState(false)
 
   useEffect(() => {
     failInterruptedOcr().then(
@@ -22,7 +23,9 @@ export function useUpload(select: (draftId: string) => void) {
     if (!file) return
     try {
       const result = await addImage(file)
-      setUploadError(result.ok ? undefined : result.message)
+      const isFull = !result.ok && 'reason' in result
+      setStorageFull(isFull)
+      setUploadError(result.ok || isFull ? undefined : result.message)
       if (result.ok) {
         select(result.draftId)
         // The draft shows at once as "reading text…"; it is read again when OCR is done.
@@ -37,5 +40,5 @@ export function useUpload(select: (draftId: string) => void) {
     input.value = ''
   }
 
-  return { uploadError, onFileChosen }
+  return { uploadError, storageFull, onFileChosen }
 }

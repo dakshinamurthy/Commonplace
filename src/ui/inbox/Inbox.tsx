@@ -1,6 +1,7 @@
 import { type ChangeEvent, useState } from 'react'
 import type { Draft } from '../../notes'
 import { EMPTY_MESSAGE } from '../messages'
+import { StorageFull } from '../StorageFull'
 import { DraftReview } from './DraftReview'
 import { useDrafts } from './useDrafts'
 import { useUpload } from './useUpload'
@@ -9,7 +10,7 @@ import { useUpload } from './useUpload'
 export function Inbox() {
   const state = useDrafts()
   const [selectedId, setSelectedId] = useState<string>()
-  const { uploadError, onFileChosen } = useUpload(setSelectedId)
+  const { uploadError, storageFull, onFileChosen } = useUpload(setSelectedId)
 
   if (state.status === 'loading') return <p>Loading…</p>
   if (state.status === 'error') return <p role="alert">Could not read your drafts.</p>
@@ -18,7 +19,7 @@ export function Inbox() {
   return (
     <div className="inbox">
       <div className="inbox-side">
-        <UploadBox onFileChosen={onFileChosen} error={uploadError} />
+        <UploadBox onFileChosen={onFileChosen} error={uploadError} storageFull={storageFull} />
         <DraftList drafts={state.drafts} selectedId={selected?.id} onSelect={setSelectedId} />
       </div>
       <div className="inbox-main">
@@ -33,9 +34,13 @@ function emptyText(noteCount: number): string {
   return noteCount === 0 ? EMPTY_MESSAGE : 'No drafts to review — upload a screenshot'
 }
 
-type UploadBoxProps = { onFileChosen: (event: ChangeEvent<HTMLInputElement>) => void; error: string | undefined }
+type UploadBoxProps = {
+  onFileChosen: (event: ChangeEvent<HTMLInputElement>) => void
+  error: string | undefined
+  storageFull: boolean
+}
 
-function UploadBox({ onFileChosen, error }: UploadBoxProps) {
+function UploadBox({ onFileChosen, error, storageFull }: UploadBoxProps) {
   return (
     <section className="box">
       <h2>Upload</h2>
@@ -45,6 +50,7 @@ function UploadBox({ onFileChosen, error }: UploadBoxProps) {
       </label>
       <p className="hint">PNG, JPEG or WebP, up to 10 MB, 25 megapixels</p>
       {error && <p role="alert">{error}</p>}
+      {storageFull && <StorageFull />}
     </section>
   )
 }

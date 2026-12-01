@@ -1,13 +1,23 @@
 import { getDb } from './db'
+import { orStorageFull, type StorageFull } from './errors'
 import { prepareNoteFields } from './noteFields'
 import type { Attachment, Draft, Note, NoteEdits } from './types'
 
-export type KeepResult = { ok: true; noteId: string } | { ok: false; reason: 'missing' | 'invalid'; message: string }
+export type KeepResult =
+  | { ok: true; noteId: string }
+  | { ok: false; reason: 'missing' | 'invalid'; message: string }
+  | StorageFull
 
-// Stores a new draft and its image together, so a draft never points at a missing image.
-export async function saveDraft(draft: Draft, attachment: Attachment): Promise<void> {
-  const tx = (await getDb()).transaction(['drafts', 'attachments'], 'readwrite')
-  await Promise.all([tx.objectStore('drafts').put(draft), tx.objectStore('attachments').put(attachment), tx.done])
+export type SaveResult = { ok: true } | StorageFull
+
+// Stores a new draft and its image together, so a draft never points at a missing image. When the
+// browser is full, nothing is stored and the result says so (R-005).
+export async function saveDraft(draft: Draft, attachment: Attachment): Promise<SaveResult> {
+  return orStorageFull(async () => {
+    const tx = (await getDb()).transaction(['drafts', 'attachments'], 'readwrite')
+    await Promise.all([tx.objectStore('drafts').put(draft), tx.objectStore('attachments').put(attachment), tx.done])
+    return { ok: true as const }
+  })
 }
 
 // Newest first, the order the Inbox lists them in.
@@ -17,11 +27,15 @@ export async function listDrafts(): Promise<Draft[]> {
 }
 
 // Keep: the draft becomes a note and stops being a draft in one transaction (M-10), so two tabs
-// pressing Keep produce one note, and a failure leaves the draft untouched.
+// pressing Keep produce one note, and a failure leaves the draft untouched. A full browser is
+// returned as `storage-full` (D-23); the draft stays for the user to keep after making room.
 export async function keepDraft(id: string, edits: NoteEdits): Promise<KeepResult> {
   const prepared = prepareNoteFields(edits)
   if (!prepared.ok) return { ok: false, reason: 'invalid', message: prepared.message }
+  return orStorageFull(() => keepPrepared(id, prepared.fields))
+}
 
+async function keepPrepared(id: string, fields: NoteEdits): Promise<KeepResult> {
   const tx = (await getDb()).transaction(['drafts', 'notes', 'attachments'], 'readwrite')
   const draft = await tx.objectStore('drafts').get(id)
   const image = draft && (await tx.objectStore('attachments').get(draft.attachmentId))
@@ -31,7 +45,7 @@ export async function keepDraft(id: string, edits: NoteEdits): Promise<KeepResul
   }
 
   const note: Note = {
-    ...prepared.fields,
+    ...fields,
     id: crypto.randomUUID(),
     attachmentId: draft.attachmentId,
     capturedAt: draft.capturedAt,

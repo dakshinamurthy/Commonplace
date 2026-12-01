@@ -14,10 +14,12 @@ const FAILED = 'Something went wrong, so nothing was changed. Please try again.'
 export function useDraftForm(draft: Draft) {
   const [values, setValues] = useState<DraftValues>(() => ({ title: '', tags: '', ...ocrValues(draft) }))
   const [error, setError] = useState<string>()
+  const [storageFull, setStorageFull] = useState(false)
   const setField = useOcrFill(draft, setValues)
 
   async function keep(): Promise<void> {
     setError(undefined)
+    setStorageFull(false)
     const edits = { ...values, tags: values.tags.split(','), urls: values.urls.split('\n') }
     try {
       const result = await keepDraft(draft.id, edits)
@@ -26,6 +28,8 @@ export function useDraftForm(draft: Draft) {
         window.location.hash = routeHash({ screen: 'note', id: result.noteId })
         return
       }
+      // Nothing is reloaded or cleared: the form and the draft stay as they are (D-23).
+      if (result.reason === 'storage-full') return setStorageFull(true)
       setError(result.message)
       if (result.reason === 'missing') notifyDraftsChanged()
     } catch (failure) {
@@ -45,7 +49,7 @@ export function useDraftForm(draft: Draft) {
     }
   }
 
-  return { values, setField, error, keep, discard }
+  return { values, setField, error, storageFull, keep, discard }
 }
 
 function ocrValues(draft: Draft): Pick<DraftValues, 'text' | 'urls'> {

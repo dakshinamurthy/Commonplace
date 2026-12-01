@@ -17,6 +17,7 @@ export function useNoteForm(note: Note, onSaved: (saved: Note) => void) {
     urls: note.urls.join('\n'),
   })
   const [error, setError] = useState<string>()
+  const [storageFull, setStorageFull] = useState(false)
 
   function setField(field: keyof NoteValues, value: string): void {
     setValues((current) => ({ ...current, [field]: value }))
@@ -24,10 +25,12 @@ export function useNoteForm(note: Note, onSaved: (saved: Note) => void) {
 
   async function save(): Promise<void> {
     setError(undefined)
+    setStorageFull(false)
     const edits = { ...values, tags: values.tags.split(','), urls: values.urls.split('\n') }
     try {
       const result = await updateNote(note.id, edits)
       if (result.ok) onSaved(result.note)
+      else if (result.reason === 'storage-full') setStorageFull(true)
       else setError(result.message)
     } catch (failure) {
       logFailure('Could not save the note.', failure)
@@ -35,5 +38,5 @@ export function useNoteForm(note: Note, onSaved: (saved: Note) => void) {
     }
   }
 
-  return { values, setField, error, save }
+  return { values, setField, error, storageFull, save }
 }
