@@ -9,6 +9,8 @@ test('E2E-007 discarding a draft removes it and its image for good', async ({ pa
   expect(await storedCounts(page)).toMatchObject({ drafts: 1, attachments: 1 })
 
   await page.getByRole('button', { name: 'Discard' }).click()
+  // Wait for the discard to reach IndexedDB before reloading; reloading mid-write made this test flaky.
+  await expect.poll(() => storedCounts(page)).toMatchObject({ drafts: 0, attachments: 0 })
   await page.reload()
 
   await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
