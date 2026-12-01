@@ -59,13 +59,14 @@ graph LR
 | T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | done |
 | T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | done |
 | T-011 | Worth watching? classifies findings with the default rules | T-004 | M | rules, notes, ui | done |
-| T-012 | Rules load at runtime; custom file; invalid-rules errors | T-011 | M | rules, ui | pending |
+| T-012 | Rules load at runtime; custom file; invalid-rules errors | T-011 | M | rules, ui | done |
 | T-013 | Standalone single-file demo | T-012 | M | ui (+ build) | pending |
 | T-014 | Delete all data and safe note routes | T-002 | S | notes, ui | pending |
 | T-015 | Hostile content renders as text everywhere | T-003, T-008, T-011 | S | ui, notes | pending |
 | T-016 | *(P1, optional)* Show the matched rule row | T-011 | S | rules, ui | pending |
 | T-017 | *(P1, optional)* Watch a folder while the tab is open | T-003 | M | capture, ui | pending |
 | T-018 | Neutralise unsafe Markdown links in exported note text | T-010 | S | export | pending |
+| T-019 | "Use default rules" button on the custom-rules banner | T-012 | S | ui | pending |
 
 ---
 
@@ -371,21 +372,26 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-011 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks / modules** | frontend · `rules`, `ui` |
 | **Test Cases** | TC-031, TC-032, TC-033, TC-008, E2E-008, TC-013, E2E-013, TC-SEC-006 |
 | **Requirements** | R-014, R-015 |
 
-**What it delivers:** edits to the served rules file apply on the next Classify without a rebuild; a loaded custom file applies to this tab with a "Custom rules: <name>" banner; bad rules show a row-level error and no verdict.
+**What it delivers:** edits to the served rules file apply on the next Classify without a rebuild; a loaded custom file applies to this tab with a "Using custom rules from <file> (this tab only)" banner; bad rules show a row-level error and no verdict.
 
 **Acceptance Criteria:**
-- [ ] `fetch('/rules/viewing-rules.md', {cache:'no-store'})` on every classification; the constant path is the only `fetch` in the app (D-12).
-- [ ] Custom file: `file.size` ≤256 KB checked before `.text()`; ≤200 rows, ≤10 conditions per row, ≤500 chars per cell, ≤50 placeholders per reason; `__proto__`, `constructor`, `prototype`, unknown fields → row error (D-21, M-6).
-- [ ] Never falls back to earlier rules (D-22); fetch failure → "Rules error: could not load the rules file".
-- [ ] Parser is single-pass with no backtracking regexes.
+- [x] `fetch('/rules/viewing-rules.md', {cache:'no-store'})` on every classification; the constant path is the only `fetch` in the app (D-12).
+- [x] Custom file: `file.size` ≤256 KB checked before `.text()`; ≤200 rows, ≤10 conditions per row, ≤500 chars per cell, ≤50 placeholders per reason; `__proto__`, `constructor`, `prototype`, unknown fields → row error (D-21, M-6).
+- [x] Never falls back to earlier rules (D-22); fetch failure → "Rules error: could not load the rules file".
+- [x] Parser is single-pass with no backtracking regexes. (Heading and `AND` splitting are now hand-read; the few regexes left are anchored with no overlapping quantifiers and run on lines or cells that are length-capped.)
 
 **Likely files:** `src/rules/limits.ts`, `src/ui/watch/loadRules.ts`, `src/ui/watch/RulesBanner.tsx`, `e2e/rules-runtime.spec.ts`, `e2e/rules-invalid.spec.ts`, `fixtures/hostile/rules/*`.
+
+**Files changed:**
+- `rules`: `src/rules/limits.ts` (new: `LIMITS`), `src/rules/index.ts` (modified: exports `LIMITS`), `src/rules/parseRules.ts` (modified: file, row, cell, condition and placeholder caps; hand-read headings, `AND` split and cell split)
+- `ui`: `src/ui/watch/loadRules.ts` (new: `loadRules`, `readCustomRules`), `src/ui/watch/RulesBanner.tsx` (new: "Load custom rules…" button and banner), `src/ui/watch/useRules.ts` (modified: runtime `current()`, in-memory custom file), `src/ui/watch/useWorthWatching.ts` (modified: reads the rules on each Classify, clears the verdict when they are unusable), `src/ui/watch/WorthWatching.tsx` (modified), `src/ui/app.css` (modified: banner)
+- Tests: `src/rules/limits.test.ts` (new, TC-SEC-006, TC-032 caps), `src/ui/watch/loadRules.test.ts` (new, TC-031, TC-032, TC-033, TC-SEC-006), `e2e/rules-runtime.spec.ts` (new, E2E-008 / TC-008), `e2e/rules-invalid.spec.ts` (new, E2E-013 / TC-013, TC-033, TC-SEC-006 at the screen), `e2e/fixtures/watch.ts` (new), `e2e/fixtures/rules-custom-watch.md` and `e2e/fixtures/rules-maybe.md` (new)
 
 ### T-013: Standalone single-file demo
 
@@ -506,6 +512,27 @@ graph LR
 - [ ] Safe `http(s)` links in note text are kept as written.
 
 **Likely files:** `src/export/escape.ts`, `src/export/buildExport.test.ts`.
+
+**Files changed:** *(filled in by implement)*
+
+### T-019: "Use default rules" button on the custom-rules banner
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-012 |
+| **Status** | pending |
+| **Complexity** | S |
+| **Stacks / modules** | frontend · `ui` |
+| **Test Cases** | (add with the task) |
+| **Requirements** | R-014 (added by the user, 2026-12-02, after T-012) |
+
+**What it delivers:** a user who loaded a custom rules file can return to the served default rules without reloading the page.
+
+**Acceptance Criteria:**
+- [ ] The custom-rules banner has a **Use default rules** button that drops the in-memory custom file; the next Classify reads `/rules/viewing-rules.md`.
+- [ ] The banner disappears once default rules are in use.
+
+**Likely files:** `src/ui/watch/RulesBanner.tsx`, `src/ui/watch/useRules.ts`, an E2E test.
 
 **Files changed:** *(filled in by implement)*
 

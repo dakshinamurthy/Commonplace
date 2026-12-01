@@ -1,34 +1,40 @@
-import { useEffect, useState } from 'react'
-import { parseRules, type Rule } from '../../rules'
-import { logFailure } from '../logFailure'
+import { useState, useSyncExternalStore } from 'react'
+import type { Rule } from '../../rules'
+import { type CustomRules, loadRules, readCustomRules } from './loadRules'
 
-export type RulesState = { status: 'loading' } | { status: 'ready'; rules: Rule[] } | { status: 'error'; message: string }
+// A custom rules file, held in memory for this tab only: never stored, gone on reload (R-014, D-12).
+// It lives here, not in the panel, so closing and reopening the panel keeps it.
+let held: CustomRules | undefined
+const listeners = new Set<() => void>()
 
-// The served default rules, read once when the panel opens. Re-reading on each Classify, a
-// custom file and the invalid-rules screen belong to T-012; a rules problem is only reported here.
-export function useRules(): RulesState {
-  const [state, setState] = useState<RulesState>({ status: 'loading' })
-  useEffect(() => {
-    let cancelled = false
-    loadRules().then(
-      (next) => !cancelled && setState(next),
-      (error: unknown) => {
-        logFailure('Could not read the viewing rules.', error)
-        if (!cancelled) setState({ status: 'error', message: 'Could not load the viewing rules.' })
-      },
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [])
-  return state
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
-async function loadRules(): Promise<RulesState> {
-  const response = await fetch('rules/viewing-rules.md')
-  if (!response.ok) return { status: 'error', message: 'Could not load the viewing rules.' }
-  const parsed = parseRules(await response.text())
-  if (parsed.ok) return { status: 'ready', rules: parsed.rules }
-  const where = parsed.error.row > 0 ? `row ${parsed.error.row}` : 'file'
-  return { status: 'error', message: `Rules error, ${where}: ${parsed.error.message}` }
+function hold(next: CustomRules): void {
+  held = next
+  for (const listener of listeners) listener()
+}
+
+// The rules for the Worth watching? panel. `current` reads them for one Classify (the served file
+// again, or the custom file) and shows any problem; it returns nothing then, so there is no
+// verdict, and the rules from an earlier Classify are never used instead (R-015, D-22).
+export function useRules() {
+  const custom = useSyncExternalStore(subscribe, () => held)
+  const [error, setError] = useState<string>()
+
+  async function chooseFile(file: File): Promise<void> {
+    const loaded = await readCustomRules(file)
+    hold(loaded)
+    setError(loaded.result.ok ? undefined : loaded.result.message)
+  }
+
+  async function current(): Promise<Rule[] | undefined> {
+    const result = await loadRules(held)
+    setError(result.ok ? undefined : result.message)
+    return result.ok ? result.rules : undefined
+  }
+
+  return { custom, error, chooseFile, current }
 }

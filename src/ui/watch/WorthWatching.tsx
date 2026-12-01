@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Note } from '../../notes'
 import { StorageFull } from '../StorageFull'
 import { FindingsFields } from './FindingsFields'
+import { RulesBanner } from './RulesBanner'
 import { useRules } from './useRules'
 import { useWorthWatching } from './useWorthWatching'
 import { Verdict } from './Verdict'
@@ -32,12 +33,13 @@ function Panel({ note, onSaved }: WorthWatchingProps) {
       <div className="review">
         <div>
           <FindingsFields form={form} />
-          {rules.status === 'error' && <p role="alert">{rules.message}</p>}
+          {rules.error && <p role="alert">{rules.error}</p>}
           {form.error && <p role="alert">{form.error}</p>}
           {form.storageFull && <StorageFull />}
-          <button type="button" className="primary" disabled={rules.status !== 'ready'} onClick={form.run}>
+          <button type="button" className="primary" onClick={form.run}>
             Classify
           </button>
+          <RulesBanner custom={rules.custom} onChoose={rules.chooseFile} />
         </div>
         {form.result && <Verdict result={form.result} />}
       </div>

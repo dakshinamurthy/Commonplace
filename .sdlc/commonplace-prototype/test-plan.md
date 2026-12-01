@@ -376,7 +376,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 |---|--------|-----------|-----------------|
 | 1 | Classify | default rules | `Skim · 10:38–16:40` |
 | 2 | `page.route('**/rules/viewing-rules.md')` to serve `rules-custom-watch.md`; Classify | — | `Watch`, reason `Custom says watch` |
-| 3 | Unroute; load file via `getByLabel('Load rules file')` | `rules-custom-watch.md` | Banner "Custom rules: rules-custom-watch.md"; Classify gives `Watch` |
+| 3 | Unroute; load file via `getByLabel('Load rules file')` | `rules-custom-watch.md` | Banner "Using custom rules from rules-custom-watch.md (this tab only)"; Classify gives `Watch` |
 | 4 | Reload; Classify | — | Banner gone; `Skim · 10:38–16:40` |
 
 **Objective / Postconditions:** rules read fresh each click; custom file is per tab.
@@ -431,7 +431,7 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 
 | # | Action | Test data | Expected result |
 |---|--------|-----------|-----------------|
-| 1 | Classify | — | "Rules error, row 4: unknown verdict 'Maybe' (expected Watch, Skim, Go to the source, Skip, Not enough evidence)" |
+| 1 | Classify | — | "Rules error, row 4: unknown verdict "Maybe" (expected one of: Not enough evidence, Go to the source, Skim, Watch, Skip)" |
 | 2 | Check verdict area | — | No verdict shown (not the earlier one either) |
 
 ### E2E-014: First-use empty states
@@ -519,12 +519,12 @@ Fixtures: `guide-agent.png` (2 MB PNG, text "Agent guide https://example.com/gui
 | E2E-005 | Classify findings as Skim | P0 | UF-006 | T-011 | done | `e2e/classify.spec.ts` |
 | E2E-006 | Repeated idea hint | P0 | UF-007 | T-009 | done | `e2e/repeated.spec.ts` |
 | E2E-007 | Discard a draft | P1 | UF-008 | T-002 | pending | — |
-| E2E-008 | Rules change without a rebuild; custom file | P0 | UF-009 | T-012 | pending | — |
+| E2E-008 | Rules change without a rebuild; custom file | P0 | UF-009 | T-012 | done | `e2e/rules-runtime.spec.ts` |
 | E2E-009 | Standalone demo on file:// | P0 | UF-010 | T-013 | pending | — |
 | E2E-010 | Rejected uploads | P0 | UF-011 | T-002 | pending | — |
 | E2E-011 | No text found | P0 | UF-012 | T-003 | pending | — |
 | E2E-012 | Storage full keeps the draft | P1 | UF-013 | T-005 | done | `e2e/storage-full.spec.ts` |
-| E2E-013 | Invalid rules error | P0 | UF-014 | T-012 | pending | — |
+| E2E-013 | Invalid rules error | P0 | UF-014 | T-012 | done | `e2e/rules-invalid.spec.ts` |
 | E2E-014 | First-use empty states | P1 | UF-015 | T-001 | pending | — |
 | E2E-015 | Graph opens a note | P0 | UF-004 | T-008 | done | `e2e/graph.spec.ts` |
 | E2E-016 | Delete all data | P1 | UF-016 | T-014 | pending | — |

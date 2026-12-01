@@ -226,3 +226,15 @@ button.primary {
   padding-left: 1.25rem;
   overflow-wrap: anywhere;
 }
+
+.rules-source {
+  margin-top: 0.5rem;
+}
+
+.banner {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
