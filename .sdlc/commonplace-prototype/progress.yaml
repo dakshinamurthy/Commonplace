@@ -80,9 +80,10 @@ source_control:
   eval-plan: {status: skipped, reason: not AI-driven}
   build:
     status: in_progress
-    current_task: T-009
+    current_task: T-010
     tasks:
       T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+      T-009: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["2 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 208 unit, audit 0, 101 e2e green (orchestrator re-run)", "trace 2 cross-module hops", "no Critical/High", "answers keep D-6 behaviour"]}, followups: ["E2E-006 registry file e2e/repeated.spec.ts (plan edit, needs user)"]}
       T-008: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["3 criteria ticked with files", "DoD-1..3 met; TC-040 manual left to user", "lint, tsc, 202 unit, audit 0, 97 e2e green (orchestrator re-run)", "trace: 1 module hop ui->notes (agent counted 7 in-module steps; rule counts cross-module calls)", "CSP unchanged; Cytoscape inline-style workaround keeps style-src 'self'", "no Critical/High"]}, followups: ["E2E-015 registry file e2e/graph.spec.ts (plan edit, needs user)", "TC-040 manual check by user"]}
       T-007: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["both criteria ticked with files", "DoD-1..3 met", "lint, tsc, 192 unit, audit 0, 87 e2e green (orchestrator re-run)", "trace 2 hops, all mapped", "no Critical/High", "answers Q2/Q3 keep D-6 behaviour"]}, followups: ["E2E-003 registry file recorded (user: Yes)", "E2E-007 discard flake fixed separately"]}
       T-006: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all T-006 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 177 unit, audit 0, 77 e2e green (orchestrator re-run)", "trace 5 hops, all mapped", "no Critical/High", "Q1 recommendation consistent with plan"]}, plan_updates: "applied with user approval (Yes)"}
@@ -132,3 +133,4 @@ autonomy_log:
   - {gate: "T-006 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-01}
   - {gate: "T-007 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-01}
   - {gate: "T-008 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold; CSP workaround keeps the policy", at: 2026-12-01}
+  - {gate: "T-009 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-01}

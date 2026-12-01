@@ -1,6 +1,9 @@
 // The public face of `related`: pure scoring over notes the caller has already read.
 import type { Note } from '../notes'
-import { STOP_WORDS } from './stopWords'
+import { findRepeated } from './repeated'
+import { wordsOf } from './words'
+
+export { findRepeated }
 
 export type Suggestion = { note: Note; reason: string }
 
@@ -35,10 +38,4 @@ function matchOf(note: Note, words: Set<string>, other: Note): Match | undefined
 function bestFirst(a: Match, b: Match): number {
   if (a.isTag !== b.isTag) return a.isTag ? -1 : 1
   return b.note.capturedAt.localeCompare(a.note.capturedAt)
-}
-
-// Lowercase words of the title and text, without stop words and single characters.
-function wordsOf(note: Note): Set<string> {
-  const tokens = `${note.title} ${note.text}`.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
-  return new Set(tokens.filter((token) => token.length > 1 && !STOP_WORDS.has(token)))
 }

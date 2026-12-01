@@ -56,7 +56,7 @@ graph LR
 | T-006 | Search notes | T-003 | S | search, ui | done |
 | T-007 | Related-note suggestions become links and backlinks | T-002 | M | related, notes, ui | done |
 | T-008 | Graph view opens notes | T-007 | S | ui | done |
-| T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | pending |
+| T-009 | Repeated idea points to the existing note | T-007 | S | related, ui | done |
 | T-010 | Export notes as a Markdown zip | T-007 | M | export, ui | pending |
 | T-011 | Worth watching? classifies findings with the default rules | T-004 | M | rules, notes, ui | pending |
 | T-012 | Rules load at runtime; custom file; invalid-rules errors | T-011 | M | rules, ui | pending |
@@ -290,7 +290,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-007 (reuses `related` word sets) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks / modules** | frontend · `related`, `ui` |
 | **Test Cases** | TC-026, TC-006, E2E-006 |
@@ -299,9 +299,14 @@ graph LR
 **What it delivers:** while reviewing a draft that repeats a kept note, the user sees "You may already have this: <title>" linking to it.
 
 **Acceptance Criteria:**
-- [ ] Jaccard overlap ≥0.6 on stop-word-filtered word sets (D-6); the hint never blocks Keep.
+- [x] Jaccard overlap ≥0.6 on stop-word-filtered word sets (D-6); the hint never blocks Keep.
 
 **Likely files:** `src/related/repeated.ts`, `src/ui/inbox/RepeatedHint.tsx`, `e2e/repeated.spec.ts`.
+
+**Files changed:**
+- `related`: `src/related/repeated.ts` (new: `findRepeated`), `src/related/words.ts` (new: `wordsOf`, moved out of `index.ts` so both checks share it), `src/related/index.ts` (modified: uses `words.ts`, exports `findRepeated`)
+- `ui`: `src/ui/inbox/RepeatedHint.tsx` (new), `src/ui/inbox/useRepeated.ts` (new), `src/ui/inbox/DraftReview.tsx` (modified: shows the hint)
+- Tests: `src/related/repeated.test.ts` (new, TC-026), `e2e/repeated.spec.ts` (new, E2E-006 / TC-006, plus hostile title)
 
 ### T-010: Export notes as a Markdown zip
 

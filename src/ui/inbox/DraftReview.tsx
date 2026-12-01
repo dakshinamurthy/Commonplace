@@ -3,12 +3,15 @@ import { useAttachmentUrl } from '../useAttachmentUrl'
 import { SafeLink } from '../SafeLink'
 import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
+import { RepeatedHint } from './RepeatedHint'
 import { useDraftForm } from './useDraftForm'
+import { useRepeated } from './useRepeated'
 
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
   const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
   const imageUrl = useAttachmentUrl(draft.attachmentId)
+  const repeated = useRepeated(values.title, values.text)
 
   return (
     <section aria-labelledby="review-heading">
@@ -24,6 +27,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
           <LinkList urlsText={values.urls} />
         </div>
       </div>
+      {repeated && <RepeatedHint note={repeated} />}
       {error && <p role="alert">{error}</p>}
       {storageFull && <StorageFull />}
       <button type="button" className="primary" onClick={keep}>
