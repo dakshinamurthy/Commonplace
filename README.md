@@ -16,7 +16,7 @@ Your data is stored in this browser's IndexedDB, so anyone using the same browse
 
 ## Run it
 
-You need Node 20 or later.
+You need Node 22 or later (CI uses 22).
 
 ```bash
 npm ci
