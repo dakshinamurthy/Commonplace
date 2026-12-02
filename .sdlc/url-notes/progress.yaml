@@ -67,4 +67,9 @@ phases:
     said: "Defer"
     at: 2026-12-03
   plan:
-    status: not_started
+    status: awaiting_approval
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: true      # user: "No DoD for plan"
+    outputs: [user-flows.md, test-plan.md, tasks.md]
