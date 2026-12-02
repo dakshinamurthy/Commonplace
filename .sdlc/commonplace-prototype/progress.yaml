@@ -115,6 +115,8 @@ source_control:
     dod: {said: "Standard", items: {CI-green: met, app-launches: met, smoke-flow: met}}
     evidence: ["CI steps run locally (no remote): npm ci, lint, typecheck, 432 unit, audit 0, playwright preview+demo 93 passed", "dev server http://localhost:5173 -> 200", "smoke: capture-to-search, keep-note, classify, export on dev -> 20 passed"]
     approval: {by: agent, mode: moderate, decision: approve, at: 2026-12-02}
+  fixes:
+    pr1-review: {status: fixed, items: [D-1, D-2, D-3], cause_kind: {D-1: code, D-2: test, D-3: test}, checks_before: "432 unit, 171 e2e", checks_after: "432 unit, 172 e2e", note: fixes/pr1-review.md, at: 2026-12-02}
   review:
     status: done
     dod: {said: "Run the review on the code and publish all the metrics. Let me know if we have added any code that is difficult to maintain."}

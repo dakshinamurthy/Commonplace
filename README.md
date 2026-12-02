@@ -16,7 +16,7 @@ Your data is stored in this browser's IndexedDB, so anyone using the same browse
 
 ## Run it
 
-You need Node 22 or later (CI uses 22).
+You need Node 20.19+ or 22.12+, the range Vite supports. CI uses Node 22, and `.nvmrc` pins the same.
 
 ```bash
 npm ci
