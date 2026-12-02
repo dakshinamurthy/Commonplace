@@ -1,0 +1,21 @@
+feature:
+  slug: url-notes
+  request: "Can we expand the app to include URL as a note. Let Bob prototype this"
+  started_at: 2026-12-02
+phases:
+  prototype:
+    status: completed
+    signed_off: v5
+    signed_off_at: 2026-12-02
+    said: "Sign off v5"
+    sha: 9463d0e5b264a5eb09035d485dd11e20358b1b511449a97b0c306be1983fdc89
+    versions: [v1, v2, v3, v4, v5]
+    questions_answered:
+      - "Q1 how to add: + New menu with Upload and URL, each in its own pop-up (v4)"
+      - "Q2 what fills a URL draft: B, fetch title and summary on request, with a privacy note (v5)"
+      - "Q3 how a URL note looks: link card with site, address and Open in place of the screenshot; LINK/SHOT marks in the list (v1, unchanged)"
+    open_questions:
+      - "How the fetch runs: the browser cannot read most other sites (CORS), and the CSP allows connect-src 'self' only; likely a local helper"
+      - "How the 'nothing leaves your machine' promise is reworded once Fetch exists"
+  spec:
+    status: not_started
