@@ -14,15 +14,16 @@ Commonplace is a browser-only app (ADR 0001): it turns screenshots into searchab
 | notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access | 0003 |
 | search | `src/search/` | Full-text index | — |
 | related | `src/related/` | Related-note and repeated-idea scoring | — |
+| pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
 
 ## Allowed dependencies
 
 | From | May use |
 |------|---------|
 | ui | capture, notes, search, related |
-| capture | ocr, notes |
+| capture | ocr, notes, pagemeta |
 | search, related | notes (types and read functions) |
-| notes, ocr | nothing in `src/` |
+| notes, ocr, pagemeta | nothing in `src/` |
 
 Anything not listed is not allowed.
 
@@ -55,4 +56,4 @@ flowchart LR
 |----------|-------|----------|
 | Uploaded files | Untrusted | Magic-byte type check, 10 MB cap |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
-| Network | None | CSP blocks outside connections |
+| Network | The app's own `/api/page-meta` only | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |

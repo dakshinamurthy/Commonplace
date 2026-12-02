@@ -37,7 +37,12 @@ phases:
     accepted: ["round 1: 3, 4, 5", "1, 2 dropped by the user: mechanism goes to design; no fetch constraints beyond https"]
     accepted_risks: ["RK-4 private-address fetch (user: too constraining)"]
   design:
-    status: awaiting_approval
+    status: completed
+    approved_at: 2026-12-03
+    approval: "Approve"
+    artifact_versions:
+      technical-design.md: 45f6805ce180bd588f4c4781d4f3f81c7c968e906166a49d4ea96bd1591cf649
+    adrs: ['0007']
     branch: feature/url-notes
     definition_of_done:
       set_by: user
@@ -57,3 +62,5 @@ phases:
     grill: {status: completed, rounds: 2, decisions: 10}
     output: technical-design.md
     stacks_in_scope: [frontend]
+  plan:
+    status: not_started
