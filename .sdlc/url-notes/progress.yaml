@@ -67,9 +67,18 @@ phases:
     said: "Defer"
     at: 2026-12-03
   plan:
-    status: awaiting_approval
+    status: completed
+    approved_at: 2026-12-03
+    approval: "Approve"
+    artifact_versions:
+      user-flows.md: 0d11fc570189b46bb01eb757e4f192216432182e34c2fef12cb48f34563becd3
+      test-plan.md: 6b873527219e5e8137c436350f94db579f80bca9e527a8024ce0bbedd1c91863
+      tasks.md: 02abb131d55a4ff88031f462aeb1e0d06acd35a9190300cba29205007b95cd82
     definition_of_done:
       set_by: user
       set_at: 2026-12-03
       waived: true      # user: "No DoD for plan"
     outputs: [user-flows.md, test-plan.md, tasks.md]
+  build:
+    status: blocked
+    blocked_by: "T-000: feature/delete-and-urls and feature/personal-ui signed off and merged"
