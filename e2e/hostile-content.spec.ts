@@ -102,7 +102,9 @@ test('E2E-018 a script address in the URL field of an edit is refused and the no
   // Only the note's URL list is checked: the OCR text of hostile.png may itself read exactly JS_URL.
   const urls = page.getByRole('list', { name: 'URLs', exact: true }).getByRole('listitem')
   await expect(urls).toHaveCount(1)
-  await expect(urls).toHaveText(OK_URL)
+  // The item also holds its Remove button; a stored script address would be plain text, not a link.
+  await expect(urls.getByRole('link')).toHaveText(OK_URL)
+  await expect(urls.getByRole('link')).toHaveAttribute('href', OK_URL)
 })
 
 test('E2E-018 note text, search results, related and backlinks, the repeated hint and the graph show hostile text as text', async ({ page }) => {

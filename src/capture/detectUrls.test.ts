@@ -4,13 +4,13 @@ import { detectUrls } from './detectUrls'
 // TC-019: only http(s) addresses are picked out of OCR text (R-002, M-7).
 describe('TC-019 detectUrls', () => {
   it('finds the two http(s) URLs and ignores javascript: and ftp:', () => {
-    const text = 'See https://example.com/guide and http://a.b then javascript:x or ftp://x'
+    const text = 'See https://example.com/guide and http://a.b/c then javascript:x or ftp://x'
 
-    expect(detectUrls(text)).toEqual(['https://example.com/guide', 'http://a.b/'])
+    expect(detectUrls(text)).toEqual(['https://example.com/guide', 'http://a.b/c'])
   })
 
   it('keeps each URL once, in the order first seen', () => {
-    expect(detectUrls('https://b.example https://a.example https://b.example')).toEqual(['https://b.example/', 'https://a.example/'])
+    expect(detectUrls('https://b.example/1 https://a.example/2 https://b.example/1')).toEqual(['https://b.example/1', 'https://a.example/2'])
   })
 
   it('drops the punctuation that ends a sentence, but keeps a balanced bracket in the address', () => {
@@ -33,7 +33,43 @@ describe('TC-019 detectUrls', () => {
     ['an address with no host', 'https://'],
     ['an address over 2048 characters', `https://example.com/${'a'.repeat(2048)}`],
   ])('leaves out %s', (_name, text) => {
-    expect(detectUrls(`${text} https://ok.example`)).toEqual(['https://ok.example/'])
+    expect(detectUrls(`${text} https://ok.example/page`)).toEqual(['https://ok.example/page'])
+  })
+
+  it('leaves out home pages: a site with no path, query or fragment', () => {
+    const text = 'https://x.com https://colab.google.com/ http://a.b and https://example.com/guide'
+
+    expect(detectUrls(text)).toEqual(['https://example.com/guide'])
+  })
+
+  it('keeps a site root that carries a query or fragment, since that names a page', () => {
+    expect(detectUrls('https://blog.example/?p=12 https://app.example/#/notes')).toEqual([
+      'https://blog.example/?p=12',
+      'https://app.example/#/notes',
+    ])
+  })
+
+  // OCR breaks a long address where the line wraps; the screenshot this came from had all three.
+  it('joins an address that OCR split across two lines', () => {
+    const text = [
+      'The launcher: https://github.com/',
+      'alesha-pro/tools/tree/main/colab-g4-glm53',
+      "Alexey's post: https://x.com/superalesha/status/",
+      '2126011712692224264',
+      'Google AI plans (Colab units per tier): https://',
+      'one.google.com/about/google-ai-plans/',
+    ].join('\n')
+
+    expect(detectUrls(text)).toEqual([
+      'https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53',
+      'https://x.com/superalesha/status/2126011712692224264',
+      'https://one.google.com/about/google-ai-plans/',
+    ])
+  })
+
+  it('does not join an ordinary word on the next line', () => {
+    expect(detectUrls('See https://example.com/guide/\nNext we look at tags')).toEqual(['https://example.com/guide/'])
+    expect(detectUrls('Home: https://github.com/\nThen sign in')).toEqual([])
   })
 
   it('returns nothing for text without a URL', () => {

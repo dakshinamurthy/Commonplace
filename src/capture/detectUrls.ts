@@ -2,23 +2,55 @@ import { safeHttpUrl } from '../notes'
 
 const MAX_URLS = 100 // what a note may hold (M-12)
 
-// `https?://` followed by anything that is not white space or a quote. One pass over the text, and
+// `https?://` followed by anything (even nothing) that is not white space or a quote. One pass over the text, and
 // nothing after the character class, so the regex cannot backtrack (M-7).
-const URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi
+const URL_PATTERN = /https?:\/\/[^\s<>"'`]*/gi
 const SENTENCE_END = '.,;:!?'
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
 
 // The http(s) addresses in OCR text, normalised, each once, in the order they appear. Anything that
 // `safeHttpUrl` refuses (credentials, too long, no host) is left out, so every address returned is
-// safe to store and to use as an `href` (R-002, M-7, ADR 0006).
+// safe to store and to use as an `href` (R-002, M-7, ADR 0006). Home pages are left out too: a bare
+// site such as x.com says nothing about what the screenshot was showing.
 export function detectUrls(text: string): string[] {
   const found = new Set<string>()
+  let consumed = 0
   for (const match of text.matchAll(URL_PATTERN)) {
-    const href = safeHttpUrl(trimEnd(match[0]))
-    if (href) found.add(href)
+    if (match.index < consumed) continue // already joined onto the address before it
+    const { candidate, end } = joinWrapped(text, match[0], match.index + match[0].length)
+    consumed = end
+    const href = safeHttpUrl(trimEnd(candidate))
+    if (href && !isHomePage(href)) found.add(href)
     if (found.size === MAX_URLS) break
   }
   return [...found]
+}
+
+// OCR breaks a long address where the screenshot's line wraps. An address that stops at `://` or
+// a `/` right before a line break continues on the next line when that line starts with something
+// that can only be the rest of an address: a path (contains `/`) or an id (all digits). After a
+// bare scheme anything counts, since `https://` alone is never an address.
+const LINE_BREAK = /\r?\n/y
+const NEXT_TOKEN = /[^\s<>"'`]+/y
+
+function joinWrapped(text: string, candidate: string, end: number): { candidate: string; end: number } {
+  if (!candidate.endsWith('/')) return { candidate, end }
+  LINE_BREAK.lastIndex = end
+  if (!LINE_BREAK.exec(text)) return { candidate, end }
+  NEXT_TOKEN.lastIndex = LINE_BREAK.lastIndex
+  const next = NEXT_TOKEN.exec(text)?.[0]
+  if (!next || !continuesAddress(candidate, next)) return { candidate, end }
+  return { candidate: candidate + next, end: NEXT_TOKEN.lastIndex }
+}
+
+function continuesAddress(candidate: string, next: string): boolean {
+  if (candidate.endsWith('://')) return true
+  return next.includes('/') || /^\d+$/.test(next)
+}
+
+function isHomePage(href: string): boolean {
+  const url = new URL(href)
+  return url.pathname === '/' && url.search === '' && url.hash === ''
 }
 
 // Drops what sentences put after an address: full stops, commas and so on, and a closing bracket

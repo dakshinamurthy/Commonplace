@@ -80,7 +80,7 @@ flowchart LR
 | ID | Requirement | Acceptance Criteria |
 |----|-------------|---------------------|
 | R-001 | Image upload (PNG/JPEG/WebP, ≤10 MB) creates a draft keeping the original image | Given a 2 MB PNG, When uploaded, Then a draft appears in the Review inbox showing the original image. Given a 12 MB or non-image file, Then it is rejected with "File must be a PNG, JPEG or WebP under 10 MB" and nothing is stored. |
-| R-002 | English OCR extracts text; URLs in the text are detected and clickable | Given a screenshot containing "https://example.com/guide", When OCR completes, Then the draft shows the extracted text and a clickable link that opens in a new tab with `rel="noopener noreferrer"`. Given an image with no text, Then the draft shows "No text found" and can still be kept. |
+| R-002 | English OCR extracts text; URLs in the text are detected and clickable | Given a screenshot containing "https://example.com/guide", When OCR completes, Then the draft shows the extracted text and a clickable link that opens in a new tab with `rel="noopener noreferrer"`. Given an image with no text, Then the draft shows "No text found" and can still be kept. Home-page URLs (a site with no path, query or fragment, e.g. `https://x.com`) are not detected, and an address OCR split across two lines (`https://github.com/` + `owner/repo`) is joined (2026-12-02). |
 | R-003 | Review: original beside extraction; user edits title, text, tags, URLs; Keep or Discard | Given a draft, When the user edits the text and clicks Keep, Then a note is saved with the edited text, the original image attachment and the capture date. When Discard, Then the draft and its image are removed. |
 | R-004 | Notes are editable after keeping | Given a note, When the user edits and saves, Then the change persists after page reload. |
 | R-005 | Browser-local storage | Given kept notes, When the tab is reloaded, Then notes and attachments are still present; no data leaves the browser. If storage is full, Then the user sees "Browser storage is full — export and remove notes" and the draft is not lost. |
@@ -136,7 +136,7 @@ Source spec defers targets; the values below are *Assumptions* for the pilot (Q-
 | Reviewer agreement with verdict | ≥ 80% of 20 controlled examples | 2 weeks after prototype handoff | Reviewer marks agree/disagree per example in a pilot sheet |
 | Important claims with a usable evidence link/timestamp | ≥ 70% | Same pilot | Count claims with timestamp or reference ÷ all claims |
 | Time to retrieve a saved idea | Median ≤ 30 s | Same pilot | Timed task: "find the note about X" across 30+ notes |
-| Acceptance cases passing | 5/5 source acceptance cases | At prototype handoff | Manual run of R-001…R-016 criteria |
+| Acceptance cases passing | 5/5 source acceptance cases | At prototype handoff | Manual run of R-001…R-018 criteria |
 
 ## 7. Impact Analysis
 
@@ -270,6 +270,7 @@ Evaluated the source spec, then filled gaps: added testable criteria, limits, er
 | Not AI-driven | Tag OCR as multi-modal AI | Deterministic, local, user-reviewed |
 | Folder watch P1 | P0 | Not needed for core loop |
 | Worth watching? (R-011–R-016) removed from this version (2026-12-02) | Keep the form until a redesign lands | The user found it mostly empty with too many fields; a system-determined verdict comes back as its own feature |
+| Ignore home-page URLs at detection only; a URL typed in the editor is kept | Ignore them everywhere | Typing a URL is a deliberate choice; OCR picks up stray site names |
 | Upload limit 10 MB, PNG/JPEG/WebP | No limit | Bound storage and OCR time |
 | Invalid rules → error, no fallback | Silently use last valid rules | Source: "Invalid rules surface an error" |
 | Stack undecided | Pick one | User said "Let design decide" |
