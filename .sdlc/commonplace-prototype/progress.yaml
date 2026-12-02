@@ -122,6 +122,8 @@ source_control:
     verdict: Approve
     counts: {critical: 0, major: 0, minor: 16, nit: 8}
     report: review-code.md
+    reviewed_sha: 7ce1d21
+    pr_reviews: [{pr: 1, scope: "b82f8af..7ce1d21", verdict: Approve, counts: {minor: 1, nit: 2}, report: review-pr-1-7ce1d21.md}]
     approval: {by: agent, mode: moderate, decision: approve, evidence: ["verdict Approve, no Critical/Major", "lint, tsc green"], at: 2026-12-02}
   ship:     {status: pending}
 back_propagation_log:
