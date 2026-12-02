@@ -1,4 +1,4 @@
-import type { Draft } from '../../notes'
+import { type Draft, sourceOf } from '../../notes'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { SafeLink } from '../SafeLink'
 import { StorageFull } from '../StorageFull'
@@ -10,21 +10,25 @@ import { useRepeated } from './useRepeated'
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
   const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
-  const imageUrl = useAttachmentUrl(draft.attachmentId)
   const repeated = useRepeated(values.title, values.text)
+  const isLink = sourceOf(draft) === 'link'
 
   return (
     <section aria-labelledby="review-heading">
       <h2 id="review-heading">Review draft</h2>
       <div className="review">
-        {imageUrl ? <img className="screenshot" src={imageUrl} alt="Uploaded screenshot" /> : <p>Loading image…</p>}
+        {isLink ? <LinkSource draft={draft} /> : <Screenshot attachmentId={draft.attachmentId} />}
         <div className="fields">
           <TextField label="Title" value={values.title} onChange={(value) => setField('title', value)} />
           <TextField label="Text" value={values.text} onChange={(value) => setField('text', value)} rows={6} />
-          <OcrStatus draft={draft} />
+          {!isLink && <OcrStatus draft={draft} />}
           <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
-          <TextField label="URLs" value={values.urls} onChange={(value) => setField('urls', value)} rows={2} hint="One per line, http or https" />
-          <LinkList urlsText={values.urls} onChange={(urls) => setField('urls', urls)} />
+          {!isLink && (
+            <>
+              <TextField label="URLs" value={values.urls} onChange={(value) => setField('urls', value)} rows={2} hint="One per line, http or https" />
+              <LinkList urlsText={values.urls} onChange={(urls) => setField('urls', urls)} />
+            </>
+          )}
         </div>
       </div>
       {repeated && <RepeatedHint note={repeated} />}
@@ -37,6 +41,27 @@ export function DraftReview({ draft }: { draft: Draft }) {
         Discard
       </button>
     </section>
+  )
+}
+
+function Screenshot({ attachmentId }: { attachmentId: string | undefined }) {
+  const imageUrl = useAttachmentUrl(attachmentId)
+  return imageUrl ? <img className="screenshot" src={imageUrl} alt="Uploaded screenshot" /> : <p>Loading image…</p>
+}
+
+// A link draft shows its address in place of a screenshot, and what the title fetch is doing
+// (R-004, R-005, R-009). A failed fetch is an alert, since the user now has to type the title.
+function LinkSource({ draft }: { draft: Draft }) {
+  const url = draft.urls[0] ?? ''
+  return (
+    <div className="link-source">
+      <p className="link-card">
+        <SafeLink url={url} />
+      </p>
+      {draft.fetchStatus === 'pending' && <p role="status">Getting the title and summary…</p>}
+      {draft.fetchStatus === 'failed' && <p role="alert">Couldn't get this page's title. Type it yourself.</p>}
+      {draft.fetchStatus === 'done' && <p className="hint">Title and summary come from the page itself.</p>}
+    </div>
   )
 }
 

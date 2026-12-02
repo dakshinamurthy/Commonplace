@@ -1,4 +1,4 @@
-import { saveDraft, safeHttpUrl, updateDraftIfExists } from '../notes'
+import { listDrafts, saveDraft, safeHttpUrl, updateDraftIfExists } from '../notes'
 import { fetchPageMeta, type PageMeta } from '../pagemeta'
 import { isHomePage } from './detectUrls'
 
@@ -22,9 +22,21 @@ export async function addLink(raw: string, fetchMeta: (url: string) => Promise<P
   return { ok: true, draftId, fetchDone: https ? fill(draftId, href, fetchMeta) : Promise.resolve() }
 }
 
+// The link drafts whose title is being fetched in this tab. A reload loses the fetch, so the draft
+// would wait forever; `failInterruptedFetch` lets the user type the title instead (R-005).
+const inFlight = new Set<string>()
+
 // Writes only into a draft that still exists, so an answer after Discard changes nothing (M-10).
 async function fill(draftId: string, href: string, fetchMeta: (url: string) => Promise<PageMeta>): Promise<void> {
-  const meta = await fetchMeta(href)
+  inFlight.add(draftId)
+  const meta = await fetchMeta(href).finally(() => inFlight.delete(draftId))
   const fields = meta.ok ? { title: meta.title, ocrText: meta.summary, fetchStatus: 'done' as const } : { fetchStatus: 'failed' as const }
   await updateDraftIfExists(draftId, fields)
+}
+
+// Marks link drafts left waiting by an earlier visit as failed; returns how many it changed.
+export async function failInterruptedFetch(): Promise<number> {
+  const stale = (await listDrafts()).filter((draft) => draft.fetchStatus === 'pending' && !inFlight.has(draft.id))
+  await Promise.all(stale.map((draft) => updateDraftIfExists(draft.id, { fetchStatus: 'failed' })))
+  return stale.length
 }

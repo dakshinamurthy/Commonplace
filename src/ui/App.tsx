@@ -5,6 +5,7 @@ import { Inbox } from './inbox/Inbox'
 import { useDrafts } from './inbox/useDrafts'
 import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
+import { NewMenu } from './NewMenu'
 import { Notes } from './notes/Notes'
 import { type Route, routeHash, useRoute } from './routes'
 import { Settings } from './settings/Settings'
@@ -41,7 +42,10 @@ function Shell() {
   return (
     <div className="page">
       <header>
-        <h1>Commonplace</h1>
+        <div className="title-row">
+          <h1>Commonplace</h1>
+          <NewMenu />
+        </div>
         {isDemo() && (
           <p role="status" className="banner">
             {DEMO_BANNER}

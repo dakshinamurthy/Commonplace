@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from 'react'
-import { addImage, failInterruptedOcr } from '../../capture'
+import { addImage, failInterruptedFetch, failInterruptedOcr } from '../../capture'
 import { logFailure } from '../logFailure'
 import { notifyDraftsChanged } from './useDrafts'
 
@@ -11,8 +11,8 @@ export function useUpload(select: (draftId: string) => void) {
   const [storageFull, setStorageFull] = useState(false)
 
   useEffect(() => {
-    failInterruptedOcr().then(
-      (changed) => changed > 0 && notifyDraftsChanged(),
+    Promise.all([failInterruptedOcr(), failInterruptedFetch()]).then(
+      ([ocr, fetched]) => ocr + fetched > 0 && notifyDraftsChanged(),
       (failure: unknown) => logFailure('Could not check unfinished drafts.', failure),
     )
   }, [])

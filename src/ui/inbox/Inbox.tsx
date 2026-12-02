@@ -1,17 +1,18 @@
-import { type ChangeEvent, useState } from 'react'
-import type { Draft } from '../../notes'
+import { type ChangeEvent, useEffect, useState } from 'react'
+import { type Draft, sourceOf } from '../../notes'
 import { isDemo } from '../demoMode'
 import { EMPTY_MESSAGE } from '../messages'
 import { StorageFull } from '../StorageFull'
 import { DemoNoteBox, DemoUploadBox } from './DemoInbox'
 import { DraftReview } from './DraftReview'
-import { useDrafts } from './useDrafts'
+import { onSelectDraft, takeDraftSelection, useDrafts } from './useDrafts'
 import { useUpload } from './useUpload'
 
 // Inbox (wireframe 1): upload on the left with the list of drafts, the selected draft on the right.
 export function Inbox() {
   const state = useDrafts()
-  const [selectedId, setSelectedId] = useState<string>()
+  const [selectedId, setSelectedId] = useState<string | undefined>(takeDraftSelection)
+  useEffect(() => onSelectDraft(setSelectedId), [])
   const { uploadError, storageFull, onFileChosen } = useUpload(setSelectedId)
 
   if (state.status === 'loading') return <p>Loading…</p>
@@ -87,11 +88,17 @@ function DraftList({ drafts, selectedId, onSelect }: DraftListProps) {
 }
 
 function draftName(draft: Draft): string {
+  if (sourceOf(draft) === 'link') return draft.title || hostOf(draft.urls[0])
   const time = new Date(draft.capturedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   return `Screenshot ${time}`
 }
 
+function hostOf(url: string | undefined): string {
+  return url ? new URL(url).host : 'Link'
+}
+
 function draftStatus(draft: Draft): string {
+  if (draft.fetchStatus === 'pending') return 'getting title…'
   if (draft.ocrStatus === 'pending') return 'reading text…'
   return draft.ocrStatus === 'failed' ? 'text not read' : 'ready'
 }
