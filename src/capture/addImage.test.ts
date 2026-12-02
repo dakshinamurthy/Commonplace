@@ -1,0 +1,187 @@
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { blankPng, MB, padTo, pngHeader } from '../../e2e/fixtures/images'
+import { closeDb, getDb } from '../notes/db'
+import type { OcrWorker } from '../ocr'
+import { listDrafts } from '../notes/drafts'
+import { addImage } from './addImage'
+import { discardDraft } from './discardDraft'
+import { failInterruptedOcr } from './failInterruptedOcr'
+import { OcrQueue } from './ocrQueue'
+
+const NOT_AN_IMAGE = 'File must be a PNG, JPEG or WebP under 10 MB'
+
+beforeEach(async () => {
+  await closeDb()
+  globalThis.indexedDB = new IDBFactory()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+// An OCR queue whose worker answers with `texts` in turn; `'hang'` never answers.
+function queueWith(...texts: Array<string | Error | 'hang'>): OcrQueue {
+  const script = [...texts]
+  const worker: OcrWorker = {
+    recognize: async () => {
+      const next = script.shift() ?? ''
+      if (next === 'hang') return new Promise<string>(() => undefined)
+      if (next instanceof Error) throw next
+      return next
+    },
+    terminate: async () => undefined,
+  }
+  return new OcrQueue({ createWorker: async () => worker })
+}
+
+function png(): File {
+  return new File([blankPng(40, 30)], 'shot.png', { type: 'image/png' })
+}
+
+async function theDraft() {
+  const [draft] = await listDrafts()
+  if (!draft) throw new Error('no draft stored')
+  return draft
+}
+
+async function storedCounts(): Promise<[number, number]> {
+  const db = await getDb()
+  return [await db.count('drafts'), await db.count('attachments')]
+}
+
+// The seam of E2E-010 and E2E-007 below the browser: what `addImage` leaves in storage.
+describe('addImage', () => {
+  it('stores a valid PNG as a draft with its image, typed by its bytes rather than its name', async () => {
+    const file = new File([blankPng(40, 30)], 'holiday.txt', { type: 'text/plain' })
+
+    const result = await addImage(file, queueWith(''))
+
+    if (!result.ok) throw new Error(result.message)
+    const [draft] = await listDrafts()
+    expect(draft).toMatchObject({ id: result.draftId, ocrText: '', urls: [], ocrStatus: 'pending' })
+    expect(new Date(draft?.capturedAt ?? '').toISOString()).toBe(draft?.capturedAt)
+    const stored = await (await getDb()).get('attachments', draft?.attachmentId ?? '')
+    expect(stored?.mime).toBe('image/png')
+    expect(stored?.data.size).toBe(blankPng(40, 30).length)
+  })
+
+  it.each([
+    ['a text file', new File(['hello'], 'not-image.txt', { type: 'text/plain' }), NOT_AN_IMAGE],
+    ['a 12 MB PNG', new File([padTo(pngHeader(40, 30), 12 * MB)], 'big.png', { type: 'image/png' }), NOT_AN_IMAGE],
+    [
+      'a PNG that declares 30000 x 30000 pixels',
+      new File([pngHeader(30000, 30000)], 'huge.png', { type: 'image/png' }),
+      'Image is too large: max 25 megapixels',
+    ],
+  ])('refuses %s and stores nothing', async (_name, file, message) => {
+    expect(await addImage(file, queueWith())).toEqual({ ok: false, message })
+
+    expect(await storedCounts()).toEqual([0, 0])
+  })
+})
+
+// T-003: after the upload the draft is `pending`, then `done` with the text and its URLs, or `failed`.
+describe('addImage with OCR', () => {
+  it('saves the draft as pending at once, then fills in the text and the http(s) URLs', async () => {
+    const result = await addImage(png(), queueWith('Agent guide https://example.com/guide javascript:alert(1)'))
+    if (!result.ok) throw new Error(result.message)
+
+    expect((await theDraft()).ocrStatus).toBe('pending')
+    await result.ocrDone
+
+    expect(await theDraft()).toMatchObject({
+      ocrStatus: 'done',
+      ocrText: 'Agent guide https://example.com/guide javascript:alert(1)',
+      urls: ['https://example.com/guide'],
+    })
+  })
+
+  it('marks the draft done with empty text when the image has no text', async () => {
+    const result = await addImage(png(), queueWith('  \n '))
+    if (!result.ok) throw new Error(result.message)
+
+    await result.ocrDone
+
+    expect(await theDraft()).toMatchObject({ ocrStatus: 'done', ocrText: '', urls: [] })
+  })
+
+  it('marks the draft failed, keeping the image, when the worker throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const result = await addImage(png(), queueWith(new Error('boom')))
+    if (!result.ok) throw new Error(result.message)
+
+    await result.ocrDone
+
+    expect(await theDraft()).toMatchObject({ ocrStatus: 'failed', ocrText: '', urls: [] })
+    expect(await (await getDb()).count('attachments')).toBe(1)
+  })
+
+  it('marks the draft failed after 60 s of waiting (M-5)', async () => {
+    // Only the timeout is faked: fake-indexeddb needs the other timers to run.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const result = await addImage(png(), queueWith('hang'))
+    if (!result.ok) throw new Error(result.message)
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    await result.ocrDone
+
+    expect((await theDraft()).ocrStatus).toBe('failed')
+  })
+
+  it('refuses a new image, storing nothing, while 20 are already waiting (M-5)', async () => {
+    const queue = queueWith(...Array<'hang'>(20).fill('hang'))
+    for (let i = 0; i < 20; i++) expect((await addImage(png(), queue)).ok).toBe(true)
+
+    const result = await addImage(png(), queue)
+
+    expect(result).toEqual({ ok: false, message: 'Too many screenshots are waiting to be read. Try again in a moment.' })
+    expect(await storedCounts()).toEqual([20, 20])
+  })
+})
+
+// TC-SEC-010: a result that arrives after Discard or Delete all must not bring the draft back (F-10, M-10).
+describe('TC-SEC-010 discarding during OCR', () => {
+  it('Discard cancels the job and leaves no draft and no image behind', async () => {
+    const queue = queueWith('late text https://example.com/')
+    const result = await addImage(png(), queue)
+    if (!result.ok) throw new Error(result.message)
+
+    await discardDraft(result.draftId, queue)
+    await result.ocrDone
+
+    expect(await storedCounts()).toEqual([0, 0])
+  })
+
+  it('Delete all (cancelAll) during OCR stops the late result being written', async () => {
+    let release: (text: string) => void = () => undefined
+    const gate = new Promise<string>((resolve) => (release = resolve))
+    const worker: OcrWorker = { recognize: () => gate, terminate: async () => undefined }
+    const queue = new OcrQueue({ createWorker: async () => worker })
+    const result = await addImage(png(), queue)
+    if (!result.ok) throw new Error(result.message)
+    const draftBefore = await theDraft()
+
+    queue.cancelAll()
+    release('late text')
+    await result.ocrDone
+
+    expect(await theDraft()).toEqual(draftBefore)
+  })
+})
+
+describe('failInterruptedOcr', () => {
+  it('turns a pending draft nobody is reading into failed, and leaves a live one alone', async () => {
+    const live = queueWith('hang')
+    const alive = await addImage(png(), live)
+    const orphan = await addImage(png(), queueWith('hang'))
+    if (!alive.ok || !orphan.ok) throw new Error('upload failed')
+
+    await failInterruptedOcr(live)
+
+    const status = Object.fromEntries((await listDrafts()).map((d) => [d.id, d.ocrStatus]))
+    expect(status).toEqual({ [alive.draftId]: 'pending', [orphan.draftId]: 'failed' })
+  })
+})

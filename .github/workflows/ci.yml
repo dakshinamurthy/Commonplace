@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # .npmrc sets ignore-scripts=true, so install runs no package scripts (D-25).
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      # The `preview` project builds the app and tests the production build with its real headers (M-16).
+      - run: npx playwright test --project=preview
+      # E2E-009: builds the standalone demo (`npm run build:demo`) and opens the file from disk, no server.
+      - run: npx playwright test --project=demo

@@ -1,0 +1,100 @@
+import './app.css'
+import { DEMO_BANNER, isDemo } from './demoMode'
+import { Inbox } from './inbox/Inbox'
+import { useDrafts } from './inbox/useDrafts'
+import { ExportButton } from './ExportButton'
+import { Graph } from './graph/Graph'
+import { NOTE_NOT_FOUND } from './messages'
+import { Notes } from './notes/Notes'
+import { type Route, routeHash, useRoute } from './routes'
+import { Settings } from './settings/Settings'
+
+const TABS = [
+  { label: 'Inbox', screen: 'inbox' },
+  { label: 'Notes', screen: 'notes' },
+  { label: 'Graph', screen: 'graph' },
+] as const
+
+// D-24: shown on every screen, because anyone using this browser profile can read the notes.
+const PRIVACY_NOTICE =
+  'Data lives only in this browser — anyone using this browser profile can read your notes. Export regularly.'
+
+export function App() {
+  // M-15: crypto.randomUUID() and the File System Access API need a secure context.
+  if (!window.isSecureContext) return <InsecureContext />
+  return <Shell />
+}
+
+function InsecureContext() {
+  return (
+    <main className="page">
+      <p role="alert">Open over HTTPS or localhost</p>
+    </main>
+  )
+}
+
+function Shell() {
+  const route = useRoute()
+  const drafts = useDrafts()
+  const draftCount = drafts.status === 'ready' ? drafts.drafts.length : 0
+  return (
+    <div className="page">
+      <header>
+        <h1>Commonplace</h1>
+        {isDemo() && (
+          <p role="status" className="banner">
+            {DEMO_BANNER}
+          </p>
+        )}
+        <nav aria-label="Screens">
+          {TABS.map((tab) => (
+            <a
+              key={tab.screen}
+              href={routeHash({ screen: tab.screen })}
+              aria-current={isActiveTab(route, tab.screen) ? 'page' : undefined}
+            >
+              {tab.label}
+              {tab.screen === 'inbox' && draftCount > 0 && ` (${draftCount})`}
+            </a>
+          ))}
+        </nav>
+        {isNotesScreen(route) && <NotesTools />}
+      </header>
+      <main>
+        <Screen route={route} />
+      </main>
+      <p role="note" className="notice">
+        {PRIVACY_NOTICE}
+      </p>
+    </div>
+  )
+}
+
+// A single note is opened from the Notes tab, so that tab stays active on `#/notes/:id`.
+function isActiveTab(route: Route, screen: Route['screen']): boolean {
+  return route.screen === screen || (route.screen === 'note' && screen === 'notes')
+}
+
+// Export and Settings sit in the header of the Notes screen and of an opened note (wireframe 2).
+function NotesTools() {
+  return (
+    <>
+      <ExportButton label="Export .zip" />
+      <Settings />
+    </>
+  )
+}
+
+function isNotesScreen(route: Route): boolean {
+  return route.screen === 'notes' || route.screen === 'note'
+}
+
+function Screen({ route }: { route: Route }) {
+  if (route.screen === 'inbox') return <Inbox />
+  // One component for both routes, so the search keeps its query while a note is opened beside it.
+  if (route.screen === 'notes') return <Notes selectedId={undefined} />
+  if (route.screen === 'note') return <Notes selectedId={route.id} />
+  // No lookup and no echo: the address is untrusted and carries no id (TC-SEC-015).
+  if (route.screen === 'note-not-found') return <p role="alert">{NOTE_NOT_FOUND}</p>
+  return <Graph />
+}

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commonplace Wireframes</title>
+<style>
+  :root { --bg:#f6f6f4; --card:#fff; --ink:#222; --muted:#777; --line:#bbb; --accent:#3d6bd6; --warn:#b4531a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#151515; --card:#1f1f1f; --ink:#eee; --muted:#999; --line:#444; --accent:#8aa8ff; --warn:#f0a070; } }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px 16px; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:32px 0 8px; }
+  p.lead { color:var(--muted); margin:0 0 8px; max-width:760px; }
+  .frame { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; max-width:960px; }
+  .top { display:flex; gap:16px; align-items:baseline; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .brand { font-weight:700; } .tab { color:var(--muted); } .tab.on { color:var(--accent); font-weight:600; text-decoration:underline; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; } .col { flex:1 1 260px; min-width:0; }
+  .box { border:1px dashed var(--line); border-radius:6px; padding:10px; margin-bottom:10px; }
+  .label { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:6px; }
+  .btn { display:inline-block; border:1px solid var(--line); border-radius:5px; padding:3px 9px; margin:2px 4px 2px 0; font-size:13px; }
+  .btn.primary { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .img { height:120px; border:1px solid var(--line); border-radius:4px; display:grid; place-items:center; color:var(--muted); background:repeating-linear-gradient(45deg,transparent 0 8px,rgba(127,127,127,.08) 8px 16px); }
+  .field { border:1px solid var(--line); border-radius:4px; padding:5px 8px; margin:4px 0; color:var(--muted); }
+  .warn { color:var(--warn); } .muted { color:var(--muted); } a { color:var(--accent); }
+  .note { font-size:12px; color:var(--muted); margin-top:8px; }
+  .notice { font-size:12px; color:var(--muted); border-top:1px solid var(--line); margin-top:12px; padding-top:8px; }
+  ul.tight { margin:4px 0; padding-left:18px; }
+</style>
+</head>
+<body>
+<h1>Commonplace wireframes</h1>
+<p class="lead">One page per screen, for T-002 onward. Layout and content only, no visual design. Every text field shown here renders as plain text (D-14).</p>
+
+<h2>1. Inbox: upload and review drafts (R-001–R-003, R-009)</h2>
+<div class="frame">
+  <div class="top"><span class="brand">Commonplace</span><span class="tab on">Inbox (2)</span><span class="tab">Notes</span><span class="tab">Graph</span></div>
+  <div class="row">
+    <div class="col" style="flex:0 1 240px">
+      <div class="box"><div class="label">Upload</div><span class="btn primary">Choose screenshot…</span><div class="note">PNG, JPEG or WebP, up to 10 MB, 25 megapixels</div></div>
+      <div class="box"><div class="label">Drafts</div>
+        <div>▸ <b>Screenshot 14:02</b> <span class="muted">· reading text…</span></div>
+        <div>▸ Screenshot 13:55 <span class="muted">· ready</span></div>
+      </div>
+      <div class="warn">File must be a PNG, JPEG or WebP under 10 MB</div>
+    </div>
+    <div class="col">
+      <div class="label">Review draft</div>
+      <div class="row">
+        <div class="col"><div class="img">original image</div></div>
+        <div class="col">
+          <div class="field">Title: AI coding talk notes</div>
+          <div class="field" style="height:64px">Extracted text (editable)…</div>
+          <div class="field">Tags: ai-coding, demo</div>
+          <div>URLs: <a href="#">https://example.com/guide</a> <span class="btn">edit</span></div>
+        </div>
+      </div>
+      <div class="box"><span class="warn">You may already have this:</span> <a href="#">Agent demo takeaways</a></div>
+      <span class="btn primary">Keep</span><span class="btn">Discard</span>
+      <div class="note">No text found → the text box shows "No text found" and Keep still works.</div>
+    </div>
+  </div>
+  <div class="notice">Data lives only in this browser — anyone using this browser profile can read your notes. Export regularly.</div>
+</div>
+
+<h2>2. Notes: search, read, link, and Worth watching? (R-004, R-006–R-008, R-010–R-015)</h2>
+<div class="frame">
+  <div class="top"><span class="brand">Commonplace</span><span class="tab">Inbox</span><span class="tab on">Notes</span><span class="tab">Graph</span><span style="margin-left:auto"><span class="btn">Export .zip</span><span class="btn">Settings</span></span></div>
+  <div class="row">
+    <div class="col" style="flex:0 1 240px">
+      <div class="field">🔍 Search titles, text, tags, links</div>
+      <div class="box"><div class="label">Results</div>
+        <div><b>AI coding talk notes</b></div><div>Agent demo takeaways</div><div>Prompting guide</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="box">
+        <div class="label">Note</div>
+        <b>AI coding talk notes</b> <span class="btn">Edit</span>
+        <div class="muted">Captured 1 Dec 2026 · tags: ai-coding, demo</div>
+        <div class="row"><div class="col" style="flex:0 1 140px"><div class="img" style="height:80px">image</div></div><div class="col">Note text…<br><a href="#">https://example.com/guide</a></div></div>
+      </div>
+      <div class="row">
+        <div class="col box"><div class="label">Related</div>
+          Agent demo takeaways <span class="muted">· Shared tag: ai-coding</span><br><span class="btn">Add link</span><span class="btn">Dismiss</span></div>
+        <div class="col box"><div class="label">Links and backlinks</div>
+          → Prompting guide <span class="btn">remove</span><br>← linked from Agent demo takeaways</div>
+      </div>
+      <div class="box">
+        <div class="label">Worth watching? · based on your findings</div>
+        <div class="row">
+          <div class="col">
+            <div class="field">Goal: build Commonplace</div>
+            <div class="field">Reviewed: transcript ▾</div>
+            <div class="field">Relevant segment: 10:38 – 16:40</div>
+            <div class="field">Checked reference: URL · what it supports</div>
+            <div class="field">Claims: text · timestamp · supported / contradicted / unverified</div>
+            <span class="btn primary">Classify</span><span class="btn">Load custom rules…</span>
+          </div>
+          <div class="col">
+            <div style="font-size:18px"><b>Skim · 10:38–16:40</b></div>
+            <div>Watch 10:38–16:40 for "build Commonplace".</div>
+            <div class="muted">Matched rule row 3 (P1)</div>
+            <div class="label" style="margin-top:8px">Claim support</div>
+            <ul class="tight"><li>"Agents write all the code" · 02:10 · unverified</li></ul>
+            <div class="warn note">Invalid rules → "Rules error, row 4: unknown verdict 'Maybe' (expected …)" and no verdict.</div>
+            <div class="note">Custom rules loaded → banner: "Using custom rules from my-rules.md (this tab only)".</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notice">Storage full → "Browser storage is full — export and remove notes" with an Export button; the draft stays on screen.</div>
+</div>
+
+<h2>3. Graph: saved connections (R-008)</h2>
+<div class="frame">
+  <div class="top"><span class="brand">Commonplace</span><span class="tab">Inbox</span><span class="tab">Notes</span><span class="tab on">Graph</span></div>
+  <div class="row">
+    <div class="col">
+      <svg viewBox="0 0 400 200" width="100%" role="img" aria-label="Graph sketch: three linked notes">
+        <g stroke="currentColor" stroke-opacity=".5"><line x1="90" y1="100" x2="200" y2="50"/><line x1="200" y1="50" x2="310" y2="120"/></g>
+        <g fill="none" stroke="currentColor"><circle cx="90" cy="100" r="22"/><circle cx="200" cy="50" r="22"/><circle cx="310" cy="120" r="22"/></g>
+        <g font-size="11" fill="currentColor" text-anchor="middle"><text x="90" y="140">AI coding talk</text><text x="200" y="88">Agent demo</text><text x="310" y="160">Prompting guide</text></g>
+      </svg>
+      <div class="note">Click a node to open the note.</div>
+    </div>
+    <div class="col" style="flex:0 1 240px">
+      <div class="box"><div class="label">Notes in the graph (keyboard list, Q-P2)</div>
+        <div><a href="#">AI coding talk notes</a> · 1 link</div><div><a href="#">Agent demo takeaways</a> · 2 links</div><div><a href="#">Prompting guide</a> · 1 link</div></div>
+    </div>
+  </div>
+</div>
+
+<h2>Demo build (R-016, D-13)</h2>
+<div class="frame">Same screens. The upload button is disabled with "Upload needs the served app"; Worth watching? uses the embedded default rules, and a custom file can still be loaded.</div>
+</body>
+</html>

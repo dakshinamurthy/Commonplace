@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-demo/
+test-results/
+playwright-report/
+*.tsbuildinfo
+# Copied from the pinned packages by scripts/copy-ocr-assets.mjs; only the checksums are committed.
+public/ocr/*
+!public/ocr/SHA256SUMS

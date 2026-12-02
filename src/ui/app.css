@@ -1,0 +1,248 @@
+/* style-src 'self': all styling lives in this file, never inline (security M-2). */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
+nav a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.notice {
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+.box {
+  border: 1px dashed currentColor;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.inbox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.inbox-side {
+  flex: 0 1 15rem;
+  min-width: 0;
+}
+
+.inbox-main {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.review {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.review > * {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.screenshot {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+.field {
+  margin-bottom: 0.5rem;
+}
+
+.field label {
+  display: block;
+}
+
+.field input,
+.field textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+
+[role='alert'] {
+  color: #b4531a;
+}
+
+.drafts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.drafts button[aria-current='true'] {
+  font-weight: 700;
+}
+
+button.primary {
+  font-weight: 600;
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.notes-side {
+  flex: 0 1 15rem;
+  min-width: 0;
+}
+
+.notes-main {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.results a[aria-current='page'] {
+  font-weight: 700;
+}
+
+.note-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.urls {
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.related-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.related-row > * {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.related {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.related li {
+  margin-bottom: 0.5rem;
+}
+
+.label {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.graph {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.graph-main {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.graph-side {
+  flex: 0 1 15rem;
+  min-width: 0;
+}
+
+.graph-canvas {
+  position: relative; /* Cytoscape's own rule, kept here because its inline <style> is blocked by the CSP */
+  height: 24rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+
+.graph-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.worth fieldset {
+  margin: 0 0 0.5rem;
+}
+
+.claim {
+  border-top: 1px solid currentColor;
+  padding-top: 0.5rem;
+}
+
+.verdict {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+
+.claims {
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.rules-source {
+  margin-top: 0.5rem;
+}
+
+.banner {
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.rules-source .banner p {
+  margin: 0 0 0.25rem;
+}
+
+.settings {
+  margin-top: 0.75rem;
+}

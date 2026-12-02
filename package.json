@@ -1,0 +1,48 @@
+{
+  "name": "commonplace",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ocr:assets": "node scripts/copy-ocr-assets.mjs",
+    "ocr:update": "node scripts/copy-ocr-assets.mjs --update",
+    "dev": "node scripts/copy-ocr-assets.mjs && vite",
+    "build": "node scripts/copy-ocr-assets.mjs && vite build",
+    "build:demo": "vite build --config vite.demo.config.ts",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "cytoscape": "3.35.0",
+    "idb": "8.0.4",
+    "jszip": "3.10.1",
+    "minisearch": "7.2.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.7",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.3.0",
+    "eslint": "9.39.5",
+    "fake-indexeddb": "6.2.8",
+    "globals": "17.15.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

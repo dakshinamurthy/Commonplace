@@ -1,0 +1,70 @@
+import type { Draft } from '../../notes'
+import { useAttachmentUrl } from '../useAttachmentUrl'
+import { SafeLink } from '../SafeLink'
+import { StorageFull } from '../StorageFull'
+import { TextField } from '../TextField'
+import { RepeatedHint } from './RepeatedHint'
+import { useDraftForm } from './useDraftForm'
+import { useRepeated } from './useRepeated'
+
+// Everything here is plain text in form fields or JSX text, never HTML (D-14).
+export function DraftReview({ draft }: { draft: Draft }) {
+  const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
+  const imageUrl = useAttachmentUrl(draft.attachmentId)
+  const repeated = useRepeated(values.title, values.text)
+
+  return (
+    <section aria-labelledby="review-heading">
+      <h2 id="review-heading">Review draft</h2>
+      <div className="review">
+        {imageUrl ? <img className="screenshot" src={imageUrl} alt="Uploaded screenshot" /> : <p>Loading image…</p>}
+        <div className="fields">
+          <TextField label="Title" value={values.title} onChange={(value) => setField('title', value)} />
+          <TextField label="Text" value={values.text} onChange={(value) => setField('text', value)} rows={6} />
+          <OcrStatus draft={draft} />
+          <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
+          <TextField label="URLs" value={values.urls} onChange={(value) => setField('urls', value)} rows={2} hint="One per line, http or https" />
+          <LinkList urlsText={values.urls} />
+        </div>
+      </div>
+      {repeated && <RepeatedHint note={repeated} />}
+      {error && <p role="alert">{error}</p>}
+      {storageFull && <StorageFull />}
+      <button type="button" className="primary" onClick={keep}>
+        Keep
+      </button>
+      <button type="button" onClick={discard}>
+        Discard
+      </button>
+    </section>
+  )
+}
+
+// What OCR is doing or found, in words (R-002, wireframe 1). It describes the reading, not the box:
+// the reviewer may have typed their own text since.
+function OcrStatus({ draft }: { draft: Draft }) {
+  const message = ocrMessage(draft)
+  return message ? <p role="status" className="hint">{message}</p> : null
+}
+
+function ocrMessage(draft: Draft): string | undefined {
+  if (draft.ocrStatus === 'pending') return 'Reading text…'
+  if (draft.ocrStatus === 'failed') return 'The text could not be read. You can type it in and still keep this.'
+  return draft.ocrText === '' ? 'No text found' : undefined
+}
+
+// The addresses in the URLs field as clickable links. Each is a link only if it is a safe http(s)
+// address; anything else stays plain text (M-7).
+function LinkList({ urlsText }: { urlsText: string }) {
+  const urls = urlsText.split('\n').map((line) => line.trim()).filter(Boolean)
+  if (urls.length === 0) return null
+  return (
+    <ul className="urls" aria-label="Links">
+      {urls.map((url, index) => (
+        <li key={`${index}-${url}`}>
+          <SafeLink url={url} />
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -1,0 +1,176 @@
+feature:
+  slug: commonplace-prototype
+  request: "Here is a spec i have, let's run it through the orchestrator to build this feature out. Scope: Prototype only. Stack: let design decide."
+  source: source-spec.md
+  started_at: 2026-12-01
+stacks:
+  backends: []
+  frontends:
+    - {name: frontend, language: typescript, framework: react, test_framework: vitest, source_dirs: [src/], test_dir: src/}
+stacks_in_scope: [frontend]
+phases:
+  spec:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approve as is"
+    assumptions_accepted: [Q-1, Q-2, Q-3, Q-4, Q-5, Q-6, Q-7, Q-8]
+    feature_profile: {ai_driven: false}
+    artifact_versions:
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-01
+      waived: true      # user: "No DoD for spec"
+  design:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approve"
+    inputs_read:
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
+    artifact_versions:
+      technical-design.md: bcc7d4c4a24ce4c8cccb35032670218409318389b4571a5128cd5e33e27e12ac
+    grill: {status: completed, rounds: 2, decisions: 17}
+    adrs: [0001, 0002, 0003, 0004, 0005, 0006]
+    definition_of_done_result: {DoD-1: met, DoD-2: met, DoD-3: met}
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-01
+      waived: false
+      verbatim: "The DoD will be a design doc that covers what we have outlined in MVP. We need not account for any requirements from beyond mvp, but keep them for any reference for future implementations. Make sure every feature gets a design decision accounted for."
+      items:
+        - id: DoD-1
+          item: "technical-design.md covers every MVP (in-scope) requirement in feature-spec.md"
+          check: agent
+        - id: DoD-2
+          item: "Nothing beyond the MVP is designed; deferred items are listed for future reference only"
+          check: agent
+        - id: DoD-3
+          item: "Every MVP feature has at least one Decision Log entry"
+          check: agent
+source_control:
+  branch: feature/commonplace-prototype
+  base_branch: main
+  repositories: [Commonplace]
+  security:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approved security review"
+    verdict: Approve
+    artifact_versions:
+      security-review.md: 3521455ecd73f89d64aa5cdad759529324b16485f10cc94b05134ea103a88d55
+    design_edits_applied: [E-1, E-2, export-standard-links]
+    definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for security"
+    inputs_read:
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
+      technical-design.md: bcc7d4c4a24ce4c8cccb35032670218409318389b4571a5128cd5e33e27e12ac
+  plan:
+    status: completed
+    approved_at: 2026-12-01
+    approval: "Approve all"
+    answers: {Q-P1: "Image is too large: max 25 megapixels", Q-P2: accessible node list, Q-P3: fix spec TL;DR, Q-P4: one-page wireframe per screen before T-002, TC-SEC-001: stays in T-013}
+    artifact_versions:
+      user-flows.md: 2cfbcde9b34b19784ad1eed8e79b2b148910d7dd0846a238916fbbb8ec6d24d6
+      test-plan.md: 5b7a8ba589acf3389c89ebbd28c2a8bc129f3fc4525ae2bc4c046c4dce07e3ab
+      tasks.md: cfe068f587813c8c18ca8c639387a807ebb66ef453512ce37bc8dca137174085
+    definition_of_done: {set_by: user, set_at: 2026-12-01, waived: true}   # user: "No DoD for plan"
+    inputs_read:
+      feature-spec.md: 4df9718c35be4dd5b3d79627a3904bc5869604ff2d8f61445986ce50f495e875
+      technical-design.md: bcc7d4c4a24ce4c8cccb35032670218409318389b4571a5128cd5e33e27e12ac
+      security-review.md: 3521455ecd73f89d64aa5cdad759529324b16485f10cc94b05134ea103a88d55
+  eval-plan: {status: skipped, reason: not AI-driven}
+  build:
+    status: in_progress
+    current_task: null   # required tasks done
+    skipped_tasks: {T-016: "skipped", T-017: "skipped", said: "Move to trace test and verify", at: 2026-12-02}
+    trace_test: {result: pass, max_hops: 2, deepest: "ui -> capture -> ocr/notes", imports_match_map: true, at: 2026-12-02}
+    tasks:
+      T-001: {status: done, approved: "Approve and commit", checks: "lint, tsc, 25 unit, audit 0, 17 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}}
+      T-019: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["2 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 432 unit, audit 0, 171 e2e green (orchestrator re-run)", "untested-red demo case mutation-proven", "0 new cross-module hops", "no Critical/High"]}, followups: ["add TC-043 / E2E-022 to test-plan (plan edit, needs user)"]}
+      T-018: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["3 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 429 unit, audit 0, 164 e2e green (orchestrator re-run)", "untested-red cases mutation-proven", "trace 3 hops", "no Critical/High"]}}
+      T-015: {status: done, approved: {by: user, said: "Go ahead and mark as done"}, checks: "lint, tsc, 390 unit, audit 0, 164 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, handoff: "TC-041 manual cross-browser smoke (user)"}
+      T-014: {status: done, approved: {by: user, said: "Yes"}, checks: "lint, tsc, 371 unit, audit 0, 155 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, user_check: "Settings panel look"}
+      T-013: {status: done, approved: {by: user, said: "Yes"}, accepted: [demo-note-box, keep-tesseract-js-in-demo, drop-wasm-unsafe-eval], dod: {DoD-1: met, DoD-2: met, DoD-3: met}, user_check: "demo in Chrome plus Safari/Firefox"}
+      T-012: {status: done, approved: {by: user, said: "Yes"}, checks: "lint, tsc, 335 unit, audit 0, 131 e2e green", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, plan_updates: "banner text, E2E-013 wording, E2E-008/013 files, new T-019"}
+      T-011: {status: done, approved: {by: user, said: "Use the tests as is. For the failing tests, open an issue we can fix after this build."}, checks: "lint, tsc, 302 unit, audit 0, 117 e2e green", mutation_check: "22/23 killed; 4 gaps -> docs/issues/0001", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, followups: ["E2E-005 registry recorded (user: Yes)", "issue 0001 after build"]}
+      T-010: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all criteria ticked incl. storage-full Export button", "DoD-1..3 met; TC-042 manual left to user", "lint, tsc, 242 unit, audit 0, 107 e2e green (orchestrator re-run)", "trace 2 hops", "M-3/M-4 applied; no Critical/High"]}, followups: ["E2E-004 registry recorded (user: Yes)", "security follow-up added as T-018 (user: Yes)", "TC-042 manual check by user"]}
+      T-009: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["2 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 208 unit, audit 0, 101 e2e green (orchestrator re-run)", "trace 2 cross-module hops", "no Critical/High", "answers keep D-6 behaviour"]}, followups: ["E2E-006 registry file recorded (user: Yes)"]}
+      T-008: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["3 criteria ticked with files", "DoD-1..3 met; TC-040 manual left to user", "lint, tsc, 202 unit, audit 0, 97 e2e green (orchestrator re-run)", "trace: 1 module hop ui->notes (agent counted 7 in-module steps; rule counts cross-module calls)", "CSP unchanged; Cytoscape inline-style workaround keeps style-src 'self'", "no Critical/High"]}, followups: ["E2E-015 registry file recorded (user: Yes)", "TC-040 manual check by user"]}
+      T-007: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["both criteria ticked with files", "DoD-1..3 met", "lint, tsc, 192 unit, audit 0, 87 e2e green (orchestrator re-run)", "trace 2 hops, all mapped", "no Critical/High", "answers Q2/Q3 keep D-6 behaviour"]}, followups: ["E2E-003 registry file recorded (user: Yes)", "E2E-007 discard flake fixed separately"]}
+      T-006: {status: done, approved: {by: agent, mode: moderate, decision: approve, evidence: ["all T-006 criteria ticked with files", "DoD-1..3 met", "lint, tsc, 177 unit, audit 0, 77 e2e green (orchestrator re-run)", "trace 5 hops, all mapped", "no Critical/High", "Q1 recommendation consistent with plan"]}, plan_updates: "applied with user approval (Yes)"}
+      T-005: {status: done, approved: "Go to T-006. Export button can be built after T-010", by: user, checks: "lint, tsc, 159 unit, audit 0, 59 e2e (one flaky retry of E2E-007 on first run)", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, note: "Export button removed; moved to T-010"}
+      T-004: {status: done, approved: "Move to T-011, approve", by: user, checks: "lint, tsc, 155 unit, audit 0, 51 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, note: "findings caps moved to T-011"}
+      T-003: {status: done, approved: "Approved", checks: "lint, tsc, 140 unit, audit 0, 41 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, accepted: [keep-worker-alive, T-014-cancelAllOcr, generate-ocr-assets, pin-node-engines-followup]}
+      T-002: {status: done, approved: "Approved", checks: "lint, tsc, 74 unit, audit 0, 31 e2e — all pass", dod: {DoD-1: met, DoD-2: met, DoD-3: met}, accepted_choices: [safeUrl-now, M-12-caps-now, ocrStatus-done-until-T-003, inbox-empty-text, notes-tab-empty-until-T-006, import-lint-later]}
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-01
+      waived: false
+      verbatim: "Be able to implement, run tests and show me the output. Start the server locally."
+      items:
+        - {id: DoD-1, item: "The task's behaviour is implemented (acceptance criteria met)", check: agent}
+        - {id: DoD-2, item: "The full test suite runs and its output is shown to the user", check: agent}
+        - {id: DoD-3, item: "The app server is started locally and its URL is given to the user", check: agent}
+  verify:
+    status: done
+    dod: {said: "Standard", items: {CI-green: met, app-launches: met, smoke-flow: met}}
+    evidence: ["CI steps run locally (no remote): npm ci, lint, typecheck, 432 unit, audit 0, playwright preview+demo 93 passed", "dev server http://localhost:5173 -> 200", "smoke: capture-to-search, keep-note, classify, export on dev -> 20 passed"]
+    approval: {by: agent, mode: moderate, decision: approve, at: 2026-12-02}
+  fixes:
+    pr1-review: {status: fixed, items: [D-1, D-2, D-3], cause_kind: {D-1: code, D-2: test, D-3: test}, checks_before: "432 unit, 171 e2e", checks_after: "432 unit, 172 e2e", note: fixes/pr1-review.md, at: 2026-12-02}
+  review:
+    status: done
+    dod: {said: "Run the review on the code and publish all the metrics. Let me know if we have added any code that is difficult to maintain."}
+    model: sonnet
+    verdict: Approve
+    counts: {critical: 0, major: 0, minor: 16, nit: 8}
+    report: review-code.md
+    reviewed_sha: 7ce1d21
+    pr_reviews: [{pr: 1, scope: "b82f8af..7ce1d21", verdict: Approve, counts: {minor: 1, nit: 2}, report: review-pr-1-7ce1d21.md}]
+    approval: {by: agent, mode: moderate, decision: approve, evidence: ["verdict Approve, no Critical/Major", "lint, tsc green"], at: 2026-12-02}
+  ship:     {status: pending}
+back_propagation_log:
+  - phase: design
+    edit: "feature-spec.md §12: Q-1, Q-4, Q-7, Q-8 marked resolved (D-11, D-20, D-6, D-8)"
+    approved: "Yes, update spec"
+    stale_phases: []
+  - phase: security
+    edit: "E-1 demo without OCR + hash CSP (D-13); E-2 limits; R-010/D-8/D-17 switched from Obsidian wiki links to standard relative links; CSP M-2 additions"
+    files: [feature-spec.md, technical-design.md, security-review.md]
+    approved: "Yes, all three"
+    stale_phases: []
+  - phase: plan
+    edit: "feature-spec.md TL;DR: removed leftover '; wiki links' (R-010 unchanged)"
+    approved: "Approve all"
+    stale_phases: []
+  - phase: build (T-003)
+    edit: "technical-design.md CSP: worker-src 'self' (blob: dropped)"
+    approved: "Approved"
+    stale_phases: []
+back_propagation_log_extra:
+  - {phase: build (T-015), edit: "tasks.md: T-015 done, TC-041 handed off, notes.json dropped from likely files; test-plan.md: E2E-018 file", approved: "Go ahead and mark as done", stale_phases: []}
+  - {phase: build (T-014), edit: "test-plan.md: E2E-016 step 1 uses a stale connection; E2E-016/017 files; tasks.md: demo delete-all E2E added to T-015", approved: "Yes", stale_phases: []}
+  - {phase: build (T-013), edit: "technical-design.md D-13 and security-review.md M-1: demo script-src without 'wasm-unsafe-eval'; test-plan.md: E2E-009 file", approved: "Yes", stale_phases: []}
+  - {phase: build (T-012), edit: "tasks.md: banner wording, new T-019 (Use default rules); test-plan.md: E2E-008 banner text, E2E-013 error wording, E2E-008/013 files", approved: "Yes", stale_phases: []}
+  - {phase: build (T-010), edit: "tasks.md: new T-018 (neutralise unsafe Markdown links in export); test-plan.md: TC-SEC-016 added, E2E-004 file recorded", approved: "Yes", stale_phases: []}
+  - {phase: build, edit: "feature-spec.md §5: backlog item — auto-generate title and tags when none", requested_by_user: "Add it to the backlog of features", stale_phases: [], note: "deferred only; no MVP requirement changed"}
+  - {phase: build (T-006), edit: "tasks.md: T-014 removes deleted notes from the search index; test-plan.md: E2E-001 file recorded; ocr.spec test renamed", approved: "Yes", stale_phases: []}
+  - {phase: build (T-005), edit: "tasks.md: Export button moved to T-010; test-plan.md: E2E-012 file recorded", approved: "Export button can be built after T-010", stale_phases: []}
+  - {phase: build (T-004), edit: "tasks.md: findings caps moved T-004 -> T-011; test-plan.md: E2E-002 file recorded", approved: "Move to T-011, approve", stale_phases: []}
+autonomy_log:
+  - {mode: moderate, from: conservative, said: "Switch to moderate autonomy mode", at: 2026-12-01, effective_from: T-004}
+  - {gate: "T-004 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "Acceptance criterion 1 not fully met (findings caps); resolution needs a tasks.md edit moving it to T-011, which is an upstream edit (never delegated)", at: 2026-12-01}
+  - {gate: "T-005 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "Agent's choice (disabled Export button now) contradicts T-005's criterion (message alone until T-010) — the contradiction came from the orchestrator's brief; test-plan registry edit also needed (upstream edit)", at: 2026-12-01}
+  - {gate: "T-006 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-01}
+  - {gate: "T-007 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-01}
+  - {gate: "T-008 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold; CSP workaround keeps the policy", at: 2026-12-01}
+  - {gate: "T-009 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-01}
+  - {gate: "T-010 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold; follow-up security gap escalated separately", at: 2026-12-01}
+  - {gate: "T-011 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "Step 4 Done-when not strictly met: TC-030 (5) and parseRules (22) tests never went red first; mutation check only partial. Checks otherwise green.", at: 2026-12-01}
+  - {gate: "T-011 approval", mode: moderate, by: user, decision: approve, note: "test gaps tracked as docs/issues/0001", at: 2026-12-02}
+  - {gate: "T-012 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "artifacts disagree (banner text, unknown-verdict wording, file-input label); resolving needs tasks.md/test-plan edits", at: 2026-12-02}
+  - {gate: "T-013 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "adds demo-only UI (Demo note box) not in the criteria; CI workflow changed; proposed security-wording change (drop wasm-unsafe-eval from demo)", at: 2026-12-02}
+  - {gate: "T-014 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "criterion (close on versionchange) conflicts with E2E-016 step 1; resolving needs a test-plan edit", at: 2026-12-02}
+  - {gate: "T-015 approval", mode: moderate, by: agent, decision: escalate_to_user, reason: "TC-041 manual cross-browser smoke is a 'you check' item; task left in_progress", at: 2026-12-02}
+  - {gate: "T-018 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-02}
+  - {note: "tasks.md T-014 table row corrected to done (bookkeeping missed at T-014 commit)", at: 2026-12-02}
+  - {gate: "T-019 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-02}
