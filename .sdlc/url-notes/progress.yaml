@@ -80,5 +80,6 @@ phases:
       waived: true      # user: "No DoD for plan"
     outputs: [user-flows.md, test-plan.md, tasks.md]
   build:
-    status: blocked
-    blocked_by: "T-000: feature/delete-and-urls and feature/personal-ui signed off and merged"
+    status: not_started
+    tasks:
+      T-000: {status: done, note: "PR #5 (9e9dc62) and PR #6 (7c6eda3) merged on local checks during a GitHub Actions outage (user: Merge on local checks)", at: 2026-12-03}
