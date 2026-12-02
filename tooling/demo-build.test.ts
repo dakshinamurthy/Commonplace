@@ -10,8 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 const OUT = mkdtempSync(join(tmpdir(), 'commonplace-build-'))
 const DEMO_DIR = join(OUT, 'demo')
 const SERVED_DIR = join(OUT, 'served')
-const DEFAULT_RULES = readFileSync('public/rules/viewing-rules.md', 'utf8')
-// A line only the rules file has, so finding it in the page means the file's text was embedded.
+// A line only the removed viewing rules had: Worth watching? is out of this version, so no build
+// may carry its rules text.
 const RULES_MARKER = 'Only metadata was reviewed for'
 
 const filesIn = (dir: string): string[] =>
@@ -44,11 +44,10 @@ describe('TC-034 the demo build is one self-contained file', () => {
     expect(/<link[^>]*rel=["']?stylesheet/.test(html), 'a stylesheet link').toBe(false)
   })
 
-  it('embeds the default rules as text, takes its database name from the demo, and says why upload is off', () => {
+  it('carries no viewing rules, takes its database name from the demo, and says why upload is off', () => {
     const html = readFileSync(join(DEMO_DIR, 'commonplace-demo.html'), 'utf8')
 
-    expect(DEFAULT_RULES).toContain(RULES_MARKER)
-    expect(has(html, RULES_MARKER), 'the rules text is embedded').toBe(true)
+    expect(has(html, RULES_MARKER), 'the rules text is embedded').toBe(false)
     expect(has(html, 'commonplace-demo'), 'the demo database name').toBe(true)
     expect(has(html, 'Upload needs the served app'), 'the upload message').toBe(true)
   })

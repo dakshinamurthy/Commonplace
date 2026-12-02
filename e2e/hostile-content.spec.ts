@@ -10,29 +10,6 @@ const IMG = '<img src=x onerror=alert(1)>'
 const SCRIPT = '<script>window.pwned=1</script>'
 const JS_URL = 'javascript:alert(1)'
 const OK_URL = 'https://example.com/ok'
-// A rules file whose name and reason are both hostile (F-6, F-7): text in the banner and the verdict.
-const HOSTILE_RULES = {
-  name: `${IMG}.md`,
-  mimeType: 'text/markdown',
-  buffer: Buffer.from(
-    [
-      '# Hostile rules',
-      '',
-      '## Signals',
-      '',
-      '- `goal` — what the reviewer wants from the video',
-      '- `reference` — a checked reference, with `url` and `supports`',
-      '',
-      '## Decision table',
-      '',
-      '| Verdict | When | Reason |',
-      '|---|---|---|',
-      `| Watch | always | ${IMG} ${SCRIPT} ${JS_URL} for "{goal}", see {reference.url}, it supports {reference.supports} |`,
-      '',
-    ].join('\n'),
-  ),
-}
-
 // E2E-018 / TC-SEC-007 (F-7, M-7, D-14, R-002, R-010, R-012): the sweep. Every screen that shows
 // something a user, a screenshot or a rules file supplied, shown after a hostile payload went in.
 // The dialog listener fails the test on any `alert`, `confirm` or `prompt`.
@@ -175,30 +152,6 @@ test('E2E-018 note text, search results, related and backlinks, the repeated hin
   const nodes = page.getByRole('list', { name: 'Notes in the graph' })
   await expect(nodes.getByRole('button', { name: new RegExp(`^${escapeRegExp(IMG)} · 1 link$`) })).toBeVisible()
   await expect(page.getByRole('img', { name: /Graph of 2 notes and 1 link/ }).locator('canvas').first()).toBeAttached()
-  await expectInert(page)
-})
-
-test('E2E-018 a claim, the goal, a custom rules file name and its reason are text; a script address in the reason is not a link', async ({ page }) => {
-  await captureHostileNote(page)
-
-  await page.getByRole('button', { name: 'Worth watching?' }).click()
-  await page.getByLabel('Goal', { exact: true }).fill(IMG)
-  await page.getByLabel('Reference URL', { exact: true }).fill(OK_URL)
-  await page.getByLabel('What it supports', { exact: true }).fill(SCRIPT)
-  await page.getByRole('button', { name: 'Add claim' }).click()
-  await page.getByLabel('Claim 1 text', { exact: true }).fill(IMG)
-  await page.getByLabel('Claim 1 timestamp', { exact: true }).fill('00:05')
-  await page.getByLabel('Load rules file').setInputFiles(HOSTILE_RULES)
-  await page.getByRole('button', { name: 'Classify' }).click()
-
-  await expect(page.getByText(`Using custom rules from ${HOSTILE_RULES.name} (this tab only)`)).toBeVisible()
-  const verdict = page.getByRole('region', { name: 'Verdict' })
-  await expect(verdict).toContainText(`${IMG} ${SCRIPT} ${JS_URL} for "${IMG}", see ${OK_URL}, it supports ${SCRIPT}`)
-  await expect(verdict.getByRole('link')).toHaveCount(1)
-  await expect(verdict.getByRole('link')).toHaveAttribute('href', OK_URL)
-  await expect(verdict).toContainText(`Goal: ${IMG}`)
-  await expect(page.getByRole('region', { name: 'Claim support' })).toContainText(`${IMG} · 00:05`)
-  await expect(page.getByRole('region', { name: 'Claim support' })).toContainText('unverified')
   await expectInert(page)
 })
 

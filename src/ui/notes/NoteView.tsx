@@ -4,7 +4,6 @@ import { logFailure } from '../logFailure'
 import { NOTE_NOT_FOUND } from '../messages'
 import { SafeLink } from '../SafeLink'
 import { useAttachmentUrl } from '../useAttachmentUrl'
-import { WorthWatching } from '../watch/WorthWatching'
 import { NoteEditor } from './NoteEditor'
 import { RelatedPanels } from './RelatedPanels'
 
@@ -62,7 +61,6 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
         <NoteContent note={note} />
       )}
       {!editing && <RelatedPanels note={note} />}
-      {!editing && <WorthWatching note={note} onSaved={onSaved} />}
     </article>
   )
 }
