@@ -14,7 +14,7 @@ test.describe('TC-SEC-001 served build CSP', () => {
 
     await page.goto('/')
     await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
-    await page.getByRole('navigation').getByRole('link', { name: 'Graph' }).click()
+    await page.goto('/#/graph') // hidden from the tabs in this version, still served
 
     await expect(page.getByText('No notes yet — upload a screenshot')).toBeVisible()
     expect(problems).toEqual([])
