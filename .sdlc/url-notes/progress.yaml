@@ -37,4 +37,15 @@ phases:
     accepted: ["round 1: 3, 4, 5", "1, 2 dropped by the user: mechanism goes to design; no fetch constraints beyond https"]
     accepted_risks: ["RK-4 private-address fetch (user: too constraining)"]
   design:
-    status: not_started
+    status: in_progress
+    branch: feature/url-notes
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-02
+      waived: true      # user: "No DoD for design"
+    decisions:
+      - "D-1 fetch runs in a same-origin /api/page-meta endpoint mounted in vite dev and preview; CSP unchanged; ADR 0001 amended (user: Y)"
+      - "D-2 explicit source: screenshot | link on drafts and notes; attachmentId optional; missing source reads as screenshot; no DB version bump (user: Y)"
+      - "D-3 new src/pagemeta client module used by capture; server/pageMeta.ts handler (user: Y)"
+      - "D-4 og:title > title, og:description > meta description; YouTube via oEmbed; plain text; no new dependency (user: Y)"
+      - "D-5 inline SVG pencil and bin icons in Icon.tsx; no new dependency (user: Y)"
