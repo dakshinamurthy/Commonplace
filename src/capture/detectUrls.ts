@@ -45,7 +45,9 @@ export function findUrls(text: string): FoundUrl[] {
 // a `/` right before a line break continues on the next line when that line starts with something
 // that can only be the rest of an address: a path (contains `/`) or an id (all digits). After a
 // bare scheme anything counts, since `https://` alone is never an address.
-const LINE_BREAK = /\r?\n/y
+// The break may carry spaces, indentation and at most one blank line (OCR adds them); a second
+// blank line ends a paragraph, so nothing after it is joined.
+const LINE_BREAK = /[ \t]*\r?\n(?:[ \t]*\r?\n)?[ \t]*/y
 const NEXT_TOKEN = /[^\s<>"'`]+/y
 
 function joinWrapped(text: string, candidate: string, end: number): { candidate: string; end: number } {

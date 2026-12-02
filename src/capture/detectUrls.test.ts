@@ -67,6 +67,19 @@ describe('TC-019 detectUrls', () => {
     ])
   })
 
+  // OCR may put a blank line or indentation between the halves (seen with x.com/<user>/status/<id>).
+  it.each([
+    ['a blank line', 'Post: https://x.com/superalesha/status/\n\n2126011712692224264'],
+    ['indentation', 'Post: https://x.com/superalesha/status/\n   2126011712692224264'],
+    ['a Windows line break and a blank line', 'Post: https://x.com/superalesha/status/\r\n \r\n2126011712692224264'],
+  ])('joins the halves of an address across %s', (_name, text) => {
+    expect(detectUrls(text)).toEqual(['https://x.com/superalesha/status/2126011712692224264'])
+  })
+
+  it('does not join across two blank lines, which end a paragraph', () => {
+    expect(detectUrls('See https://example.com/docs/\n\n\n2026 plans')).toEqual(['https://example.com/docs/'])
+  })
+
   it('does not join an ordinary word on the next line', () => {
     expect(detectUrls('See https://example.com/guide/\nNext we look at tags')).toEqual(['https://example.com/guide/'])
     expect(detectUrls('Home: https://github.com/\nThen sign in')).toEqual([])
