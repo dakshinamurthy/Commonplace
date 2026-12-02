@@ -39,3 +39,12 @@ export async function reindexNote(id: string): Promise<void> {
   index.upsert(note)
   window.dispatchEvent(new Event(CHANGED))
 }
+
+// Called after a note is deleted: it leaves the index at once, so the Notes list and search stop
+// showing it. With no index built yet there is nothing to remove.
+export async function unindexNote(id: string): Promise<void> {
+  if (!loading) return
+  const index = await loading
+  index.remove(id)
+  window.dispatchEvent(new Event(CHANGED))
+}

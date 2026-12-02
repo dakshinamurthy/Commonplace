@@ -39,6 +39,11 @@ function updatePrepared(id: string, fields: NoteEdits): Promise<UpdateResult> {
   return rewriteNote(id, (note) => ({ ...note, ...fields }))
 }
 
+// Takes one URL off a note, keeping the rest in order (a wrong or unwanted link OCR picked up).
+export function removeUrl(id: string, url: string): Promise<UpdateResult> {
+  return rewriteNote(id, (note) => ({ ...note, urls: note.urls.filter((kept) => kept !== url) }))
+}
+
 // Reads a note, changes it and writes it back in one transaction, so the change cannot revive a
 // note that was deleted in another tab. `updatedAt` is set; the image and `capturedAt` stay.
 export async function rewriteNote(id: string, change: (note: Note) => Note): Promise<UpdateResult> {

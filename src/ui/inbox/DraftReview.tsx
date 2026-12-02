@@ -24,7 +24,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
           <OcrStatus draft={draft} />
           <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
           <TextField label="URLs" value={values.urls} onChange={(value) => setField('urls', value)} rows={2} hint="One per line, http or https" />
-          <LinkList urlsText={values.urls} />
+          <LinkList urlsText={values.urls} onChange={(urls) => setField('urls', urls)} />
         </div>
       </div>
       {repeated && <RepeatedHint note={repeated} />}
@@ -54,15 +54,20 @@ function ocrMessage(draft: Draft): string | undefined {
 }
 
 // The addresses in the URLs field as clickable links. Each is a link only if it is a safe http(s)
-// address; anything else stays plain text (M-7).
-function LinkList({ urlsText }: { urlsText: string }) {
+// address; anything else stays plain text (M-7). Remove takes one out of the URLs field, the same
+// as deleting its line, so a wrong address OCR found never reaches the note.
+function LinkList({ urlsText, onChange }: { urlsText: string; onChange: (urlsText: string) => void }) {
   const urls = urlsText.split('\n').map((line) => line.trim()).filter(Boolean)
   if (urls.length === 0) return null
+  const remove = (index: number) => onChange(urls.filter((_, kept) => kept !== index).join('\n'))
   return (
     <ul className="urls" aria-label="Links">
       {urls.map((url, index) => (
         <li key={`${index}-${url}`}>
-          <SafeLink url={url} />
+          <SafeLink url={url} />{' '}
+          <button type="button" className="link" aria-label={`Remove ${url}`} onClick={() => remove(index)}>
+            Remove
+          </button>
         </li>
       ))}
     </ul>
