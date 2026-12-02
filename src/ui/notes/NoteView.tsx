@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getNote, type Note, removeUrl } from '../../notes'
+import { LinkedText } from '../LinkedText'
 import { logFailure } from '../logFailure'
 import { NOTE_NOT_FOUND } from '../messages'
 import { SafeLink } from '../SafeLink'
@@ -99,7 +100,9 @@ function NoteHeader({ note, editButton, onEdit }: NoteHeaderProps) {
 function NoteContent({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
   return (
     <>
-      <p className="note-text">{note.text}</p>
+      <p className="note-text">
+        <LinkedText text={note.text} />
+      </p>
       <UrlList note={note} onSaved={onSaved} />
     </>
   )

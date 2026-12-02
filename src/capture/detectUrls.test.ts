@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectUrls } from './detectUrls'
+import { detectUrls, findUrls } from './detectUrls'
 
 // TC-019: only http(s) addresses are picked out of OCR text (R-002, M-7).
 describe('TC-019 detectUrls', () => {
@@ -93,5 +93,25 @@ describe('TC-019 detectUrls', () => {
     const started = performance.now()
     detectUrls(text)
     expect(performance.now() - started).toBeLessThan(1000)
+  })
+})
+
+// Where each address sits in the text, so the note can show it as a link in place.
+describe('findUrls', () => {
+  it('gives each address its place in the text, without the sentence punctuation after it', () => {
+    const text = 'Read https://example.com/guide. Then https://x.com and (https://example.com/talk)'
+
+    expect(findUrls(text)).toEqual([
+      { start: 5, end: 30, href: 'https://example.com/guide' },
+      { start: 56, end: 80, href: 'https://example.com/talk' },
+    ])
+  })
+
+  it('covers both lines of an address OCR split, so the whole address is one link', () => {
+    const text = 'Post: https://x.com/superalesha/status/\n2126011712692224264 end'
+
+    const [found] = findUrls(text)
+    expect(text.slice(found?.start, found?.end)).toBe('https://x.com/superalesha/status/\n2126011712692224264')
+    expect(found?.href).toBe('https://x.com/superalesha/status/2126011712692224264')
   })
 })

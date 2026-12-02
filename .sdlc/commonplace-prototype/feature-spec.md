@@ -95,6 +95,9 @@ flowchart LR
 | R-014 | Rules load at runtime; edits apply on next classification | **Removed from this version (2026-12-02).** Given the served app, When the rules file is edited and the user classifies again (no rebuild), Then the new rules are used. Given the user loads a custom `.md` file in the current tab, Then it overrides the default for that tab only. |
 | R-015 | Invalid rules give a readable error | **Removed from this version (2026-12-02).** Given a rules file with an unknown verdict or a malformed table, When classifying, Then the panel shows e.g. "Rules error, row 4: unknown verdict 'Maybe' (expected Watch, Skim, Go to the source, Skip, Not enough evidence)" and no verdict; the previous valid rules are not silently used. |
 | R-016 | Standalone demo embeds a default rules snapshot | **Removed from this version (2026-12-02).** Given the demo opened as a single file without a server, When classifying, Then the embedded default rules are used, and a custom file can still be loaded. |
+| R-017 | Delete a note (added 2026-12-02) | Given a note linked to another, When the user chooses Delete note and confirms, Then the note, its screenshot and its links are gone, it leaves the list and search, and it stays gone after a reload. Cancel keeps it. |
+| R-018 | Remove one detected URL, on the draft or the kept note (added 2026-12-02) | Given a draft with two detected URLs, When the user removes one, Then Keep stores only the other. Given a note with two URLs, When the user removes one, Then the other stays and the removal survives a reload. |
+| R-019 | Web addresses in a note's text are clickable (added 2026-12-02) | Given a note whose text holds `https://github.com/` + line break + `owner/repo` and `https://x.com`, When it is shown, Then the split address is one link to `https://github.com/owner/repo` (opening safely in a new tab) and the home page stays text. |
 
 ### P1 - Should Have
 
@@ -136,7 +139,7 @@ Source spec defers targets; the values below are *Assumptions* for the pilot (Q-
 | Reviewer agreement with verdict | ≥ 80% of 20 controlled examples | 2 weeks after prototype handoff | Reviewer marks agree/disagree per example in a pilot sheet |
 | Important claims with a usable evidence link/timestamp | ≥ 70% | Same pilot | Count claims with timestamp or reference ÷ all claims |
 | Time to retrieve a saved idea | Median ≤ 30 s | Same pilot | Timed task: "find the note about X" across 30+ notes |
-| Acceptance cases passing | 5/5 source acceptance cases | At prototype handoff | Manual run of R-001…R-018 criteria |
+| Acceptance cases passing | 5/5 source acceptance cases | At prototype handoff | Manual run of R-001…R-019 criteria |
 
 ## 7. Impact Analysis
 

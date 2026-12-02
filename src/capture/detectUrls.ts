@@ -1,6 +1,7 @@
 import { safeHttpUrl } from '../notes'
 
 const MAX_URLS = 100 // what a note may hold (M-12)
+const MAX_FOUND = 1000 // links shown in one note's text; bounds the work on hostile text (M-7)
 
 // `https?://` followed by anything (even nothing) that is not white space or a quote. One pass over the text, and
 // nothing after the character class, so the regex cannot backtrack (M-7).
@@ -8,22 +9,36 @@ const URL_PATTERN = /https?:\/\/[^\s<>"'`]*/gi
 const SENTENCE_END = '.,;:!?'
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
 
-// The http(s) addresses in OCR text, normalised, each once, in the order they appear. Anything that
-// `safeHttpUrl` refuses (credentials, too long, no host) is left out, so every address returned is
-// safe to store and to use as an `href` (R-002, M-7, ADR 0006). Home pages are left out too: a bare
-// site such as x.com says nothing about what the screenshot was showing.
+export type FoundUrl = { start: number; end: number; href: string }
+
+// The http(s) addresses in OCR text, normalised, each once, in the order they appear (R-002).
 export function detectUrls(text: string): string[] {
   const found = new Set<string>()
+  for (const url of findUrls(text)) {
+    found.add(url.href)
+    if (found.size === MAX_URLS) break
+  }
+  return [...found]
+}
+
+// Every address in the text with where it sits, so a note can show it as a link in place. Anything
+// that `safeHttpUrl` refuses (credentials, too long, no host) is left out, so every `href` is safe
+// to store and to use as a link (M-7, ADR 0006). Home pages are left out too: a bare site such as
+// x.com says nothing about what the screenshot was showing.
+export function findUrls(text: string): FoundUrl[] {
+  const found: FoundUrl[] = []
   let consumed = 0
   for (const match of text.matchAll(URL_PATTERN)) {
     if (match.index < consumed) continue // already joined onto the address before it
     const { candidate, end } = joinWrapped(text, match[0], match.index + match[0].length)
     consumed = end
-    const href = safeHttpUrl(trimEnd(candidate))
-    if (href && !isHomePage(href)) found.add(href)
-    if (found.size === MAX_URLS) break
+    const trimmed = trimEnd(candidate)
+    const href = safeHttpUrl(trimmed)
+    if (!href || isHomePage(href)) continue
+    found.push({ start: match.index, end: end - (candidate.length - trimmed.length), href })
+    if (found.length === MAX_FOUND) break
   }
-  return [...found]
+  return found
 }
 
 // OCR breaks a long address where the screenshot's line wraps. An address that stops at `://` or

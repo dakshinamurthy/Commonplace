@@ -55,3 +55,31 @@ test('a deleted note leaves the list, search and its backlinks, and stays gone a
   await list.getByRole('link', { name: 'Agent guide', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Links and backlinks' })).not.toContainText('Prompt patterns')
 })
+
+test('web addresses in a note text are links; a split address is one link and a home page stays text', async ({ page }) => {
+  await page.goto('/#/inbox')
+  await upload(page, blankScreenshot())
+  await page.getByLabel('Title', { exact: true }).fill('Colab launcher')
+  await page.getByLabel('Text', { exact: true }).fill('Launcher: https://github.com/\nalesha-pro/tools and https://x.com')
+  await page.getByRole('button', { name: 'Keep' }).click()
+
+  const text = page.locator('.note-text')
+  const link = text.getByRole('link')
+  await expect(link).toHaveCount(1)
+  await expect(link).toHaveAttribute('href', 'https://github.com/alesha-pro/tools')
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(text).toContainText('and https://x.com')
+})
+
+test('a detected URL can be removed from the draft before Keep, and the note never gets it', async ({ page }) => {
+  await page.goto('/#/inbox')
+  await upload(page, blankScreenshot())
+  await page.getByLabel('Title', { exact: true }).fill('Draft links')
+  await page.getByLabel('URLs', { exact: true }).fill('https://example.com/guide\nhttps://example.com/wrong')
+
+  await page.getByRole('list', { name: 'Links' }).getByRole('button', { name: 'Remove https://example.com/wrong' }).click()
+
+  await expect(page.getByLabel('URLs', { exact: true })).toHaveValue('https://example.com/guide')
+  await page.getByRole('button', { name: 'Keep' }).click()
+  await expect(page.getByRole('list', { name: 'URLs', exact: true }).getByRole('listitem')).toHaveCount(1)
+})

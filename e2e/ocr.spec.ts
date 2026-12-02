@@ -25,8 +25,10 @@ test('E2E-001 steps 1-3: OCR text and a safe link appear in the draft and surviv
 
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
   await expect(page.getByText(/Agent guide/).first()).toBeVisible()
-  const kept = page.getByRole('link', { name: 'https://example.com/guide' })
+  // The address is a link twice on the note: in its text, and in its list of URLs.
+  const kept = page.getByRole('list', { name: 'URLs', exact: true }).getByRole('link', { name: 'https://example.com/guide' })
   await expect(kept).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(page.locator('.note-text').getByRole('link', { name: 'https://example.com/guide' })).toHaveAttribute('href', 'https://example.com/guide')
   expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 1, notes: 1 })
 })
 
