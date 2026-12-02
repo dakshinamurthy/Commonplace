@@ -1,15 +1,8 @@
-// The standalone demo (R-016, D-13) is this same code built by `vite.demo.config.ts`, which sets
-// `VITE_DEMO_RULES` to the text of the default rules. In the served build the variable is not set,
-// so none of the demo behaviour applies.
-
-// The embedded default rules, or `undefined` in the served build. Read on each call so a test can
-// switch the demo on and off.
-export function demoRules(): string | undefined {
-  return import.meta.env.VITE_DEMO_RULES
-}
-
+// The standalone demo (D-13) is this same code built by `vite.demo.config.ts`, which sets
+// `VITE_DEMO`. In the served build the variable is not set, so none of the demo behaviour applies.
+// Read on each call so a test can switch the demo on and off.
 export function isDemo(): boolean {
-  return demoRules() !== undefined
+  return import.meta.env.VITE_DEMO === 'true'
 }
 
 // Shown in place of the upload box: the demo has no OCR, because `file://` cannot load the OCR

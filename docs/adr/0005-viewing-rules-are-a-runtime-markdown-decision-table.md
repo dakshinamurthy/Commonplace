@@ -1,6 +1,6 @@
 # 0005. Viewing rules are a runtime Markdown decision table
 
-- Status: accepted
+- Status: suspended (2026-12-02): Worth watching? is removed from this version; the code is in git history before the removal commit. A system-determined verdict will need a new decision.
 - Date: 2026-12-01
 - Feature: commonplace-prototype (technical-design.md, Decision Log D-11, D-12, D-22)
 

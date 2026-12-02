@@ -29,7 +29,7 @@ const PLACEHOLDER_IMAGE =
 
 const FAILED = 'Something went wrong, so nothing was changed. Please try again.'
 
-// Makes a note from a title alone, so Worth watching? can be tried without a screenshot (E2E-009).
+// Makes a note from a title alone, so the Notes screens can be tried without a screenshot (E2E-009).
 // It goes through the same draft-then-Keep path as a real capture, so the title is checked the same way.
 export function DemoNoteBox() {
   const [title, setTitle] = useState('')
@@ -53,7 +53,7 @@ export function DemoNoteBox() {
   return (
     <section className="box">
       <h2>Demo note</h2>
-      <TextField label="Demo note title" value={title} onChange={setTitle} hint="A note with a title only, to try Worth watching?" />
+      <TextField label="Demo note title" value={title} onChange={setTitle} hint="A note with a title only, to try the Notes screens" />
       {error && <p role="alert">{error}</p>}
       {storageFull && <StorageFull />}
       <button type="button" onClick={add}>

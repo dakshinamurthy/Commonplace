@@ -1,6 +1,6 @@
 # Commonplace
 
-Commonplace turns screenshots into searchable, linked notes and tells you whether a video is worth watching. It runs entirely in your browser. There is no server and no account, and nothing leaves your machine.
+Commonplace turns screenshots into searchable, linked notes. It runs entirely in your browser. There is no server and no account, and nothing leaves your machine.
 
 **Status:** prototype MVP. It was built with BoB, and the review verdict was Approve.
 
@@ -9,7 +9,6 @@ Commonplace turns screenshots into searchable, linked notes and tells you whethe
 - **Inbox:** upload a screenshot (PNG, JPEG or WebP, up to 10 MB), read its text with on-device OCR, and review the draft before keeping it.
 - **Notes:** full-text search, editing, links and backlinks, related-note suggestions, and a "you may already have this" warning.
 - **Graph:** your saved links between notes, with a keyboard-friendly list beside it.
-- **Worth watching?:** record what you found in a video, then classify it as Watch, Skim or Skip using the rules in [`public/rules/viewing-rules.md`](public/rules/viewing-rules.md). You can load your own rules file for the current tab.
 - **Export:** a `.zip` of Markdown notes with standard relative links, readable in any Markdown viewer.
 
 Your data is stored in this browser's IndexedDB, so anyone using the same browser profile can read your notes. Export regularly.
@@ -61,10 +60,9 @@ src/
   notes/     notes, links, settings, delete-all; all IndexedDB access
   search/    full-text index
   related/   related notes and repeated ideas
-  rules/     parsing and applying the viewing rules
   export/    Markdown .zip export
 e2e/         Playwright tests
-public/      OCR assets and the default viewing rules
+public/      OCR assets
 ```
 
 - **Architecture:** [`docs/architecture.md`](docs/architecture.md) lists the modules and which module may use which.

@@ -1,12 +1,10 @@
 import react from '@vitejs/plugin-react'
-import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { withDemoCsp } from './scripts/csp-hashes.mjs'
 
-// The standalone demo (R-016, D-13): the same app built into one HTML file that works opened from
-// disk. The default rules are embedded as text, because `file://` has no server to fetch them from;
-// the demo has its own database name (M-11); and `public/` is not copied, so the OCR files stay out
+// The standalone demo (D-13): the same app built into one HTML file that works opened from disk.
+// The demo has its own database name (M-11); and `public/` is not copied, so the OCR files stay out
 // (security E-1: there is no OCR in the demo). `npm run build:demo` runs this.
 const OUT_FILE = 'commonplace-demo.html'
 
@@ -30,7 +28,7 @@ export default defineConfig({
   publicDir: false,
   build: { outDir: 'dist-demo', emptyOutDir: true },
   define: {
-    'import.meta.env.VITE_DEMO_RULES': JSON.stringify(readFileSync('public/rules/viewing-rules.md', 'utf8')),
+    'import.meta.env.VITE_DEMO': JSON.stringify('true'),
     'import.meta.env.VITE_DB_NAME': JSON.stringify('commonplace-demo'),
   },
 })
