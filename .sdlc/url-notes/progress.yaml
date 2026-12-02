@@ -37,7 +37,7 @@ phases:
     accepted: ["round 1: 3, 4, 5", "1, 2 dropped by the user: mechanism goes to design; no fetch constraints beyond https"]
     accepted_risks: ["RK-4 private-address fetch (user: too constraining)"]
   design:
-    status: in_progress
+    status: awaiting_approval
     branch: feature/url-notes
     definition_of_done:
       set_by: user
@@ -49,3 +49,11 @@ phases:
       - "D-3 new src/pagemeta client module used by capture; server/pageMeta.ts handler (user: Y)"
       - "D-4 og:title > title, og:description > meta description; YouTube via oEmbed; plain text; no new dependency (user: Y)"
       - "D-5 inline SVG pencil and bin icons in Icon.tsx; no new dependency (user: Y)"
+      - "D-6 demo: no fetch; URL drafts open with the R-005 message; Upload stays disabled (user: Y)"
+      - "D-7 duplicate links: warn only, exact match after safeHttpUrl, beside the text-overlap hint (user: Y)"
+      - "D-8 + New in the App header; Inbox upload box removed; tabs Inbox and Notes (user: Y)"
+      - "D-9 http links saved but never fetched; the endpoint refuses non-https (user: Y)"
+      - "D-10 link notes export with source: link and url: in front matter, no image (user: Y)"
+    grill: {status: completed, rounds: 2, decisions: 10}
+    output: technical-design.md
+    stacks_in_scope: [frontend]
