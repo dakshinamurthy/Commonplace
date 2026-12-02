@@ -41,15 +41,15 @@ CI in `.github/workflows/` runs lint, typecheck, unit tests, `npm audit` and the
 
 Commonplace is a static site. Serve `dist/` from **its own origin**: a separate subdomain, not a path on a site that hosts other apps. Each origin gets its own IndexedDB, so this keeps your notes apart from other apps' data.
 
-The page sets its Content Security Policy in a `<meta>` tag. A `<meta>` tag can't send some headers, so your host must send these itself:
+The page sets its Content Security Policy in a `<meta>` tag. A `<meta>` tag can't set `frame-ancestors`, so your host must send the full policy as a header, with `frame-ancestors 'none'` added, plus two more headers:
 
 ```
-Content-Security-Policy: frame-ancestors 'none'
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; style-src 'self'; frame-ancestors 'none'
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 ```
 
-The first header stops other sites from framing the app, which could otherwise trick a click on **Delete all data**. `npm run preview` sends the same three headers.
+`frame-ancestors 'none'` stops other sites from framing the app, which could otherwise trick a click on **Delete all data**. `npm run preview` sends exactly these headers; the policy is defined in `vite.config.ts`.
 
 ## Project layout
 

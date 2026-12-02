@@ -123,7 +123,7 @@ test('E2E-018 a script address in the URL field of an edit is refused and the no
   await page.reload()
   await expect(page.getByRole('link', { name: OK_URL })).toBeVisible()
   // Only the note's URL list is checked: the OCR text of hostile.png may itself read exactly JS_URL.
-  const urls = page.locator('ul.urls li')
+  const urls = page.getByRole('list', { name: 'URLs' }).getByRole('listitem')
   await expect(urls).toHaveCount(1)
   await expect(urls).toHaveText(OK_URL)
 })

@@ -99,7 +99,7 @@ function NoteContent({ note }: { note: Note }) {
   return (
     <>
       <p className="note-text">{note.text}</p>
-      <ul className="urls">
+      <ul className="urls" aria-label="URLs">
         {note.urls.map((url) => (
           <li key={url}>
             <SafeLink url={url} />
