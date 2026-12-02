@@ -65,7 +65,7 @@ function continuesAddress(candidate: string, next: string): boolean {
   return next.includes('/') || /^\d+$/.test(next)
 }
 
-function isHomePage(href: string): boolean {
+export function isHomePage(href: string): boolean {
   const url = new URL(href)
   return url.pathname === '/' && url.search === '' && url.hash === ''
 }

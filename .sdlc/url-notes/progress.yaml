@@ -112,3 +112,13 @@ phases:
           DoD-3: "met with real pages through http://localhost:5173/api/page-meta: github.com/alesha-pro/tools/... -> 'tools/colab-g4-glm53 at main · alesha-pro/tools'; one.google.com/about/google-ai-plans/ -> 'Google AI plans with cloud storage – Google One'; developer.mozilla.org CORS -> 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'; x.com/superalesha/status/2126011712692224264 -> 'Alexey Fateev (@superalesha) on X'; http://example.com/ and 'nope' -> 400 https-only; same GitHub page through vite preview on :4173 -> 200; same-origin fetch from the app page -> MDN title"
         finding: "x.com answers with the post's title and text; the spec's example of a refusing site (R-005, RK-3) is wrong for x.com, though the failure path is still needed for sites that do refuse"
         at: 2026-12-03
+      T-003:
+        status: done
+        tests: [TC-009, TC-010, TC-011]
+        red_first: "both modules missing; then two test races fixed in the tests (an instant stub hid the pending state; an absent field vs undefined), no code change"
+        dod:
+          DoD-1: "met: dev app reloads and runs addLink in the page with no console errors"
+          DoD-2: "met: lint, typecheck, 384 unit (17 new), 148 E2E (dev, preview, demo)"
+          DoD-3: "met with real links through addLink in the running app: github.com/alesha-pro/tools/... -> pending, then done, title 'tools/colab-g4-glm53 at main · alesha-pro/tools'; MDN CORS -> done, 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'; http://example.com/page -> saved, not fetched, failed; https://x.com -> refused as a home page; 'not a link' -> refused. The 3 test drafts were discarded afterwards."
+        gap: "no automated check of the architecture map's allowed imports; pagemeta imports nothing in src/ by review only"
+        at: 2026-12-03

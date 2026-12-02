@@ -69,9 +69,10 @@ export async function discardDraft(id: string): Promise<void> {
   await tx.done
 }
 
-export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus'>
+// What a background job may write into a draft: the OCR result, or a link's fetched title.
+export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>
 
-// Writes the OCR result into a draft only if the draft still exists, reading and writing in one
+// Writes an OCR or fetch result into a draft only if the draft still exists, reading and writing in one
 // transaction (M-10). Without that, a result arriving after Discard would bring the draft back.
 export async function updateDraftIfExists(id: string, fields: Partial<DraftOcrFields>): Promise<boolean> {
   const tx = (await getDb()).transaction('drafts', 'readwrite')

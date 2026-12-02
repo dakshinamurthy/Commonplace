@@ -17,6 +17,8 @@ export type Draft = {
   id: string
   source?: Source
   attachmentId?: string // a screenshot's image; a link has none
+  title?: string // a link's fetched title (URL notes T-003)
+  fetchStatus?: 'pending' | 'done' | 'failed' // links only: the title fetch
   ocrText: string
   urls: string[]
   ocrStatus: 'pending' | 'done' | 'failed'
