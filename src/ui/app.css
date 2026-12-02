@@ -337,17 +337,16 @@ mark {
 
 /* Side-by-side actions (Edit and Delete note) need a gap; they sit inline. */
 button + button {
-  margin-left: 0.5rem;
+  margin-left: var(--ui-space-2);
 }
 
-/* A lightweight action beside an item (Remove a URL), styled as a link. */
+/* A lightweight action beside an item (Remove a URL): the design's link-style action. */
 button.link {
-  padding: 0 0.25rem;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.8125rem;
+  min-height: auto;
+  padding: 0 var(--ui-space-1);
+  border-color: transparent;
+  background: transparent;
+  color: var(--ui-blue);
+  font-size: var(--ui-type-small);
   text-decoration: underline;
-  cursor: pointer;
 }
