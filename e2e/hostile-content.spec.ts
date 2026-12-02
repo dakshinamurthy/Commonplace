@@ -148,7 +148,7 @@ test('E2E-018 note text, search results, related and backlinks, the repeated hin
   await expectInert(page)
 
   // The graph: the list names every note by its label; the canvas paints the same labels as text.
-  await page.getByRole('link', { name: 'Graph', exact: true }).click()
+  await page.goto('/#/graph')
   const nodes = page.getByRole('list', { name: 'Notes in the graph' })
   await expect(nodes.getByRole('button', { name: new RegExp(`^${escapeRegExp(IMG)} · 1 link$`) })).toBeVisible()
   await expect(page.getByRole('img', { name: /Graph of 2 notes and 1 link/ }).locator('canvas').first()).toBeAttached()

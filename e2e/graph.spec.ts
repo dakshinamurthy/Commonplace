@@ -27,14 +27,15 @@ async function twoLinkedNotes(page: Page): Promise<void> {
   await linkAToB(page)
 }
 
-// E2E-015 / TC-015 (R-008): the Graph tab draws the link, and a node opens its note.
+// E2E-015 / TC-015 (R-008): the Graph draws the link, and a node opens its note. The Graph tab is
+// hidden in this version, so these open #/graph directly.
 test('the Graph shows the linked notes and a node opens its note', async ({ page }) => {
   const errors: string[] = []
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
   page.on('pageerror', (error) => errors.push(error.message))
   await twoLinkedNotes(page)
 
-  await page.getByRole('link', { name: 'Graph', exact: true }).click()
+  await page.goto('/#/graph')
 
   await expect(page).toHaveURL(/#\/graph$/)
   await expect(page.getByRole('img', { name: /Graph of 2 notes and 1 link/ })).toBeVisible()
@@ -54,7 +55,7 @@ test('removing a link removes its edge from the Graph', async ({ page }) => {
   await page.getByRole('region', { name: 'Links and backlinks' }).getByRole('button', { name: 'Remove link' }).click()
   await expect(page.getByRole('region', { name: 'Links and backlinks' })).not.toContainText('Note B')
 
-  await page.getByRole('link', { name: 'Graph', exact: true }).click()
+  await page.goto('/#/graph')
 
   await expect(page.getByText('2 notes, 0 links')).toBeVisible()
   await expect(nodeList(page).getByRole('button', { name: /Note A.*0 links/ })).toBeVisible()
@@ -64,7 +65,7 @@ test('a hostile title is shown as text in the list and never becomes markup', as
   const hostile = '<img src=x onerror=alert(1)>'
   await keepNote(page, hostile)
 
-  await page.getByRole('link', { name: 'Graph', exact: true }).click()
+  await page.goto('/#/graph')
 
   await expect(nodeList(page).getByRole('button', { name: hostile })).toBeVisible()
   await expect(page.locator('img[src="x"]')).toHaveCount(0)
@@ -78,7 +79,7 @@ test('the Graph is empty with no notes', async ({ page }) => {
 // The canvas itself, not only the list: a lone note is drawn at the centre, and a click there opens it.
 test('clicking a node on the canvas opens its note', async ({ page }) => {
   await keepNote(page, 'Only note')
-  await page.getByRole('link', { name: 'Graph', exact: true }).click()
+  await page.goto('/#/graph')
   const canvas = page.getByRole('img', { name: /Graph of 1 note and 0 links/ })
   await expect(canvas.locator('canvas').first()).toBeAttached()
 

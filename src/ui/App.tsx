@@ -9,10 +9,11 @@ import { Notes } from './notes/Notes'
 import { type Route, routeHash, useRoute } from './routes'
 import { Settings } from './settings/Settings'
 
+// Graph is hidden from the tabs in this version, until + New, Inbox and Notes are signed off; the
+// screen still opens at #/graph so it stays tested.
 const TABS = [
   { label: 'Inbox', screen: 'inbox' },
   { label: 'Notes', screen: 'notes' },
-  { label: 'Graph', screen: 'graph' },
 ] as const
 
 // D-24: shown on every screen, because anyone using this browser profile can read the notes.
