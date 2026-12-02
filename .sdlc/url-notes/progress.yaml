@@ -62,5 +62,9 @@ phases:
     grill: {status: completed, rounds: 2, decisions: 10}
     output: technical-design.md
     stacks_in_scope: [frontend]
+  security:
+    status: deferred
+    said: "Defer"
+    at: 2026-12-03
   plan:
     status: not_started
