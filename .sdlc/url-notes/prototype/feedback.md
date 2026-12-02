@@ -29,3 +29,13 @@ Look: Personal UI redesign. Each item is marked change / requirement / out of sc
 ## v5 (2026-12-02)
 
 - "Sign off v5" → **signed off**. Recorded in `../progress.yaml` with the file's hash; `bob-spec` builds from v5.
+
+## Changes agreed at spec (2026-12-02)
+
+- "I think the privacy concern we have added is misleading. Customer data wouldn't leave, but a fetch could always happen." → **change**: the warning box goes; the promise becomes "Your notes, screenshots and tags stay in this browser. Commonplace only goes online to fetch the title of a link you add."
+- "Fetch automatically" → **change** to signed-off v5: Add fetches title and summary at once; no Fetch button. The rest of v5 stands as signed off.
+- "In the UI, each link needs to be shown as card with the appropriate boundaries in which the Edit and Delete appear. Can we change Edit and Delete to use icons instead of text." → **change**: every link (on a URL note, a screenshot note and a screenshot draft) is its own bordered card with edit and delete icons inside; the note's Edit and Delete become icons too. Applied in v6 with the two changes above.
+
+## v6 (2026-12-02)
+
+- "Sign off v6" → **signed off**, replacing v5. Recorded in `../progress.yaml` with the file's hash.

@@ -5,17 +5,27 @@ feature:
 phases:
   prototype:
     status: completed
-    signed_off: v5
+    signed_off: v6
+    previously_signed_off: v5   # superseded at spec by v6
     signed_off_at: 2026-12-02
-    said: "Sign off v5"
-    sha: 9463d0e5b264a5eb09035d485dd11e20358b1b511449a97b0c306be1983fdc89
-    versions: [v1, v2, v3, v4, v5]
+    said: "Sign off v6"
+    sha: bdb894cad13b5ef15f3df307afbfb8ef40757e84e829fd68af2baf4049b56c43
+    versions: [v1, v2, v3, v4, v5, v6]
     questions_answered:
       - "Q1 how to add: + New menu with Upload and URL, each in its own pop-up (v4)"
       - "Q2 what fills a URL draft: B, fetch title and summary on request, with a privacy note (v5)"
-      - "Q3 how a URL note looks: link card with site, address and Open in place of the screenshot; LINK/SHOT marks in the list (v1, unchanged)"
+      - "Q3 how a URL note looks: every link is a bordered card with edit and delete icons; the note's Edit and Delete are icons; LINK/SHOT marks in the list (v6)"
+      - "Fetch runs automatically on Add; failure says type it yourself (v6)"
     open_questions:
       - "How the fetch runs: the browser cannot read most other sites (CORS), and the CSP allows connect-src 'self' only; likely a local helper"
       - "How the 'nothing leaves your machine' promise is reworded once Fetch exists"
   spec:
-    status: not_started
+    status: in_progress
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-02
+      waived: true      # user: "No DoD for spec"
+    work_type: enhancement
+    decisions:
+      - "Privacy promise: notes, screenshots and tags stay in this browser; the app only goes online to fetch a link's title (user, 2026-12-02)"
+      - "Fetch runs automatically on Add; no button (user, 2026-12-02; changes v5)"
