@@ -20,7 +20,7 @@ phases:
       - "How the fetch runs: the browser cannot read most other sites (CORS), and the CSP allows connect-src 'self' only; likely a local helper"
       - "How the 'nothing leaves your machine' promise is reworded once Fetch exists"
   spec:
-    status: in_progress
+    status: awaiting_approval
     definition_of_done:
       set_by: user
       set_at: 2026-12-02
@@ -29,3 +29,6 @@ phases:
     decisions:
       - "Privacy promise: notes, screenshots and tags stay in this browser; the app only goes online to fetch a link's title (user, 2026-12-02)"
       - "Fetch runs automatically on Add; no button (user, 2026-12-02; changes v5)"
+    output: feature-spec.md
+    accepted: ["round 1: 3, 4, 5", "1, 2 dropped by the user: mechanism goes to design; no fetch constraints beyond https"]
+    accepted_risks: ["RK-4 private-address fetch (user: too constraining)"]
