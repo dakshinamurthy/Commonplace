@@ -1,0 +1,62 @@
+/* Personal UI design tokens, copied unchanged from personal-ui/tokens.css. Update by re-copying, not by editing. */
+:root {
+  --ui-sans: "Inter", "Source Sans 3", system-ui, sans-serif;
+  --ui-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --ui-type-small: 0.875rem;
+  --ui-type-body: 1rem;
+  --ui-type-title: 1.25rem;
+  --ui-type-heading: 1.75rem;
+  --ui-type-display: 2.5rem;
+  --ui-space-1: 0.25rem;
+  --ui-space-2: 0.5rem;
+  --ui-space-3: 0.75rem;
+  --ui-space-4: 1rem;
+  --ui-space-6: 1.5rem;
+  --ui-space-8: 2rem;
+  --ui-space-12: 3rem;
+  --ui-border: 1px;
+  --ui-radius: 8px;
+  --ui-card-radius: 14px;
+  --ui-card-shadow: 0 2px 6px rgb(17 17 17 / 7%);
+  --ui-target: 44px;
+}
+
+:root,
+[data-ui-theme="sage"] {
+  color-scheme: light;
+  --ui-canvas: #f7f8f5;
+  --ui-surface: #ffffff;
+  --ui-card-border: #d7e0d8;
+  --ui-card-header: #daeadf;
+  --ui-text: #202923;
+  --ui-muted: #526158;
+  --ui-divider: #d7e0d8;
+  --ui-outline: #748178;
+  --ui-blue: #23624f;
+  --ui-on-blue: #ffffff;
+  --ui-blue-tint: #e5f2eb;
+  --ui-selection: #e5f2eb;
+  --ui-hover: #f0f5f0;
+  --ui-icon-color: #000000;
+  --ui-icon-filter: none;
+}
+
+[data-ui-theme="dark"] {
+  color-scheme: dark;
+  --ui-canvas: #0B0D10;
+  --ui-surface: #171A20;
+  --ui-text: #F4F6FA;
+  --ui-muted: #B2BAC8;
+  --ui-divider: #373737;
+  --ui-card-border: #626A78;
+  --ui-card-header: #222733;
+  --ui-card-shadow: 0 2px 6px rgb(0 0 0 / 22%);
+  --ui-hover: #252b36;
+  --ui-outline: #838383;
+  --ui-blue: #8AABFF;
+  --ui-on-blue: #0B0D10;
+  --ui-blue-tint: #192b50;
+  --ui-selection: #33264A;
+  --ui-icon-color: #F4F6FA;
+  --ui-icon-filter: invert(1);
+}

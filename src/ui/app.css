@@ -1,143 +1,288 @@
-/* style-src 'self': all styling lives in this file, never inline (security M-2). */
-:root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-}
+/* style-src 'self': all styling lives in this file and tokens.css, never inline (security M-2).
+   The look follows the Personal UI design (tokens.css): sage canvas, white cards with a title band,
+   deep green primary actions, 8px controls and 14px cards. */
 
 body {
   margin: 0;
+  background: var(--ui-canvas);
+  color: var(--ui-text);
+  font: var(--ui-type-body) / 1.5 var(--ui-sans);
+}
+
+code,
+pre {
+  font-family: var(--ui-mono);
+}
+
+a {
+  color: var(--ui-blue);
 }
 
 .page {
-  max-width: 48rem;
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: var(--ui-space-6) var(--ui-space-4);
+}
+
+h1 {
+  font-size: var(--ui-type-heading);
+  letter-spacing: -0.015em;
+  margin: 0 0 var(--ui-space-4);
+}
+
+h2 {
+  font-size: var(--ui-type-title);
+  font-weight: 650;
 }
 
 nav {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin-bottom: var(--ui-space-6);
 }
 
-nav a[aria-current='page'] {
-  font-weight: 700;
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ui-target);
+  padding: 0 var(--ui-space-4);
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  font-weight: 600;
   text-decoration: none;
 }
 
+nav a[aria-current='page'] {
+  background: var(--ui-selection);
+  color: var(--ui-blue);
+}
+
 .notice {
-  margin-top: 2rem;
-  font-size: 0.875rem;
+  margin-top: var(--ui-space-8);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-small);
 }
 
-h2 {
-  font-size: 1rem;
-}
-
+/* Cards: a visible edge, a full-width title band from the first heading, and the body below. */
 .box {
-  border: 1px dashed currentColor;
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
-  margin-bottom: 0.75rem;
+  background: var(--ui-surface);
+  border: var(--ui-border) solid var(--ui-card-border);
+  border-radius: var(--ui-card-radius);
+  box-shadow: var(--ui-card-shadow);
+  padding: var(--ui-space-4) var(--ui-space-6) var(--ui-space-6);
+  margin-bottom: var(--ui-space-4);
+  overflow-wrap: anywhere;
 }
 
-.inbox {
+.box > h2:first-child,
+.box > h3:first-child {
+  margin: calc(-1 * var(--ui-space-4)) calc(-1 * var(--ui-space-6)) var(--ui-space-4);
+  padding: var(--ui-space-3) var(--ui-space-6);
+  background: var(--ui-card-header);
+  border-bottom: var(--ui-border) solid var(--ui-card-border);
+  border-radius: calc(var(--ui-card-radius) - var(--ui-border)) calc(var(--ui-card-radius) - var(--ui-border)) 0 0;
+  font-size: var(--ui-type-title);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+/* Actions: secondary by default, primary in green. */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-target);
+  padding: var(--ui-space-2) var(--ui-space-4);
+  border: var(--ui-border) solid var(--ui-outline);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--ui-blue);
+  border-color: var(--ui-blue);
+  color: var(--ui-on-blue);
+}
+
+@media (hover: hover) {
+  button:not(:disabled, .primary):hover {
+    background: var(--ui-hover);
+  }
+
+  button.primary:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ui-blue) 90%, var(--ui-on-blue));
+  }
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--ui-blue);
+  outline-offset: 2px;
+}
+
+/* Fields: visible label, outlined input, hint in muted text. */
+.field {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin-bottom: var(--ui-space-3);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+input:not([type='checkbox'], [type='radio'], [type='file']),
+textarea,
+select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ui-target);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: var(--ui-border) solid var(--ui-outline);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font: inherit;
+}
+
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-width: 2px;
+  border-color: var(--ui-text);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--ui-blue);
+}
+
+.hint {
+  color: var(--ui-muted);
+  font-size: var(--ui-type-small);
+}
+
+/* Errors: text colour and weight plus a left rule, so the cue is not colour alone. */
+[role='alert'] {
+  border-left: 4px solid var(--ui-text);
+  padding-left: var(--ui-space-3);
+  font-weight: 600;
+}
+
+.banner {
+  border: var(--ui-border) solid var(--ui-outline);
+  border-radius: var(--ui-radius);
+  background: var(--ui-blue-tint);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  font-size: var(--ui-type-small);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  font-weight: 650;
+  margin-bottom: var(--ui-space-1);
+}
+
+/* Two-column screens: a side list and a main card, stacking when narrow. */
+.inbox,
+.notes,
+.graph {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--ui-space-4);
+  align-items: flex-start;
 }
 
-.inbox-side {
-  flex: 0 1 15rem;
+.inbox-side,
+.notes-side,
+.graph-side {
+  flex: 0 1 17rem;
   min-width: 0;
 }
 
-.inbox-main {
-  flex: 1 1 20rem;
+.inbox-main,
+.notes-main,
+.graph-main {
+  flex: 1 1 22rem;
   min-width: 0;
 }
 
-.review {
+.review,
+.related-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--ui-space-4);
 }
 
-.review > * {
-  flex: 1 1 12rem;
+.review > *,
+.related-row > * {
+  flex: 1 1 14rem;
   min-width: 0;
 }
 
 .screenshot {
   max-width: 100%;
   height: auto;
-  border: 1px solid currentColor;
-  border-radius: 4px;
+  border: var(--ui-border) solid var(--ui-card-border);
+  border-radius: var(--ui-radius);
 }
 
-.field {
-  margin-bottom: 0.5rem;
-}
-
-.field label {
-  display: block;
-}
-
-.field input,
-.field textarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-}
-
-.hint {
-  font-size: 0.8125rem;
-  opacity: 0.75;
-}
-
-[role='alert'] {
-  color: #b4531a;
-}
-
-.drafts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.drafts button[aria-current='true'] {
-  font-weight: 700;
-}
-
-button.primary {
-  font-weight: 600;
-}
-
-.notes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.notes-side {
-  flex: 0 1 15rem;
-  min-width: 0;
-}
-
-.notes-main {
-  flex: 1 1 20rem;
-  min-width: 0;
-}
-
-.results {
+/* Lists as item rows: divider between rows, current item highlighted. */
+.drafts,
+.results,
+.related,
+.graph-list {
   list-style: none;
   margin: 0;
   padding: 0;
   overflow-wrap: anywhere;
 }
 
+.drafts li,
+.results li,
+.related li,
+.graph-list li {
+  padding: var(--ui-space-2) 0;
+  border-bottom: var(--ui-border) solid var(--ui-divider);
+}
+
+.drafts li:last-child,
+.results li:last-child,
+.related li:last-child,
+.graph-list li:last-child {
+  border-bottom: 0;
+}
+
+.drafts button[aria-current='true'],
 .results a[aria-current='page'] {
+  background: var(--ui-selection);
   font-weight: 700;
+}
+
+.results a[aria-current='page'] {
+  display: block;
+  margin: 0 calc(-1 * var(--ui-space-2));
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border-radius: var(--ui-radius);
+}
+
+mark {
+  background: var(--ui-blue-tint);
+  color: inherit;
+  border-radius: 2px;
 }
 
 .note-text {
@@ -145,106 +290,49 @@ button.primary {
   overflow-wrap: anywhere;
 }
 
-.urls {
-  padding-left: 1.25rem;
-  overflow-wrap: anywhere;
-}
-
-.related-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.related-row > * {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-
-.related {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow-wrap: anywhere;
-}
-
-.related li {
-  margin-bottom: 0.5rem;
-}
-
-.label {
-  font-weight: 700;
-  margin-bottom: 0.25rem;
-}
-
-.graph {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.graph-main {
-  flex: 1 1 20rem;
-  min-width: 0;
-}
-
-.graph-side {
-  flex: 0 1 15rem;
-  min-width: 0;
-}
-
-.graph-canvas {
-  position: relative; /* Cytoscape's own rule, kept here because its inline <style> is blocked by the CSP */
-  height: 24rem;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-}
-
-.graph-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.worth fieldset {
-  margin: 0 0 0.5rem;
-}
-
-.claim {
-  border-top: 1px solid currentColor;
-  padding-top: 0.5rem;
-}
-
-.verdict {
-  font-size: 1.125rem;
-  font-weight: 700;
-  margin: 0 0 0.25rem;
-}
-
+.urls,
 .claims {
   margin: 0;
   padding-left: 1.25rem;
   overflow-wrap: anywhere;
 }
 
-.rules-source {
-  margin-top: 0.5rem;
+.graph-canvas {
+  position: relative; /* Cytoscape's own rule, kept here because its inline <style> is blocked by the CSP */
+  height: 24rem;
+  background: var(--ui-surface);
+  border: var(--ui-border) solid var(--ui-card-border);
+  border-radius: var(--ui-card-radius);
 }
 
-.banner {
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
+.worth fieldset {
+  margin: 0 0 var(--ui-space-3);
+  border: var(--ui-border) solid var(--ui-divider);
+  border-radius: var(--ui-radius);
+  padding: var(--ui-space-3) var(--ui-space-4);
+}
+
+.claim {
+  border-top: var(--ui-border) solid var(--ui-divider);
+  padding-top: var(--ui-space-3);
+}
+
+.verdict {
+  font-size: var(--ui-type-title);
+  font-weight: 700;
+  margin: 0 0 var(--ui-space-1);
+}
+
+.rules-source {
+  margin-top: var(--ui-space-3);
 }
 
 .rules-source .banner p {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--ui-space-1);
 }
 
 .settings {
-  margin-top: 0.75rem;
+  margin-top: var(--ui-space-3);
 }
 
 /* Side-by-side actions (Edit and Delete note) need a gap; they sit inline. */

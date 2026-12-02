@@ -1,3 +1,4 @@
+import './tokens.css'
 import './app.css'
 import { DEMO_BANNER, isDemo } from './demoMode'
 import { Inbox } from './inbox/Inbox'
