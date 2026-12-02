@@ -102,3 +102,13 @@ phases:
           DoD-3: "met with real values: the existing note 'Colab G4 launcher' (saved before this change, no source field) loads its screenshot; a link note with https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53 written to the app's IndexedDB opens with no image and its link, then Delete note removes it"
         note: "export guard for notes without an image added here; full link-note export is T-007"
         at: 2026-12-03
+      T-002:
+        status: done
+        tests: [TC-004, TC-006, TC-007, TC-008, "readHead linear-time x3"]
+        red_first: "module missing; then 1 real bug caught: <meta> pattern stopped at '>' inside a quoted value"
+        dod:
+          DoD-1: "met: dev server restarted on the new config; Notes and a note load with no console errors"
+          DoD-2: "met: lint, typecheck, 367 unit (17 new), 148 E2E (dev, preview, demo); demo build has no endpoint"
+          DoD-3: "met with real pages through http://localhost:5173/api/page-meta: github.com/alesha-pro/tools/... -> 'tools/colab-g4-glm53 at main · alesha-pro/tools'; one.google.com/about/google-ai-plans/ -> 'Google AI plans with cloud storage – Google One'; developer.mozilla.org CORS -> 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'; x.com/superalesha/status/2126011712692224264 -> 'Alexey Fateev (@superalesha) on X'; http://example.com/ and 'nope' -> 400 https-only; same GitHub page through vite preview on :4173 -> 200; same-origin fetch from the app page -> MDN title"
+        finding: "x.com answers with the post's title and text; the spec's example of a refusing site (R-005, RK-3) is wrong for x.com, though the failure path is still needed for sites that do refuse"
+        at: 2026-12-03

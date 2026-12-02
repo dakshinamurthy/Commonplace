@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { pageMetaPlugin } from './server/pageMetaPlugin'
 
 // Served-build CSP (technical-design security table plus M-2). `unsafe-inline` is never allowed.
 const CSP_DIRECTIVES = [
@@ -41,10 +42,10 @@ const cspMetaTag: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [react(), cspMetaTag],
+  plugins: [react(), cspMetaTag, pageMetaPlugin()],
   // `vite preview` stands in for the real host, which must send the same headers (M-2).
   preview: { headers: SECURITY_HEADERS },
   test: {
-    include: ['src/**/*.test.ts', 'tooling/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
   },
 })
