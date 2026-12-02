@@ -5,9 +5,18 @@ export type Attachment = {
   mime: 'image/png' | 'image/jpeg' | 'image/webp'
 }
 
+// Where a draft or note came from (URL notes D-2). Records written before links existed have no
+// `source`; `sourceOf` reads them as screenshots, so no database upgrade is needed.
+export type Source = 'screenshot' | 'link'
+
+export function sourceOf(record: { source?: Source }): Source {
+  return record.source ?? 'screenshot'
+}
+
 export type Draft = {
   id: string
-  attachmentId: string
+  source?: Source
+  attachmentId?: string // a screenshot's image; a link has none
   ocrText: string
   urls: string[]
   ocrStatus: 'pending' | 'done' | 'failed'
@@ -20,7 +29,8 @@ export type Note = {
   text: string
   tags: string[]
   urls: string[]
-  attachmentId: string
+  source?: Source
+  attachmentId?: string // a screenshot's image; a link has none
   capturedAt: string
   updatedAt: string
 }

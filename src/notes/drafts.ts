@@ -1,7 +1,7 @@
 import { getDb } from './db'
 import { orStorageFull, type StorageFull } from './errors'
 import { prepareNoteFields } from './noteFields'
-import type { Attachment, Draft, Note, NoteEdits } from './types'
+import { type Attachment, type Draft, type Note, type NoteEdits, sourceOf } from './types'
 
 export type KeepResult =
   | { ok: true; noteId: string }
@@ -10,12 +10,13 @@ export type KeepResult =
 
 export type SaveResult = { ok: true } | StorageFull
 
-// Stores a new draft and its image together, so a draft never points at a missing image. When the
-// browser is full, nothing is stored and the result says so (R-005).
-export async function saveDraft(draft: Draft, attachment: Attachment): Promise<SaveResult> {
+// Stores a new draft and its image together, so a draft never points at a missing image; a link
+// draft has no image. When the browser is full, nothing is stored and the result says so (R-005).
+export async function saveDraft(draft: Draft, attachment?: Attachment): Promise<SaveResult> {
   return orStorageFull(async () => {
     const tx = (await getDb()).transaction(['drafts', 'attachments'], 'readwrite')
-    await Promise.all([tx.objectStore('drafts').put(draft), tx.objectStore('attachments').put(attachment), tx.done])
+    const writes = [tx.objectStore('drafts').put(draft), ...(attachment ? [tx.objectStore('attachments').put(attachment)] : [])]
+    await Promise.all([...writes, tx.done])
     return { ok: true as const }
   })
 }
@@ -38,8 +39,9 @@ export async function keepDraft(id: string, edits: NoteEdits): Promise<KeepResul
 async function keepPrepared(id: string, fields: NoteEdits): Promise<KeepResult> {
   const tx = (await getDb()).transaction(['drafts', 'notes', 'attachments'], 'readwrite')
   const draft = await tx.objectStore('drafts').get(id)
-  const image = draft && (await tx.objectStore('attachments').get(draft.attachmentId))
-  if (!draft || !image) {
+  // A screenshot draft whose image is gone is as missing as the draft; a link draft has no image.
+  const imageMissing = draft?.attachmentId !== undefined && !(await tx.objectStore('attachments').get(draft.attachmentId))
+  if (!draft || imageMissing) {
     await tx.done
     return { ok: false, reason: 'missing', message: 'This draft no longer exists.' }
   }
@@ -47,7 +49,8 @@ async function keepPrepared(id: string, fields: NoteEdits): Promise<KeepResult> 
   const note: Note = {
     ...fields,
     id: crypto.randomUUID(),
-    attachmentId: draft.attachmentId,
+    source: sourceOf(draft),
+    ...(draft.attachmentId !== undefined && { attachmentId: draft.attachmentId }),
     capturedAt: draft.capturedAt,
     updatedAt: new Date().toISOString(),
   }
@@ -60,7 +63,8 @@ export async function discardDraft(id: string): Promise<void> {
   const tx = (await getDb()).transaction(['drafts', 'attachments'], 'readwrite')
   const draft = await tx.objectStore('drafts').get(id)
   if (draft) {
-    await Promise.all([tx.objectStore('drafts').delete(id), tx.objectStore('attachments').delete(draft.attachmentId)])
+    const image = draft.attachmentId === undefined ? [] : [tx.objectStore('attachments').delete(draft.attachmentId)]
+    await Promise.all([tx.objectStore('drafts').delete(id), ...image])
   }
   await tx.done
 }

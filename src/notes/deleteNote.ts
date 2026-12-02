@@ -16,7 +16,7 @@ export async function deleteNote(id: string): Promise<DeleteNoteResult> {
   const incoming = await links.index('toId').getAll(id)
   await Promise.all([
     tx.objectStore('notes').delete(id),
-    tx.objectStore('attachments').delete(note.attachmentId),
+    ...(note.attachmentId === undefined ? [] : [tx.objectStore('attachments').delete(note.attachmentId)]),
     ...[...outgoing, ...incoming].map((link) => links.delete([link.fromId, link.toId])),
     tx.done,
   ])

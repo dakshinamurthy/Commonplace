@@ -80,6 +80,25 @@ phases:
       waived: true      # user: "No DoD for plan"
     outputs: [user-flows.md, test-plan.md, tasks.md]
   build:
-    status: not_started
+    status: in_progress
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: false
+      verbatim: "DoD for build is to make sure the app is up and running. Make sure all tests are passing. Confirm with real values instead of assuming done"
+      items:
+        - {id: DoD-1, text: "The app is up and running: the dev server starts and the changed screens load with no console errors"}
+        - {id: DoD-2, text: "All tests pass: lint, typecheck, unit tests and every E2E project"}
+        - {id: DoD-3, text: "Confirmed with real values in the running app (real https links once fetching exists), with the evidence recorded"}
     tasks:
       T-000: {status: done, note: "PR #5 (9e9dc62) and PR #6 (7c6eda3) merged on local checks during a GitHub Actions outage (user: Merge on local checks)", at: 2026-12-03}
+      T-001:
+        status: done
+        tests: [TC-001, TC-002, TC-003]
+        red_first: "all 3 failed before the change (sourceOf missing; saveDraft needed an attachment)"
+        dod:
+          DoD-1: "met: dev server on feature/url-notes; Notes and a note page load; no console errors while navigating (captured in-page after reload)"
+          DoD-2: "met: lint, typecheck, 350 unit (3 new), 148 E2E (dev, preview, demo)"
+          DoD-3: "met with real values: the existing note 'Colab G4 launcher' (saved before this change, no source field) loads its screenshot; a link note with https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53 written to the app's IndexedDB opens with no image and its link, then Delete note removes it"
+        note: "export guard for notes without an image added here; full link-note export is T-007"
+        at: 2026-12-03
