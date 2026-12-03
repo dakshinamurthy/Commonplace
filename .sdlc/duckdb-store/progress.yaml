@@ -42,3 +42,12 @@ review:
   report: review-pr-17-8f46439.md
   counts: {critical: 0, major: 0, minor: 5}
   fixes_said: "For Delete, remove any browser indexed data as well. For failed imports, you need to raise an exception and call it out. No silent failures. Add checks for the server as well."
+merge:
+  pr: 17
+  head_sha: 6912a62
+  approved: {by: user, said: "Merge when green", at: 2026-12-03}
+  state: sent_back_to_build
+  ci: {head_run_pull_request: 47117830086 (green), head_run_push: 47117820652 (red)}
+  reruns:
+    - {run: 47117820652, test: "E2E-005 every action on the note page is an icon with a name and a tooltip", error: "locator.getAttribute: Test timeout of 30000ms exceeded (note-attributes.spec.ts:116)", result: red}
+  reason: "re-run failed in the same test; merge.md Step 2 sends the PR back to build"
