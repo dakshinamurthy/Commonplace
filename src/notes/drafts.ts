@@ -17,6 +17,10 @@ export async function saveDraft(draft: Draft, attachment?: Attachment): Promise<
   return orStorageFull(() => store<SaveResult>('POST', '/drafts', { draft: { ...draft, source: draft.source ?? 'screenshot' }, attachment: image }))
 }
 
+export async function setDraftRead(id: string, read: boolean): Promise<void> {
+  await store('POST', `/drafts${idPath(id)}/read`, { read })
+}
+
 // Newest first, the order the Inbox lists them in.
 export function listDrafts(): Promise<Draft[]> {
   return store<Draft[]>('GET', '/drafts')

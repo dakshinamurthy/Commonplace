@@ -19,14 +19,14 @@ test('E2E-SET-001 Settings is at the top right on Inbox, Notes and a note, and o
     await page.goto(`/${hash}`)
     await expectSettingsTopRight(page)
   }
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByRole('region', { name: 'Settings' }).getByRole('button', { name: 'Delete all data' })).toBeVisible()
 })
 
 // + and Settings are one kind of control: the same icon button, the same tooltip, a drop-down below.
 test('E2E-SET-002 + and Settings are matching icon buttons, and + has no words', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   const header = page.getByRole('banner')
   const plus = header.getByRole('button', { name: 'New', exact: true })
   const gear = header.getByRole('button', { name: 'Settings' })
@@ -48,7 +48,7 @@ test('E2E-SET-002 + and Settings are matching icon buttons, and + has no words',
 
 // The + menu is a drop-down list: each choice on its own row, icon then label (2026-12-03 requests).
 test('E2E-SET-003 the + menu lists Upload and URL one below the other, each an icon and a label', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await page.getByRole('button', { name: 'New', exact: true }).click()
   const upload = page.getByRole('menuitem', { name: /Upload/ })
   const url = page.getByRole('menuitem', { name: /URL/ })

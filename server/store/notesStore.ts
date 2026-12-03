@@ -12,6 +12,7 @@ export type Note = {
   attachmentId?: string
   capturedAt: string
   updatedAt: string
+  read: boolean
 }
 export type NoteEdits = Pick<Note, 'title' | 'text' | 'tags' | 'urls'>
 export type Missing = { ok: false; reason: 'missing'; message: string }
@@ -20,7 +21,7 @@ export const NOTE_MISSING: Missing = { ok: false, reason: 'missing', message: 'T
 
 // One note per row, its URLs and tags gathered back into lists in the order they were saved.
 const SELECT_NOTES = `
-SELECT n.id, n.title, n.body, n.source, n.attachment_id,
+SELECT n.id, n.title, n.body, n.source, n.attachment_id, n.read,
   ${isoOf('n.captured_at')} AS captured_at, ${isoOf('n.updated_at')} AS updated_at,
   coalesce((SELECT list(href ORDER BY position) FROM note_url WHERE note_id = n.id), []) AS urls,
   coalesce((SELECT list(tag ORDER BY position) FROM note_tag WHERE note_id = n.id), []) AS tags
@@ -41,6 +42,7 @@ function noteOf(row: Row): Note {
     ...(row.attachment_id !== null && { attachmentId: String(row.attachment_id) }),
     capturedAt: String(row.captured_at),
     updatedAt: String(row.updated_at),
+    read: row.read === true,
   }
 }
 
@@ -64,8 +66,9 @@ export function countNotes(store: Store): Promise<number> {
 // Writes a whole note: the node, then its URL and tag edges, replaced in saved order.
 export async function writeNote(tx: Tx, note: Note): Promise<void> {
   await tx.run(
-    `INSERT OR REPLACE INTO note VALUES ($1, $2, $3, $4, $5, $6::TIMESTAMPTZ, $7::TIMESTAMPTZ)`,
-    [note.id, note.title, note.text, note.source, note.attachmentId ?? null, note.capturedAt, note.updatedAt],
+    `INSERT OR REPLACE INTO note (id, title, body, source, attachment_id, captured_at, updated_at, read)
+     VALUES ($1, $2, $3, $4, $5, $6::TIMESTAMPTZ, $7::TIMESTAMPTZ, $8)`,
+    [note.id, note.title, note.text, note.source, note.attachmentId ?? null, note.capturedAt, note.updatedAt, note.read],
   )
   await writeEdges(tx, note)
 }
@@ -96,12 +99,21 @@ export function rewriteNote(store: Store, id: string, change: (note: Note) => No
   })
 }
 
-export function updateNote(store: Store, id: string, fields: NoteEdits) {
+export function updateNote(store: Store, id: string, fields: Partial<NoteEdits>) {
   return rewriteNote(store, id, (note) => ({ ...note, ...fields }))
 }
 
 export function removeUrl(store: Store, id: string, url: string) {
   return rewriteNote(store, id, (note) => ({ ...note, urls: note.urls.filter((kept) => kept !== url) }))
+}
+
+// Read and unread change nothing else about the note, not even `updatedAt`.
+export function setNoteRead(store: Store, id: string, read: boolean) {
+  return store.transaction(async (tx) => {
+    if (!(await readNote(tx, id))) return NOTE_MISSING
+    await tx.run('UPDATE note SET read = $2 WHERE id = $1', [id, read])
+    return { ok: true as const }
+  })
 }
 
 // A note goes with its screenshot and every edge touching it. URL and tag nodes stay: other notes

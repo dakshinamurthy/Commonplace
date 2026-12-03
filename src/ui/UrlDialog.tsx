@@ -8,7 +8,7 @@ import { routeHash } from './routes'
 const FAILED = 'Could not add this link. Please try again.'
 
 // + New › URL (R-003): one Link field. A refusal is shown inside the dialog, which stays open; a
-// good link closes it and opens its draft in the Inbox, where the title arrives when fetched.
+// good link closes it and opens its draft in You, where the title arrives when fetched.
 export function UrlDialog({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [link, setLink] = useState('')
@@ -41,7 +41,7 @@ export function UrlDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-// Adds the link as a draft; on success opens it in the Inbox and closes, otherwise keeps the
+// Adds the link as a draft; on success opens it in You and closes, otherwise keeps the
 // message for the dialog. The draft is read again once its title has been fetched.
 function useAddLink(onDone: () => void) {
   const [error, setError] = useState<string>()
@@ -57,7 +57,7 @@ function useAddLink(onDone: () => void) {
       selectDraft(result.draftId)
       notifyDraftsChanged()
       void result.fetchDone.then(notifyDraftsChanged)
-      window.location.hash = routeHash({ screen: 'inbox' })
+      window.location.hash = routeHash({ screen: 'you' })
       onDone()
     } catch (failure) {
       logFailure('Could not add the link.', failure)

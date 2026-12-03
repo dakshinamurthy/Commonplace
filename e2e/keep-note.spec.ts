@@ -9,7 +9,7 @@ test('uploading, editing and keeping a screenshot makes a note that survives a r
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
   page.on('pageerror', (error) => errors.push(error.message))
 
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
 
@@ -26,16 +26,16 @@ test('uploading, editing and keeping a screenshot makes a note that survives a r
   await page.reload()
   await expectKeptNote(page)
 
-  // Postcondition of the test plan: one note, zero drafts. The Inbox no longer says "No notes yet".
-  await page.goto('/#/inbox')
-  await expect(page.getByText('No drafts to review — choose + to add a link or a screenshot')).toBeVisible()
+  // Postcondition of the test plan: one note, zero drafts. You lists just the kept note.
+  await page.goto('/#/you')
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem')).toHaveCount(1)
   expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 1, notes: 1 })
   expect(errors).toEqual([])
 })
 
 async function expectKeptNote(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Agent guide' })).toBeVisible()
-  await expect(page.getByText('Edited body')).toBeVisible()
+  await expect(page.getByRole('article').getByText('Edited body')).toBeVisible()
   await expect(page.getByText('ai-coding')).toBeVisible()
   const link = page.getByRole('link', { name: 'https://example.com/guide' })
   await expect(link).toHaveAttribute('target', '_blank')
@@ -46,7 +46,7 @@ async function expectKeptNote(page: Page): Promise<void> {
 }
 
 test('an empty title keeps the note as "Untitled"', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
 
   await page.getByRole('button', { name: 'Keep' }).click()
@@ -55,19 +55,19 @@ test('an empty title keeps the note as "Untitled"', async ({ page }) => {
 })
 
 test('a title over 200 characters is refused and the draft stays', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
 
   await page.getByLabel('Title', { exact: true }).fill('x'.repeat(201))
   await page.getByRole('button', { name: 'Keep' }).click()
 
   await expect(page.getByRole('alert')).toHaveText('Title can be at most 200 characters.')
-  await expect(page).toHaveURL(/#\/inbox$/)
+  await expect(page).toHaveURL(/#\/you$/)
   expect(await storedCounts(page)).toEqual({ drafts: 1, attachments: 1, notes: 0 })
 })
 
 test('a URL that is not http or https is refused and the draft stays', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
 
   await page.getByLabel('URLs', { exact: true }).fill('javascript:alert(1)')

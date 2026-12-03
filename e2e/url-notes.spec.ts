@@ -37,12 +37,12 @@ test('E2E-001 + opens a menu with Upload and URL on the Inbox and Notes', async 
 // E2E-002 (R-003, R-004, R-006, UF-002): a link becomes a fetched draft, then a note with no screenshot.
 test('E2E-002 a URL is fetched into a draft and kept as a link note that survives reload', async ({ page }) => {
   await stubPageMeta(page, { status: 200, body: { title: TITLE, summary: SUMMARY } })
-  await page.goto('/#/notes')
+  await page.goto('/#/you')
   await openUrlDialog(page)
   await page.getByLabel('Link', { exact: true }).fill(LINK)
   await page.getByRole('button', { name: 'Add', exact: true }).click()
 
-  await expect(page).toHaveURL(/#\/inbox$/)
+  await expect(page).toHaveURL(/#\/you$/)
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue(TITLE)
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(SUMMARY)
   await expect(page.getByText('Title and summary come from the page itself.')).toBeVisible()
@@ -56,14 +56,14 @@ test('E2E-002 a URL is fetched into a draft and kept as a link note that survive
   await page.reload()
   await expect(page.getByRole('heading', { name: TITLE, exact: true })).toBeVisible()
   await page.getByRole('searchbox').fill('loops')
-  await expect(page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: TITLE })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('link', { name: TITLE })).toBeVisible()
 })
 
 // E2E-004 (R-005, UF-006): a page that cannot be read, or an http link, still ends in a note.
 test('E2E-004 when the title cannot be fetched the user types it and keeps the note', async ({ page }) => {
   await stubPageMeta(page, { status: 502, body: { error: 'unreadable' } })
   for (const link of ['https://example.com/private', 'http://example.com/plain']) {
-    await page.goto('/#/inbox')
+    await page.goto('/#/you')
     await openUrlDialog(page)
     await page.getByLabel('Link', { exact: true }).fill(link)
     await page.getByRole('button', { name: 'Add', exact: true }).click()
@@ -77,7 +77,7 @@ test('E2E-004 when the title cannot be fetched the user types it and keeps the n
 
 // E2E-005 (R-003, UF-007): bad input is refused inside the dialog, which stays open; Cancel adds nothing.
 test('E2E-005 the URL dialog refuses a non-link and a home page and Cancel adds nothing', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await openUrlDialog(page)
   const dialog = page.getByRole('dialog', { name: 'Add a URL' })
   await expect(dialog.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
@@ -91,14 +91,14 @@ test('E2E-005 the URL dialog refuses a non-link and a home page and Cancel adds 
 
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('heading', { name: 'Drafts (0)' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem')).toHaveCount(0)
 })
 
 const card = (page: Page, url: string) => page.getByRole('listitem').filter({ has: page.getByRole('link', { name: url, exact: true }) })
 
 // E2E-006 (R-007, UF-004): every link is a card with edit and delete, on a kept note and on a draft.
 test('E2E-006 a link card edits its address in place, refuses a bad one, and deletes', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Two links')
   await page.getByLabel('URLs', { exact: true }).fill('https://example.com/a\nhttps://example.com/b\nhttps://example.com/wrong')
@@ -131,7 +131,7 @@ test('E2E-006 a link card edits its address in place, refuses a bad one, and del
 // E2E-007 (R-008, UF-005): Delete note is an icon with a name a screen reader says. Editing is in
 // place on each attribute since note attributes R-002, so there is no Edit note button any more.
 test('E2E-007 the note has a Delete note icon and its fields edit in place', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Iconic')
   await page.getByRole('button', { name: 'Keep' }).click()
@@ -147,22 +147,22 @@ test('E2E-007 the note has a Delete note icon and its fields edit in place', asy
   await expect(page.getByRole('heading', { name: 'Iconic', exact: true })).toBeVisible()
   await remove.click()
   await page.getByRole('button', { name: 'Yes, delete note' }).click()
-  await expect(page).toHaveURL(/#\/notes$/)
+  await expect(page).toHaveURL(/#\/you$/)
 })
 
 // E2E-003 (R-002, UF-003): Upload is its own dialog: disabled until a file, Cancel adds nothing.
 test('E2E-003 + New › Upload takes a screenshot to a draft, and Cancel adds nothing', async ({ page }) => {
-  await page.goto('/#/notes')
+  await page.goto('/#/you')
   await page.getByRole('button', { name: 'New', exact: true }).click()
   await page.getByRole('menuitem', { name: /Upload/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Upload a screenshot' })
   await expect(dialog.getByRole('button', { name: 'Upload', exact: true })).toBeDisabled()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
-  await expect(page).toHaveURL(/#\/notes$/)
+  await expect(page).toHaveURL(/#\/you$/)
 
   await upload(page, blankScreenshot())
-  await expect(page).toHaveURL(/#\/inbox$/)
+  await expect(page).toHaveURL(/#\/you$/)
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await expect(page.getByLabel('Title', { exact: true })).toBeVisible()
 })
@@ -170,7 +170,7 @@ test('E2E-003 + New › Upload takes a screenshot to a draft, and Cancel adds no
 // E2E-011 (R-013): the Inbox is a grid of draft cards; a card opens the split view.
 test('E2E-011 drafts show as cards; a card opens its review beside the others, and Close returns', async ({ page }) => {
   await stubPageMeta(page, { status: 200, body: { title: TITLE, summary: SUMMARY } })
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   for (const link of ['https://example.com/one', 'https://example.com/two']) {
     await openUrlDialog(page)
     await page.getByLabel('Link', { exact: true }).fill(link)
@@ -180,11 +180,11 @@ test('E2E-011 drafts show as cards; a card opens its review beside the others, a
   await upload(page, blankScreenshot())
 
   await page.getByRole('button', { name: 'Close draft' }).click()
-  const cards = page.getByRole('list', { name: 'Drafts' }).getByRole('listitem')
+  const cards = page.getByRole('list', { name: 'You' }).getByRole('listitem')
   await expect(cards).toHaveCount(3)
   await expect(cards.first()).toContainText('Screenshot')
   await expect(cards.nth(1)).toContainText(TITLE)
-  await expect(cards.nth(1)).toContainText('example.com')
+  await expect(cards.nth(1)).toContainText('Link')
   await expect(page.getByLabel('Title', { exact: true })).toHaveCount(0)
 
   await cards.nth(1).getByRole('button').click()
@@ -199,8 +199,8 @@ test('E2E-011 drafts show as cards; a card opens its review beside the others, a
   await page.getByRole('button', { name: 'Keep' }).click()
   // Keep opens the new note once the store has saved it; going back before then would be undone.
   await expect(page.getByRole('heading', { name: TITLE, exact: true })).toBeVisible()
-  await page.getByRole('link', { name: /Inbox/ }).click()
-  await expect(cards).toHaveCount(2)
+  await page.getByRole('link', { name: /^You/ }).click()
+  await expect(cards.filter({ hasText: 'Draft' })).toHaveCount(2)
 })
 
 // E2E-008 (R-009): the notice says what stays in the browser and the one thing that goes online.
@@ -217,7 +217,7 @@ test('E2E-008 the notice says notes stay on this computer and only link titles a
 test('E2E-009 a URL draft for a link already saved says so and can still be kept', async ({ page }) => {
   await stubPageMeta(page, { status: 200, body: { title: TITLE, summary: SUMMARY } })
   for (const round of [1, 2]) {
-    await page.goto('/#/inbox')
+    await page.goto('/#/you')
     await openUrlDialog(page)
     await page.getByLabel('Link', { exact: true }).fill(LINK)
     await page.getByRole('button', { name: 'Add', exact: true }).click()

@@ -1,20 +1,21 @@
 import './tokens.css'
 import './app.css'
 import { DEMO_BANNER, isDemo } from './demoMode'
-import { Inbox } from './inbox/Inbox'
+import { Discover } from './Discover'
 import { useDrafts } from './inbox/useDrafts'
 import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
-import { Notes } from './notes/Notes'
+import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
 import { Settings } from './settings/Settings'
+import { You } from './you/You'
+import { unreadCount } from './you/youItems'
 
-// Graph is hidden from the tabs in this version, until + New, Inbox and Notes are signed off; the
-// screen still opens at #/graph so it stays tested.
+// Graph is hidden from the tabs in this version; the screen still opens at #/graph so it stays tested.
 const TABS = [
-  { label: 'Inbox', screen: 'inbox' },
-  { label: 'Notes', screen: 'notes' },
+  { label: 'You', screen: 'you' },
+  { label: 'Discover', screen: 'discover' },
 ] as const
 
 // D-24: shown on every screen, because anyone who can open the store's file can read the notes. URL
@@ -38,8 +39,7 @@ function InsecureContext() {
 
 function Shell() {
   const route = useRoute()
-  const drafts = useDrafts()
-  const draftCount = drafts.status === 'ready' ? drafts.drafts.length : 0
+  const unread = useUnreadCount()
   return (
     <div className="page">
       <header>
@@ -57,7 +57,7 @@ function Shell() {
               aria-current={isActiveTab(route, tab.screen) ? 'page' : undefined}
             >
               {tab.label}
-              {tab.screen === 'inbox' && draftCount > 0 && ` (${draftCount})`}
+              {tab.screen === 'you' && unread > 0 && ` (${unread})`}
             </a>
           ))}
         </nav>
@@ -85,16 +85,24 @@ function TitleRow() {
   )
 }
 
-// A single note is opened from the Notes tab, so that tab stays active on `#/notes/:id`.
+// The You tab's count is what is unread there, drafts and notes together.
+function useUnreadCount(): number {
+  const drafts = useDrafts()
+  const notes = useNoteSearch()
+  if (drafts.status !== 'ready' || notes.status !== 'ready') return 0
+  return unreadCount(drafts.drafts, notes.index.all())
+}
+
+// A note is opened from You, so that tab stays active on `#/notes/:id`.
 function isActiveTab(route: Route, screen: Route['screen']): boolean {
-  return route.screen === screen || (route.screen === 'note' && screen === 'notes')
+  return route.screen === screen || (route.screen === 'note' && screen === 'you')
 }
 
 function Screen({ route }: { route: Route }) {
-  if (route.screen === 'inbox') return <Inbox />
   // One component for both routes, so the search keeps its query while a note is opened beside it.
-  if (route.screen === 'notes') return <Notes selectedId={undefined} />
-  if (route.screen === 'note') return <Notes selectedId={route.id} />
+  if (route.screen === 'you') return <You selectedId={undefined} />
+  if (route.screen === 'note') return <You selectedId={route.id} />
+  if (route.screen === 'discover') return <Discover />
   // No lookup and no echo: the address is untrusted and carries no id (TC-SEC-015).
   if (route.screen === 'note-not-found') return <p role="alert">{NOTE_NOT_FOUND}</p>
   return <Graph />

@@ -34,8 +34,9 @@ export function importBrowserData(store: Store, data: BrowserData): Promise<{ im
   return store.transaction(async (tx) => {
     if (await tx.first('SELECT 1 FROM meta WHERE key = $1', [IMPORTED])) return { imported: false }
     for (const attachment of data.attachments) await writeAttachment(tx, attachment)
-    for (const draft of data.drafts) await writeDraft(tx, draft)
-    for (const note of data.notes) await writeNote(tx, note)
+    // What moves over from the browser arrives unread (DoD-1).
+    for (const draft of data.drafts) await writeDraft(tx, { ...draft, read: false })
+    for (const note of data.notes) await writeNote(tx, { ...note, read: false })
     for (const link of data.links) {
       await tx.run('INSERT OR REPLACE INTO note_link VALUES ($1, $2, $3, $4::TIMESTAMPTZ)', [link.fromId, link.toId, link.reason, link.createdAt])
     }

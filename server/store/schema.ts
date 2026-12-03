@@ -56,6 +56,11 @@ CREATE TABLE IF NOT EXISTS attachment (
   data BLOB NOT NULL
 );
 CREATE TABLE IF NOT EXISTS meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL);
+-- Read and unread (read-unread spike). Rows that existed before the column start read, so old
+-- notes do not suddenly look new (DoD-6); every write after this names the flag itself. (DuckDB
+-- cannot add a NOT NULL column with IF NOT EXISTS, so the writes are what keep it set.)
+ALTER TABLE note ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
 `
 
 // Every data table, children first, for Delete all. `meta` is left out on purpose: it holds the

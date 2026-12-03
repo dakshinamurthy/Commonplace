@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getNote, type Note, removeUrl, sourceOf, type UpdateResult, updateNote } from '../../notes'
+import { getNote, type Note, removeUrl, setNoteRead, sourceOf, type UpdateResult, updateNote } from '../../notes'
 import { logFailure } from '../logFailure'
+import { ReadToggle } from '../ReadToggle'
 import { NOTE_NOT_FOUND } from '../messages'
 import { Icon } from '../Icon'
 import { LinkCard, type SaveLink } from '../LinkCard'
@@ -20,7 +21,9 @@ function useNote(id: string): [NoteState, (saved: Note) => void] {
     let cancelled = false
     getNote(id).then(
       (note) => {
-        if (!cancelled) setState({ status: 'ready', note })
+        if (cancelled) return
+        setState({ status: 'ready', note })
+        if (note && !note.read) markRead(note.id, () => !cancelled && setState(shownRead))
       },
       (error: unknown) => {
         logFailure('Could not read the note.', error)
@@ -33,6 +36,24 @@ function useNote(id: string): [NoteState, (saved: Note) => void] {
   }, [id])
 
   return [state, (note) => setState({ status: 'ready', note })]
+}
+
+// Applied to whatever the page shows by then, so a save that landed in between keeps its edits.
+function shownRead(state: NoteState): NoteState {
+  return state.status === 'ready' && state.note ? { status: 'ready', note: { ...state.note, read: true } } : state
+}
+
+// Opening a note marks it read (DoD-2), once, when it loads. The page shows it read only after the
+// store has it, so the toggle never claims a state the store does not hold, and Mark unread is not
+// offered until the mark has landed (DoD-3). A failed mark leaves it shown unread, and is logged.
+function markRead(id: string, onMarked: () => void): void {
+  setNoteRead(id, true).then(
+    () => {
+      onMarked()
+      return reindexNote(id)
+    },
+    (failure: unknown) => logFailure('Could not mark the note read.', failure),
+  )
 }
 
 // A kept note. Title, text, tags and URLs are untrusted, so they are rendered as text, and a URL
@@ -54,12 +75,21 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
           <h2>{note.title}</h2>
           <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}</p>
         </div>
+        <ReadToggle read={note.read} onChange={(read) => changeRead(note, read, onSaved)} />
         <DeleteNote id={note.id} />
       </div>
       <NoteAttributes note={note} onSaved={onSaved} links={<UrlList note={note} onSaved={onSaved} />} />
       <RelatedPanels note={note} />
     </article>
   )
+}
+
+// Only the store's answer decides the toggle's message: once the flag is saved, a failed refresh of
+// the list is logged, not reported as a failed mark.
+async function changeRead(note: Note, read: boolean, onSaved: (saved: Note) => void): Promise<void> {
+  await setNoteRead(note.id, read)
+  onSaved({ ...note, read })
+  await reindexNote(note.id).catch((failure: unknown) => logFailure('Could not refresh the list.', failure))
 }
 
 // Each link as a card (R-007). Editing or deleting one saves the note at once, through the same

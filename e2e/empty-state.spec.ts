@@ -4,10 +4,10 @@ const EMPTY_MESSAGE = 'No notes yet — upload a screenshot'
 
 // E2E-014 / TC-014: first-use empty states and the privacy notice (R-005, D-24).
 test.describe('E2E-014 first-use empty states', () => {
-  test('opening / redirects to the Inbox with its empty state and the notice', async ({ page }) => {
+  test('opening / redirects to You with its empty state and the notice', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page).toHaveURL(/#\/inbox$/)
+    await expect(page).toHaveURL(/#\/you$/)
     await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
     const notice = page.getByRole('note')
     await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
@@ -34,17 +34,17 @@ test.describe('E2E-014 first-use empty states', () => {
     await page.goto('/')
     const nav = page.getByRole('navigation')
 
-    await expect(nav.getByRole('link')).toHaveText(['Inbox', 'Notes'])
-    await nav.getByRole('link', { name: 'Notes' }).click()
-    await expect(page).toHaveURL(/#\/notes$/)
-    await nav.getByRole('link', { name: 'Inbox' }).click()
-    await expect(page).toHaveURL(/#\/inbox$/)
+    await expect(nav.getByRole('link')).toHaveText([/^You/, 'Discover'])
+    await nav.getByRole('link', { name: 'Discover' }).click()
+    await expect(page).toHaveURL(/#\/discover$/)
+    await nav.getByRole('link', { name: /^You/ }).click()
+    await expect(page).toHaveURL(/#\/you$/)
   })
 
   // A bad note address is "Note not found" instead (E2E-017, routes.spec.ts).
-  test('an unknown route falls back to the Inbox', async ({ page }) => {
+  test('an unknown route falls back to You', async ({ page }) => {
     await page.goto('/#/nowhere')
-    await expect(page).toHaveURL(/#\/inbox$/)
+    await expect(page).toHaveURL(/#\/you$/)
   })
 
   test('a well-formed note id that does not exist says so', async ({ page }) => {

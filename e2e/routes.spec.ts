@@ -52,9 +52,9 @@ test.describe('E2E-017 crafted note routes', () => {
     await page.goto('/#/notes/not-a-uuid')
     await expect(page.getByText(NOT_FOUND)).toBeVisible()
 
-    await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+    await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
 
-    await expect(page).toHaveURL(/#\/notes$/)
+    await expect(page).toHaveURL(/#\/you$/)
     await expect(page.getByText(NOT_FOUND)).toHaveCount(0)
   })
 })

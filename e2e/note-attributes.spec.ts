@@ -3,7 +3,7 @@ import { blankPng } from './fixtures/images'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 async function keepScreenshotNote(page: Page, title: string): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Tags', { exact: true }).fill('ai-coding')
@@ -85,7 +85,7 @@ test('E2E-002 title, text and tags edit in place beside their labels, and surviv
   await expect(page.locator('.note-text')).toHaveText('Saved by clicking away')
   await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText(['gpu', 'colab'])
   await page.getByRole('searchbox').fill('v2')
-  await expect(page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: 'Attribute note v2' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('link', { name: 'Attribute note v2' })).toBeVisible()
 })
 
 // E2E-003 (R-005): a link can still be added to a saved note, and a bad one is refused.
@@ -173,7 +173,7 @@ test('E2E-006 Add link shows a failed save instead of staying silent', async ({ 
 // never the full image stretched to the height of the form beside it; a click opens it full size.
 test('E2E-007 a large screenshot is a fixed-size thumbnail in the draft review, not stretched', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, { name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(blankPng(2400, 1600)) })
   const thumb = page.getByRole('button', { name: 'Open the uploaded screenshot' })
   const box = await thumb.boundingBox()

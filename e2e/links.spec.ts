@@ -3,7 +3,7 @@ import { blankScreenshot, upload } from './fixtures/upload'
 
 // Pre-condition of E2E-003: a note made through the UI (upload, then Keep), left open.
 async function keepNote(page: Page, title: string, text: string, tags = 'ai-coding'): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Text', { exact: true }).fill(text)
@@ -13,7 +13,7 @@ async function keepNote(page: Page, title: string, text: string, tags = 'ai-codi
 }
 
 async function open(page: Page, title: string): Promise<void> {
-  await page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: title, exact: true }).click()
+  await page.getByRole('list', { name: 'You' }).getByRole('link', { name: title, exact: true }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
 }
 
@@ -28,7 +28,7 @@ test('a related note is linked, shows a backlink, and removing the link clears b
   await keepNote(page, 'Note A', 'First body')
   await keepNote(page, 'Note B', 'Second body')
 
-  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('link', { name: /^You/ }).click()
   await open(page, 'Note A')
   await expect(related(page)).toContainText('Note B')
   await expect(related(page)).toContainText('Shared tag: ai-coding')
@@ -54,7 +54,7 @@ test('a related note is linked, shows a backlink, and removing the link clears b
 test('a link is still there after a reload', async ({ page }) => {
   await keepNote(page, 'Note A', 'First body')
   await keepNote(page, 'Note B', 'Second body')
-  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('link', { name: /^You/ }).click()
   await open(page, 'Note A')
   await related(page).getByRole('button', { name: 'Add link' }).click()
   await expect(linked(page).getByText('Note B')).toBeVisible()
@@ -67,7 +67,7 @@ test('a link is still there after a reload', async ({ page }) => {
 test('Dismiss hides a suggestion for this view only', async ({ page }) => {
   await keepNote(page, 'Note A', 'First body')
   await keepNote(page, 'Note B', 'Second body')
-  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('link', { name: /^You/ }).click()
   await open(page, 'Note A')
   await expect(related(page)).toContainText('Note B')
 
@@ -84,7 +84,7 @@ test('notes with nothing in common suggest nothing, and shared words are named',
   await keepNote(page, 'Alpha', 'Zebra planning agents', 'one')
   await keepNote(page, 'Beta', 'Cooking pasta tonight', 'two')
   await keepNote(page, 'Gamma', 'agents and planning with a zebra', 'three')
-  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('link', { name: /^You/ }).click()
   await open(page, 'Alpha')
 
   await expect(related(page)).toContainText('Gamma')
@@ -96,7 +96,7 @@ test('hostile titles in suggestions and links are shown as text', async ({ page 
   const hostile = '<img src=x onerror=alert(1)>'
   await keepNote(page, 'Note A', 'First body')
   await keepNote(page, hostile, 'Second body')
-  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('link', { name: /^You/ }).click()
   await open(page, 'Note A')
 
   await expect(related(page).getByText(hostile)).toBeVisible()

@@ -12,6 +12,7 @@ function aNote(fields: Partial<Note>): Note {
     text: '',
     tags: [],
     urls: [],
+    read: true,
     attachmentId: 'a',
     capturedAt: '2026-12-01T10:00:00.000Z',
     updatedAt: '2026-12-01T10:00:00.000Z',

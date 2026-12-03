@@ -77,7 +77,7 @@ function useStoreUpload(onDone: () => void) {
     const outcome = await storeUpload(file)
     setBusy(false)
     if (!outcome.ok) return setProblem(outcome)
-    window.location.hash = routeHash({ screen: 'inbox' })
+    window.location.hash = routeHash({ screen: 'you' })
     onDone()
   }
   return { problem, setProblem, busy, upload }

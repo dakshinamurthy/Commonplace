@@ -3,7 +3,7 @@ import { blankScreenshot, upload } from './fixtures/upload'
 
 // Pre-condition of E2E-002: a note "Agent guide" made through the UI (upload, then Keep).
 async function keepAgentGuide(page: Page): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Agent guide')
   await page.getByLabel('Text', { exact: true }).fill('Original body')
@@ -43,7 +43,7 @@ test('an edited note keeps its changes after a reload', async ({ page }) => {
 
 async function expectEditedNote(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Agent guide v2' })).toBeVisible()
-  await expect(page.getByText('Edited body')).toBeVisible()
+  await expect(page.getByRole('article').getByText('Edited body')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText(['new-tag', 'demo'])
   const link = page.getByRole('link', { name: 'https://example.com/v2' })
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
@@ -83,7 +83,7 @@ test('Escape leaves the note as it was', async ({ page }) => {
   await page.getByLabel('Text', { exact: true }).fill('Abandoned edit')
   await page.getByLabel('Text', { exact: true }).press('Escape')
 
-  await expect(page.getByText('Original body')).toBeVisible()
+  await expect(page.getByRole('article').getByText('Original body')).toBeVisible()
   await expect(page.getByText('Abandoned edit')).toHaveCount(0)
 })
 

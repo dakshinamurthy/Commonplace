@@ -2,7 +2,7 @@ import { expect, type Page, test } from './fixtures/test'
 import { blankScreenshot, EMPTY_MESSAGE, storedCounts, upload } from './fixtures/upload'
 
 async function keepNote(page: Page, title: string): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByRole('button', { name: 'Keep' }).click()
@@ -10,7 +10,7 @@ async function keepNote(page: Page, title: string): Promise<void> {
 }
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Notes', exact: true }).click()
+  await page.getByRole('link', { name: /^You/ }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
 }
 
@@ -32,12 +32,12 @@ test.describe('E2E-016 delete all data', () => {
 
   test('another tab of the app does not block it and finds the app empty afterwards', async ({ page, context }) => {
     await keepNote(page, 'Note A')
-    await page.getByRole('link', { name: 'Inbox' }).click()
+    await page.getByRole('link', { name: /^You/ }).click()
     await upload(page, blankScreenshot()) // a draft as well, so drafts are covered too
     await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
     const other = await context.newPage()
-    await other.goto('/#/notes')
-    await expect(other.getByRole('list', { name: 'Notes' })).toBeVisible()
+    await other.goto('/#/you')
+    await expect(other.getByRole('list', { name: 'You' })).toBeVisible()
 
     await openSettings(page)
     await page.getByRole('button', { name: 'Delete all data' }).click()
