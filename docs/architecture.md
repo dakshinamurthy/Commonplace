@@ -14,15 +14,14 @@ Commonplace is a browser-only app (ADR 0001): it turns screenshots into searchab
 | notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access | 0003 |
 | search | `src/search/` | Full-text index | — |
 | related | `src/related/` | Related-note and repeated-idea scoring | — |
-| export | `src/export/` | Markdown `.zip` export | — |
 
 ## Allowed dependencies
 
 | From | May use |
 |------|---------|
-| ui | capture, notes, search, related, export |
+| ui | capture, notes, search, related |
 | capture | ocr, notes |
-| search, related, export | notes (types and read functions) |
+| search, related | notes (types and read functions) |
 | notes, ocr | nothing in `src/` |
 
 Anything not listed is not allowed.
@@ -37,7 +36,6 @@ flowchart LR
     UI --> N
     UI --> S[search] --> N
     UI --> R[related] --> N
-    UI --> X[export] --> N
 ```
 
 *Caption: the main paths; arrows are the allowed dependencies.*

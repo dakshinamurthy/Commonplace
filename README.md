@@ -9,9 +9,8 @@ Commonplace turns screenshots into searchable, linked notes. It runs entirely in
 - **Inbox:** upload a screenshot (PNG, JPEG or WebP, up to 10 MB), read its text and links with on-device OCR, and review the draft before keeping it. Links that wrap across lines are joined, and bare home pages such as `x.com` are skipped.
 - **Notes:** full-text search, editing, deleting a note or one of its URLs, links and backlinks, related-note suggestions, and a "you may already have this" warning.
 - **Graph:** your saved links between notes, with a keyboard-friendly list beside it.
-- **Export:** a `.zip` of Markdown notes with standard relative links, readable in any Markdown viewer.
 
-Your data is stored in this browser's IndexedDB, so anyone using the same browser profile can read your notes. Export regularly.
+Your data is stored in this browser's IndexedDB, so anyone using the same browser profile can read your notes.
 
 ## Run it
 
@@ -60,7 +59,6 @@ src/
   notes/     notes, links, settings, delete-all; all IndexedDB access
   search/    full-text index
   related/   related notes and repeated ideas
-  export/    Markdown .zip export
 e2e/         Playwright tests
 public/      OCR assets
 ```

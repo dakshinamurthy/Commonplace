@@ -44,7 +44,7 @@ describe('TC-022 keepDraft when storage is full', () => {
     expect(result).toEqual({
       ok: false,
       reason: 'storage-full',
-      message: 'Browser storage is full — export and remove notes',
+      message: 'Browser storage is full — delete notes you no longer need',
     })
     vi.restoreAllMocks()
     expect(await listDrafts()).toEqual([DRAFT])

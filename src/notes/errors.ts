@@ -1,4 +1,4 @@
-export const STORAGE_FULL_MESSAGE = 'Browser storage is full — export and remove notes'
+export const STORAGE_FULL_MESSAGE = 'Browser storage is full — delete notes you no longer need'
 
 // What a write returns when the browser has no space left (R-005, D-23). Nothing was written: the
 // transaction is abandoned whole, so a draft stays a draft.
