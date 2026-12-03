@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { pageMetaPlugin } from './server/pageMetaPlugin'
+import { pageMetaPlugin } from './server/pageMetaPlugin.ts'
 
 // Served-build CSP (technical-design security table plus M-2). `unsafe-inline` is never allowed.
 const CSP_DIRECTIVES = [

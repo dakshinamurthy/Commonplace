@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import { pageMeta } from './pageMeta'
+import { pageMeta } from './pageMeta.ts'
 
 const ROUTE = '/api/page-meta'
 

@@ -154,3 +154,14 @@ phases:
           DoD-2: "met: lint, typecheck, 387 unit, 164 E2E (dev, preview, demo)"
           DoD-3: "met with real drafts in the running app: + New › Upload, a real PNG of the Colab text dropped on the drop zone, Upload; the draft opened in the split with real OCR text, both wrapped links as cards and the 'You may already have this: Colab G4 launcher' hint. + New › URL with https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS filled 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'. ✕ showed both as cards in the grid. The 2 test drafts were discarded; the user's 2 notes untouched."
         at: 2026-12-03
+      T-007:
+        status: done
+        tests: [TC-012]
+        red_first: "failed on the missing link at the top of the body"
+        design_change: "D-10 amended: kept the front matter's four keys (M-3) with source = the link, instead of adding source: link and url:"
+        also: "added .ts extensions to the two server imports (and allowImportingTsExtensions) to clear Vite's native-config-loader warning from T-002"
+        dod:
+          DoD-1: "met: the app reloads and runs its export with no errors"
+          DoD-2: "met: lint, typecheck, 388 unit (1 new), 164 E2E (dev, preview, demo)"
+          DoD-3: "met by exporting the user's two real notes with the app's own buildExport: the GitHub link note has title, tags [ai-coding, gpu], captured and source 'https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53', its body starts '[github.com](<https://github.com/.../colab-g4-glm53>)' with no image; 'Colab G4 launcher' keeps its attachments/<uuid>.png and image line; the zip has 2 notes and 1 image. No file was downloaded."
+        at: 2026-12-03

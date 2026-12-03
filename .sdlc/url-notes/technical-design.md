@@ -25,7 +25,7 @@
 | D-8 | **+ New ▾** in `App.tsx`'s header on every screen; the Inbox upload box is removed; tabs are Inbox and Notes | Keep the upload box in the Inbox | User feedback v2–v4: isolated flows |
 | D-9 | http links are saved, never fetched; the endpoint refuses non-https | Fetch http too | User: https only |
 | D-11 | Inbox as a grid of draft cards with a split view on open (prototype v7, R-013); `Inbox.tsx` renders `DraftGrid` or `DraftSplit`; the open draft is local state, closed by ✕ or Escape; the Inbox upload box goes with T-006 | Keep the side list | User feedback during build, signed off in v7 |
-| D-10 | Link note export: front matter `source: link`, `url:`; no image; the link at the top of the body | Export like a screenshot note | No image exists; the link is the content |
+| D-10 | Link note export: no image; the link at the top of the body; front matter keeps its four keys, `source` being the link. *Amended at build (T-007, 2026-12-03): the original `source: link` and `url:` keys would break M-3 (exactly four keys) and reuse `source` for a different meaning* | Export like a screenshot note; add `kind` and `url` keys | No image exists; the link is the content; M-3 holds |
 
 **Open questions:** none. **Accepted risk:** RK-4, an https link to a private address is fetched (spec §9).
 
@@ -124,7 +124,7 @@ type Note  = { id; source?: Source; attachmentId?: string; title; text; tags; ur
 
 ### `src/export/buildExport.ts`
 
-Link notes: front matter `source: link`, `url: <link>`; skip `addImage`; body starts with `[<host>](<link>)`.
+Link notes: front matter unchanged (four keys; `source` is the link); no image; body starts with `[<host>](<link>)` (D-10 as amended).
 
 ### Docs
 
