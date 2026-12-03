@@ -35,3 +35,66 @@ test('E2E-001 a saved screenshot is a thumbnail that opens full size, and a link
   await expect(page.getByRole('heading', { name: 'A link', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Open the original screenshot' })).toHaveCount(0)
 })
+
+// Edits one attribute in place: click its value, type, and save the way the field saves.
+async function editAttribute(page: Page, name: 'Title' | 'Text' | 'Tags', value: string): Promise<void> {
+  await page.getByRole('button', { name: `Edit ${name.toLowerCase()}` }).click()
+  const box = page.getByLabel(name, { exact: true })
+  await box.fill(value)
+  await box.press(name === 'Text' ? 'Control+Enter' : 'Enter')
+}
+
+// E2E-002 (R-002, R-003): attributes, not a form; each edits in place and the change lasts.
+test('E2E-002 title, text and tags edit in place beside their labels, and survive a reload', async ({ page }) => {
+  await keepScreenshotNote(page, 'Attribute note')
+  await expect(page.getByRole('heading', { name: 'Edit note' })).toHaveCount(0)
+  await expect(page.getByRole('textbox')).toHaveCount(0) // no form fields (search is a searchbox)
+
+  const label = await page.getByText('Title', { exact: true }).first().boundingBox()
+  const value = await page.getByRole('button', { name: 'Edit title' }).boundingBox()
+  expect(label && value && label.x + label.width <= value.x && Math.abs(label.y - value.y) < 12).toBe(true)
+
+  await editAttribute(page, 'Title', 'Attribute note v2')
+  await editAttribute(page, 'Text', 'Body\nwith two lines')
+  await editAttribute(page, 'Tags', 'GPU, colab')
+
+  // Escape cancels; an empty title is refused and nothing changes.
+  await page.getByRole('button', { name: 'Edit title' }).click()
+  await page.getByLabel('Title', { exact: true }).fill('Thrown away')
+  await page.getByLabel('Title', { exact: true }).press('Escape')
+  await page.getByRole('button', { name: 'Edit title' }).click()
+  await page.getByLabel('Title', { exact: true }).fill('   ')
+  await page.getByLabel('Title', { exact: true }).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('A note needs a title.')
+  await page.getByLabel('Title', { exact: true }).press('Escape')
+
+  // Moving focus away saves.
+  await page.getByRole('button', { name: 'Edit text' }).click()
+  await page.getByLabel('Text', { exact: true }).fill('Saved by clicking away')
+  await page.getByRole('heading', { name: 'Attribute note v2' }).click()
+  await expect(page.locator('.note-text')).toHaveText('Saved by clicking away')
+
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Attribute note v2', exact: true })).toBeVisible()
+  await expect(page.locator('.note-text')).toHaveText('Saved by clicking away')
+  await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText(['gpu', 'colab'])
+  await page.getByRole('searchbox').fill('v2')
+  await expect(page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: 'Attribute note v2' })).toBeVisible()
+})
+
+// E2E-003 (R-005): a link can still be added to a saved note, and a bad one is refused.
+test('E2E-003 Add link adds a link card and refuses a script address', async ({ page }) => {
+  await keepScreenshotNote(page, 'Links note')
+
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('javascript:alert(1)')
+  await page.getByLabel('New link', { exact: true }).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('Each URL must start with http:// or https://.')
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/added')
+  await page.getByLabel('New link', { exact: true }).press('Enter')
+
+  const links = page.getByRole('list', { name: 'URLs', exact: true }).getByRole('link')
+  await expect(links).toHaveText(['https://example.com/guide', 'https://example.com/added'])
+  await page.reload()
+  await expect(links).toHaveText(['https://example.com/guide', 'https://example.com/added'])
+})

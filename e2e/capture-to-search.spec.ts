@@ -125,9 +125,9 @@ test('choosing a result opens the note beside the search, which keeps its query'
 // D-5: the index is updated on save, so an edit is found by its new words and not its old ones.
 test('an edited note is found by its new words and no longer by its old ones', async ({ page }) => {
   await keepTyped(page, { title: 'Agent guide', text: 'Original body' })
-  await page.getByRole('button', { name: 'Edit note', exact: true }).click()
+  await page.getByRole('button', { name: 'Edit title' }).click()
   await page.getByLabel('Title', { exact: true }).fill('Prompt cookbook')
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByLabel('Title', { exact: true }).press('Enter')
   await expect(page.getByRole('heading', { name: 'Prompt cookbook' })).toBeVisible()
   await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
 

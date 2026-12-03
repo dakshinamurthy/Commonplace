@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { getNote, type Note, removeUrl, type UpdateResult, updateNote } from '../../notes'
-import { LinkedText } from '../LinkedText'
+import { useEffect, useState } from 'react'
+import { getNote, type Note, removeUrl, sourceOf, type UpdateResult, updateNote } from '../../notes'
 import { logFailure } from '../logFailure'
 import { NOTE_NOT_FOUND } from '../messages'
 import { Icon } from '../Icon'
 import { LinkCard } from '../LinkCard'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { DeleteNote } from './DeleteNote'
-import { NoteEditor } from './NoteEditor'
+import { NoteAttributes } from './NoteAttributes'
 import { reindexNote } from './noteSearch'
 import { RelatedPanels } from './RelatedPanels'
 import { Thumbnail } from './Thumbnail'
@@ -47,68 +46,19 @@ export function NoteView({ id }: { id: string }) {
 
 function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
   const imageUrl = useAttachmentUrl(note.attachmentId)
-  const [editing, setEditing] = useState(false)
-  const editButton = useEditButtonFocus(editing)
   return (
     <article className="note">
-      {editing ? <h2>Edit note</h2> : <NoteHeader note={note} editButton={editButton} onEdit={() => setEditing(true)} />}
-      {imageUrl && <Thumbnail imageUrl={imageUrl} />}
-      {editing ? (
-        <NoteEditor
-          note={note}
-          onSaved={(saved) => {
-            onSaved(saved)
-            setEditing(false)
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <NoteContent note={note} onSaved={onSaved} />
-      )}
-      {!editing && <RelatedPanels note={note} />}
-    </article>
-  )
-}
-
-// Once editing ends, focus goes back to the Edit button so keyboard users keep their place.
-function useEditButtonFocus(editing: boolean) {
-  const button = useRef<HTMLButtonElement>(null)
-  const wasEditing = useRef(false)
-  useEffect(() => {
-    if (wasEditing.current && !editing) button.current?.focus()
-    wasEditing.current = editing
-  }, [editing])
-  return button
-}
-
-type NoteHeaderProps = { note: Note; editButton: React.RefObject<HTMLButtonElement>; onEdit: () => void }
-
-function NoteHeader({ note, editButton, onEdit }: NoteHeaderProps) {
-  return (
-    <>
       <div className="note-head">
-        <h2>{note.title}</h2>
-        <button type="button" className="icon-button" ref={editButton} aria-label="Edit note" title="Edit note" onClick={onEdit}>
-          <Icon name="pencil" />
-        </button>
+        {imageUrl && <Thumbnail imageUrl={imageUrl} />}
+        <div className="note-head-text">
+          <h2>{note.title}</h2>
+          <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'} · captured {new Date(note.capturedAt).toLocaleString()}</p>
+        </div>
         <DeleteNote id={note.id} />
       </div>
-      <p className="hint">
-        Captured {new Date(note.capturedAt).toLocaleString()}
-        {note.tags.length > 0 && ` · Tags: ${note.tags.join(', ')}`}
-      </p>
-    </>
-  )
-}
-
-function NoteContent({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
-  return (
-    <>
-      <p className="note-text">
-        <LinkedText text={note.text} />
-      </p>
-      <UrlList note={note} onSaved={onSaved} />
-    </>
+      <NoteAttributes note={note} onSaved={onSaved} links={<UrlList note={note} onSaved={onSaved} />} />
+      <RelatedPanels note={note} />
+    </article>
   )
 }
 
@@ -142,7 +92,41 @@ function UrlList({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void
           </li>
         ))}
       </ul>
+      <AddLink note={note} onSaved={onSaved} />
       {error && <p role="alert">{error}</p>}
     </>
+  )
+}
+
+// R-005: a link added to a saved note, through the same checks as any save (M-7, M-12).
+function AddLink({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
+  const [adding, setAdding] = useState(false)
+  if (!adding) {
+    return (
+      <button type="button" className="icon-button" aria-label="Add link" title="Add link" onClick={() => setAdding(true)}>
+        <Icon name="plus" />
+      </button>
+    )
+  }
+  const save = async (url: string) => {
+    const result = await updateNote(note.id, { ...note, urls: [...note.urls, url] })
+    if (!result.ok) return result.message
+    onSaved(result.note)
+    void reindexNote(note.id)
+    setAdding(false)
+    return undefined
+  }
+  return <NewLink onSave={save} onCancel={() => setAdding(false)} />
+}
+
+function NewLink({ onSave, onCancel }: { onSave: (url: string) => Promise<string | undefined>; onCancel: () => void }) {
+  const [value, setValue] = useState('')
+  const [problem, setProblem] = useState<string>()
+  const submit = async () => setProblem(await onSave(value.trim()))
+  return (
+    <div className="link-card-edit">
+      <input aria-label="New link" value={value} placeholder="https://…" autoFocus onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => (e.key === 'Enter' ? void submit() : e.key === 'Escape' && onCancel())} />
+      {problem && <span role="alert">{problem}</span>}
+    </div>
   )
 }

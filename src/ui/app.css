@@ -633,3 +633,99 @@ button.link {
 .full-image .screenshot {
   width: 100%;
 }
+
+/* Note attributes (R-002, R-003): labels in a column beside their values; each value edits in place. */
+.note-head {
+  align-items: flex-start;
+  gap: var(--ui-space-4);
+}
+
+.note-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-head-text h2 {
+  margin: 0;
+}
+
+.attrs {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  margin: var(--ui-space-4) 0 0;
+  border-top: var(--ui-border) solid var(--ui-divider);
+}
+
+.attrs dt {
+  padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) 0;
+  color: var(--ui-muted);
+  font-weight: 600;
+  font-size: var(--ui-type-small);
+  border-bottom: var(--ui-border) solid var(--ui-divider);
+}
+
+.attrs dd {
+  margin: 0;
+  padding: var(--ui-space-2) 0;
+  min-width: 0;
+  border-bottom: var(--ui-border) solid var(--ui-divider);
+}
+
+.attr-show {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-2);
+}
+
+.attr-value {
+  flex: 1;
+  min-width: 0;
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border-radius: var(--ui-radius);
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+
+.attr-value:hover {
+  background: var(--ui-hover);
+}
+
+.attr-value .note-text {
+  margin: 0;
+}
+
+.attr-static {
+  padding-left: var(--ui-space-2);
+}
+
+.attr-edit {
+  display: grid;
+  gap: var(--ui-space-1);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chips li {
+  padding: 0 var(--ui-space-2);
+  border-radius: 999px;
+  background: var(--ui-blue-tint);
+  font-size: var(--ui-type-small);
+}
+
+@media (max-width: 37.5rem) {
+  .attrs {
+    grid-template-columns: 1fr;
+  }
+
+  .attrs dt {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}

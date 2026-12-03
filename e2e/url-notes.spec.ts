@@ -123,22 +123,20 @@ test('E2E-006 a link card edits its address in place, refuses a bad one, and del
   await expect(links).toHaveText(['https://example.com/a2'])
 })
 
-// E2E-007 (R-008, UF-005): the note's Edit and Delete are icon buttons with names a screen reader says.
-test('E2E-007 the note title row has Edit note and Delete note icon buttons', async ({ page }) => {
+// E2E-007 (R-008, UF-005): Delete note is an icon with a name a screen reader says. Editing is in
+// place on each attribute since note attributes R-002, so there is no Edit note button any more.
+test('E2E-007 the note has a Delete note icon and its fields edit in place', async ({ page }) => {
   await page.goto('/#/inbox')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Iconic')
   await page.getByRole('button', { name: 'Keep' }).click()
 
-  const edit = page.getByRole('button', { name: 'Edit note', exact: true })
   const remove = page.getByRole('button', { name: 'Delete note', exact: true })
-  await expect(edit.locator('svg')).toBeAttached()
   await expect(remove.locator('svg')).toBeAttached()
-  await expect(edit).toHaveText('')
+  await expect(remove).toHaveText('')
+  await expect(page.getByRole('button', { name: 'Edit note', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Edit title' }).locator('svg')).toBeAttached()
 
-  await edit.click()
-  await expect(page.getByRole('heading', { name: 'Edit note' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cancel' }).click()
   await remove.click()
   await page.getByRole('group', { name: 'Confirm delete note' }).getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('heading', { name: 'Iconic', exact: true })).toBeVisible()
