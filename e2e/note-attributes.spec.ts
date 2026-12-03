@@ -107,6 +107,11 @@ test('E2E-005 every action on the note page is an icon with a name and a tooltip
   await keepScreenshotNote(page, 'Iconic two') // shares the tag, so Related suggests the first
   await page.getByRole('region', { name: 'Related' }).getByRole('button', { name: 'Add link to Iconic one' }).click()
   await page.getByRole('button', { name: 'Edit link https://example.com/guide' }).click()
+  // Count only once the page has settled: the saved link replaces the Related suggestion, and a
+  // count taken before that points past the last button (CI run 47117820652).
+  await expect(page.getByRole('button', { name: 'Remove link to Iconic one' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add link to Iconic one' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Save link' })).toBeVisible()
 
   const buttons = page.locator('main article button:not(.thumb), header button[aria-label="Settings"]') // the thumbnail shows the image itself
   const count = await buttons.count()
