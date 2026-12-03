@@ -51,9 +51,14 @@ test('E2E-002 title, text and tags edit in place beside their labels, and surviv
   await expect(page.getByRole('heading', { name: 'Edit note' })).toHaveCount(0)
   await expect(page.getByRole('textbox')).toHaveCount(0) // no form fields (search is a searchbox)
 
-  const label = await page.getByText('Title', { exact: true }).first().boundingBox()
-  const value = await page.getByRole('button', { name: 'Edit title' }).boundingBox()
-  expect(label && value && label.x + label.width <= value.x && Math.abs(label.y - value.y) < 12).toBe(true)
+  // Measured until the page settles: the note's thumbnail and attributes load after it opens, so
+  // one early measurement can catch them mid-layout (CI run 47123521104).
+  const besideItsLabel = async () => {
+    const label = await page.getByRole('article').getByText('Title', { exact: true }).boundingBox()
+    const value = await page.getByRole('button', { name: 'Edit title' }).boundingBox()
+    return Boolean(label && value && label.x + label.width <= value.x && Math.abs(label.y - value.y) < 12)
+  }
+  await expect.poll(besideItsLabel, { message: 'the title pencil sits beside its label' }).toBe(true)
 
   await editAttribute(page, 'Title', 'Attribute note v2')
   await editAttribute(page, 'Text', 'Body\nwith two lines')
