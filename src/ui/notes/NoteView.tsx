@@ -4,12 +4,12 @@ import { logFailure } from '../logFailure'
 import { NOTE_NOT_FOUND } from '../messages'
 import { Icon } from '../Icon'
 import { LinkCard, type SaveLink } from '../LinkCard'
+import { Thumbnail } from '../Thumbnail'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { DeleteNote } from './DeleteNote'
 import { NoteAttributes } from './NoteAttributes'
 import { reindexNote } from './noteSearch'
 import { RelatedPanels } from './RelatedPanels'
-import { Thumbnail } from './Thumbnail'
 
 type NoteState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; note: Note | undefined }
 
@@ -49,7 +49,7 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
   return (
     <article className="note">
       <div className="note-head">
-        {imageUrl && <Thumbnail imageUrl={imageUrl} />}
+        {imageUrl && <Thumbnail imageUrl={imageUrl} alt="Original screenshot" />}
         <div className="note-head-text">
           <h2>{note.title}</h2>
           <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}</p>

@@ -230,6 +230,11 @@ input[type='radio'] {
   min-width: 0;
 }
 
+/* The draft's screenshot is a fixed-size thumbnail, so it never stretches with the form beside it. */
+.review > .review-thumb {
+  flex: 0 0 auto;
+}
+
 .screenshot {
   max-width: 100%;
   height: auto;

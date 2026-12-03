@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { blankPng } from './fixtures/images'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 async function keepScreenshotNote(page: Page, title: string): Promise<void> {
@@ -162,4 +163,21 @@ test('E2E-006 Add link shows a failed save instead of staying silent', async ({ 
   await page.getByLabel('New link', { exact: true }).fill('https://example.com/lost')
   await page.getByLabel('New link', { exact: true }).press('Enter')
   await expect(page.getByRole('alert')).toHaveText('Could not add the link.')
+})
+
+// A large upload (2026-12-03 report): the draft shows the same fixed-size thumbnail as a saved note,
+// never the full image stretched to the height of the form beside it; a click opens it full size.
+test('E2E-007 a large screenshot is a fixed-size thumbnail in the draft review, not stretched', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/#/inbox')
+  await upload(page, { name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(blankPng(2400, 1600)) })
+  const thumb = page.getByRole('button', { name: 'Open the uploaded screenshot' })
+  const box = await thumb.boundingBox()
+  expect(box?.width).toBeLessThanOrEqual(112)
+  expect(box?.height).toBeLessThanOrEqual(84)
+  await thumb.click()
+  const full = page.getByRole('dialog', { name: 'Uploaded screenshot' }).getByRole('img')
+  const size = await full.boundingBox()
+  expect(size && Math.abs(size.width / size.height - 1.5)).toBeLessThan(0.02) // keeps 2400 x 1600's shape
+  await page.keyboard.press('Escape')
 })
