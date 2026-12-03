@@ -1,0 +1,67 @@
+// The Commonplace store: notes, the URLs they point at and the links between them, as a graph in
+// DuckDB. Nodes are `note`, `url` and `tag`; edges are `note_link`, `note_url` and `note_tag`.
+// Backlinks are read from `note_link`, never stored twice (D-10).
+//
+// No FOREIGN KEY clauses: DuckDB refuses to delete a parent row in the same transaction that
+// deleted its children, so deleting a note with its links would fail. The store functions keep
+// the edges consistent instead, each change in one transaction.
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS note (
+  id VARCHAR PRIMARY KEY,
+  title VARCHAR NOT NULL,
+  body VARCHAR NOT NULL,
+  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link')),
+  attachment_id VARCHAR,
+  captured_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+CREATE TABLE IF NOT EXISTS url (
+  href VARCHAR PRIMARY KEY,
+  host VARCHAR NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tag (name VARCHAR PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS note_url (
+  note_id VARCHAR NOT NULL,
+  href VARCHAR NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (note_id, href)
+);
+CREATE TABLE IF NOT EXISTS note_tag (
+  note_id VARCHAR NOT NULL,
+  tag VARCHAR NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (note_id, tag)
+);
+CREATE TABLE IF NOT EXISTS note_link (
+  from_id VARCHAR NOT NULL,
+  to_id VARCHAR NOT NULL,
+  reason VARCHAR NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (from_id, to_id)
+);
+CREATE TABLE IF NOT EXISTS draft (
+  id VARCHAR PRIMARY KEY,
+  source VARCHAR NOT NULL,
+  attachment_id VARCHAR,
+  title VARCHAR,
+  fetch_status VARCHAR,
+  ocr_text VARCHAR NOT NULL,
+  ocr_status VARCHAR NOT NULL,
+  urls VARCHAR[] NOT NULL,
+  captured_at TIMESTAMPTZ NOT NULL
+);
+CREATE TABLE IF NOT EXISTS attachment (
+  id VARCHAR PRIMARY KEY,
+  mime VARCHAR NOT NULL,
+  data BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL);
+`
+
+// Every table, children first, for Delete all.
+export const TABLES = ['note_link', 'note_url', 'note_tag', 'note', 'url', 'tag', 'draft', 'attachment', 'meta']
+
+// ISO-8601 in UTC with milliseconds, the form the app has always stored (`new Date().toISOString()`).
+export function isoOf(column: string): string {
+  return `strftime(${column} AT TIME ZONE 'UTC', '%Y-%m-%dT%H:%M:%S.%gZ')`
+}

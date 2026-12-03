@@ -1,20 +1,12 @@
-import { closeDb, databaseName } from './db'
+import { store } from './api'
 
 export const CLOSE_OTHER_TABS_MESSAGE = 'Close other Commonplace tabs'
 
+// `blocked` came from IndexedDB, where another tab could hold the database open. The store has no
+// such case; the type stays until the Settings screen drops that branch.
 export type DeleteAllResult = { ok: true } | { ok: false; reason: 'blocked'; message: typeof CLOSE_OTHER_TABS_MESSAGE }
 
-// Delete all data (D-24, M-11): deletes the whole database, so every draft, note, link and image
-// goes together and nothing is left to read. This tab's own connection is closed first so it does
-// not block itself; other tabs of the app close theirs when they hear the delete (`getDb`). A tab
-// that keeps its connection blocks the delete: the data stays, and the caller says to close it.
-// The browser still finishes a blocked delete once that tab closes, which is what the user asked for.
-export async function deleteAllData(): Promise<DeleteAllResult> {
-  await closeDb()
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.deleteDatabase(databaseName())
-    request.onsuccess = () => resolve({ ok: true })
-    request.onblocked = () => resolve({ ok: false, reason: 'blocked', message: CLOSE_OTHER_TABS_MESSAGE })
-    request.onerror = () => reject(request.error ?? new Error('Could not delete the database.'))
-  })
+// Delete all data (D-24): every draft, note, link and image, in one store transaction.
+export function deleteAllData(): Promise<DeleteAllResult> {
+  return store<DeleteAllResult>('POST', '/delete-all')
 }

@@ -1,6 +1,6 @@
 # Commonplace
 
-Commonplace turns screenshots and links into searchable, linked notes. It runs in your browser with no account. Your notes, screenshots and tags stay in this browser; the app only goes online to fetch the title of a link you add.
+Commonplace turns screenshots and links into searchable, linked notes. It runs on your computer with no account. Your notes, screenshots and tags stay on this computer, in a local DuckDB file; the app only goes online to fetch the title of a link you add.
 
 **Status:** prototype MVP. It was built with BoB, and the review verdict was Approve.
 
@@ -11,16 +11,19 @@ Commonplace turns screenshots and links into searchable, linked notes. It runs i
 - **Notes:** full-text search, editing, deleting a note or one of its URLs, links and backlinks, related-note suggestions, and a "you may already have this" warning.
 - **Graph:** your saved links between notes, with a keyboard-friendly list beside it.
 
-Your data is stored in this browser's IndexedDB, so anyone using the same browser profile can read your notes.
+Your data is stored in a DuckDB file (`data/commonplace.duckdb`) by a small local server that only answers this machine, so anyone who can open that file can read your notes.
 
 ## Run it
 
-You need Node 20.19+ or 22.12+, the range Vite supports. CI uses Node 22, and `.nvmrc` pins the same.
+You need Node 22.18 or later: the local store runs its TypeScript directly, which Node supports from 22.18. CI uses Node 22, and `.nvmrc` pins the same.
 
 ```bash
 npm ci
-npm run dev        # http://localhost:5173
+npm run store      # the local DuckDB store, http://127.0.0.1:5180; leave it running
+npm run dev        # http://localhost:5173, in a second terminal
 ```
+
+The first time the app opens against the store, it moves any notes this browser kept before (IndexedDB) into DuckDB, once.
 
 The OCR language data and worker are copied into `public/ocr/` on every `dev` and `build`.
 
@@ -28,13 +31,14 @@ The OCR language data and worker are copied into `public/ocr/` on every `dev` an
 |---------|--------------|
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve `dist/` with the production security headers |
-| `npm run build:demo` | Build a single-file demo, `dist-demo/commonplace-demo.html`. Upload is disabled in the demo; everything else works. |
+| `npm run store` | The local DuckDB store; `COMMONPLACE_DB` picks the file (default `data/commonplace.duckdb`) |
+| `npm run store:sample` | Insert three linked sample notes and print them back; run it with the store stopped |
 | `npm run lint` | ESLint, including the readable-code limits |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Unit tests (Vitest) |
-| `npm run test:e2e` | End-to-end tests (Playwright) on the dev, preview and demo builds |
+| `npm run test:e2e` | End-to-end tests (Playwright) on the dev and preview builds, against their own store (`data/e2e.duckdb`) |
 
-CI in `.github/workflows/` runs lint, typecheck, unit tests, `npm audit` and the preview and demo E2E tests.
+CI in `.github/workflows/` runs lint, typecheck, unit tests, `npm audit` and the preview E2E tests against their own DuckDB store.
 
 ## Deploying
 

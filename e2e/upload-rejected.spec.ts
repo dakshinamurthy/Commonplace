@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 import { MB, padTo, pngHeader } from './fixtures/images'
 import { storedCounts, upload } from './fixtures/upload'
 

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { guideAgent } from './fixtures/textImage'
 import { blankScreenshot, EMPTY_MESSAGE, upload } from './fixtures/upload'
 

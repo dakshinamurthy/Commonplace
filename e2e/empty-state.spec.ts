@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
 const EMPTY_MESSAGE = 'No notes yet — upload a screenshot'
 
@@ -10,8 +10,8 @@ test.describe('E2E-014 first-use empty states', () => {
     await expect(page).toHaveURL(/#\/inbox$/)
     await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
     const notice = page.getByRole('note')
-    await expect(notice).toContainText('Your notes, screenshots and tags stay in this browser')
-    await expect(notice).toContainText('anyone using this browser profile can read your notes')
+    await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
+    await expect(notice).toContainText('anyone who can open that file can read your notes')
   })
 
   for (const route of ['#/notes', '#/graph']) {

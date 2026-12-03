@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankPng } from './fixtures/images'
 import { blankScreenshot, upload } from './fixtures/upload'
 
@@ -150,15 +150,9 @@ test('E2E-006 Add link has Save and Cancel icons, and the capture time shows onc
 })
 
 test('E2E-006 Add link shows a failed save instead of staying silent', async ({ page }) => {
-  await page.addInitScript(() => {
-    const put = IDBObjectStore.prototype.put
-    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
-      if ((window as unknown as { __broken?: boolean }).__broken) throw new Error('disk gone')
-      return put.apply(this, args)
-    }
-  })
   await keepScreenshotNote(page, 'Broken note')
-  await page.evaluate(() => ((window as unknown as { __broken: boolean }).__broken = true))
+  // From here the store fails every note save, as if its disk were gone.
+  await page.route('**/api/store/notes/*', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, body: '{}' }) : route.fallback()))
   await page.getByRole('button', { name: 'Add link' }).click()
   await page.getByLabel('New link', { exact: true }).fill('https://example.com/lost')
   await page.getByLabel('New link', { exact: true }).press('Enter')

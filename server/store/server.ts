@@ -1,0 +1,60 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import type { Store } from './database.ts'
+import { readAttachment } from './draftsStore.ts'
+import { type Body, findRoute } from './routes.ts'
+
+const MAX_BODY = 25 * 1024 * 1024
+const ATTACHMENT = /^\/api\/store\/attachments\/([^/]+)$/
+
+// Local only: it listens on 127.0.0.1 and answers only Host headers naming this machine, so a web
+// page cannot reach it through DNS rebinding. Writes need a JSON body, which a cross-site page can
+// send only after a CORS preflight that this server never approves.
+function refused(request: IncomingMessage): string | undefined {
+  const host = (request.headers.host ?? '').replace(/:\d+$/, '')
+  if (host !== 'localhost' && host !== '127.0.0.1') return 'Unknown host.'
+  const writes = request.method !== 'GET' && request.method !== 'DELETE'
+  if (writes && !request.headers['content-type']?.startsWith('application/json')) return 'Send JSON.'
+  return undefined
+}
+
+async function readBody(request: IncomingMessage): Promise<Body> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of request) {
+    size += (chunk as Buffer).length
+    if (size > MAX_BODY) throw new Error('Body too large.')
+    chunks.push(chunk as Buffer)
+  }
+  return chunks.length === 0 ? {} : (JSON.parse(Buffer.concat(chunks).toString('utf8')) as Body)
+}
+
+function send(response: ServerResponse, status: number, value: unknown): void {
+  response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value ?? null))
+}
+
+async function sendAttachment(store: Store, id: string, response: ServerResponse): Promise<void> {
+  const attachment = await readAttachment(store, id)
+  if (!attachment) return send(response, 404, { error: 'No such image.' })
+  response.writeHead(200, { 'content-type': attachment.mime, 'x-content-type-options': 'nosniff' }).end(attachment.data)
+}
+
+async function handle(store: Store, request: IncomingMessage, response: ServerResponse): Promise<void> {
+  const problem = refused(request)
+  if (problem) return send(response, 403, { error: problem })
+  const path = new URL(request.url ?? '/', 'http://localhost').pathname
+  const image = request.method === 'GET' ? ATTACHMENT.exec(path) : null
+  if (image) return sendAttachment(store, decodeURIComponent(image[1]!), response)
+  const found = findRoute(request.method ?? 'GET', path)
+  if (!found) return send(response, 404, { error: 'Not found.' })
+  send(response, 200, await found.handle(store, found.params, await readBody(request)))
+}
+
+// Every failure is logged and answered with a 500, never swallowed.
+export function storeServer(store: Store): Server {
+  return createServer((request, response) => {
+    handle(store, request, response).catch((failure: unknown) => {
+      console.error('Store request failed:', request.method, request.url, failure)
+      if (!response.headersSent) send(response, 500, { error: 'The store could not do that.' })
+    })
+  })
+}

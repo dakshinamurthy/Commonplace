@@ -1,9 +1,8 @@
-import 'fake-indexeddb/auto'
-import { IDBFactory } from 'fake-indexeddb'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startTestStore } from '../../notes/testStore'
 import { summarize } from './graphModel'
 
-// Fresh copies of `notes` and the graph reader on a fresh database, so each test starts empty
+// Fresh copies of `notes` and the graph reader on a fresh store, so each test starts empty
 // without reaching into the notes module's files.
 let notes: typeof import('../../notes')
 let readGraph: typeof import('./graphModel').readGraph
@@ -18,8 +17,12 @@ async function keepNote(title: string): Promise<string> {
   return kept.noteId
 }
 
+let stopStore: () => Promise<void>
+
+afterEach(() => stopStore())
+
 beforeEach(async () => {
-  globalThis.indexedDB = new IDBFactory()
+  stopStore = await startTestStore()
   vi.resetModules()
   notes = await import('../../notes')
   ;({ readGraph } = await import('./graphModel'))

@@ -1,24 +1,17 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
 const NOT_FOUND = 'Note not found'
 
 // E2E-017 / TC-SEC-015 (F-7 routes, M-11): a crafted or malformed note address shows "Note not
 // found" without reading the database for it and without repeating it on the page.
 test.describe('E2E-017 crafted note routes', () => {
+  // Records every single-note read the app asks the store for, to prove a crafted id never reaches it.
+  let noteReads: string[]
   test.beforeEach(async ({ page }) => {
-    // Records every single-record read the app makes, to prove the crafted id never reaches storage.
-    await page.addInitScript(() => {
-      const reads: unknown[] = []
-      Object.defineProperty(window, '__storeReads', { value: reads })
-      for (const method of ['get', 'getAll', 'openCursor', 'index'] as const) {
-        const original = IDBObjectStore.prototype[method] as (...args: unknown[]) => unknown
-        Object.defineProperty(IDBObjectStore.prototype, method, {
-          value: function (this: IDBObjectStore, ...args: unknown[]) {
-            if (args.length > 0) reads.push(args[0])
-            return original.apply(this, args)
-          },
-        })
-      }
+    noteReads = []
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname
+      if (/^\/api\/store\/notes\/(?!count$)[^/]+/.test(path)) noteReads.push(path)
     })
   })
 
@@ -36,7 +29,7 @@ test.describe('E2E-017 crafted note routes', () => {
     expect(text).not.toContain('<script>')
     expect(text).not.toContain('alert(1)')
     expect(dialogs).toEqual([])
-    expect(await page.evaluate(() => (window as unknown as { __storeReads: unknown[] }).__storeReads)).toEqual([])
+    expect(noteReads).toEqual([])
   })
 
   test('a number is not found', async ({ page }) => {
@@ -44,7 +37,7 @@ test.describe('E2E-017 crafted note routes', () => {
 
     await expect(page.getByText(NOT_FOUND)).toBeVisible()
     await expect(page.locator('body')).not.toContainText('123')
-    expect(await page.evaluate(() => (window as unknown as { __storeReads: unknown[] }).__storeReads)).toEqual([])
+    expect(noteReads).toEqual([])
   })
 
   test('a well-formed id that is not stored is not found, and the page does not repeat it', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 const LINK = 'https://example.com/blog/agent-loops'
@@ -200,11 +200,11 @@ test('E2E-011 drafts show as cards; a card opens its review beside the others, a
 })
 
 // E2E-008 (R-009): the notice says what stays in the browser and the one thing that goes online.
-test('E2E-008 the notice says notes stay in this browser and only link titles are fetched', async ({ page }) => {
+test('E2E-008 the notice says notes stay on this computer and only link titles are fetched', async ({ page }) => {
   for (const screen of ['/#/inbox', '/#/notes']) {
     await page.goto(screen)
     const notice = page.getByRole('note')
-    await expect(notice).toContainText('Your notes, screenshots and tags stay in this browser')
+    await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
     await expect(notice).toContainText('Commonplace only goes online to fetch the title of a link you add.')
   }
 })

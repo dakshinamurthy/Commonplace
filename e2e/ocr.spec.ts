@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 import { blankScreenshot, storedCounts, upload } from './fixtures/upload'
 import { guideAgent, hostile } from './fixtures/textImage'
 

@@ -1,0 +1,36 @@
+feature:
+  slug: duckdb-store
+  lane: spike
+  request: "When i say graph, i am talking about the backend for storing the notes, URLs and their relationships."
+  earlier_words: "Now let's design the backend for the graph. Let's use duckdb for this instance. How are we going to model it?"
+  started_at: 2026-12-03
+  decisions:
+    - {question: "Which spike goes first?", answer: "DuckDB storage", at: 2026-12-03}
+    - {question: "Where should DuckDB and the importers run?", answer: "Local server", at: 2026-12-03}
+    - {question: "Demo build and existing IndexedDB notes?", answer: "Drop demo, import once", at: 2026-12-03}
+  queued_after:   # each its own spike and branch, from the same request
+    request: "We will incorporate a stream of data coming in from sources directly related to the user like newsletters, newsfeed services etc. These could eventually be routed to the user to see if they like them or if it fits their interests. Let's also add a folder watch functionality to read images or markdown from the folder and add it to their notes section. Maintain a read/unread like flag to help the user understand if they have already read something."
+    spikes: [incoming-feed, folder-watch, read-unread]
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-03
+  said: "All entries should be written only to duckdb and no other form of storage needs to be used. DuckDB needs to be up and running and try inserting sample data."
+  items:
+    - {id: DoD-1, text: "Every entry (notes, drafts, URLs, tags, links and screenshot images) is written only to DuckDB; the app uses no IndexedDB, localStorage, OPFS or other store"}
+    - {id: DoD-2, text: "The DuckDB server is up and running"}
+    - {id: DoD-3, text: "Sample data is inserted and read back from DuckDB"}
+branch: feature/duckdb-store
+prototype: {status: skipped, said: "Skip it", reason: "server and storage change with little to click"}
+build:
+  status: done
+  completed_at: 2026-12-03
+  what: "server/store: a local Node server (127.0.0.1:5180) owning one DuckDB file, the graph schema (note, url, tag; note_link, note_url, note_tag; draft, attachment, meta) and a JSON API. src/notes calls it in place of IndexedDB; Vite forwards /api/store, so the CSP is unchanged. Existing IndexedDB notes move over once at startup. Demo build removed."
+  checks: "lint, typecheck, npm audit clean; 259 unit tests (storage tests run on an in-memory DuckDB behind the real server); 169 E2E on dev and preview against data/e2e.duckdb"
+  found_on_the_way: "a link draft could be marked failed after its title was fetched: the sweep for interrupted fetches crossed the save, a gap the HTTP store widened. Fixed in src/capture/addLink.ts; E2E-002 then passed 5 of 5."
+  removed_tests: "IndexedDB-specific tests: the notes/*.test.ts against fake-indexeddb, storage-full (browser quota), the blocked Delete all case, the demo build tests"
+evidence: "DoD-1 met: grep finds no browser storage in src except the one-time read of old IndexedDB notes; every write is a /api/store request into DuckDB. DoD-2 met: npm run store serves data/commonplace.duckdb and the app runs on it. DoD-3 met: npm run store:sample inserted 3 linked notes and printed them back; the Notes screen shows all 3, with tags, URL and the backlink."
+decision: null   # keep or throw away: the user's call after trying it
+follow_ups:
+  - "Disk full now surfaces as a store error, not the 'storage is full' message; that branch in the UI is dead"
+  - "Demo-mode code (src/ui/demoMode.ts and its callers) is unreachable now that the demo build is gone"
+  - "Settings still carries the 'blocked' Delete all branch, which the store never returns"

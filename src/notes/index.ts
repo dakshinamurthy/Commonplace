@@ -1,5 +1,6 @@
 // The public face of `notes`: everything outside this folder imports from here, never from its files.
 export { deleteAllData } from './deleteAll'
+export { importFromBrowserOnce } from './importFromBrowser'
 export { deleteNote } from './deleteNote'
 export type { DeleteNoteResult } from './deleteNote'
 export type { DeleteAllResult } from './deleteAll'

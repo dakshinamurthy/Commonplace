@@ -17,10 +17,10 @@ const TABS = [
   { label: 'Notes', screen: 'notes' },
 ] as const
 
-// D-24: shown on every screen, because anyone using this browser profile can read the notes. URL
+// D-24: shown on every screen, because anyone who can open the store's file can read the notes. URL
 // notes R-009: it also says the one thing that goes online, so the promise stays true.
 const PRIVACY_NOTICE =
-  'Your notes, screenshots and tags stay in this browser — anyone using this browser profile can read your notes. Commonplace only goes online to fetch the title of a link you add.'
+  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Commonplace only goes online to fetch the title of a link you add.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.

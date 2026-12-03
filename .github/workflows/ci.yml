@@ -26,5 +26,3 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # The `preview` project builds the app and tests the production build with its real headers (M-16).
       - run: npx playwright test --project=preview
-      # E2E-009: builds the standalone demo (`npm run build:demo`) and opens the file from disk, no server.
-      - run: npx playwright test --project=demo
