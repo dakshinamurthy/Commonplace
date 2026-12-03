@@ -17,9 +17,10 @@ const TABS = [
   { label: 'Notes', screen: 'notes' },
 ] as const
 
-// D-24: shown on every screen, because anyone using this browser profile can read the notes.
+// D-24: shown on every screen, because anyone using this browser profile can read the notes. URL
+// notes R-009: it also says the one thing that goes online, so the promise stays true.
 const PRIVACY_NOTICE =
-  'Data lives only in this browser — anyone using this browser profile can read your notes.'
+  'Your notes, screenshots and tags stay in this browser — anyone using this browser profile can read your notes. Commonplace only goes online to fetch the title of a link you add.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.

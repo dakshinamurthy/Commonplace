@@ -166,3 +166,14 @@ phases:
           DoD-2: "met: lint, typecheck, 388 unit (1 new), 164 E2E (dev, preview, demo)"
           DoD-3: "met by exporting the user's two real notes with the app's own buildExport: the GitHub link note has title, tags [ai-coding, gpu], captured and source 'https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53', its body starts '[github.com](<https://github.com/.../colab-g4-glm53>)' with no image; 'Colab G4 launcher' keeps its attachments/<uuid>.png and image line; the zip has 2 notes and 1 image. No file was downloaded."
         at: 2026-12-03
+      T-008:
+        status: done
+        tests: [E2E-008, E2E-010]
+        red_first: "both failed before the wording and the demo path"
+        design_change: "D-6 said no demo-specific code; the demo's CSP (default-src 'none') would log a violation on any fetch, so the URL dialog passes a no-fetch to addLink in the demo"
+        wording: "kept D-24's 'anyone using this browser profile can read your notes' and 'Export regularly.' (existing E2E-014 checks them; the user did not ask to drop them) and added R-009's sentence"
+        dod:
+          DoD-1: "met: the dev app shows the new notice on Notes"
+          DoD-2: "met: lint, typecheck, 388 unit, 167 E2E (dev, preview, demo)"
+          DoD-3: "partly by hand, partly by test: the running app's notice reads the R-009 text (read from the page). The demo could not be opened in the browser pane (served by Vite its CSP blocks Vite's script; a plain static server was not reachable from the hidden pane), so the demo is evidenced by E2E-010 on the real built file: a typed https link opens a draft with 'Couldn't get this page's title. Type it yourself.', keeps as a note, zero CSP violations."
+        at: 2026-12-03

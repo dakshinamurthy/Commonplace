@@ -10,7 +10,7 @@ test.describe('E2E-014 first-use empty states', () => {
     await expect(page).toHaveURL(/#\/inbox$/)
     await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
     const notice = page.getByRole('note')
-    await expect(notice).toContainText('Data lives only in this browser')
+    await expect(notice).toContainText('Your notes, screenshots and tags stay in this browser')
     await expect(notice).toContainText('anyone using this browser profile can read your notes')
   })
 

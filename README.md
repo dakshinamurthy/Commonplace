@@ -1,12 +1,13 @@
 # Commonplace
 
-Commonplace turns screenshots into searchable, linked notes. It runs entirely in your browser. There is no server and no account, and nothing leaves your machine.
+Commonplace turns screenshots and links into searchable, linked notes. It runs in your browser with no account. Your notes, screenshots and tags stay in this browser; the app only goes online to fetch the title of a link you add.
 
 **Status:** prototype MVP. It was built with BoB, and the review verdict was Approve.
 
 ## What it does
 
-- **Inbox:** upload a screenshot (PNG, JPEG or WebP, up to 10 MB), read its text and links with on-device OCR, and review the draft before keeping it. Links that wrap across lines are joined, and bare home pages such as `x.com` are skipped.
+- **+ New:** add a screenshot (**Upload**) or a link (**URL**) from any screen. A link's title and summary are fetched from the page at once; if the page can't be read, you type them.
+- **Inbox:** your drafts as a grid of cards; open one to review it beside the others. Upload a screenshot (PNG, JPEG or WebP, up to 10 MB), read its text and links with on-device OCR, and review the draft before keeping it. Links that wrap across lines are joined, and bare home pages such as `x.com` are skipped.
 - **Notes:** full-text search, editing, deleting a note or one of its URLs, links and backlinks, related-note suggestions, and a "you may already have this" warning.
 - **Graph:** your saved links between notes, with a keyboard-friendly list beside it.
 
@@ -36,6 +37,8 @@ The OCR language data and worker are copied into `public/ocr/` on every `dev` an
 CI in `.github/workflows/` runs lint, typecheck, unit tests, `npm audit` and the preview and demo E2E tests.
 
 ## Deploying
+
+Link titles come from a small endpoint, `/api/page-meta`, which `npm run dev` and `npm run preview` serve on the app's own address (ADR 0007). It fetches https pages only. A plain static host has no such endpoint, so there links are saved without a fetched title and you type it.
 
 Commonplace is a static site. Serve `dist/` from **its own origin**: a separate subdomain, not a path on a site that hosts other apps. Each origin gets its own IndexedDB, so this keeps your notes apart from other apps' data.
 

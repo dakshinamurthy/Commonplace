@@ -57,6 +57,23 @@ test.describe('E2E-009 standalone demo on file://', () => {
     expect(await problems()).toEqual([])
   })
 
+  // E2E-010 (URL notes D-6): the demo has no endpoint and no network, so a link opens ready to type.
+  test('a URL in the demo opens a draft asking for the title, with no CSP violation', async ({ page }) => {
+    const problems = await watchForViolations(page)
+    await page.goto(DEMO_URL)
+
+    await page.getByRole('button', { name: '+ New' }).click()
+    await page.getByRole('menuitem', { name: /URL/ }).click()
+    await page.getByLabel('Link', { exact: true }).fill('https://example.com/post')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toHaveText("Couldn't get this page's title. Type it yourself.")
+    await page.getByLabel('Title', { exact: true }).fill('Typed in the demo')
+    await page.getByRole('button', { name: 'Keep' }).click()
+    await expect(page.getByRole('heading', { name: 'Typed in the demo', exact: true })).toBeVisible()
+    expect(await problems()).toEqual([])
+  })
+
   test('keeps its notes in its own database, apart from the served app', async ({ page }) => {
     await page.goto(DEMO_URL)
     await addDemoNote(page, 'Agent talk')

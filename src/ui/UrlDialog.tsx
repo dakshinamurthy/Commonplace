@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { addLink } from '../capture'
+import { isDemo } from './demoMode'
 import { notifyDraftsChanged, selectDraft } from './inbox/useDrafts'
 import { logFailure } from './logFailure'
 import { routeHash } from './routes'
@@ -50,7 +51,8 @@ function useAddLink(onDone: () => void) {
     if (!link.trim() || busy) return
     setBusy(true)
     try {
-      const result = await addLink(link)
+      // The demo has no endpoint and its CSP closes the network, so it asks for nothing (D-6).
+      const result = await addLink(link, isDemo() ? noFetch : undefined)
       if (!result.ok) return setError(result.message)
       selectDraft(result.draftId)
       notifyDraftsChanged()
@@ -67,3 +69,5 @@ function useAddLink(onDone: () => void) {
 
   return { error, busy, add }
 }
+
+const noFetch = async () => ({ ok: false as const })
