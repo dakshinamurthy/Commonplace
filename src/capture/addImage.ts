@@ -30,7 +30,7 @@ export async function addImage(file: File, queue: OcrQueue = sharedOcrQueue()): 
   // The stored type is the sniffed one; `file.type` is only what the file name suggests.
   const image = { id: attachmentId, data: new Blob([bytes], { type: check.mime }), mime: check.mime }
   const capturedAt = new Date().toISOString()
-  const saved = await saveDraft({ id: draftId, attachmentId, ocrText: '', urls: [], ocrStatus: 'pending', capturedAt }, image)
+  const saved = await saveDraft({ id: draftId, source: 'screenshot', attachmentId, ocrText: '', urls: [], ocrStatus: 'pending', capturedAt }, image)
   if (!saved.ok) return saved
 
   const job = queue.enqueue(draftId, image.data)

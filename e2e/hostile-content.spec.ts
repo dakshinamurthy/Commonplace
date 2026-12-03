@@ -91,7 +91,7 @@ test('E2E-018 OCR text, title, tags and URLs of a kept note are text, and a scri
 test('E2E-018 a script address in the URL field of an edit is refused and the note is unchanged', async ({ page }) => {
   await captureHostileNote(page)
 
-  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Edit note', exact: true }).click()
   await page.getByLabel('URLs', { exact: true }).fill(JS_URL)
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('alert')).toHaveText('Each URL must start with http:// or https://.')

@@ -18,7 +18,7 @@ const urls = (page: Page) => page.getByRole('list', { name: 'URLs', exact: true 
 test('removing one URL from a note keeps the others, and the change survives a reload', async ({ page }) => {
   await keepNote(page, 'Agent guide')
 
-  await page.getByRole('button', { name: 'Remove https://example.com/talk' }).click()
+  await page.getByRole('button', { name: 'Delete link https://example.com/talk' }).click()
 
   await expect(urls(page)).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'https://example.com/guide' })).toBeVisible()
@@ -30,7 +30,7 @@ test('removing one URL from a note keeps the others, and the change survives a r
 test('Delete note asks first, and Cancel keeps the note', async ({ page }) => {
   await keepNote(page, 'Agent guide')
 
-  await page.getByRole('button', { name: 'Delete note' }).click()
+  await page.getByRole('button', { name: 'Delete note', exact: true }).click()
   const confirm = page.getByRole('group', { name: 'Confirm delete note' })
   await expect(confirm).toContainText('cannot be undone')
   await confirm.getByRole('button', { name: 'Cancel' }).click()
@@ -43,7 +43,7 @@ test('a deleted note leaves the list, search and its backlinks, and stays gone a
   await keepNote(page, 'Prompt patterns')
   await page.getByRole('region', { name: 'Related' }).getByRole('button', { name: 'Add link to Agent guide' }).click()
 
-  await page.getByRole('button', { name: 'Delete note' }).click()
+  await page.getByRole('button', { name: 'Delete note', exact: true }).click()
   await page.getByRole('button', { name: 'Yes, delete note' }).click()
 
   await expect(page).toHaveURL(/#\/notes$/)
@@ -77,7 +77,7 @@ test('a detected URL can be removed from the draft before Keep, and the note nev
   await page.getByLabel('Title', { exact: true }).fill('Draft links')
   await page.getByLabel('URLs', { exact: true }).fill('https://example.com/guide\nhttps://example.com/wrong')
 
-  await page.getByRole('list', { name: 'Links' }).getByRole('button', { name: 'Remove https://example.com/wrong' }).click()
+  await page.getByRole('list', { name: 'Links' }).getByRole('button', { name: 'Delete link https://example.com/wrong' }).click()
 
   await expect(page.getByLabel('URLs', { exact: true })).toHaveValue('https://example.com/guide')
   await page.getByRole('button', { name: 'Keep' }).click()

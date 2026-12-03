@@ -1,5 +1,6 @@
-import type { Draft } from '../../notes'
+import { type Draft, safeHttpUrl, sourceOf } from '../../notes'
 import { useAttachmentUrl } from '../useAttachmentUrl'
+import { LinkCard } from '../LinkCard'
 import { SafeLink } from '../SafeLink'
 import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
@@ -10,21 +11,25 @@ import { useRepeated } from './useRepeated'
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
   const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
-  const imageUrl = useAttachmentUrl(draft.attachmentId)
-  const repeated = useRepeated(values.title, values.text)
+  const repeated = useRepeated(values.title, values.text, values.urls.split('\n'))
+  const isLink = sourceOf(draft) === 'link'
 
   return (
     <section aria-labelledby="review-heading">
       <h2 id="review-heading">Review draft</h2>
       <div className="review">
-        {imageUrl ? <img className="screenshot" src={imageUrl} alt="Uploaded screenshot" /> : <p>Loading image…</p>}
+        {isLink ? <LinkSource draft={draft} /> : <Screenshot attachmentId={draft.attachmentId} />}
         <div className="fields">
           <TextField label="Title" value={values.title} onChange={(value) => setField('title', value)} />
           <TextField label="Text" value={values.text} onChange={(value) => setField('text', value)} rows={6} />
-          <OcrStatus draft={draft} />
+          {!isLink && <OcrStatus draft={draft} />}
           <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
-          <TextField label="URLs" value={values.urls} onChange={(value) => setField('urls', value)} rows={2} hint="One per line, http or https" />
-          <LinkList urlsText={values.urls} onChange={(urls) => setField('urls', urls)} />
+          {!isLink && (
+            <>
+              <TextField label="URLs" value={values.urls} onChange={(value) => setField('urls', value)} rows={2} hint="One per line, http or https" />
+              <LinkList urlsText={values.urls} onChange={(urls) => setField('urls', urls)} />
+            </>
+          )}
         </div>
       </div>
       {repeated && <RepeatedHint note={repeated} />}
@@ -37,6 +42,27 @@ export function DraftReview({ draft }: { draft: Draft }) {
         Discard
       </button>
     </section>
+  )
+}
+
+function Screenshot({ attachmentId }: { attachmentId: string | undefined }) {
+  const imageUrl = useAttachmentUrl(attachmentId)
+  return imageUrl ? <img className="screenshot" src={imageUrl} alt="Uploaded screenshot" /> : <p>Loading image…</p>
+}
+
+// A link draft shows its address in place of a screenshot, and what the title fetch is doing
+// (R-004, R-005, R-009). A failed fetch is an alert, since the user now has to type the title.
+function LinkSource({ draft }: { draft: Draft }) {
+  const url = draft.urls[0] ?? ''
+  return (
+    <div className="link-source">
+      <p className="link-card">
+        <SafeLink url={url} />
+      </p>
+      {draft.fetchStatus === 'pending' && <p role="status">Getting the title and summary…</p>}
+      {draft.fetchStatus === 'failed' && <p role="alert">Couldn't get this page's title. Type it yourself.</p>}
+      {draft.fetchStatus === 'done' && <p className="hint">Title and summary come from the page itself.</p>}
+    </div>
   )
 }
 
@@ -53,21 +79,24 @@ function ocrMessage(draft: Draft): string | undefined {
   return draft.ocrText === '' ? 'No text found' : undefined
 }
 
-// The addresses in the URLs field as clickable links. Each is a link only if it is a safe http(s)
-// address; anything else stays plain text (M-7). Remove takes one out of the URLs field, the same
-// as deleting its line, so a wrong address OCR found never reaches the note.
+// The addresses in the URLs field as link cards (R-007). Editing or deleting one changes the URLs
+// field, the same as editing its line, so a wrong address OCR found never reaches the note; an
+// edited address is checked like every URL (M-7).
 function LinkList({ urlsText, onChange }: { urlsText: string; onChange: (urlsText: string) => void }) {
   const urls = urlsText.split('\n').map((line) => line.trim()).filter(Boolean)
   if (urls.length === 0) return null
-  const remove = (index: number) => onChange(urls.filter((_, kept) => kept !== index).join('\n'))
+  const replace = (index: number, url?: string) => onChange(urls.flatMap((old, i) => (i !== index ? [old] : url ? [url] : [])).join('\n'))
+  const save = (index: number) => async (url: string) => {
+    const href = safeHttpUrl(url)
+    if (!href) return 'Each URL must start with http:// or https://.'
+    replace(index, href)
+    return undefined
+  }
   return (
     <ul className="urls" aria-label="Links">
       {urls.map((url, index) => (
         <li key={`${index}-${url}`}>
-          <SafeLink url={url} />{' '}
-          <button type="button" className="link" aria-label={`Remove ${url}`} onClick={() => remove(index)}>
-            Remove
-          </button>
+          <LinkCard url={url} onSave={save(index)} onDelete={() => replace(index)} />
         </li>
       ))}
     </ul>

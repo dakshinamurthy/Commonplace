@@ -1,27 +1,9 @@
 import { useState } from 'react'
 import { discardDraft, keepDraft, saveDraft } from '../../notes'
-import { UPLOAD_DISABLED_MESSAGE } from '../demoMode'
 import { logFailure } from '../logFailure'
 import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
 import { openKeptNote } from './useDraftForm'
-
-// The standalone demo has no OCR, so there is no upload (D-13, security E-1): the box is shown
-// disabled with the reason, and the only way to get a note to classify is the title-only form below.
-export function DemoUploadBox() {
-  return (
-    <section className="box">
-      <h2>Upload</h2>
-      <label>
-        <span>Upload screenshot</span>
-        <input type="file" disabled />
-      </label>
-      <p role="status" className="hint">
-        {UPLOAD_DISABLED_MESSAGE}
-      </p>
-    </section>
-  )
-}
 
 // A one-pixel transparent PNG. A note needs an image (D-3), and a demo note has none to show.
 const PLACEHOLDER_IMAGE =

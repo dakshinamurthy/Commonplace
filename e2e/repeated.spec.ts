@@ -28,7 +28,9 @@ test('E2E-006 a draft that repeats a kept note shows a link to it, and Keep stil
   await expect(page).toHaveURL(keptUrl)
   expect(await storedCounts(page)).toEqual({ drafts: 1, attachments: 2, notes: 1 })
 
+  // The Inbox is a grid of cards (R-013): the waiting draft is opened from its card.
   await page.goto('/#/inbox')
+  await page.getByRole('list', { name: 'Drafts' }).getByRole('button').click()
   await page.getByRole('button', { name: 'Keep' }).click()
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
   expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 2, notes: 2 })

@@ -1,0 +1,5 @@
+# Gate 2: launch
+command: npm run dev (port 5173, started fresh via the app's launch config)
+/ -> 200
+/#/inbox -> 200
+/api/page-meta?url=nope -> 400

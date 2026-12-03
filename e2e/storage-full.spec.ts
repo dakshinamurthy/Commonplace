@@ -41,6 +41,8 @@ test('after making room, the same draft can be kept', async ({ page }) => {
   await failWritesWhenQuotaSet(page)
   await page.goto('/#/inbox')
   await upload(page, blankScreenshot())
+  // The draft must be stored before storage fills, as in E2E-012; only Keep is refused.
+  await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await setQuota(page, true)
   await page.getByLabel('Title', { exact: true }).fill('Kept')
   await page.getByRole('button', { name: 'Keep' }).click()
@@ -70,7 +72,7 @@ test('saving an edited note with storage full shows the message and keeps what w
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Original')
   await page.getByRole('button', { name: 'Keep' }).click()
-  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Edit note', exact: true }).click()
   await setQuota(page, true)
 
   await page.getByLabel('Title', { exact: true }).fill('Changed')

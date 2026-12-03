@@ -1,9 +1,10 @@
 // The public face of `related`: pure scoring over notes the caller has already read.
 import type { Note } from '../notes'
+import { findDuplicateLink } from './duplicateLink'
 import { findRepeated } from './repeated'
 import { wordsOf } from './words'
 
-export { findRepeated }
+export { findDuplicateLink, findRepeated }
 
 export type Suggestion = { note: Note; reason: string }
 

@@ -11,9 +11,9 @@ export type DraftValues = { title: string; text: string; tags: string; urls: str
 const FAILED = 'Something went wrong, so nothing was changed. Please try again.'
 
 // The review form for one draft: what the reviewer typed, and the Keep and Discard actions. The
-// text and URLs start from what OCR found.
+// text and URLs start from what OCR found; a link's title and text from what its page said.
 export function useDraftForm(draft: Draft) {
-  const [values, setValues] = useState<DraftValues>(() => ({ title: '', tags: '', ...ocrValues(draft) }))
+  const [values, setValues] = useState<DraftValues>(() => ({ tags: '', ...ocrValues(draft) }))
   const [error, setError] = useState<string>()
   const [storageFull, setStorageFull] = useState(false)
   const setField = useOcrFill(draft, setValues)
@@ -58,12 +58,12 @@ export function openKeptNote(noteId: string): void {
   window.location.hash = routeHash({ screen: 'note', id: noteId })
 }
 
-function ocrValues(draft: Draft): Pick<DraftValues, 'text' | 'urls'> {
-  return { text: draft.ocrText, urls: draft.urls.join('\n') }
+function ocrValues(draft: Draft): Pick<DraftValues, 'title' | 'text' | 'urls'> {
+  return { title: draft.title ?? '', text: draft.ocrText, urls: draft.urls.join('\n') }
 }
 
-// OCR may finish while the reviewer is already typing. This returns the field setter that remembers
-// which fields they touched, and fills in the OCR text and URLs only into the others.
+// OCR or a link's fetch may finish while the reviewer is already typing. This returns the field
+// setter that remembers which fields they touched, and fills in the found values only into the others.
 function useOcrFill(draft: Draft, setValues: Dispatch<SetStateAction<DraftValues>>) {
   const edited = useRef(new Set<keyof DraftValues>())
 
@@ -71,6 +71,7 @@ function useOcrFill(draft: Draft, setValues: Dispatch<SetStateAction<DraftValues
     const fromOcr = ocrValues(draft)
     setValues((current) => ({
       ...current,
+      title: edited.current.has('title') ? current.title : fromOcr.title,
       text: edited.current.has('text') ? current.text : fromOcr.text,
       urls: edited.current.has('urls') ? current.urls : fromOcr.urls,
     }))

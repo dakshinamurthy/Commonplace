@@ -1,0 +1,225 @@
+feature:
+  slug: url-notes
+  request: "Can we expand the app to include URL as a note. Let Bob prototype this"
+  started_at: 2026-12-02
+phases:
+  prototype:
+    status: completed
+    signed_off: v7
+    previously_signed_off: [v5, v6]   # v6 superseded during build by v7 (Inbox grid)
+    signed_off_at: 2026-12-02
+    said: "Approved" (v7, 2026-12-03)
+    sha: a76870d8503fad9fe5ae4bb36342622f82803e00fe1ca5c43b394fcab40176a6
+    versions: [v1, v2, v3, v4, v5, v6, v7]
+    questions_answered:
+      - "Q1 how to add: + New menu with Upload and URL, each in its own pop-up (v4)"
+      - "Q2 what fills a URL draft: B, fetch title and summary on request, with a privacy note (v5)"
+      - "Q3 how a URL note looks: every link is a bordered card with edit and delete icons; the note's Edit and Delete are icons; LINK/SHOT marks in the list (v6)"
+      - "Fetch runs automatically on Add; failure says type it yourself (v6)"
+    open_questions:
+      - "How the fetch runs: the browser cannot read most other sites (CORS), and the CSP allows connect-src 'self' only; likely a local helper"
+      - "How the 'nothing leaves your machine' promise is reworded once Fetch exists"
+  spec:
+    status: completed
+    approved_at: 2026-12-02
+    approval: "Approve"
+    artifact_versions:
+      feature-spec.md: 5d488063bf55a508d87dbefd7771b6e84688c72fe46c6c0c038a27fa9457f7e5
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-02
+      waived: true      # user: "No DoD for spec"
+    work_type: enhancement
+    decisions:
+      - "Privacy promise: notes, screenshots and tags stay in this browser; the app only goes online to fetch a link's title (user, 2026-12-02)"
+      - "Fetch runs automatically on Add; no button (user, 2026-12-02; changes v5)"
+    output: feature-spec.md
+    accepted: ["round 1: 3, 4, 5", "1, 2 dropped by the user: mechanism goes to design; no fetch constraints beyond https"]
+    accepted_risks: ["RK-4 private-address fetch (user: too constraining)"]
+  design:
+    status: completed
+    approved_at: 2026-12-03
+    approval: "Approve"
+    artifact_versions:
+      technical-design.md: 45f6805ce180bd588f4c4781d4f3f81c7c968e906166a49d4ea96bd1591cf649
+    adrs: ['0007']
+    branch: feature/url-notes
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-02
+      waived: true      # user: "No DoD for design"
+    decisions:
+      - "D-1 fetch runs in a same-origin /api/page-meta endpoint mounted in vite dev and preview; CSP unchanged; ADR 0001 amended (user: Y)"
+      - "D-2 explicit source: screenshot | link on drafts and notes; attachmentId optional; missing source reads as screenshot; no DB version bump (user: Y)"
+      - "D-3 new src/pagemeta client module used by capture; server/pageMeta.ts handler (user: Y)"
+      - "D-4 og:title > title, og:description > meta description; YouTube via oEmbed; plain text; no new dependency (user: Y)"
+      - "D-5 inline SVG pencil and bin icons in Icon.tsx; no new dependency (user: Y)"
+      - "D-6 demo: no fetch; URL drafts open with the R-005 message; Upload stays disabled (user: Y)"
+      - "D-7 duplicate links: warn only, exact match after safeHttpUrl, beside the text-overlap hint (user: Y)"
+      - "D-8 + New in the App header; Inbox upload box removed; tabs Inbox and Notes (user: Y)"
+      - "D-9 http links saved but never fetched; the endpoint refuses non-https (user: Y)"
+      - "D-10 link notes export with source: link and url: in front matter, no image (user: Y)"
+    grill: {status: completed, rounds: 2, decisions: 10}
+    output: technical-design.md
+    stacks_in_scope: [frontend]
+  security:
+    status: deferred
+    said: "Defer"
+    at: 2026-12-03
+  plan:
+    status: completed
+    approved_at: 2026-12-03
+    approval: "Approve"
+    artifact_versions:
+      user-flows.md: 0d11fc570189b46bb01eb757e4f192216432182e34c2fef12cb48f34563becd3
+      test-plan.md: 6b873527219e5e8137c436350f94db579f80bca9e527a8024ce0bbedd1c91863
+      tasks.md: 02abb131d55a4ff88031f462aeb1e0d06acd35a9190300cba29205007b95cd82
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: true      # user: "No DoD for plan"
+    outputs: [user-flows.md, test-plan.md, tasks.md]
+  build:
+    status: completed
+    completed_at: 2026-12-03
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: false
+      verbatim: "DoD for build is to make sure the app is up and running. Make sure all tests are passing. Confirm with real values instead of assuming done"
+      items:
+        - {id: DoD-1, text: "The app is up and running: the dev server starts and the changed screens load with no console errors"}
+        - {id: DoD-2, text: "All tests pass: lint, typecheck, unit tests and every E2E project"}
+        - {id: DoD-3, text: "Confirmed with real values in the running app (real https links once fetching exists), with the evidence recorded"}
+    tasks:
+      T-000: {status: done, note: "PR #5 (9e9dc62) and PR #6 (7c6eda3) merged on local checks during a GitHub Actions outage (user: Merge on local checks)", at: 2026-12-03}
+      T-001:
+        status: done
+        tests: [TC-001, TC-002, TC-003]
+        red_first: "all 3 failed before the change (sourceOf missing; saveDraft needed an attachment)"
+        dod:
+          DoD-1: "met: dev server on feature/url-notes; Notes and a note page load; no console errors while navigating (captured in-page after reload)"
+          DoD-2: "met: lint, typecheck, 350 unit (3 new), 148 E2E (dev, preview, demo)"
+          DoD-3: "met with real values: the existing note 'Colab G4 launcher' (saved before this change, no source field) loads its screenshot; a link note with https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53 written to the app's IndexedDB opens with no image and its link, then Delete note removes it"
+        note: "export guard for notes without an image added here; full link-note export is T-007"
+        at: 2026-12-03
+      T-002:
+        status: done
+        tests: [TC-004, TC-006, TC-007, TC-008, "readHead linear-time x3"]
+        red_first: "module missing; then 1 real bug caught: <meta> pattern stopped at '>' inside a quoted value"
+        dod:
+          DoD-1: "met: dev server restarted on the new config; Notes and a note load with no console errors"
+          DoD-2: "met: lint, typecheck, 367 unit (17 new), 148 E2E (dev, preview, demo); demo build has no endpoint"
+          DoD-3: "met with real pages through http://localhost:5173/api/page-meta: github.com/alesha-pro/tools/... -> 'tools/colab-g4-glm53 at main · alesha-pro/tools'; one.google.com/about/google-ai-plans/ -> 'Google AI plans with cloud storage – Google One'; developer.mozilla.org CORS -> 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'; x.com/superalesha/status/2126011712692224264 -> 'Alexey Fateev (@superalesha) on X'; http://example.com/ and 'nope' -> 400 https-only; same GitHub page through vite preview on :4173 -> 200; same-origin fetch from the app page -> MDN title"
+        finding: "x.com answers with the post's title and text; the spec's example of a refusing site (R-005, RK-3) is wrong for x.com, though the failure path is still needed for sites that do refuse"
+        at: 2026-12-03
+      T-003:
+        status: done
+        tests: [TC-009, TC-010, TC-011]
+        red_first: "both modules missing; then two test races fixed in the tests (an instant stub hid the pending state; an absent field vs undefined), no code change"
+        dod:
+          DoD-1: "met: dev app reloads and runs addLink in the page with no console errors"
+          DoD-2: "met: lint, typecheck, 384 unit (17 new), 148 E2E (dev, preview, demo)"
+          DoD-3: "met with real links through addLink in the running app: github.com/alesha-pro/tools/... -> pending, then done, title 'tools/colab-g4-glm53 at main · alesha-pro/tools'; MDN CORS -> done, 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'; http://example.com/page -> saved, not fetched, failed; https://x.com -> refused as a home page; 'not a link' -> refused. The 3 test drafts were discarded afterwards."
+        gap: "no automated check of the architecture map's allowed imports; pagemeta imports nothing in src/ by review only"
+        at: 2026-12-03
+      T-004:
+        status: done
+        tests: [E2E-001, E2E-002, E2E-004, E2E-005]
+        red_first: "all 4 failed before the UI existed; then a real bug: in dev StrictMode the dialog's cleanup called close(), which fired onClose and unmounted the dialog at once. Fixed by not closing on cleanup."
+        dod:
+          DoD-1: "met: dev app loads; after keeping and reloading the note, the console has no errors"
+          DoD-2: "met: lint (one function split to stay under 40 lines), typecheck, 384 unit, 156 E2E (dev, preview, demo)"
+          DoD-3: "met with real clicks and a real link in the running app: + New › URL, typed https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53, Enter; the Inbox draft filled live with title 'tools/colab-g4-glm53 at main · alesha-pro/tools' and the real summary; tags 'ai-coding, gpu'; Keep opened note 9586ceb5…; after reload it is stored as source 'link', no attachment, both tags. Related suggested 'Colab G4 launcher'. The note was left for the user."
+        interim: "Upload in the menu goes to the Inbox's upload box until T-006 adds the Upload dialog"
+        at: 2026-12-03
+      T-005:
+        status: done
+        tests: [TC-014, E2E-006, E2E-007]
+        red_first: "E2E-006 and E2E-007 failed before the cards and icons existed; TC-014 passed at once, as it guards the existing save checks that link edits now go through"
+        test_changes: "five older E2E tests renamed buttons only ('Edit' -> exact 'Edit note'; 'Remove <url>' -> 'Delete link <url>'); E2E-006 waits for the deleted card to go before reloading (it reloaded mid-save)"
+        dod:
+          DoD-1: "met: the note page with link card and icon buttons renders; editing and saving in the running app raised no errors"
+          DoD-2: "met: lint, typecheck, 387 unit, 160 E2E (dev, preview, demo); the 6 URL-notes E2E passed 36/36 over 3 repeats"
+          DoD-3: "met in the running app on the real GitHub note: the card shows host, link, pencil and bin; editing to javascript:alert(1) shows 'Each URL must start with http:// or https://.' and stores nothing; Escape cancels; stored URL stays https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53"
+        incident: "during the check, Cmd+A did not select the field, so typing appended to the address and a valid https URL ending 'glm53javascript:alert(1)' was saved (correctly, by the app). Restored to the original through the same editor and confirmed in IndexedDB."
+        at: 2026-12-03
+      T-006:
+        status: done
+        tests: [E2E-003, E2E-011]
+        red_first: "both failed before the Upload dialog and the grid existed"
+        bugs_caught: ["StrictMode ran the Inbox's state initializer twice and the first run cleared the 'open this draft' selection, so new drafts did not open in dev; fixed by reading in the initializer and clearing in an effect", "the old two-column Inbox CSS put the empty message beside 'Drafts (0)'; draft cards inherited centred button content"]
+        test_changes: "the shared upload() helper goes through + New › Upload and reuses an open dialog after a refusal; demo E2E-009 opens the Upload dialog to find the disabled control; repeated.spec opens the waiting draft from its card; keep-note uses the new empty-Inbox wording; two storage-full tests wait for the draft before filling storage (as E2E-012 already did)"
+        dod:
+          DoD-1: "met: the Inbox grid, split and Upload dialog render in the running app with no errors"
+          DoD-2: "met: lint, typecheck, 387 unit, 164 E2E (dev, preview, demo)"
+          DoD-3: "met with real drafts in the running app: + New › Upload, a real PNG of the Colab text dropped on the drop zone, Upload; the draft opened in the split with real OCR text, both wrapped links as cards and the 'You may already have this: Colab G4 launcher' hint. + New › URL with https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS filled 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'. ✕ showed both as cards in the grid. The 2 test drafts were discarded; the user's 2 notes untouched."
+        at: 2026-12-03
+      T-007:
+        status: done
+        tests: [TC-012]
+        red_first: "failed on the missing link at the top of the body"
+        dropped: "export was removed from the app (PR #7, c9d97ea); on rebase this task's export changes were dropped with it, keeping only its .ts import-extension fix"
+        user: "Ignore export. I am not interested in it." (2026-12-03): export is out of scope from here; T-007 stays as built, no further export work
+        design_change: "D-10 amended: kept the front matter's four keys (M-3) with source = the link, instead of adding source: link and url:"
+        also: "added .ts extensions to the two server imports (and allowImportingTsExtensions) to clear Vite's native-config-loader warning from T-002"
+        dod:
+          DoD-1: "met: the app reloads and runs its export with no errors"
+          DoD-2: "met: lint, typecheck, 388 unit (1 new), 164 E2E (dev, preview, demo)"
+          DoD-3: "met by exporting the user's two real notes with the app's own buildExport: the GitHub link note has title, tags [ai-coding, gpu], captured and source 'https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53', its body starts '[github.com](<https://github.com/.../colab-g4-glm53>)' with no image; 'Colab G4 launcher' keeps its attachments/<uuid>.png and image line; the zip has 2 notes and 1 image. No file was downloaded."
+        at: 2026-12-03
+      T-008:
+        status: done
+        tests: [E2E-008, E2E-010]
+        red_first: "both failed before the wording and the demo path"
+        design_change: "D-6 said no demo-specific code; the demo's CSP (default-src 'none') would log a violation on any fetch, so the URL dialog passes a no-fetch to addLink in the demo"
+        wording: "kept D-24's 'anyone using this browser profile can read your notes' and 'Export regularly.' (existing E2E-014 checks them; the user did not ask to drop them) and added R-009's sentence"
+        dod:
+          DoD-1: "met: the dev app shows the new notice on Notes"
+          DoD-2: "met: lint, typecheck, 388 unit, 167 E2E (dev, preview, demo)"
+          DoD-3: "partly by hand, partly by test: the running app's notice reads the R-009 text (read from the page). The demo could not be opened in the browser pane (served by Vite its CSP blocks Vite's script; a plain static server was not reachable from the hidden pane), so the demo is evidenced by E2E-010 on the real built file: a typed https link opens a draft with 'Couldn't get this page's title. Type it yourself.', keeps as a note, zero CSP violations."
+        at: 2026-12-03
+      T-009:
+        status: done
+        approved: {by: agent, mode: aggressive, decision: approve, evidence: ["TC-013 and E2E-009 red first, then green", "lint, typecheck, 316 unit, 163 E2E green", "real link checked in the running app", "no spec or design change; no Critical/High"]}
+        tests: [TC-013, E2E-009]
+        dod:
+          DoD-1: "met: the Inbox and draft render with no errors"
+          DoD-2: "met: lint, typecheck, 316 unit (3 new), 163 E2E (dev, preview, demo)"
+          DoD-3: "met in the running app: + New › URL with the already-saved https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53 showed 'You may already have this: tools/colab-g4-glm53 at main · alesha-pro/tools'; with the title and text changed to unrelated words the hint stayed, so the exact-link match drives it. The test draft was discarded."
+        at: 2026-12-03
+      T-010:
+        status: done
+        approved: {by: agent, mode: aggressive, decision: approve, evidence: ["TC-005 red first (3 cases), then green", "lint, typecheck, 320 unit, 163 E2E green", "real YouTube links checked through the endpoint", "no spec or design change; no Critical/High"]}
+        tests: [TC-005]
+        dod:
+          DoD-1: "met: the dev server reloaded the endpoint and answers"
+          DoD-2: "met: lint, typecheck, 320 unit (4 new), 163 E2E (dev, preview, demo)"
+          DoD-3: "met with real videos through http://localhost:5173/api/page-meta: youtube.com/watch?v=dQw4w9WgXcQ -> 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', 'by Rick Astley'; youtu.be/jNQXAC9IVRw -> 'Me at the zoo', 'by jawed'; a non-existent video -> 502 unreadable"
+        at: 2026-12-03
+  verify:
+    status: done
+    gates: {ci: "green on f6ba155: PR #9 runs 47028194677, 47028198807", launch: green, smoke: "green after one fix"}
+    approved: {by: agent, mode: aggressive, decision: approve, evidence: ["all three gates green", "DoD-1..3 met with real values", "one bug found and fixed test-first"], at: 2026-12-03}
+    report: verify/20261203T032539Z/report.md
+    found_and_fixed: "wrapped URL whose rest is one path word (agent-loops), after a non-slash end (?=&#-); 3 tests red first"
+    run_by: agent (aggressive mode runs deferrable phases)
+    launch: {command: "npm run dev", source: "README 'Run it' and .claude/launch.json; verify.launch.command not set in config"}
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: false
+      verbatim: "Same as build DoD"
+      items:
+        - {id: DoD-1, text: "The app is up and running"}
+        - {id: DoD-2, text: "All tests pass"}
+        - {id: DoD-3, text: "Confirmed with real values, with the evidence recorded"}
+autonomy:
+  mode: aggressive
+autonomy_log:
+  - {mode: aggressive, from: conservative, said: "Can you switch to aggressive mode?", at: 2026-12-03, effective_from: "after T-008"}
+  - {gate: "build P1 tasks T-009, T-010", mode: aggressive, by: agent, decision: approve, reason: "in the approved plan; small; no data, spec or design change", at: 2026-12-03}
+  - {gate: "T-009 approval", mode: aggressive, by: agent, decision: approve, reason: "all clear checks hold (see build.tasks.T-009)", at: 2026-12-03}
+  - {gate: "T-010 approval", mode: aggressive, by: agent, decision: approve, reason: "all clear checks hold (see build.tasks.T-010)", at: 2026-12-03}
+  - {gate: "run verify", mode: aggressive, by: agent, decision: run, reason: "aggressive runs deferrable phases; DoD set by the user", at: 2026-12-03}
+  - {gate: "verify approval", mode: aggressive, by: agent, decision: approve, reason: "CI, launch and smoke all green", at: 2026-12-03}

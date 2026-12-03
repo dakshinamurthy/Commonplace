@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { deleteNote } from '../../notes'
+import { Icon } from '../Icon'
 import { logFailure } from '../logFailure'
 import { routeHash } from '../routes'
 import { unindexNote } from './noteSearch'
@@ -27,8 +28,8 @@ export function DeleteNote({ id }: { id: string }) {
   if (state.step === 'idle' || state.step === 'failed') {
     return (
       <>
-        <button type="button" onClick={() => setState({ step: 'confirming' })}>
-          Delete note
+        <button type="button" className="icon-button" aria-label="Delete note" title="Delete note" onClick={() => setState({ step: 'confirming' })}>
+          <Icon name="trash" />
         </button>
         {state.step === 'failed' && <p role="alert">{state.message}</p>}
       </>
