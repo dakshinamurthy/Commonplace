@@ -10,6 +10,7 @@ import { DeleteNote } from './DeleteNote'
 import { NoteEditor } from './NoteEditor'
 import { reindexNote } from './noteSearch'
 import { RelatedPanels } from './RelatedPanels'
+import { Thumbnail } from './Thumbnail'
 
 type NoteState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; note: Note | undefined }
 
@@ -51,7 +52,7 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
   return (
     <article className="note">
       {editing ? <h2>Edit note</h2> : <NoteHeader note={note} editButton={editButton} onEdit={() => setEditing(true)} />}
-      {imageUrl && <img className="screenshot" src={imageUrl} alt="Original screenshot" />}
+      {imageUrl && <Thumbnail imageUrl={imageUrl} />}
       {editing ? (
         <NoteEditor
           note={note}

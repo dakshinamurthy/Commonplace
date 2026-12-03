@@ -605,3 +605,31 @@ button.link {
   display: grid;
   gap: var(--ui-space-4);
 }
+
+/* A saved screenshot as a thumbnail; the full image in a dialog (note attributes R-001). */
+.thumb {
+  width: 112px;
+  height: 84px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--ui-border) solid var(--ui-card-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  cursor: zoom-in;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.full-image {
+  width: min(56rem, calc(100vw - 2rem));
+}
+
+.full-image .screenshot {
+  width: 100%;
+}

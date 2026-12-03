@@ -17,7 +17,7 @@ phases:
   design: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
   plan: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
   build:
-    status: not_started
+    status: in_progress
     definition_of_done:
       set_by: user
       set_at: 2026-12-03
@@ -30,3 +30,4 @@ phases:
 autonomy_log:
   - {gate: "spec, design, plan approval", mode: aggressive, by: agent, decision: approve, reason: "built from signed-off v2; DoDs waived by the user", at: 2026-12-03}
   - {gate: "D-6 add link to a saved note", mode: aggressive, by: agent, decision: edge, reason: "not in v2, but removing the form would silently remove the ability; kept as one more icon, consistent with R-004; shown to the user", at: 2026-12-03}
+  - {gate: "T-001 approval", mode: aggressive, by: agent, decision: approve, reason: "E2E-001 red then green; 323 unit, 165 E2E; real note thumbnail 112x84 of a 1400x396 image, dialog 732 px, Escape closes", at: 2026-12-03}
