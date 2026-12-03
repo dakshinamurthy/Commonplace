@@ -4,7 +4,7 @@ Definition of done (user, "Same as build DoD"): the app is up and running; all t
 
 | Gate | Result | Evidence |
 |------|--------|----------|
-| 1. CI green on the pushed commit | **Not run yet** | Needs a push, which only the user approves. Local equivalents green: lint, typecheck, 323 unit, 163 E2E (dev, preview, demo). |
+| 1. CI green on the pushed commit | Green | PR #9 at f6ba155: runs 47028194677 and 47028198807 passed (lint, typecheck, unit, audit, preview and demo E2E) |
 | 2. App starts with the user's command | Green | `npm run dev` started fresh, ready in 608 ms; `/` 200, `/#/inbox` 200, `/api/page-meta?url=nope` 400 ([launch.txt](launch.txt)) |
 | 3. Smoke flow against the running app | Green after one fix | Stubbed: 28/28 ([smoke-stubbed.txt](smoke-stubbed.txt)). Real walk below. |
 
