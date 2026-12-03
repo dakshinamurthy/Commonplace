@@ -146,7 +146,12 @@ test.describe('E2E-016 delete all data in the demo build', () => {
     await page.getByRole('link', { name: 'Notes', exact: true }).click()
     await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByRole('button', { name: 'Delete all data' }).click()
+    // The app deletes, sets #/inbox, then reloads. The empty message can show before the reload, so
+    // wait for the reload itself; reading the page earlier races it ("Execution context was destroyed").
+    const reloaded = page.waitForEvent('load')
     await page.getByRole('button', { name: 'Yes, delete everything' }).click()
+    await reloaded
+    await expect(page).toHaveURL(/#\/inbox$/)
 
     await expect(page.getByText('No notes yet — upload a screenshot')).toBeVisible()
     expect(await page.evaluate(() => sessionStorage.getItem('deleted'))).toBe('commonplace-demo')

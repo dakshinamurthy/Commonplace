@@ -88,7 +88,10 @@ test.describe('E2E-016 delete all data', () => {
 
     await other.close()
     await page.getByRole('button', { name: 'Delete all data' }).click()
+    // The app sets #/inbox and then reloads, so wait for the reload before reading the page (as E2E-016).
+    const reloaded = page.waitForEvent('load')
     await page.getByRole('button', { name: 'Yes, delete everything' }).click()
+    await reloaded
 
     await expect(page).toHaveURL(/#\/inbox$/)
     await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
