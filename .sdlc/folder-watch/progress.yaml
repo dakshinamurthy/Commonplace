@@ -7,6 +7,7 @@ feature:
     - {question: "Prototype first?", answer: "No", note: "earlier decision: only read/unread gets a prototype", at: 2026-12-03}
     - {question: "How does the app reach a folder?", answer: "The browser's File System Access API (showDirectoryPicker, queryPermission, requestPermission)", by: agent, reason: "matches the user's 'ask user for permission in case it doesn't exist'; keeps reading in the browser, as uploads do. Chromium browsers only.", at: 2026-12-03}
     - {question: "Where does the folder handle live?", answer: "IndexedDB `commonplace-folder` (a browser object, not note data; ADR 0008 allows IndexedDB)", by: agent, at: 2026-12-03}
+    - {question: "How is a read file known?", answer: "By an id the app gives the chosen folder, plus the file's name", by: agent, reason: "the browser reveals only a folder's name, and two folders can share one (review finding 4)", note: "a renamed file is read again; an edited one is not", at: 2026-12-03}
     - {question: "Do folder files become drafts or notes?", answer: "Notes, unread", by: agent, reason: "the request says 'add it to their notes section'; read/unread DoD-1 names folder watch as starting unread", at: 2026-12-03}
 definition_of_done:
   set_by: user

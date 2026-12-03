@@ -7,7 +7,6 @@ const NEEDS_MARKDOWN = `SELECT 1 FROM duckdb_constraints()
   WHERE table_name = 'note' AND constraint_type = 'CHECK' AND constraint_text NOT LIKE '%markdown%'`
 
 const REBUILD_NOTE = `
-BEGIN;
 CREATE TABLE note_rebuilt (
   id VARCHAR PRIMARY KEY,
   title VARCHAR NOT NULL,
@@ -20,10 +19,18 @@ CREATE TABLE note_rebuilt (
 );
 INSERT INTO note_rebuilt SELECT id, title, body, source, attachment_id, captured_at, updated_at, read FROM note;
 DROP TABLE note;
-ALTER TABLE note_rebuilt RENAME TO note;
-COMMIT;`
+ALTER TABLE note_rebuilt RENAME TO note;`
 
+// All or nothing: a failure rolls back and is raised, so the store does not start half rebuilt.
 export async function allowMarkdownNotes(connection: DuckDBConnection): Promise<void> {
   const reader = await connection.runAndReadAll(NEEDS_MARKDOWN)
-  if (reader.getRows().length > 0) await connection.run(REBUILD_NOTE)
+  if (reader.getRows().length === 0) return
+  await connection.run('BEGIN')
+  try {
+    await connection.run(REBUILD_NOTE)
+    await connection.run('COMMIT')
+  } catch (failure) {
+    await connection.run('ROLLBACK')
+    throw failure
+  }
 }

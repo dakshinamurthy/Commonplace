@@ -51,7 +51,7 @@ const setBrowser = (page: Page, change: Partial<Browser>) => page.evaluate((c) =
 
 async function sync(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Sync folder' }).click()
-  await expect(page.getByRole('button', { name: 'Sync folder' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Sync folder' })).toHaveAttribute('aria-busy', 'false')
 }
 
 test('Sync asks for a folder once, reads its new files into unread notes, and never reads a file twice', async ({ page }) => {
@@ -115,4 +115,50 @@ test('a browser that cannot open folders says so', async ({ page }) => {
   await page.goto('/#/you')
   await sync(page)
   await expect(page.getByRole('alert')).toHaveText('This browser cannot open folders. Use Chrome or Edge.')
+})
+
+test('after a refusal, Choose another folder opens the picker and reads that folder', async ({ page }) => {
+  await page.goto('/#/you')
+  await sync(page)
+  await setBrowser(page, { permission: 'prompt', grant: 'denied' })
+  await sync(page)
+  await expect(page.getByRole('alert')).toHaveText('Commonplace needs your permission to read the folder.')
+
+  await putFile(page, 'other.md', text('# From the other folder'))
+  await setBrowser(page, { permission: 'granted' }) // a newly picked folder comes with access
+  await page.getByRole('button', { name: 'Choose another folder' }).click()
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+  expect((await browser(page)).picks).toBe(2)
+})
+
+test('two folders with the same name are two folders: each one is read', async ({ page }) => {
+  await page.goto('/#/you')
+  await putFile(page, 'same.md', text('# Same name, first folder'))
+  await sync(page)
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+
+  // Choosing again gives a new folder id, though the picker returns a folder of the same name.
+  await setBrowser(page, { permission: 'prompt', grant: 'denied' })
+  await sync(page)
+  await setBrowser(page, { permission: 'granted' })
+  await page.getByRole('button', { name: 'Choose another folder' }).click()
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+})
+
+test('a file too large to read is named, and the files after it are still read', async ({ page }) => {
+  await page.goto('/#/you')
+  await putFile(page, 'a-huge.md', text('x'.repeat(1024 * 1024 + 1)))
+  await putFile(page, 'b-small.md', text('# Small'))
+  await sync(page)
+  await expect(page.getByRole('alert')).toHaveText(`Added 1 new note from ${FOLDER}. Not read: a-huge.md: Markdown files over 1 MB are not read.`)
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem').filter({ hasText: 'Small' })).toBeVisible()
+})
+
+test('cancelling the folder picker reads nothing and says so', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { showDirectoryPicker: () => Promise.reject(new DOMException('The user aborted a request.', 'AbortError')) })
+  })
+  await page.goto('/#/you')
+  await sync(page)
+  await expect(page.getByRole('status')).toHaveText('No folder chosen.')
 })

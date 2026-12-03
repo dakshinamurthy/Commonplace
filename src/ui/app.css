@@ -354,6 +354,11 @@ mark {
   margin: 0;
   max-width: 28rem;
   font-size: var(--ui-type-small);
+  overflow-wrap: anywhere;
+}
+
+.sync-outcome:empty {
+  display: none;
 }
 
 .menu button {

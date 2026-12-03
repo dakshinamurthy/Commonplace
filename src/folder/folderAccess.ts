@@ -14,11 +14,15 @@ export type Folder = FileSystemDirectoryHandle & {
 }
 type Picker = (options: ReadMode & { id: string }) => Promise<Folder>
 
+// A chosen folder and the id the app gave it. The browser reveals only a folder's name, and two
+// folders can share one, so read files are recorded under this id, not the name.
+export type ChosenFolder = { folder: Folder; id: string }
+
 export type FolderAccess =
   | { state: 'unsupported' }
   | { state: 'none' }
-  | { state: 'ask'; folder: Folder }
-  | { state: 'granted'; folder: Folder }
+  | { state: 'ask'; chosen: ChosenFolder }
+  | { state: 'granted'; chosen: ChosenFolder }
 
 const DATABASE = 'commonplace-folder'
 const HANDLES = 'handles'
@@ -34,11 +38,17 @@ function handles() {
 }
 
 // Whether a folder was chosen, and whether the browser still lets the app read it (DoD-1).
+// A folder that was moved or deleted since it was chosen counts as none, so Sync offers the picker.
 export async function checkAccess(): Promise<FolderAccess> {
   if (!picker()) return { state: 'unsupported' }
-  const folder = (await (await handles()).get(HANDLES, KEY)) as Folder | undefined
-  if (!folder) return { state: 'none' }
-  return (await folder.queryPermission(READ)) === 'granted' ? { state: 'granted', folder } : { state: 'ask', folder }
+  const chosen = (await (await handles()).get(HANDLES, KEY)) as ChosenFolder | undefined
+  if (!chosen?.folder) return { state: 'none' }
+  try {
+    return (await chosen.folder.queryPermission(READ)) === 'granted' ? { state: 'granted', chosen } : { state: 'ask', chosen }
+  } catch (failure) {
+    if (failure instanceof DOMException && failure.name === 'NotFoundError') return { state: 'none' }
+    throw failure
+  }
 }
 
 // Asks the user to let the app read the folder again (DoD-2). Needs a click to have just happened.
@@ -47,13 +57,14 @@ export async function askAccess(folder: Folder): Promise<boolean> {
 }
 
 // The user picks a folder; choosing it grants read access. Undefined when they cancel the picker.
-export async function chooseFolder(): Promise<Folder | undefined> {
+// Choosing again replaces the folder; files read from the old one stay recorded under its id.
+export async function chooseFolder(): Promise<ChosenFolder | undefined> {
   const pick = picker()
   if (!pick) return undefined
   try {
-    const folder = await pick({ ...READ, id: 'commonplace-folder' })
-    await (await handles()).put(HANDLES, folder, KEY)
-    return folder
+    const chosen = { folder: await pick({ ...READ, id: 'commonplace-folder' }), id: crypto.randomUUID() }
+    await (await handles()).put(HANDLES, chosen, KEY)
+    return chosen
   } catch (failure) {
     if (failure instanceof DOMException && failure.name === 'AbortError') return undefined
     throw failure

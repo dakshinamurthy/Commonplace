@@ -35,7 +35,12 @@ export async function imageNote(file: File, now: string): Promise<FolderNote> {
   return { ok: true, note: { ...baseNote(file.name, now), source: 'screenshot', attachmentId: image.id }, image }
 }
 
+// A note's text is for reading, not for whole books: larger markdown files are named and skipped.
+export const MAX_MARKDOWN_BYTES = 1024 * 1024
+export const MARKDOWN_TOO_LARGE = 'Markdown files over 1 MB are not read.'
+
 export async function folderNote(file: File, now: string): Promise<FolderNote> {
   if (IMAGE.test(file.name)) return imageNote(file, now)
+  if (file.size > MAX_MARKDOWN_BYTES) return { ok: false, reason: MARKDOWN_TOO_LARGE }
   return { ok: true, note: markdownNote(file.name, await file.text(), now) }
 }

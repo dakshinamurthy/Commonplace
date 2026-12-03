@@ -4,11 +4,11 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DuckDBInstance } from '@duckdb/node-api'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { counts, deleteAll } from './adminStore.ts'
 import { Store } from './database.ts'
-import { addFolderFile, newPaths } from './folderStore.ts'
-import { listNotes, readNoteById } from './notesStore.ts'
+import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
+import { listNotes, readNoteById, writeNote } from './notesStore.ts'
 import { SCHEMA } from './schema.ts'
 
 const NOW = '2026-12-03T10:00:00.000Z'
@@ -20,13 +20,12 @@ beforeEach(() => {
 
 afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
-function markdownNote(id: string) {
-  return { id, title: 'Reading list', text: '# Reading list\nhttps://duckdb.org/', tags: [], urls: ['https://duckdb.org/'], source: 'markdown' as const, capturedAt: NOW, updatedAt: NOW, read: true }
+function markdownFile(path: string): FolderFileRequest {
+  return { path, note: { title: 'Reading list', text: '# Reading list\nhttps://duckdb.org/', tags: [], urls: ['https://duckdb.org/'], source: 'markdown' } }
 }
 
-function screenshotFile(path: string) {
-  const note = { ...markdownNote(`note-${path}`), title: 'shot.png', text: '', urls: [], source: 'screenshot' as const, attachmentId: 'img-1' }
-  return { path, note, attachment: { id: 'img-1', mime: 'image/png', data: Buffer.from([0x89, 0x50]) } }
+function screenshotFile(path: string): FolderFileRequest {
+  return { path, note: { title: 'shot.png', text: '', tags: [], urls: [], source: 'screenshot' }, image: { mime: 'image/png', data: Buffer.from([0x89, 0x50]) } }
 }
 
 // A store as it was before folder watch: the note table allows only screenshots and links.
@@ -44,12 +43,42 @@ async function storeBeforeFolderWatch(): Promise<string> {
 
 test('a file is read once: its note is added unread, and the same path again adds nothing (DoD-4)', async () => {
   const store = await Store.open(':memory:')
-  expect(await addFolderFile(store, { path: 'Notes/list.md', note: markdownNote('m1') })).toEqual({ added: true })
-  expect(await addFolderFile(store, { path: 'Notes/list.md', note: markdownNote('m2') })).toEqual({ added: false })
+  const { noteId } = await addFolderFile(store, markdownFile('folder-1/list.md'))
+  expect(await addFolderFile(store, markdownFile('folder-1/list.md'))).toEqual({})
   const notes = await listNotes(store)
-  expect(notes.map((note) => [note.id, note.source, note.read])).toEqual([['m1', 'markdown', false]])
+  expect(notes.map((note) => [note.id, note.source, note.read])).toEqual([[noteId, 'markdown', false]])
   expect(notes[0]?.urls).toEqual(['https://duckdb.org/'])
   store.close()
+})
+
+test('the store makes the ids, so a folder file cannot overwrite another note', async () => {
+  const store = await Store.open(':memory:')
+  await store.transaction((tx) => writeNote(tx, { id: 'kept', title: 'Kept', text: '', tags: [], urls: [], source: 'link', capturedAt: NOW, updatedAt: NOW, read: true }))
+  const sneaky = { ...markdownFile('folder-1/x.md'), note: { ...markdownFile('x').note, id: 'kept' } } as FolderFileRequest
+  const { noteId } = await addFolderFile(store, sneaky)
+  expect(noteId).not.toBe('kept')
+  expect((await readNoteById(store, 'kept'))?.title).toBe('Kept')
+  store.close()
+})
+
+describe('what the store refuses', () => {
+  const refusals: [string, FolderFileRequest][] = [
+    ['a link note', { ...markdownFile('p'), note: { ...markdownFile('p').note, source: 'link' as never } }],
+    ['a title over 200 characters', { ...markdownFile('p'), note: { ...markdownFile('p').note, title: 'x'.repeat(201) } }],
+    ['a URL that is not http(s)', { ...markdownFile('p'), note: { ...markdownFile('p').note, urls: ['javascript:alert(1)'] } }],
+    ['URLs that are not a list', { ...markdownFile('p'), note: { ...markdownFile('p').note, urls: 'https://x.org' as never } }],
+    ['a screenshot without its image', { ...screenshotFile('p'), image: undefined }],
+    ['a markdown note with an image', { ...markdownFile('p'), image: screenshotFile('p').image }],
+    ['an image that is not PNG, JPEG or WebP', { ...screenshotFile('p'), image: { mime: 'text/html', data: Buffer.from('<b>') } }],
+    ['an empty path', markdownFile('')],
+  ]
+  test.each(refusals)('%s', async (_, file) => {
+    const store = await Store.open(':memory:')
+    await expect(addFolderFile(store, file)).rejects.toMatchObject({ status: 400 })
+    expect((await counts(store)).notes).toBe(0)
+    expect(await newPaths(store, ['p'])).toEqual(['p'])
+    store.close()
+  })
 })
 
 test('only paths never read before are new', async () => {
@@ -63,7 +92,7 @@ test('only paths never read before are new', async () => {
 
 test('Delete all keeps the record of read files, so a Sync does not bring deleted notes back', async () => {
   const store = await Store.open(':memory:')
-  await addFolderFile(store, { path: 'Notes/list.md', note: markdownNote('m1') })
+  await addFolderFile(store, markdownFile('Notes/list.md'))
   await deleteAll(store)
   expect((await counts(store)).notes).toBe(0)
   expect(await newPaths(store, ['Notes/list.md'])).toEqual([])
@@ -73,11 +102,11 @@ test('Delete all keeps the record of read files, so a Sync does not bring delete
 test('a store made before folder watch takes markdown notes and keeps its own', async () => {
   const path = await storeBeforeFolderWatch()
   let store = await Store.open(path)
-  expect(await addFolderFile(store, { path: 'Notes/list.md', note: markdownNote('m1') })).toEqual({ added: true })
+  const { noteId } = await addFolderFile(store, markdownFile('Notes/list.md'))
   expect((await readNoteById(store, 'old'))?.read).toBe(false)
   store.close()
 
   store = await Store.open(path) // a second start finds nothing left to rebuild
-  expect((await listNotes(store)).map((note) => note.id).sort()).toEqual(['m1', 'old'])
+  expect((await listNotes(store)).map((note) => note.id).sort()).toEqual([noteId, 'old'].sort())
   store.close()
 })

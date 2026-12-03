@@ -2,9 +2,9 @@ import type { Store } from './database.ts'
 import { decodedId, RequestError } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
-import { addFolderFile, type FolderFile, newPaths } from './folderStore.ts'
+import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
-import { type Note, type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
+import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
 export type Body = Record<string, unknown>
 type Handler = (store: Store, params: string[], body: Body) => Promise<unknown>
@@ -60,13 +60,11 @@ function stringsOf(value: unknown): string[] {
   return value
 }
 
-// A folder note is a screenshot (with its image) or a markdown file; nothing else is accepted.
-function folderFileOf(body: Body): FolderFile {
-  const note = body.note as Note | undefined
-  if (typeof body.path !== 'string' || !note || (note.source !== 'screenshot' && note.source !== 'markdown')) {
-    throw new RequestError(400, 'Send a folder file: a path and a screenshot or markdown note.')
-  }
-  return { path: body.path, note, attachment: attachmentOf(body.attachment as WireAttachment | undefined) }
+// The body as sent; folderStore checks every field before anything is written.
+function folderFileOf(body: Body): FolderFileRequest {
+  const image = body.attachment as { mime?: unknown; base64?: unknown } | undefined
+  if (image && (typeof image.mime !== 'string' || typeof image.base64 !== 'string')) throw new RequestError(400, 'Send the image as its type and base64 bytes.')
+  return { path: body.path as string, note: body.note as FolderFileRequest['note'], image: image && { mime: image.mime as string, data: Buffer.from(image.base64 as string, 'base64') } }
 }
 
 function importedOf(body: Body): BrowserData {

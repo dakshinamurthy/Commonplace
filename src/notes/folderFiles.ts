@@ -9,8 +9,10 @@ export async function newFolderPaths(paths: string[]): Promise<string[]> {
 }
 
 // Adds the note made from one folder file, with its image if it has one, and records the path as
-// read. `added` is false when the path was already read: nothing is written twice.
-export async function addFolderFile(path: string, note: Note, image?: { id: string; mime: string; data: Blob }): Promise<boolean> {
-  const attachment = image && { id: image.id, mime: image.mime, base64: await base64Of(image.data) }
-  return (await store<{ added: boolean }>('POST', '/folder/files', { path, note, attachment })).added
+// read. The store gives the note its id and returns it; undefined when the path was already read,
+// so nothing is written twice.
+export async function addFolderFile(path: string, note: Note, image?: { id: string; mime: string; data: Blob }): Promise<string | undefined> {
+  const attachment = image && { mime: image.mime, base64: await base64Of(image.data) }
+  const { title, text, tags, urls, source } = note
+  return (await store<{ noteId?: string }>('POST', '/folder/files', { path, note: { title, text, tags, urls, source }, attachment })).noteId
 }
