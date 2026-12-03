@@ -1,0 +1,14 @@
+feature:
+  slug: note-attributes
+  request: "Once the note is saved, display the image as a thumbnail instead of a large image. I do not want all the fields to be displayed as a form, but instead as attributes of the note that can be edited. Move the text box title beside the box instead of above it."
+  started_at: 2026-12-03
+autonomy:
+  mode: aggressive   # carried over from the user's switch on 2026-12-03
+phases:
+  prototype:
+    status: completed
+    signed_off: v1
+    signed_off_at: 2026-12-03
+    said: "Sign off v1"
+    sha: 3c80c7a9b3d367b8693831ade53aee9e56e7d5dc065343725423240b08b5ad50
+    scope: "saved note page only; draft review unchanged (asked, not extended)"

@@ -9,4 +9,4 @@ Questions:
 
 ## v1 (2026-12-03)
 
-_Awaiting feedback._
+- "Sign off v1" → **signed off**. Scope: the saved note page only; the draft review keeps its form (asked; not extended).
