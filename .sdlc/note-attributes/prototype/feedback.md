@@ -14,4 +14,4 @@ Questions:
 
 ## v2 (2026-12-03)
 
-_Awaiting feedback._
+- "Sign off v2" → **signed off**, replacing v1.

@@ -7,8 +7,9 @@ autonomy:
 phases:
   prototype:
     status: completed
-    signed_off: v1
+    signed_off: v2
+    previously_signed_off: [v1]
     signed_off_at: 2026-12-03
-    said: "Sign off v1"
-    sha: 3c80c7a9b3d367b8693831ade53aee9e56e7d5dc065343725423240b08b5ad50
-    scope: "saved note page only; draft review unchanged (asked, not extended)"
+    said: "Sign off v2"
+    sha: c910dd0cf7adee99b691024dc4e92785df1f307a1c05971051937cd3ad66532c
+    scope: "saved note page only; draft review unchanged (asked, not extended). v2: every action is an icon; delete confirmation and + New stay words"
