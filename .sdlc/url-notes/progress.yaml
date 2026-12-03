@@ -158,6 +158,7 @@ phases:
         status: done
         tests: [TC-012]
         red_first: "failed on the missing link at the top of the body"
+        dropped: "export was removed from the app (PR #7, c9d97ea); on rebase this task's export changes were dropped with it, keeping only its .ts import-extension fix"
         user: "Ignore export. I am not interested in it." (2026-12-03): export is out of scope from here; T-007 stays as built, no further export work
         design_change: "D-10 amended: kept the front matter's four keys (M-3) with source = the link, instead of adding source: link and url:"
         also: "added .ts extensions to the two server imports (and allowImportingTsExtensions) to clear Vite's native-config-loader warning from T-002"
