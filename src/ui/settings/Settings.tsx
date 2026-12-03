@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Icon } from '../Icon'
 import { type DeleteAllState, useDeleteAll } from './useDeleteAll'
 
-// Settings (wireframe 2): a button in the Notes header that opens the one setting there is, Delete
-// all data (D-24, SC-001). The panel is part of the page, so there is no dialog to trap focus.
+// Settings: a gear at the right of the title row on every screen (moved from the Notes header on
+// 2026-12-03, at the user's request) that opens the one setting there is, Delete all data (D-24,
+// SC-001). The panel drops down under the gear like + New's menu; it is not a dialog, so no focus trap.
 export function Settings() {
   const [open, setOpen] = useState(false)
   return (
-    <>
+    <div className="settings-menu">
       <button type="button" className="icon-button" aria-label="Settings" title="Settings" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="gear" />
       </button>
@@ -16,7 +17,7 @@ export function Settings() {
           <DeleteAll />
         </section>
       )}
-    </>
+    </div>
   )
 }
 

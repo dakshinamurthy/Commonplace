@@ -328,8 +328,22 @@ mark {
   margin: 0 0 var(--ui-space-1);
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.settings-menu {
+  position: relative;
+}
+
 .settings {
-  margin-top: var(--ui-space-3);
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--ui-space-2));
+  z-index: 10;
+  min-width: 16rem;
 }
 
 /* Side-by-side actions (Edit and Delete note) need a gap; they sit inline. */
