@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { sourceOf } from '../../notes'
+import { sourceLabel } from '../../notes'
 import { highlightSegments } from '../../search'
 import { routeHash } from '../routes'
 import { titleOf, whenOf } from './draftLabels'
@@ -48,7 +48,7 @@ function NoteRow({ item, selectedId }: { item: Extract<YouItem, { kind: 'note' }
         <Highlighted text={note.title} terms={terms} />
       </a>
       <span className="hint you-meta">
-        {whenOf(note.capturedAt)} · {sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}
+        {whenOf(note.capturedAt)} · {sourceLabel(note)}
       </span>
       {note.text && <span className="hint you-snippet">{note.text}</span>}
     </div>
@@ -64,7 +64,7 @@ function DraftRow({ item: { draft }, openId, onOpen }: DraftRowProps) {
         {titleOf(draft)}
       </button>
       <span className="hint you-meta">
-        <span className="draft-tag">Draft · to review</span> {whenOf(draft.capturedAt)} · {sourceOf(draft) === 'link' ? 'Link' : 'Screenshot'}
+        <span className="draft-tag">Draft · to review</span> {whenOf(draft.capturedAt)} · {sourceLabel(draft)}
       </span>
     </div>
   )

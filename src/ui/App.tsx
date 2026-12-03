@@ -8,6 +8,7 @@ import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
 import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
+import { SyncFolder } from './SyncFolder'
 import { Settings } from './settings/Settings'
 import { You } from './you/You'
 import { unreadCount } from './you/youItems'
@@ -78,6 +79,7 @@ function TitleRow() {
     <div className="title-row">
       <h1>Commonplace</h1>
       <div className="header-actions">
+        <SyncFolder />
         <NewMenu />
         <Settings />
       </div>

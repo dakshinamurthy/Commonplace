@@ -1,9 +1,10 @@
 import type { Store } from './database.ts'
-import { decodedId } from './requestError.ts'
+import { decodedId, RequestError } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
+import { addFolderFile, type FolderFile, newPaths } from './folderStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
-import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
+import { type Note, type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
 export type Body = Record<string, unknown>
 type Handler = (store: Store, params: string[], body: Body) => Promise<unknown>
@@ -43,6 +44,8 @@ export const ROUTES: Route[] = [
   route('POST', '/delete-all', (store) => deleteAll(store)),
   route('GET', '/counts', (store) => counts(store)),
   route('GET', '/import', (store) => importStatus(store)),
+  route('POST', '/folder/new', async (store, _, body) => ({ paths: await newPaths(store, stringsOf(body.paths)) })),
+  route('POST', '/folder/files', (store, _, body) => addFolderFile(store, folderFileOf(body))),
   route('POST', '/import', (store, _, body) => importBrowserData(store, importedOf(body))),
 ]
 
@@ -50,6 +53,20 @@ export const ROUTES: Route[] = [
 function editsOf(body: Body): Partial<NoteEdits> {
   const { title, text, tags, urls } = (body.fields ?? {}) as Partial<NoteEdits>
   return Object.fromEntries(Object.entries({ title, text, tags, urls }).filter(([, value]) => value !== undefined))
+}
+
+function stringsOf(value: unknown): string[] {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) throw new RequestError(400, 'Send a list of paths.')
+  return value
+}
+
+// A folder note is a screenshot (with its image) or a markdown file; nothing else is accepted.
+function folderFileOf(body: Body): FolderFile {
+  const note = body.note as Note | undefined
+  if (typeof body.path !== 'string' || !note || (note.source !== 'screenshot' && note.source !== 'markdown')) {
+    throw new RequestError(400, 'Send a folder file: a path and a screenshot or markdown note.')
+  }
+  return { path: body.path, note, attachment: attachmentOf(body.attachment as WireAttachment | undefined) }
 }
 
 function importedOf(body: Body): BrowserData {

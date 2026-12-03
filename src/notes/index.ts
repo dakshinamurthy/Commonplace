@@ -14,4 +14,5 @@ export { countNotes, getAttachment, getNote, listNotes, removeUrl, setNoteRead, 
 export type { UpdateResult } from './notes'
 export { safeHttpUrl } from './safeUrl'
 export type { Attachment, Draft, Note, NoteEdits, Source } from './types'
-export { sourceOf } from './types'
+export { sourceLabel, sourceOf } from './types'
+export { addFolderFile, newFolderPaths } from './folderFiles'

@@ -343,6 +343,19 @@ mark {
   position: relative;
 }
 
+/* Sync folder: the outcome sits to the left of the button, in small text. */
+.sync-folder {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.sync-outcome {
+  margin: 0;
+  max-width: 28rem;
+  font-size: var(--ui-type-small);
+}
+
 .menu button {
   display: flex;
   align-items: center;

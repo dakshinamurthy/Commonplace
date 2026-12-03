@@ -1,0 +1,29 @@
+import type { DuckDBConnection } from '@duckdb/node-api'
+
+// Stores made before folder watch only allow 'screenshot' and 'link' notes. DuckDB cannot change a
+// CHECK constraint in place, so the note table is rebuilt once with the same columns and rows.
+// Edges point at note ids, not at the table, so they need no change (schema.ts has no foreign keys).
+const NEEDS_MARKDOWN = `SELECT 1 FROM duckdb_constraints()
+  WHERE table_name = 'note' AND constraint_type = 'CHECK' AND constraint_text NOT LIKE '%markdown%'`
+
+const REBUILD_NOTE = `
+BEGIN;
+CREATE TABLE note_rebuilt (
+  id VARCHAR PRIMARY KEY,
+  title VARCHAR NOT NULL,
+  body VARCHAR NOT NULL,
+  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown')),
+  attachment_id VARCHAR,
+  captured_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  read BOOLEAN DEFAULT true
+);
+INSERT INTO note_rebuilt SELECT id, title, body, source, attachment_id, captured_at, updated_at, read FROM note;
+DROP TABLE note;
+ALTER TABLE note_rebuilt RENAME TO note;
+COMMIT;`
+
+export async function allowMarkdownNotes(connection: DuckDBConnection): Promise<void> {
+  const reader = await connection.runAndReadAll(NEEDS_MARKDOWN)
+  if (reader.getRows().length > 0) await connection.run(REBUILD_NOTE)
+}
