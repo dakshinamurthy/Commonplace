@@ -23,6 +23,7 @@ export type Draft = {
   urls: string[]
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
+  read?: boolean // set by the store; a new draft is unread
 }
 
 export type Note = {
@@ -35,6 +36,7 @@ export type Note = {
   attachmentId?: string // a screenshot's image; a link has none
   capturedAt: string
   updatedAt: string
+  read: boolean // false until the note is opened (read-unread DoD-1, DoD-2)
 }
 
 // What the reviewer typed into the draft form; Keep turns it into a Note.

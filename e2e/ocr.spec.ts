@@ -9,7 +9,7 @@ test.describe.configure({ timeout: 90_000 })
 // E2E-001, steps 1-3 (search is T-006): the screenshot's text and link show in the draft, the link
 // opens safely, and Keep makes a note that still has them (R-002, R-003, M-7).
 test('E2E-001 steps 1-3: OCR text and a safe link appear in the draft and survive Keep', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, await guideAgent(page))
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
 
@@ -34,7 +34,7 @@ test('E2E-001 steps 1-3: OCR text and a safe link appear in the draft and surviv
 
 // E2E-011 / TC-011: an image with no text says so, and can still be kept (R-002).
 test('E2E-011 an image with no text shows "No text found" and can be kept', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
 
   await expect(page.getByText('No text found')).toBeVisible(OCR_WAIT)
@@ -49,7 +49,7 @@ test('E2E-011 an image with no text shows "No text found" and can be kept', asyn
 
 // UF-SEC-1 (F-7, M-7): text that is a script address is shown as text and is never a link.
 test('a screenshot whose text is javascript:alert(1) shows it as text, with no link', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, await hostile(page))
 
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/javascript/i, OCR_WAIT)
@@ -72,7 +72,7 @@ test('E2E-020 only this origin is contacted during upload and OCR, with no CSP v
   const consoleErrors: string[] = []
   page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()))
 
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, await guideAgent(page))
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/Agent guide/, OCR_WAIT)
   violations.push(...(await page.evaluate(() => (window as unknown as { __violations?: string[] }).__violations ?? [])))
@@ -89,7 +89,7 @@ test('E2E-020 only this origin is contacted during upload and OCR, with no CSP v
 // TC-SEC-010, in the browser: Discard while OCR is running leaves no draft and no image, even after
 // the read would have finished (F-10, M-10).
 test('Discard during OCR leaves nothing behind, even after the reading would have finished', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, await guideAgent(page))
   await expect(page.getByRole('button', { name: 'Discard' })).toBeVisible()
 

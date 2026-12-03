@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getNote, type Note, removeUrl, sourceOf, type UpdateResult, updateNote } from '../../notes'
+import { getNote, type Note, removeUrl, setNoteRead, sourceOf, type UpdateResult, updateNote } from '../../notes'
 import { logFailure } from '../logFailure'
+import { ReadToggle } from '../ReadToggle'
 import { NOTE_NOT_FOUND } from '../messages'
 import { Icon } from '../Icon'
 import { LinkCard, type SaveLink } from '../LinkCard'
@@ -20,7 +21,9 @@ function useNote(id: string): [NoteState, (saved: Note) => void] {
     let cancelled = false
     getNote(id).then(
       (note) => {
-        if (!cancelled) setState({ status: 'ready', note })
+        if (cancelled) return
+        setState({ status: 'ready', note: note && { ...note, read: true } })
+        if (note && !note.read) markRead(note.id)
       },
       (error: unknown) => {
         logFailure('Could not read the note.', error)
@@ -33,6 +36,15 @@ function useNote(id: string): [NoteState, (saved: Note) => void] {
   }, [id])
 
   return [state, (note) => setState({ status: 'ready', note })]
+}
+
+// Opening a note marks it read (DoD-2), once, when it loads: marking it unread afterwards keeps it
+// unread while it stays open (DoD-3). The list follows through the search index.
+function markRead(id: string): void {
+  setNoteRead(id, true).then(
+    () => reindexNote(id),
+    (failure: unknown) => logFailure('Could not mark the note read.', failure),
+  )
 }
 
 // A kept note. Title, text, tags and URLs are untrusted, so they are rendered as text, and a URL
@@ -54,12 +66,19 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
           <h2>{note.title}</h2>
           <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}</p>
         </div>
+        <ReadToggle read={note.read} onChange={(read) => changeRead(note, read, onSaved)} />
         <DeleteNote id={note.id} />
       </div>
       <NoteAttributes note={note} onSaved={onSaved} links={<UrlList note={note} onSaved={onSaved} />} />
       <RelatedPanels note={note} />
     </article>
   )
+}
+
+async function changeRead(note: Note, read: boolean, onSaved: (saved: Note) => void): Promise<void> {
+  await setNoteRead(note.id, read)
+  onSaved({ ...note, read })
+  await reindexNote(note.id)
 }
 
 // Each link as a card (R-007). Editing or deleting one saves the note at once, through the same

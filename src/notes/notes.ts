@@ -41,6 +41,11 @@ export async function updateNote(id: string, edits: NoteEdits, changed: Array<ke
   return orStorageFull(() => store<UpdateResult>('PUT', `/notes${idPath(id)}`, { fields }))
 }
 
+// Read and unread: opening a note marks it read; the user can mark it unread again (DoD-2, DoD-3).
+export async function setNoteRead(id: string, read: boolean): Promise<void> {
+  await store('POST', `/notes${idPath(id)}/read`, { read })
+}
+
 // Takes one URL off a note, keeping the rest in order (a wrong or unwanted link OCR picked up).
 export function removeUrl(id: string, url: string): Promise<UpdateResult> {
   return store<UpdateResult>('POST', `/notes${idPath(id)}/remove-url`, { url })

@@ -6,8 +6,11 @@ const NOTE_ID = '123e4567-e89b-42d3-a456-426614174000'
 
 describe('parseRoute', () => {
   it.each([
-    ['#/inbox', { screen: 'inbox' }],
-    ['#/notes', { screen: 'notes' }],
+    ['#/you', { screen: 'you' }],
+    ['#/discover', { screen: 'discover' }],
+    // The addresses from before You still open it, so saved links keep working.
+    ['#/inbox', { screen: 'you' }],
+    ['#/notes', { screen: 'you' }],
     ['#/graph', { screen: 'graph' }],
     [`#/notes/${NOTE_ID}`, { screen: 'note', id: NOTE_ID }],
     [`#/notes/${NOTE_ID.toUpperCase()}`, { screen: 'note', id: NOTE_ID }],
@@ -15,8 +18,8 @@ describe('parseRoute', () => {
     expect(parseRoute(hash)).toEqual(expected)
   })
 
-  it.each([[''], ['#'], ['#/'], ['#/nowhere'], ['#/inbox/extra']])('sends %j to the Inbox', (hash) => {
-    expect(parseRoute(hash)).toEqual({ screen: 'inbox' })
+  it.each([[''], ['#'], ['#/'], ['#/nowhere'], ['#/you/extra']])('sends %j to You', (hash) => {
+    expect(parseRoute(hash)).toEqual({ screen: 'you' })
   })
 
   // TC-SEC-015 (M-11, F-7 routes): a note address that is not exactly one UUID is "Note not found".

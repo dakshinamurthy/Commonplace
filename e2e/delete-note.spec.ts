@@ -3,7 +3,7 @@ import { blankScreenshot, upload } from './fixtures/upload'
 
 // A kept note with two URLs and the tag ai-coding (so two such notes are suggested as related), made through the UI (upload, then Keep).
 async function keepNote(page: Page, title: string): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Text', { exact: true }).fill('Body about agents')
@@ -46,8 +46,8 @@ test('a deleted note leaves the list, search and its backlinks, and stays gone a
   await page.getByRole('button', { name: 'Delete note', exact: true }).click()
   await page.getByRole('button', { name: 'Yes, delete note' }).click()
 
-  await expect(page).toHaveURL(/#\/notes$/)
-  const list = page.getByRole('list', { name: 'Notes' })
+  await expect(page).toHaveURL(/#\/you$/)
+  const list = page.getByRole('list', { name: 'You' })
   await expect(list.getByRole('link')).toHaveCount(1)
   await page.getByRole('searchbox').fill('patterns')
   await expect(page.getByText('No notes match')).toBeVisible()
@@ -57,7 +57,7 @@ test('a deleted note leaves the list, search and its backlinks, and stays gone a
 })
 
 test('web addresses in a note text are links; a split address is one link and a home page stays text', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Colab launcher')
   await page.getByLabel('Text', { exact: true }).fill('Launcher: https://github.com/\nalesha-pro/tools and https://x.com')
@@ -72,7 +72,7 @@ test('web addresses in a note text are links; a split address is one link and a 
 })
 
 test('a detected URL can be removed from the draft before Keep, and the note never gets it', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Draft links')
   await page.getByLabel('URLs', { exact: true }).fill('https://example.com/guide\nhttps://example.com/wrong')

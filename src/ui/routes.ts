@@ -1,9 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-// D-19: three tabs on hash routes, so static hosting and the single-file demo both work.
+// D-19: tabs on hash routes. You and Discover (read-unread prototype v2) replace Inbox and Notes;
+// the old addresses still open You, so saved links keep working.
 export type Route =
-  | { screen: 'inbox' }
-  | { screen: 'notes' }
+  | { screen: 'you' }
+  | { screen: 'discover' }
   | { screen: 'graph' }
   | { screen: 'note'; id: string }
   // A note address that is not exactly one UUID. It carries no id, so a crafted address can neither
@@ -11,15 +12,15 @@ export type Route =
   | { screen: 'note-not-found' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const INBOX: Route = { screen: 'inbox' }
+const YOU: Route = { screen: 'you' }
 
-// Anything that is not exactly one of the routes is the Inbox, except an address under `#/notes/`
+// Anything that is not exactly one of the routes is You, except an address under `#/notes/`
 // that is not exactly one UUID, which is "Note not found" (security review, route params).
 export function parseRoute(hash: string): Route {
   const [prefix, first, second, ...extra] = hash.split('/')
-  if (prefix !== '#') return INBOX
+  if (prefix !== '#') return YOU
   if (first === 'notes' && second !== undefined) return parseNoteId(second, extra)
-  if (second !== undefined || extra.length > 0) return INBOX
+  if (second !== undefined || extra.length > 0) return YOU
   return parseTab(first)
 }
 
@@ -29,14 +30,14 @@ function parseNoteId(id: string, extra: string[]): Route {
 }
 
 function parseTab(name: string | undefined): Route {
-  if (name === 'notes') return { screen: 'notes' }
+  if (name === 'discover') return { screen: 'discover' }
   if (name === 'graph') return { screen: 'graph' }
-  return INBOX
+  return YOU
 }
 
 export function routeHash(route: Route): string {
   if (route.screen === 'note') return `#/notes/${route.id}`
-  if (route.screen === 'note-not-found') return '#/notes'
+  if (route.screen === 'note-not-found') return '#/you'
   return `#/${route.screen}`
 }
 

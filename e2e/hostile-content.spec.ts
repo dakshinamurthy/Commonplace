@@ -49,13 +49,13 @@ async function expectInert(page: Page): Promise<void> {
 }
 
 async function openNote(page: Page, title: string): Promise<void> {
-  await page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: title, exact: true }).click()
+  await page.getByRole('list', { name: 'You' }).getByRole('link', { name: title, exact: true }).click()
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
 }
 
 // Step 1 and 2 of E2E-018 in the Inbox: the OCR text, the URL field, the title and the tags.
 async function captureHostileNote(page: Page): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, await hostile(page))
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/javascript/i, OCR_WAIT)
   await expect(page.locator('a[href^="javascript" i]')).toHaveCount(0)
@@ -112,7 +112,7 @@ test('E2E-018 note text, search results, related and backlinks, the repeated hin
   const body = `${IMG} ${SCRIPT} ${JS_URL}`
 
   // A second note with a hostile body, tag and title, linked to the first.
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(`${IMG} second`)
   await page.getByLabel('Text', { exact: true }).fill(body)
@@ -128,19 +128,19 @@ test('E2E-018 note text, search results, related and backlinks, the repeated hin
   const linked = page.getByRole('region', { name: 'Links and backlinks' })
   await expect(linked.getByRole('link', { name: IMG, exact: true })).toBeVisible()
   await expectInert(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
   await openNote(page, IMG)
   await expect(page.getByRole('region', { name: 'Links and backlinks' })).toContainText(`linked from ${IMG} second`)
   await expectInert(page)
 
   // Search results, with the matched word marked.
   await page.getByRole('searchbox').fill('onerror')
-  await expect(page.getByRole('list', { name: 'Notes' }).getByRole('link')).toHaveCount(2)
-  await expect(page.getByRole('list', { name: 'Notes' }).locator('mark').first()).toContainText('onerror')
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('link')).toHaveCount(2)
+  await expect(page.getByRole('list', { name: 'You' }).locator('mark').first()).toContainText('onerror')
   await expectInert(page)
 
   // The repeated-idea hint, which names the first note by its title.
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, await hostile(page))
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/javascript/i, OCR_WAIT)
   await page.getByLabel('Title', { exact: true }).fill(IMG)

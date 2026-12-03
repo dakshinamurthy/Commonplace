@@ -13,13 +13,14 @@ export type Draft = {
   urls: string[]
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
+  read: boolean
 }
 export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>>
 export type Attachment = { id: string; mime: string; data: Uint8Array }
 
 const DRAFT_MISSING = { ok: false as const, reason: 'missing' as const, message: 'This draft no longer exists.' }
 
-const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls,
+const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, read,
   ${isoOf('captured_at')} AS captured_at FROM draft`
 
 function draftOf(row: Row): Draft {
@@ -33,6 +34,7 @@ function draftOf(row: Row): Draft {
     urls: row.urls as string[],
     ocrStatus: row.ocr_status as Draft['ocrStatus'],
     capturedAt: String(row.captured_at),
+    read: row.read === true,
   }
 }
 
@@ -42,9 +44,10 @@ async function readDraft(tx: Tx, id: string): Promise<Draft | undefined> {
 }
 
 export async function writeDraft(tx: Tx, draft: Draft): Promise<void> {
-  await tx.run(`INSERT OR REPLACE INTO draft VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ)`, [
+  await tx.run(`INSERT OR REPLACE INTO draft (id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, captured_at, read)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ, $10)`, [
     draft.id, draft.source, draft.attachmentId ?? null, draft.title ?? null, draft.fetchStatus ?? null,
-    draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt,
+    draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt, draft.read,
   ])
 }
 
@@ -52,10 +55,11 @@ export async function writeAttachment(tx: Tx, attachment: Attachment): Promise<v
   await tx.run('INSERT OR REPLACE INTO attachment VALUES ($1, $2, $3)', [attachment.id, attachment.mime, blobValue(attachment.data)])
 }
 
-// A draft and its image are stored together, so a draft never points at a missing image.
-export function saveDraft(store: Store, draft: Draft, attachment?: Attachment) {
+// A draft and its image are stored together, so a draft never points at a missing image. A new
+// draft arrives unread (DoD-1), whatever the caller sent.
+export function saveDraft(store: Store, draft: Omit<Draft, 'read'>, attachment?: Attachment) {
   return store.transaction(async (tx) => {
-    await writeDraft(tx, draft)
+    await writeDraft(tx, { ...draft, read: false })
     if (attachment) await writeAttachment(tx, attachment)
     return { ok: true as const }
   })
@@ -73,7 +77,8 @@ export function keepDraft(store: Store, id: string, fields: NoteEdits) {
     if (!draft || imageMissing) return DRAFT_MISSING
     const noteId = crypto.randomUUID()
     const { attachmentId, source, capturedAt } = draft
-    await writeNote(tx, { ...fields, id: noteId, source, ...(attachmentId && { attachmentId }), capturedAt, updatedAt: new Date().toISOString() })
+    // The kept note starts unread (DoD-1); opening it, as Keep does next, marks it read.
+    await writeNote(tx, { ...fields, id: noteId, source, ...(attachmentId && { attachmentId }), capturedAt, updatedAt: new Date().toISOString(), read: false })
     await tx.run('DELETE FROM draft WHERE id = $1', [id])
     return { ok: true as const, noteId }
   })
@@ -95,6 +100,14 @@ export function updateDraftIfExists(store: Store, id: string, fields: DraftField
     const draft = await readDraft(tx, id)
     if (!draft) return false
     await writeDraft(tx, { ...draft, ...fields })
+    return true
+  })
+}
+
+export function setDraftRead(store: Store, id: string, read: boolean): Promise<boolean> {
+  return store.transaction(async (tx) => {
+    if (!(await readDraft(tx, id))) return false
+    await tx.run('UPDATE draft SET read = $2 WHERE id = $1', [id, read])
     return true
   })
 }

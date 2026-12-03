@@ -3,7 +3,7 @@ import { blankScreenshot, EMPTY_MESSAGE, storedCounts, upload } from './fixtures
 
 // E2E-007 / TC-007: Discard removes the draft and its image, and the removal survives a reload (R-003).
 test('E2E-007 discarding a draft removes it and its image for good', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   expect(await storedCounts(page)).toMatchObject({ drafts: 1, attachments: 1 })
