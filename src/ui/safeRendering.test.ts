@@ -69,13 +69,12 @@ describe('the source has no way to turn text into HTML', () => {
 })
 
 // Where a link may come from. A web address reaches an `href` only through `SafeLink`, which asks
-// `safeHttpUrl`; the other two are addresses the app builds itself.
+// `safeHttpUrl`; the other is an address the app builds itself.
 describe('every href in src/ui goes through safeHttpUrl or is an address the app builds', () => {
   const hrefLines = hits(uiSources, /\bhref=|\.href\s*=[^=]|\bhref\s*:|\.setAttribute\(\s*['"]href['"]/)
   const allowed = [
     { why: 'a route the app builds', matches: (line: string) => /href=\{routeHash\(/.test(line) },
     { why: 'the address SafeLink got from safeHttpUrl', matches: (line: string) => line.startsWith(join('src', 'ui', 'SafeLink.tsx')) && /href=\{href\}/.test(line) },
-    { why: 'the Blob address of the export download', matches: (line: string) => line.startsWith(join('src', 'ui', 'ExportButton.tsx')) && /link\.href = url$/.test(line) },
   ]
 
   it('finds the hrefs there are', () => {
@@ -93,12 +92,6 @@ describe('every href in src/ui goes through safeHttpUrl or is an address the app
 
     expect(safeLink).toMatch(/const href = safeHttpUrl\(url\)/)
     expect(safeLink).toMatch(/if \(!href\) return <span>\{url\}<\/span>/)
-  })
-
-  it('makes the Blob address of the export from a Blob, not from stored text', () => {
-    const exportButton = readFileSync(join('src', 'ui', 'ExportButton.tsx'), 'utf8')
-
-    expect(exportButton).toMatch(/const url = URL\.createObjectURL\(/)
   })
 
   it('has no `<a` element in src/ui that lacks one of those hrefs', () => {

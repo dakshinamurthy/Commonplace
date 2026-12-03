@@ -12,7 +12,6 @@ test.describe('E2E-014 first-use empty states', () => {
     const notice = page.getByRole('note')
     await expect(notice).toContainText('Data lives only in this browser')
     await expect(notice).toContainText('anyone using this browser profile can read your notes')
-    await expect(notice).toContainText('Export regularly.')
   })
 
   for (const route of ['#/notes', '#/graph']) {

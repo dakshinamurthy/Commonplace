@@ -3,7 +3,6 @@ import './app.css'
 import { DEMO_BANNER, isDemo } from './demoMode'
 import { Inbox } from './inbox/Inbox'
 import { useDrafts } from './inbox/useDrafts'
-import { ExportButton } from './ExportButton'
 import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
 import { Notes } from './notes/Notes'
@@ -19,7 +18,7 @@ const TABS = [
 
 // D-24: shown on every screen, because anyone using this browser profile can read the notes.
 const PRIVACY_NOTICE =
-  'Data lives only in this browser — anyone using this browser profile can read your notes. Export regularly.'
+  'Data lives only in this browser — anyone using this browser profile can read your notes.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.
@@ -77,11 +76,10 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
   return route.screen === screen || (route.screen === 'note' && screen === 'notes')
 }
 
-// Export and Settings sit in the header of the Notes screen and of an opened note (wireframe 2).
+// Settings sits in the header of the Notes screen and of an opened note (wireframe 2).
 function NotesTools() {
   return (
     <>
-      <ExportButton label="Export .zip" />
       <Settings />
     </>
   )

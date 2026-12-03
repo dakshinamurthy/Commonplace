@@ -88,7 +88,7 @@ flowchart LR
 | R-007 | Related-note suggestions from shared words and tags, with a reason | Given two notes sharing tag `ai-coding`, When viewing one, Then the other is suggested with reason "Shared tag: ai-coding". The user can Add link or Dismiss. |
 | R-008 | Links, backlinks and graph | Given note A linked to B, Then B shows a backlink to A, and the graph shows an edge A–B; clicking either node opens the note. Removing the link removes both. |
 | R-009 | Repeated idea points to the existing note | Given a new draft whose text strongly overlaps an existing note, When reviewing, Then the draft shows "You may already have this: <note title>" with a link. |
-| R-010 | Markdown export with attachments and standard relative links | Given kept notes with links and images, When the user exports, Then they get a `.zip` with one `.md` per note (front matter: title, tags, capture date, source URL), links as standard relative Markdown links `[Note Title](note-title.md)`, and the images in `attachments/` referenced by relative path. |
+| R-010 | Markdown export with attachments and standard relative links | Given kept notes with links and images, When the user exports, Then they get a `.zip` with one `.md` per note (front matter: title, tags, capture date, source URL), links as standard relative Markdown links `[Note Title](note-title.md)`, and the images in `attachments/` referenced by relative path. | **Removed (2026-12-03): export is not needed.**
 | R-011 | Worth watching? panel: reviewer enters goal and findings | **Removed from this version (2026-12-02).** Given a note, When the user opens Worth watching?, Then they can enter goal, what was reviewed (metadata-only / transcript / footage), relevant segment (start–end), checked reference (URL + what it supports), and claims (text, timestamp, status: supported / contradicted / unverified). |
 | R-012 | Classify via rules file: first matching row gives verdict + reason | **Removed from this version (2026-12-02).** Given findings "reviewed: transcript, relevant segment 10:38–16:40, rest off-goal", When classified with the default rules, Then the verdict is **Skim · 10:38–16:40** with the row's reason, and the output names the goal and what was reviewed. Given only a title, Then **Not enough evidence**. Given a checked official guide that answers the goal and low added value, Then **Go to the source** with the guide link. |
 | R-013 | Watch value and claim support are separate | **Removed from this version (2026-12-02).** Given a useful technique segment and a headline claim marked unverified, When classified, Then the panel shows the verdict and, separately, a claim-support list with each claim's status and timestamp. |
@@ -187,7 +187,7 @@ No flags.
 | ID | Risk | Likelihood | Impact | Mitigation |
 |----|------|-----------|--------|------------|
 | RK-1 | Weak "why now"/breadth: prototype answers no business question | Med | Med | Run the §6 pilot and record results before next release |
-| RK-2 | Data loss: browser storage cleared | Med | High | Export (R-010) is P0; show a one-line "Data lives only in this browser — export regularly" notice |
+| RK-2 | Data loss: browser storage cleared | Med | High | The notice says data lives only in this browser. **Since 2026-12-03 there is no export, so clearing the browser loses every note; accepted by the user ("Drop export feature. It is not needed.").** |
 | RK-3 | Users read entered-findings verdicts as AI judgments | Med | Med | Label panel "Based on your findings"; show matched rule (R-101) |
 | RK-4 | OCR errors on URLs produce wrong links | Med | Low | URLs are editable in review (R-003) |
 | RK-5 | Rules file ambiguity (first-match order) surprises editors | Med | Low | Readable errors (R-015) and matched-row display |
@@ -272,6 +272,7 @@ Evaluated the source spec, then filled gaps: added testable criteria, limits, er
 | Work type: New Feature | Enhancement | No existing code |
 | Not AI-driven | Tag OCR as multi-modal AI | Deterministic, local, user-reviewed |
 | Folder watch P1 | P0 | Not needed for core loop |
+| Export (R-010) removed (2026-12-03) | Keep it | User: "Drop export feature. It is not needed." The storage-full message now points to deleting notes |
 | Worth watching? (R-011–R-016) removed from this version (2026-12-02) | Keep the form until a redesign lands | The user found it mostly empty with too many fields; a system-determined verdict comes back as its own feature |
 | Ignore home-page URLs at detection only; a URL typed in the editor is kept | Ignore them everywhere | Typing a URL is a deliberate choice; OCR picks up stray site names |
 | Upload limit 10 MB, PNG/JPEG/WebP | No limit | Bound storage and OCR time |
