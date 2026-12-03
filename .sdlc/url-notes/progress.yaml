@@ -178,3 +178,7 @@ phases:
           DoD-2: "met: lint, typecheck, 388 unit, 167 E2E (dev, preview, demo)"
           DoD-3: "partly by hand, partly by test: the running app's notice reads the R-009 text (read from the page). The demo could not be opened in the browser pane (served by Vite its CSP blocks Vite's script; a plain static server was not reachable from the hidden pane), so the demo is evidenced by E2E-010 on the real built file: a typed https link opens a draft with 'Couldn't get this page's title. Type it yourself.', keeps as a note, zero CSP violations."
         at: 2026-12-03
+autonomy:
+  mode: aggressive
+autonomy_log:
+  - {mode: aggressive, from: conservative, said: "Can you switch to aggressive mode?", at: 2026-12-03, effective_from: "after T-008"}
