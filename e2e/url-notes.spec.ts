@@ -107,6 +107,8 @@ test('E2E-006 a link card edits its address in place, refuses a bad one, and del
   await page.getByRole('list', { name: 'Links' }).getByRole('button', { name: 'Delete link https://example.com/wrong' }).click()
   await expect(page.getByLabel('URLs', { exact: true })).toHaveValue('https://example.com/a\nhttps://example.com/b')
   await page.getByRole('button', { name: 'Keep' }).click()
+  // The draft has the same link pencils; wait for the note, or the click lands on the draft (CI run 47120331853).
+  await expect(page.getByRole('heading', { name: 'Two links', exact: true })).toBeVisible()
 
   // On the note: the pencil edits in place; a bad address is refused; Escape cancels.
   await page.getByRole('button', { name: 'Edit link https://example.com/a' }).click()
