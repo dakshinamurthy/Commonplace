@@ -23,7 +23,7 @@ phases:
       set_by: user
       set_at: 2026-12-03
       waived: false
-      said: "Yes, as suggested" (same as URL notes build)
+      said: "Yes, as suggested (same as URL notes build)"
       items:
         - {id: DoD-1, text: "The app is up and running"}
         - {id: DoD-2, text: "All tests pass"}
