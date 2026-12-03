@@ -39,3 +39,8 @@ Look: Personal UI redesign. Each item is marked change / requirement / out of sc
 ## v6 (2026-12-02)
 
 - "Sign off v6" → **signed off**, replacing v5. Recorded in `../progress.yaml` with the file's hash.
+
+## Build-time feedback (2026-12-03, during T-005)
+
+- "For the design inbox should be a grid of cards. Each card is one note. Clicking on the card will open a screen split with the details of the note." → **change**: the Inbox shows its drafts as a grid of cards; clicking one splits the screen, cards in a narrow column on the left and that draft's review on the right; Close or Escape returns to the full grid. Applied in v7. Build paused at T-005 until v7 is signed off.
+- "Approved" → v7 **signed off**, replacing v6. Scope: the Inbox only; the Notes tab keeps its list (the user was asked and did not extend it).

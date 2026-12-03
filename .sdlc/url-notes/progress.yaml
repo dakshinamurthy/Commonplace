@@ -5,12 +5,12 @@ feature:
 phases:
   prototype:
     status: completed
-    signed_off: v6
-    previously_signed_off: v5   # superseded at spec by v6
+    signed_off: v7
+    previously_signed_off: [v5, v6]   # v6 superseded during build by v7 (Inbox grid)
     signed_off_at: 2026-12-02
-    said: "Sign off v6"
-    sha: bdb894cad13b5ef15f3df307afbfb8ef40757e84e829fd68af2baf4049b56c43
-    versions: [v1, v2, v3, v4, v5, v6]
+    said: "Approved" (v7, 2026-12-03)
+    sha: a76870d8503fad9fe5ae4bb36342622f82803e00fe1ca5c43b394fcab40176a6
+    versions: [v1, v2, v3, v4, v5, v6, v7]
     questions_answered:
       - "Q1 how to add: + New menu with Upload and URL, each in its own pop-up (v4)"
       - "Q2 what fills a URL draft: B, fetch title and summary on request, with a privacy note (v5)"

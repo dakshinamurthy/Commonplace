@@ -41,7 +41,7 @@ flowchart LR
 | T-003 | `pagemeta` client and `capture.addLink` | T-002 | M | pagemeta, capture | TC-009, TC-010, TC-011 |
 | T-004 | + New menu and URL dialog to a kept link note (tracer) | T-003 | M | ui | E2E-001, E2E-002, E2E-004, E2E-005 |
 | T-005 | Link cards with edit and delete icons; icon note actions | T-004 | M | ui, notes | TC-014, E2E-006, E2E-007 |
-| T-006 | Upload dialog; Inbox upload box removed | T-005 | S | ui | E2E-003 |
+| T-006 | Upload dialog; Inbox as a grid of draft cards with a split view (R-013, v7) | T-005 | M | ui | E2E-003, E2E-011 |
 | T-007 | Export link notes | T-004 | S | export | TC-012 |
 | T-008 | Privacy wording, demo behaviour, README | T-004 | S | ui, docs | E2E-008, E2E-010 |
 | T-009 | Duplicate link warning (P1) | T-004 | S | related, ui | TC-013, E2E-009 |
@@ -73,8 +73,8 @@ flowchart LR
 **Delivers:** `LinkCard.tsx`, `Icon.tsx`; every link on notes and screenshot drafts is a card with pencil and bin; the note title row uses icon buttons with `aria-label`s; the existing Remove links are replaced.
 - [ ] Hostile-content sweep (E2E-018) extended: a fetched title with markup is text; link card hrefs pass `SafeLink`.
 
-### T-006: Upload dialog
-**Delivers:** `UploadDialog` (choose, drop, paste; disabled until a file; dropped-link message) reusing `useUpload`; the Inbox upload box removed; demo keeps Upload disabled.
+### T-006: Upload dialog and the Inbox grid
+**Delivers:** `UploadDialog` (choose, drop, paste; disabled until a file; dropped-link message) reusing `useUpload`; the Inbox upload box removed; demo keeps Upload disabled. The Inbox becomes a grid of draft cards; a card opens the split view (cards in a column, review on the right); ✕ or Escape closes it (R-013, D-11, prototype v7).
 
 ### T-007: Export link notes
 **Delivers:** D-10 front matter and body; no `attachments/` entry.
@@ -90,7 +90,7 @@ flowchart LR
 
 ## Coverage Check
 
-All 24 cases in `test-plan.md` are assigned once: TC-001–TC-014 and E2E-001–E2E-010.
+All 25 cases in `test-plan.md` are assigned once: TC-001–TC-014 and E2E-001–E2E-011.
 
 ## Open Questions (user to check)
 

@@ -4,7 +4,7 @@
 
 - **What:** a link becomes a note of its own. **+ New ▾ › URL** takes a link, fetches the page's title and summary at once, and opens a draft to review and Keep, beside the existing **+ New ▾ › Upload** for screenshots.
 - **Why:** links are saved often, and today a link only gets in by screenshotting it and hoping OCR reads it whole.
-- **Shape:** signed-off prototype v6 (`prototype/v6/index.html`, sha256 `bdb894ca…`). Every link on every note is a bordered card with edit and delete icons; the note's own Edit and Delete are icons.
+- **Shape:** signed-off prototype v7 (`prototype/v7/index.html`; v6 until 2026-12-03). Every link on every note is a bordered card with edit and delete icons; the note's own Edit and Delete are icons.
 - **Changes to today:** notes no longer always have a screenshot; the app goes online for one thing, fetching a link's page over https; the Inbox upload box moves under **+ New**.
 - **Not AI-driven.** Titles come from the page's own metadata.
 - **Open for design:** how the fetch runs (a web page cannot read most other sites, and the CSP allows only the app's own origin); the demo; duplicate URLs.
@@ -78,6 +78,7 @@ Screen references are to prototype v6.
 | R-007 | Every link on a note or draft is a bordered card with **edit** and **delete** icons (v6 Links) | Given a note or a screenshot draft with links, Then each link shows as a card with the site, the full address as a link opening in a new tab, a pencil and a bin. Pencil edits the address in place (Save, Cancel, Enter, Escape) and refuses one that is not http(s); bin removes that link. |
 | R-008 | The note's Edit and Delete are icons (v6 Note header) | Given a note, Then Edit and Delete show as a pencil and a bin beside the title, each with a text label for screen readers; Delete still asks before deleting. |
 | R-009 | The privacy wording says what actually happens | The notice and README read: "Your notes, screenshots and tags stay in this browser. Commonplace only goes online to fetch the title of a link you add." The draft shows one line: "Title and summary come from the page itself." |
+| R-013 | The Inbox is a grid of draft cards; a card opens a split view (added 2026-12-03, v7) | Given drafts in the Inbox, Then each shows as a card with its kind (link or screenshot), title or status, site or file, and time added. When the user clicks a card, Then the cards move to a column on the left with that card marked and its review opens on the right; another card switches the review; ✕ or Escape returns to the grid. Keep or Discard removes the card. |
 | R-010 | URL notes export like any note | Given a URL note, When the user exports, Then its `.md` has the title, tags, capture date and link in front matter and no image reference. |
 
 ### P1 - Should Have

@@ -40,6 +40,7 @@
 | E2E-007 | P0 | R-008 / UF-005 | Note title row has icon buttons named "Edit note" and "Delete note"; Delete asks, Cancel keeps, Yes deletes |
 | E2E-008 | P0 | R-009 | The notice reads the R-009 wording; the draft shows "Title and summary come from the page itself." |
 | E2E-009 | P1 | R-011 / UF-008 | A note with a link; a URL draft for the same link shows "You may already have this: <title>"; Keep still works |
+| E2E-011 | P0 | R-013 | Three drafts show as three cards with kind, title and site; clicking one splits the screen with its review and marks it; another card switches; ✕ and Escape return to the grid; Keep removes the card |
 | E2E-010 | P0 | D-6 | Demo build: URL › Add opens a draft with the R-005 message; Upload stays disabled |
 
 Existing suites stay green: hostile-content (fetched title rendered as text is added to E2E-018's sweep by T-007), headers (CSP unchanged), and the delete and URL tests from `feature/delete-and-urls`.
@@ -60,6 +61,7 @@ Existing suites stay green: hostile-content (fetched title rendered as text is a
 | R-010 | TC-012 |
 | R-011 | TC-013, E2E-009 |
 | R-012 | TC-005 |
+| R-013 | E2E-011 |
 
 ## Coverage Gaps
 
