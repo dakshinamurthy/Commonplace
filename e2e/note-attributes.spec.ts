@@ -1,0 +1,165 @@
+import { expect, type Page, test } from '@playwright/test'
+import { blankScreenshot, upload } from './fixtures/upload'
+
+async function keepScreenshotNote(page: Page, title: string): Promise<void> {
+  await page.goto('/#/inbox')
+  await upload(page, blankScreenshot())
+  await page.getByLabel('Title', { exact: true }).fill(title)
+  await page.getByLabel('Tags', { exact: true }).fill('ai-coding')
+  await page.getByLabel('URLs', { exact: true }).fill('https://example.com/guide')
+  await page.getByRole('button', { name: 'Keep' }).click()
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+}
+
+// E2E-001 (R-001): the saved screenshot is a thumbnail; clicking it shows the full image.
+test('E2E-001 a saved screenshot is a thumbnail that opens full size, and a link note has none', async ({ page }) => {
+  await keepScreenshotNote(page, 'Thumbnail note')
+
+  const thumb = page.getByRole('button', { name: 'Open the original screenshot' })
+  const box = await thumb.boundingBox()
+  expect(box?.width).toBeLessThanOrEqual(112)
+  await thumb.click()
+  const dialog = page.getByRole('dialog', { name: 'Original screenshot' })
+  await expect(dialog.getByRole('img', { name: 'Original screenshot' })).toBeVisible()
+  expect((await dialog.getByRole('img').boundingBox())?.width).toBeGreaterThan(112)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  await page.route('**/api/page-meta?**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ title: 'A link', summary: '' }) }))
+  await page.getByRole('button', { name: '+ New' }).click()
+  await page.getByRole('menuitem', { name: /URL/ }).click()
+  await page.getByLabel('Link', { exact: true }).fill('https://example.com/post')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('A link')
+  await page.getByRole('button', { name: 'Keep' }).click()
+  await expect(page.getByRole('heading', { name: 'A link', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open the original screenshot' })).toHaveCount(0)
+})
+
+// Edits one attribute in place: click its value, type, and save the way the field saves.
+async function editAttribute(page: Page, name: 'Title' | 'Text' | 'Tags', value: string): Promise<void> {
+  await page.getByRole('button', { name: `Edit ${name.toLowerCase()}` }).click()
+  const box = page.getByLabel(name, { exact: true })
+  await box.fill(value)
+  await box.press(name === 'Text' ? 'Control+Enter' : 'Enter')
+}
+
+// E2E-002 (R-002, R-003): attributes, not a form; each edits in place and the change lasts.
+test('E2E-002 title, text and tags edit in place beside their labels, and survive a reload', async ({ page }) => {
+  await keepScreenshotNote(page, 'Attribute note')
+  await expect(page.getByRole('heading', { name: 'Edit note' })).toHaveCount(0)
+  await expect(page.getByRole('textbox')).toHaveCount(0) // no form fields (search is a searchbox)
+
+  const label = await page.getByText('Title', { exact: true }).first().boundingBox()
+  const value = await page.getByRole('button', { name: 'Edit title' }).boundingBox()
+  expect(label && value && label.x + label.width <= value.x && Math.abs(label.y - value.y) < 12).toBe(true)
+
+  await editAttribute(page, 'Title', 'Attribute note v2')
+  await editAttribute(page, 'Text', 'Body\nwith two lines')
+  await editAttribute(page, 'Tags', 'GPU, colab')
+
+  // Escape cancels; an empty title is refused and nothing changes.
+  await page.getByRole('button', { name: 'Edit title' }).click()
+  await page.getByLabel('Title', { exact: true }).fill('Thrown away')
+  await page.getByLabel('Title', { exact: true }).press('Escape')
+  await page.getByRole('button', { name: 'Edit title' }).click()
+  await page.getByLabel('Title', { exact: true }).fill('   ')
+  await page.getByLabel('Title', { exact: true }).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('A note needs a title.')
+  await page.getByLabel('Title', { exact: true }).press('Escape')
+
+  // Moving focus away saves.
+  await page.getByRole('button', { name: 'Edit text' }).click()
+  await page.getByLabel('Text', { exact: true }).fill('Saved by clicking away')
+  await page.getByRole('heading', { name: 'Attribute note v2' }).click()
+  await expect(page.locator('.note-text')).toHaveText('Saved by clicking away')
+
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Attribute note v2', exact: true })).toBeVisible()
+  await expect(page.locator('.note-text')).toHaveText('Saved by clicking away')
+  await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText(['gpu', 'colab'])
+  await page.getByRole('searchbox').fill('v2')
+  await expect(page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: 'Attribute note v2' })).toBeVisible()
+})
+
+// E2E-003 (R-005): a link can still be added to a saved note, and a bad one is refused.
+test('E2E-003 Add link adds a link card and refuses a script address', async ({ page }) => {
+  await keepScreenshotNote(page, 'Links note')
+
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('javascript:alert(1)')
+  await page.getByLabel('New link', { exact: true }).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('Each URL must start with http:// or https://.')
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/added')
+  await page.getByLabel('New link', { exact: true }).press('Enter')
+
+  const links = page.getByRole('list', { name: 'URLs', exact: true }).getByRole('link')
+  await expect(links).toHaveText(['https://example.com/guide', 'https://example.com/added'])
+  await page.reload()
+  await expect(links).toHaveText(['https://example.com/guide', 'https://example.com/added'])
+})
+
+// E2E-005 (R-004): every action on the note page is an icon with a name and a tooltip. The delete
+// confirmation keeps its words on purpose, and + New is the app's own control, not the note's.
+test('E2E-005 every action on the note page is an icon with a name and a tooltip', async ({ page }) => {
+  await keepScreenshotNote(page, 'Iconic one')
+  await keepScreenshotNote(page, 'Iconic two') // shares the tag, so Related suggests the first
+  await page.getByRole('region', { name: 'Related' }).getByRole('button', { name: 'Add link to Iconic one' }).click()
+  await page.getByRole('button', { name: 'Edit link https://example.com/guide' }).click()
+
+  const buttons = page.locator('main article button:not(.thumb), header button[aria-label="Settings"]') // the thumbnail shows the image itself
+  const count = await buttons.count()
+  expect(count).toBeGreaterThan(6)
+  for (let i = 0; i < count; i++) {
+    const button = buttons.nth(i)
+    const name = await button.getAttribute('aria-label')
+    expect(name, `button ${i} has a name`).toBeTruthy()
+    await expect(button, `${name} shows an icon`).toHaveText('')
+    await expect(button.locator('svg'), `${name} draws an icon`).toBeAttached()
+    await expect(button, `${name} has a tooltip`).toHaveAttribute('title', /\S/)
+  }
+  await expect(page.getByRole('button', { name: 'Save link' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove link to Iconic one' })).toBeVisible()
+})
+
+// PR #11 review: what the in-place editing must keep from the old form, and the add-link controls.
+test('E2E-006 focus returns to the pencil after an edit is saved or cancelled', async ({ page }) => {
+  await keepScreenshotNote(page, 'Focus note')
+  await editAttribute(page, 'Title', 'Focus note v2')
+  await expect(page.getByRole('button', { name: 'Edit title' })).toBeFocused()
+  await page.getByRole('button', { name: 'Edit tags' }).click()
+  await page.getByLabel('Tags', { exact: true }).press('Escape')
+  await expect(page.getByRole('button', { name: 'Edit tags' })).toBeFocused()
+})
+
+test('E2E-006 Add link has Save and Cancel icons, and the capture time shows once', async ({ page }) => {
+  await keepScreenshotNote(page, 'Buttons note')
+  await expect(page.locator('.note-head .hint')).toHaveText('Screenshot')
+
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/thrown')
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByLabel('New link', { exact: true })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/clicked')
+  await page.getByRole('button', { name: 'Save link', exact: true }).click()
+  const links = page.getByRole('list', { name: 'URLs', exact: true }).getByRole('link')
+  await expect(links).toHaveText(['https://example.com/guide', 'https://example.com/clicked'])
+})
+
+test('E2E-006 Add link shows a failed save instead of staying silent', async ({ page }) => {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if ((window as unknown as { __broken?: boolean }).__broken) throw new Error('disk gone')
+      return put.apply(this, args)
+    }
+  })
+  await keepScreenshotNote(page, 'Broken note')
+  await page.evaluate(() => ((window as unknown as { __broken: boolean }).__broken = true))
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/lost')
+  await page.getByLabel('New link', { exact: true }).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('Could not add the link.')
+})

@@ -1,4 +1,5 @@
 import type { Note } from '../../notes'
+import { Icon } from '../Icon'
 import type { Suggestion } from '../../related'
 import { routeHash } from '../routes'
 
@@ -23,11 +24,11 @@ export function Related({ suggestions, onAdd, onDismiss }: RelatedProps) {
             <a href={routeHash({ screen: 'note', id: suggestion.note.id })}>{suggestion.note.title}</a>{' '}
             <span className="hint">· {suggestion.reason}</span>
             <div>
-              <button type="button" onClick={() => onAdd(suggestion)} aria-label={`Add link to ${suggestion.note.title}`}>
-                Add link
+              <button type="button" className="icon-button" onClick={() => onAdd(suggestion)} aria-label={`Add link to ${suggestion.note.title}`} title="Add link">
+                <Icon name="linkPlus" />
               </button>
-              <button type="button" onClick={() => onDismiss(suggestion.note)} aria-label={`Dismiss ${suggestion.note.title}`}>
-                Dismiss
+              <button type="button" className="icon-button" onClick={() => onDismiss(suggestion.note)} aria-label={`Dismiss ${suggestion.note.title}`} title="Dismiss">
+                <Icon name="x" />
               </button>
             </div>
           </li>

@@ -82,7 +82,7 @@ test('E2E-018 OCR text, title, tags and URLs of a kept note are text, and a scri
 
   // OCR may read "alert (1)" with a space, so only the scheme is compared.
   await expect(page.locator('.note-text')).toContainText(/javascript/i)
-  await expect(page.getByText(`Tags: ${IMG}`.toLowerCase(), { exact: false })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText([IMG.toLowerCase()])
   await expect(page.getByRole('link', { name: OK_URL })).toHaveAttribute('rel', 'noopener noreferrer')
   await expect(page.locator('main a[href^="javascript" i]')).toHaveCount(0)
   await expectInert(page)
@@ -91,9 +91,9 @@ test('E2E-018 OCR text, title, tags and URLs of a kept note are text, and a scri
 test('E2E-018 a script address in the URL field of an edit is refused and the note is unchanged', async ({ page }) => {
   await captureHostileNote(page)
 
-  await page.getByRole('button', { name: 'Edit note', exact: true }).click()
-  await page.getByLabel('URLs', { exact: true }).fill(JS_URL)
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: `Edit link ${OK_URL}` }).click()
+  await page.getByLabel('Link address', { exact: true }).fill(JS_URL)
+  await page.getByLabel('Link address', { exact: true }).press('Enter')
   await expect(page.getByRole('alert')).toHaveText('Each URL must start with http:// or https://.')
   await expectInert(page)
 

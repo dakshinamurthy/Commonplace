@@ -8,7 +8,7 @@ export type SaveLink = (url: string) => Promise<string | undefined>
 type LinkCardProps = { url: string; onSave: SaveLink; onDelete: () => void }
 
 // One link as a bordered card (URL notes R-007): its site, the address as a link, and pencil and
-// bin. The pencil edits the address in place; Enter or Save saves, Escape or Cancel goes back.
+// bin. The pencil edits the address in place; Enter or the check saves, Escape or the x goes back.
 export function LinkCard({ url, onSave, onDelete }: LinkCardProps) {
   const [editing, setEditing] = useState(false)
   return (
@@ -47,11 +47,11 @@ function LinkEditor({ url, onSave, onDone }: { url: string; onSave: SaveLink; on
   return (
     <span className="link-card-edit">
       <input aria-label="Link address" value={value} autoFocus onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => (event.key === 'Enter' ? void save() : event.key === 'Escape' && onDone())} />
-      <button type="button" className="primary" onClick={() => void save()}>
-        Save
+      <button type="button" className="icon-button" aria-label="Save link" title="Save link" onClick={() => void save()}>
+        <Icon name="check" />
       </button>
-      <button type="button" onClick={onDone}>
-        Cancel
+      <button type="button" className="icon-button" aria-label="Cancel" title="Cancel" onClick={onDone}>
+        <Icon name="x" />
       </button>
       {error && <span role="alert">{error}</span>}
     </span>

@@ -72,11 +72,11 @@ test('saving an edited note with storage full shows the message and keeps what w
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill('Original')
   await page.getByRole('button', { name: 'Keep' }).click()
-  await page.getByRole('button', { name: 'Edit note', exact: true }).click()
+  await page.getByRole('button', { name: 'Edit title' }).click()
   await setQuota(page, true)
 
   await page.getByLabel('Title', { exact: true }).fill('Changed')
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByLabel('Title', { exact: true }).press('Enter')
 
   await expect(page.getByRole('alert')).toContainText(MESSAGE)
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Changed')

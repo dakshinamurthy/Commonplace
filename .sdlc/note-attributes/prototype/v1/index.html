@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commonplace · Note attributes · Prototype v1</title>
+<style>
+:root{--ui-sans:"Inter","Source Sans 3",system-ui,sans-serif;--ui-space-1:.25rem;--ui-space-2:.5rem;--ui-space-3:.75rem;--ui-space-4:1rem;--ui-space-6:1.5rem;--ui-radius:8px;--ui-card-radius:14px;--ui-card-shadow:0 2px 6px rgb(17 17 17/7%);
+--ui-canvas:#f7f8f5;--ui-surface:#fff;--ui-card-border:#d7e0d8;--ui-card-header:#daeadf;--ui-text:#202923;--ui-muted:#526158;--ui-divider:#d7e0d8;--ui-outline:#748178;--ui-blue:#23624f;--ui-on-blue:#fff;--ui-blue-tint:#e5f2eb;--ui-selection:#e5f2eb;--ui-hover:#f0f5f0}
+@media (prefers-color-scheme:dark){:root{--ui-canvas:#0B0D10;--ui-surface:#171A20;--ui-text:#F4F6FA;--ui-muted:#B2BAC8;--ui-divider:#373737;--ui-card-border:#626A78;--ui-card-header:#222733;--ui-hover:#252b36;--ui-outline:#838383;--ui-blue:#8AABFF;--ui-on-blue:#0B0D10;--ui-blue-tint:#192b50;--ui-selection:#33264A}}
+*{box-sizing:border-box}body{margin:0;background:var(--ui-canvas);color:var(--ui-text);font:1rem/1.5 var(--ui-sans)}
+.proto{background:#202923;color:#fff;font-size:.8rem;padding:4px 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}.proto b{color:#9fe0bf}
+.proto button{min-height:auto;padding:2px 8px;font-size:.75rem}
+.page{max-width:64rem;margin:0 auto;padding:var(--ui-space-6) var(--ui-space-4)}
+.title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--ui-space-4)}h1{margin:0;font-size:1.75rem}
+nav{display:flex;gap:var(--ui-space-2);margin-bottom:var(--ui-space-6)}nav a{padding:.6rem 1rem;border-radius:var(--ui-radius);font-weight:600;color:var(--ui-text);text-decoration:none}nav a.on{background:var(--ui-selection);color:var(--ui-blue)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--ui-blue);border-color:var(--ui-blue);color:var(--ui-on-blue)}
+button.icon{width:32px;min-height:32px;padding:0;border-color:transparent;background:transparent}button.icon:hover{background:var(--ui-hover)}
+.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+a{color:var(--ui-blue)}
+.note{background:var(--ui-surface);border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);padding:var(--ui-space-4) var(--ui-space-6) var(--ui-space-6)}
+.note-head{display:flex;gap:var(--ui-space-4);align-items:flex-start}
+.thumb{flex:none;width:112px;height:84px;border-radius:var(--ui-radius);border:1px solid var(--ui-card-border);background:linear-gradient(#fff,#fff) padding-box;cursor:zoom-in;overflow:hidden;padding:6px;font:9px/1.3 Arial;color:#222;text-align:left}
+.thumb:hover{border-color:var(--ui-blue)}
+.head-text{flex:1;min-width:0}.head-text .title{font-size:1.4rem;font-weight:700;margin:0}
+.head-actions{display:flex;gap:2px}
+.meta{color:var(--ui-muted);font-size:.875rem}
+/* Attributes: label column beside the value */
+.attrs{display:grid;grid-template-columns:7rem 1fr;gap:0;margin-top:var(--ui-space-4);border-top:1px solid var(--ui-divider)}
+.attrs>.lab{padding:var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) 0;color:var(--ui-muted);font-weight:600;font-size:.875rem;border-bottom:1px solid var(--ui-divider)}
+.attrs>.val{padding:var(--ui-space-2) 0;border-bottom:1px solid var(--ui-divider);min-width:0}
+.val .show{display:flex;align-items:flex-start;gap:var(--ui-space-2);padding:var(--ui-space-1) var(--ui-space-2);border-radius:var(--ui-radius);cursor:text;min-height:36px}
+.val .show:hover{background:var(--ui-hover)}.val .show .pen{opacity:0;margin-left:auto}.val .show:hover .pen,.val .show:focus-within .pen{opacity:1}
+.val .show .v{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding-top:4px}
+.val .empty{color:var(--ui-muted);font-style:italic}
+.val input,.val textarea{width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--ui-blue);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit;outline:2px solid var(--ui-blue);outline-offset:1px}
+.val .hint{color:var(--ui-muted);font-size:.8rem;margin:4px 2px 0}.val .err{font-weight:600;font-size:.85rem;margin:4px 2px 0;border-left:3px solid var(--ui-text);padding-left:6px}
+.chip{display:inline-block;padding:1px 8px;margin:2px 4px 2px 0;border-radius:999px;background:var(--ui-blue-tint);font-size:.85rem}
+.lc{display:flex;align-items:center;gap:var(--ui-space-2);padding:6px 8px;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);margin:4px 0}
+.lc .site{width:28px;height:28px;border-radius:6px;background:var(--ui-card-header);display:grid;place-items:center;font-weight:700;color:var(--ui-blue);flex:none;font-size:.8rem}
+.lc .t{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.saved{color:var(--ui-blue);font-size:.8rem;margin-left:6px}
+dialog{border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);padding:var(--ui-space-4);background:var(--ui-surface);color:var(--ui-text)}dialog::backdrop{background:rgb(17 17 17/55%)}
+.full{width:min(720px,85vw);height:auto;aspect-ratio:4/3;padding:24px;background:#fff;color:#111;font:22px/1.4 Arial;border-radius:8px;overflow:auto}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:var(--ui-space-4);margin-top:var(--ui-space-4)}.panel{border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);overflow:hidden}.panel h3{margin:0;padding:8px 16px;background:var(--ui-card-header);font-size:1rem}.panel p{margin:0;padding:12px 16px;color:var(--ui-muted);font-size:.9rem}
+details.state{position:fixed;right:12px;bottom:12px;max-width:340px;background:#202923;color:#e8f0ea;border-radius:10px;padding:6px 10px;font:12px/1.4 ui-monospace,monospace}details.state pre{max-height:40vh;overflow:auto;margin:6px 0 0;white-space:pre-wrap}
+@media (max-width:600px){.attrs{grid-template-columns:1fr}.attrs>.lab{border-bottom:0;padding-bottom:0}.panels{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="proto"><span><b>Prototype v1</b> · not the real app · fake data, nothing is saved</span><span>Q1 thumbnail · Q2 attributes edited in place · Q3 labels beside the box</span><button type="button" onclick="reset()">Reset</button></div>
+<div class="page">
+  <div class="title-row"><h1>Commonplace</h1><button type="button" class="primary">+ New ▾</button></div>
+  <nav><a>Inbox</a><a class="on">Notes</a></nav>
+  <div id="app"></div>
+  <p class="meta" style="margin-top:2rem">Your notes, screenshots and tags stay in this browser — anyone using this browser profile can read your notes. Commonplace only goes online to fetch the title of a link you add.</p>
+</div>
+<dialog id="zoom" aria-label="Original screenshot" onclick="this.close()"><div class="full" id="full"></div><p class="meta" style="text-align:center;margin:.5rem 0 0">Click or press Escape to close</p></dialog>
+<details class="state"><summary>State</summary><pre id="state"></pre></details>
+<script>
+const OCR = 'Links from the video:\nThe one-command Colab G4 launcher: https://github.com/\nalesha-pro/tools/tree/main/colab-g4-glm53\nGoogle AI plans: https://one.google.com/about/google-ai-plans/'
+const SEED = () => ({ editing: null, error: '', savedField: null, note: {
+  title: 'Colab G4 launcher', text: 'Links from the video: the one-command Colab G4 launcher, and the Google AI plans that include Colab compute units.',
+  tags: ['ai-coding', 'gpu'], urls: ['https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53', 'https://one.google.com/about/google-ai-plans/'], captured: '2 Dec 2026, 22:22' } })
+let s = SEED()
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const host = (u) => { try { return new URL(u).host } catch { return u } }
+const ICON = { pen: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>', bin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' }
+function reset() { s = SEED(); render() }
+
+// One attribute: label beside it; click the value (or its pencil) to edit in place.
+const FIELDS = {
+  title: { label: 'Title', show: (n) => esc(n.title), edit: (n) => `<input id="ed" value="${esc(n.title)}">`, hint: 'Enter to save · Escape to cancel' },
+  text: { label: 'Text', show: (n) => esc(n.text) || '<span class="empty">No text</span>', edit: (n) => `<textarea id="ed" rows="5">${esc(n.text)}</textarea>`, hint: 'Ctrl/⌘+Enter or click away to save · Escape to cancel' },
+  tags: { label: 'Tags', show: (n) => n.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('') || '<span class="empty">No tags</span>', edit: (n) => `<input id="ed" value="${esc(n.tags.join(', '))}">`, hint: 'Separated by commas · Enter to save' },
+}
+function attr(key) {
+  const f = FIELDS[key], n = s.note
+  const body = s.editing === key
+    ? `${f.edit(n)}<p class="hint">${f.hint}</p>${s.error ? `<p class="err" role="alert">${esc(s.error)}</p>` : ''}`
+    : `<div class="show" tabindex="0" role="button" aria-label="Edit ${f.label.toLowerCase()}" onclick="edit('${key}')" onkeydown="if(event.key==='Enter')edit('${key}')"><span class="v">${f.show(n)}</span>${s.savedField === key ? '<span class="saved">Saved</span>' : ''}<span class="pen">${ICON.pen}</span></div>`
+  return `<div class="lab">${f.label}</div><div class="val">${body}</div>`
+}
+function links() {
+  const cards = s.note.urls.map((u, i) => `<div class="lc"><span class="site">${esc(host(u)[0].toUpperCase())}</span><span class="t"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></span><button type="button" class="icon" aria-label="Edit link" onclick="alert('Edits the link in place, as today')">${ICON.pen}</button><button type="button" class="icon" aria-label="Delete link" onclick="s.note.urls.splice(${i},1);render()">${ICON.bin}</button></div>`).join('')
+  return `<div class="lab">Links</div><div class="val">${cards || '<span class="empty">No links</span>'}</div>`
+}
+function render() {
+  const n = s.note
+  document.getElementById('app').innerHTML = `<article class="note">
+    <div class="note-head">
+      <button type="button" class="thumb" aria-label="Open the original screenshot" onclick="zoom()">${esc(OCR).replace(/\n/g, '<br>')}</button>
+      <div class="head-text"><p class="title">${esc(n.title)}</p><p class="meta">Screenshot · captured ${esc(n.captured)}</p></div>
+      <div class="head-actions"><button type="button" class="icon" aria-label="Delete note" title="Delete note" onclick="alert('Asks first, then deletes, as today')">${ICON.bin}</button></div>
+    </div>
+    <div class="attrs">${attr('title')}${attr('text')}${attr('tags')}${links()}<div class="lab">Captured</div><div class="val"><div class="show" style="cursor:default"><span class="v">${esc(n.captured)}</span></div></div></div>
+    <div class="panels"><div class="panel"><h3>Related</h3><p>tools/colab-g4-glm53 at main · alesha-pro/tools</p></div><div class="panel"><h3>Links and backlinks</h3><p>No links yet</p></div></div>
+  </article>`
+  const ed = document.getElementById('ed')
+  if (ed) { ed.focus(); ed.select?.(); ed.addEventListener('keydown', key); ed.addEventListener('blur', () => setTimeout(() => s.editing && save(), 0)) }
+  document.getElementById('state').textContent = JSON.stringify(s, null, 1)
+}
+function edit(key) { s.editing = key; s.error = ''; s.savedField = null; render() }
+function key(e) {
+  if (e.key === 'Escape') { s.editing = null; s.error = ''; return render() }
+  if (e.key === 'Enter' && (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey)) { e.preventDefault(); save() }
+}
+function save() {
+  const key = s.editing, v = document.getElementById('ed').value
+  if (key === 'title' && !v.trim()) { s.error = 'A note needs a title.'; return render() }
+  if (key === 'tags') s.note.tags = v.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)
+  else s.note[key] = key === 'title' ? v.trim() : v
+  s.editing = null; s.error = ''; s.savedField = key; render()
+  setTimeout(() => { if (s.savedField === key) { s.savedField = null; render() } }, 1500)
+}
+function zoom() { document.getElementById('full').innerHTML = esc(OCR).replace(/\n/g, '<br>'); document.getElementById('zoom').showModal() }
+render()
+</script>
+</body>
+</html>

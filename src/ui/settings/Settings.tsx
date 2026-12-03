@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from '../Icon'
 import { type DeleteAllState, useDeleteAll } from './useDeleteAll'
 
 // Settings (wireframe 2): a button in the Notes header that opens the one setting there is, Delete
@@ -7,8 +8,8 @@ export function Settings() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Settings
+      <button type="button" className="icon-button" aria-label="Settings" title="Settings" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="gear" />
       </button>
       {open && (
         <section className="box settings" aria-label="Settings">

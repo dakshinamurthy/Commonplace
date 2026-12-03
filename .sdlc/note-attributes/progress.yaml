@@ -1,0 +1,43 @@
+feature:
+  slug: note-attributes
+  request: "Once the note is saved, display the image as a thumbnail instead of a large image. I do not want all the fields to be displayed as a form, but instead as attributes of the note that can be edited. Move the text box title beside the box instead of above it."
+  started_at: 2026-12-03
+autonomy:
+  mode: aggressive   # carried over from the user's switch on 2026-12-03
+phases:
+  prototype:
+    status: completed
+    signed_off: v2
+    previously_signed_off: [v1]
+    signed_off_at: 2026-12-03
+    said: "Sign off v2"
+    sha: c910dd0cf7adee99b691024dc4e92785df1f307a1c05971051937cd3ad66532c
+    scope: "saved note page only; draft review unchanged (asked, not extended). v2: every action is an icon; delete confirmation and + New stay words"
+  spec: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
+  design: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
+  plan: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
+  build:
+    status: completed
+    completed_at: 2026-12-03
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: false
+      said: "Yes, as suggested (same as URL notes build)"
+      items:
+        - {id: DoD-1, text: "The app is up and running"}
+        - {id: DoD-2, text: "All tests pass"}
+        - {id: DoD-3, text: "Confirmed with real values, with the evidence recorded"}
+  verify:
+    status: done
+    started_at: 2026-12-03
+    completed_at: 2026-12-03
+    gates: {ci: "green on 0eacb8d: run 47047793558 (pushed with user OK: Push it); local lint, typecheck, 323 unit, 171 E2E also green", launch: green, smoke: green}
+    report: verify/20261203T113300Z/report.md
+    definition_of_done: {said: "Same as build DoD", items: {DoD-1: met, DoD-2: met, DoD-3: "met with a real MDN link; test note deleted"}}
+autonomy_log:
+  - {gate: "spec, design, plan approval", mode: aggressive, by: agent, decision: approve, reason: "built from signed-off v2; DoDs waived by the user", at: 2026-12-03}
+  - {gate: "D-6 add link to a saved note", mode: aggressive, by: agent, decision: edge, reason: "not in v2, but removing the form would silently remove the ability; kept as one more icon, consistent with R-004; shown to the user", at: 2026-12-03}
+  - {gate: "T-001 approval", mode: aggressive, by: agent, decision: approve, reason: "E2E-001 red then green; 323 unit, 165 E2E; real note thumbnail 112x84 of a 1400x396 image, dialog 732 px, Escape closes", at: 2026-12-03}
+  - {gate: "T-002 approval", mode: aggressive, by: agent, decision: approve, reason: "E2E-002, E2E-003 red then green; older edit tests now edit in place, none weakened; 323 unit, 169 E2E; real note: tags 'colab, gpu' typed and saved as chips, then cleared back to none", at: 2026-12-03}
+  - {gate: "T-003 approval", mode: aggressive, by: agent, decision: approve, reason: "E2E-005 red then green; one older test uses the new 'Save link' name; 323 unit, 171 E2E; real note page: gear opens Settings, all note actions are icons", at: 2026-12-03}

@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { getNote, type Note, removeUrl, type UpdateResult, updateNote } from '../../notes'
-import { LinkedText } from '../LinkedText'
+import { useEffect, useState } from 'react'
+import { getNote, type Note, removeUrl, sourceOf, type UpdateResult, updateNote } from '../../notes'
 import { logFailure } from '../logFailure'
 import { NOTE_NOT_FOUND } from '../messages'
 import { Icon } from '../Icon'
-import { LinkCard } from '../LinkCard'
+import { LinkCard, type SaveLink } from '../LinkCard'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { DeleteNote } from './DeleteNote'
-import { NoteEditor } from './NoteEditor'
+import { NoteAttributes } from './NoteAttributes'
 import { reindexNote } from './noteSearch'
 import { RelatedPanels } from './RelatedPanels'
+import { Thumbnail } from './Thumbnail'
 
 type NoteState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; note: Note | undefined }
 
@@ -46,68 +46,19 @@ export function NoteView({ id }: { id: string }) {
 
 function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
   const imageUrl = useAttachmentUrl(note.attachmentId)
-  const [editing, setEditing] = useState(false)
-  const editButton = useEditButtonFocus(editing)
   return (
     <article className="note">
-      {editing ? <h2>Edit note</h2> : <NoteHeader note={note} editButton={editButton} onEdit={() => setEditing(true)} />}
-      {imageUrl && <img className="screenshot" src={imageUrl} alt="Original screenshot" />}
-      {editing ? (
-        <NoteEditor
-          note={note}
-          onSaved={(saved) => {
-            onSaved(saved)
-            setEditing(false)
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <NoteContent note={note} onSaved={onSaved} />
-      )}
-      {!editing && <RelatedPanels note={note} />}
-    </article>
-  )
-}
-
-// Once editing ends, focus goes back to the Edit button so keyboard users keep their place.
-function useEditButtonFocus(editing: boolean) {
-  const button = useRef<HTMLButtonElement>(null)
-  const wasEditing = useRef(false)
-  useEffect(() => {
-    if (wasEditing.current && !editing) button.current?.focus()
-    wasEditing.current = editing
-  }, [editing])
-  return button
-}
-
-type NoteHeaderProps = { note: Note; editButton: React.RefObject<HTMLButtonElement>; onEdit: () => void }
-
-function NoteHeader({ note, editButton, onEdit }: NoteHeaderProps) {
-  return (
-    <>
       <div className="note-head">
-        <h2>{note.title}</h2>
-        <button type="button" className="icon-button" ref={editButton} aria-label="Edit note" title="Edit note" onClick={onEdit}>
-          <Icon name="pencil" />
-        </button>
+        {imageUrl && <Thumbnail imageUrl={imageUrl} />}
+        <div className="note-head-text">
+          <h2>{note.title}</h2>
+          <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}</p>
+        </div>
         <DeleteNote id={note.id} />
       </div>
-      <p className="hint">
-        Captured {new Date(note.capturedAt).toLocaleString()}
-        {note.tags.length > 0 && ` · Tags: ${note.tags.join(', ')}`}
-      </p>
-    </>
-  )
-}
-
-function NoteContent({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
-  return (
-    <>
-      <p className="note-text">
-        <LinkedText text={note.text} />
-      </p>
-      <UrlList note={note} onSaved={onSaved} />
-    </>
+      <NoteAttributes note={note} onSaved={onSaved} links={<UrlList note={note} onSaved={onSaved} />} />
+      <RelatedPanels note={note} />
+    </article>
   )
 }
 
@@ -131,6 +82,7 @@ function UrlList({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void
   }
   const save = (index: number) => (url: string) => apply(() => updateNote(note.id, { ...note, urls: note.urls.map((old, i) => (i === index ? url : old)) }), 'save the link')
   const remove = async (url: string) => setError(await apply(() => removeUrl(note.id, url), 'delete the link'))
+  const add = (url: string) => apply(() => updateNote(note.id, { ...note, urls: [...note.urls, url] }), 'add the link')
 
   return (
     <>
@@ -141,7 +93,45 @@ function UrlList({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void
           </li>
         ))}
       </ul>
+      <AddLink onSave={add} />
       {error && <p role="alert">{error}</p>}
     </>
+  )
+}
+
+// R-005: a link added to a saved note, saved like a link card (same checks, errors shown, M-7, M-12).
+function AddLink({ onSave }: { onSave: SaveLink }) {
+  const [adding, setAdding] = useState(false)
+  if (!adding) {
+    return (
+      <button type="button" className="icon-button" aria-label="Add link" title="Add link" onClick={() => setAdding(true)}>
+        <Icon name="plus" />
+      </button>
+    )
+  }
+  const save: SaveLink = async (url) => {
+    const problem = await onSave(url)
+    if (problem === undefined) setAdding(false)
+    return problem
+  }
+  return <NewLink onSave={save} onCancel={() => setAdding(false)} />
+}
+
+// The check and x match a link card's editor, so a mouse user can save or back out too.
+function NewLink({ onSave, onCancel }: { onSave: SaveLink; onCancel: () => void }) {
+  const [value, setValue] = useState('')
+  const [problem, setProblem] = useState<string>()
+  const submit = async () => setProblem(await onSave(value.trim()))
+  return (
+    <div className="link-card-edit">
+      <input aria-label="New link" value={value} placeholder="https://…" autoFocus onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => (e.key === 'Enter' ? void submit() : e.key === 'Escape' && onCancel())} />
+      <button type="button" className="icon-button" aria-label="Save link" title="Save link" onClick={() => void submit()}>
+        <Icon name="check" />
+      </button>
+      <button type="button" className="icon-button" aria-label="Cancel" title="Cancel" onClick={onCancel}>
+        <Icon name="x" />
+      </button>
+      {problem && <span role="alert">{problem}</span>}
+    </div>
   )
 }
