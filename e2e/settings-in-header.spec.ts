@@ -46,14 +46,17 @@ test('E2E-SET-002 + and Settings are matching icon buttons, and + has no words',
   await expect(page.getByRole('region', { name: 'Settings' })).toBeVisible()
 })
 
-// The + menu's choices are icons too, each with a name and a tooltip (2026-12-03 request).
-test('E2E-SET-003 Upload and URL in the + menu are icons with names and tooltips', async ({ page }) => {
+// The + menu is a drop-down list: each choice on its own row, icon then label (2026-12-03 requests).
+test('E2E-SET-003 the + menu lists Upload and URL one below the other, each an icon and a label', async ({ page }) => {
   await page.goto('/#/inbox')
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  for (const name of [/Upload/, /URL/]) {
-    const item = page.getByRole('menuitem', { name })
-    await expect(item).toHaveText('')
+  const upload = page.getByRole('menuitem', { name: /Upload/ })
+  const url = page.getByRole('menuitem', { name: /URL/ })
+  for (const [item, label] of [[upload, 'Upload'], [url, 'URL']] as const) {
     await expect(item.locator('svg')).toBeAttached()
-    await expect(item).toHaveAttribute('title', /\S/)
+    await expect(item).toContainText(label)
   }
+  const [a, b] = await Promise.all([upload.boundingBox(), url.boundingBox()])
+  expect(a && b && b.y >= a.y + a.height - 1, 'URL is below Upload').toBe(true)
+  expect(a && b && Math.abs(a.x - b.x) < 1 && Math.abs(a.width - b.width) < 1, 'same column, same width').toBe(true)
 })

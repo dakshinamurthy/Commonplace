@@ -343,6 +343,18 @@ mark {
   position: relative;
 }
 
+.menu button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ui-space-2);
+  width: 100%;
+  margin: 0;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+
 .header-menu-panel {
   position: absolute;
   right: 0;
@@ -386,7 +398,8 @@ button.link {
 
 .menu {
   display: flex;
-  gap: var(--ui-space-1);
+  flex-direction: column;
+  min-width: 10rem;
   padding: var(--ui-space-1);
   background: var(--ui-surface);
   border: var(--ui-border) solid var(--ui-card-border);
