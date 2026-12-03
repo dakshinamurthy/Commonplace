@@ -13,3 +13,20 @@ phases:
     said: "Sign off v2"
     sha: c910dd0cf7adee99b691024dc4e92785df1f307a1c05971051937cd3ad66532c
     scope: "saved note page only; draft review unchanged (asked, not extended). v2: every action is an icon; delete confirmation and + New stay words"
+  spec: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
+  design: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
+  plan: {status: completed, approved: {by: agent, mode: aggressive, at: 2026-12-03}, definition_of_done: {set_by: user, set_at: 2026-12-03, waived: true, said: "Yes, as suggested"}}
+  build:
+    status: not_started
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: false
+      said: "Yes, as suggested" (same as URL notes build)
+      items:
+        - {id: DoD-1, text: "The app is up and running"}
+        - {id: DoD-2, text: "All tests pass"}
+        - {id: DoD-3, text: "Confirmed with real values, with the evidence recorded"}
+autonomy_log:
+  - {gate: "spec, design, plan approval", mode: aggressive, by: agent, decision: approve, reason: "built from signed-off v2; DoDs waived by the user", at: 2026-12-03}
+  - {gate: "D-6 add link to a saved note", mode: aggressive, by: agent, decision: edge, reason: "not in v2, but removing the form would silently remove the ability; kept as one more icon, consistent with R-004; shown to the user", at: 2026-12-03}
