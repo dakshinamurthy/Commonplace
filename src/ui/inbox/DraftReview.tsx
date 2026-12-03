@@ -4,6 +4,7 @@ import { LinkCard } from '../LinkCard'
 import { SafeLink } from '../SafeLink'
 import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
+import { Thumbnail } from '../Thumbnail'
 import { RepeatedHint } from './RepeatedHint'
 import { useDraftForm } from './useDraftForm'
 import { useRepeated } from './useRepeated'
@@ -47,7 +48,12 @@ export function DraftReview({ draft }: { draft: Draft }) {
 
 function Screenshot({ attachmentId }: { attachmentId: string | undefined }) {
   const imageUrl = useAttachmentUrl(attachmentId)
-  return imageUrl ? <img className="screenshot" src={imageUrl} alt="Uploaded screenshot" /> : <p>Loading image…</p>
+  if (!imageUrl) return <p>Loading image…</p>
+  return (
+    <div className="review-thumb">
+      <Thumbnail imageUrl={imageUrl} alt="Uploaded screenshot" />
+    </div>
+  )
 }
 
 // A link draft shows its address in place of a screenshot, and what the title fetch is doing
