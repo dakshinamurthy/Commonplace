@@ -80,7 +80,8 @@ phases:
       waived: true      # user: "No DoD for plan"
     outputs: [user-flows.md, test-plan.md, tasks.md]
   build:
-    status: in_progress
+    status: completed
+    completed_at: 2026-12-03
     definition_of_done:
       set_by: user
       set_at: 2026-12-03
@@ -187,9 +188,19 @@ phases:
           DoD-2: "met: lint, typecheck, 316 unit (3 new), 163 E2E (dev, preview, demo)"
           DoD-3: "met in the running app: + New › URL with the already-saved https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53 showed 'You may already have this: tools/colab-g4-glm53 at main · alesha-pro/tools'; with the title and text changed to unrelated words the hint stayed, so the exact-link match drives it. The test draft was discarded."
         at: 2026-12-03
+      T-010:
+        status: done
+        approved: {by: agent, mode: aggressive, decision: approve, evidence: ["TC-005 red first (3 cases), then green", "lint, typecheck, 320 unit, 163 E2E green", "real YouTube links checked through the endpoint", "no spec or design change; no Critical/High"]}
+        tests: [TC-005]
+        dod:
+          DoD-1: "met: the dev server reloaded the endpoint and answers"
+          DoD-2: "met: lint, typecheck, 320 unit (4 new), 163 E2E (dev, preview, demo)"
+          DoD-3: "met with real videos through http://localhost:5173/api/page-meta: youtube.com/watch?v=dQw4w9WgXcQ -> 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', 'by Rick Astley'; youtu.be/jNQXAC9IVRw -> 'Me at the zoo', 'by jawed'; a non-existent video -> 502 unreadable"
+        at: 2026-12-03
 autonomy:
   mode: aggressive
 autonomy_log:
   - {mode: aggressive, from: conservative, said: "Can you switch to aggressive mode?", at: 2026-12-03, effective_from: "after T-008"}
   - {gate: "build P1 tasks T-009, T-010", mode: aggressive, by: agent, decision: approve, reason: "in the approved plan; small; no data, spec or design change", at: 2026-12-03}
   - {gate: "T-009 approval", mode: aggressive, by: agent, decision: approve, reason: "all clear checks hold (see build.tasks.T-009)", at: 2026-12-03}
+  - {gate: "T-010 approval", mode: aggressive, by: agent, decision: approve, reason: "all clear checks hold (see build.tasks.T-010)", at: 2026-12-03}

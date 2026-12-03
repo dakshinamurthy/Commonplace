@@ -14,6 +14,7 @@ const UNREADABLE = { status: 502, body: { error: 'unreadable' } } as const
 
 export async function pageMeta(url: string, fetchPage: FetchPage): Promise<PageMetaAnswer> {
   if (!isHttps(url)) return HTTPS_ONLY // D-9: anything else is never fetched
+  if (isYouTubeVideo(url)) return youTubeMeta(url, fetchPage)
   let html: string
   try {
     const response = await fetchPage(url)
@@ -25,6 +26,28 @@ export async function pageMeta(url: string, fetchPage: FetchPage): Promise<PageM
   }
   const head = readHead(html)
   return head.title ? { status: 200, body: head } : UNREADABLE
+}
+
+// R-012: a video page's own head is a heavy script-built page, so YouTube's public oEmbed answers
+// instead: the video's title, and its channel as the summary.
+const YOUTUBE_HOSTS = new Set(['www.youtube.com', 'youtube.com', 'm.youtube.com', 'youtu.be'])
+
+function isYouTubeVideo(url: string): boolean {
+  const { host, pathname } = new URL(url)
+  return YOUTUBE_HOSTS.has(host) && (host === 'youtu.be' || pathname === '/watch')
+}
+
+async function youTubeMeta(url: string, fetchPage: FetchPage): Promise<PageMetaAnswer> {
+  try {
+    const response = await fetchPage(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`)
+    if (!response.ok) return UNREADABLE // a private or removed video
+    const body: unknown = await response.json()
+    const { title, author_name: author } = (body ?? {}) as Record<string, unknown>
+    if (typeof title !== 'string' || !title.trim()) return UNREADABLE
+    return { status: 200, body: { title: asText(title), summary: typeof author === 'string' ? `by ${asText(author)}` : '' } }
+  } catch {
+    return UNREADABLE // a network failure is an unreadable page here, as for any page
+  }
 }
 
 function isHttps(url: string): boolean {

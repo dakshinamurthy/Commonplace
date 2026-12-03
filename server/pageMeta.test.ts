@@ -76,3 +76,25 @@ describe('readHead on hostile input', () => {
     expect(performance.now() - started).toBeLessThan(1000)
   })
 })
+
+// TC-005 (URL notes R-012): a YouTube video's title and channel come from YouTube's oEmbed.
+describe('TC-005 YouTube', () => {
+  const oembed = (title: string, author: string) =>
+    new Response(JSON.stringify({ title, author_name: author }), { status: 200, headers: { 'content-type': 'application/json' } })
+
+  it.each([['https://www.youtube.com/watch?v=abc123'], ['https://youtu.be/abc123'], ['https://m.youtube.com/watch?v=abc123']])(
+    'asks oEmbed for %s and answers its title and "by" the channel',
+    async (url) => {
+      const fetchPage = vi.fn(() => Promise.resolve(oembed('Agent loops, live', 'Ana Ruiz')))
+
+      expect(await pageMeta(url, fetchPage)).toEqual({ status: 200, body: { title: 'Agent loops, live', summary: 'by Ana Ruiz' } })
+      expect(fetchPage).toHaveBeenCalledWith(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`)
+    },
+  )
+
+  it('answers unreadable when oEmbed refuses (a private or removed video)', async () => {
+    const fetchPage = vi.fn(() => Promise.resolve(new Response('Unauthorized', { status: 401 })))
+
+    expect(await pageMeta('https://www.youtube.com/watch?v=private', fetchPage)).toEqual({ status: 502, body: { error: 'unreadable' } })
+  })
+})
