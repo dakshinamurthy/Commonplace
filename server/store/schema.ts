@@ -58,8 +58,9 @@ CREATE TABLE IF NOT EXISTS attachment (
 CREATE TABLE IF NOT EXISTS meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL);
 `
 
-// Every table, children first, for Delete all.
-export const TABLES = ['note_link', 'note_url', 'note_tag', 'note', 'url', 'tag', 'draft', 'attachment', 'meta']
+// Every data table, children first, for Delete all. `meta` is left out on purpose: it holds the
+// marker that the browser import already ran, and losing it would import deleted notes again.
+export const TABLES = ['note_link', 'note_url', 'note_tag', 'note', 'url', 'tag', 'draft', 'attachment']
 
 // ISO-8601 in UTC with milliseconds, the form the app has always stored (`new Date().toISOString()`).
 export function isoOf(column: string): string {

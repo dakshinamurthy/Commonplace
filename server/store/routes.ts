@@ -1,4 +1,5 @@
 import type { Store } from './database.ts'
+import { decodedId } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, updateDraftIfExists } from './draftsStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
@@ -51,7 +52,7 @@ function importedOf(body: Body): BrowserData {
 export function findRoute(method: string, path: string): { handle: Handler; params: string[] } | undefined {
   for (const candidate of ROUTES) {
     const match = candidate.method === method ? candidate.path.exec(path) : null
-    if (match) return { handle: candidate.handle, params: match.slice(1).map(decodeURIComponent) }
+    if (match) return { handle: candidate.handle, params: match.slice(1).map(decodedId) }
   }
   return undefined
 }

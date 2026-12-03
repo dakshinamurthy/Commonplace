@@ -9,11 +9,35 @@ const STORES = ['notes', 'drafts', 'links', 'attachments'] as const
 // reads the old database, never writes it, and the store refuses a second import. An absent old
 // database is checked first, because opening one that does not exist would create it.
 export async function importFromBrowserOnce(): Promise<void> {
-  const { imported } = await store<{ imported: boolean }>('GET', '/import')
-  if (imported) return
-  const names = (await indexedDB.databases()).map((database) => database.name)
-  const data = names.includes(OLD_DATABASE) ? await readOldDatabase() : { notes: [], drafts: [], links: [], attachments: [] }
-  await store('POST', '/import', data)
+  try {
+    const { imported } = await store<{ imported: boolean }>('GET', '/import')
+    if (imported) return
+    const names = (await indexedDB.databases()).map((database) => database.name)
+    const data = names.includes(OLD_DATABASE) ? await readOldDatabase() : { notes: [], drafts: [], links: [], attachments: [] }
+    await store('POST', '/import', data)
+  } catch (cause) {
+    throw new ImportFailedError(cause)
+  }
+}
+
+// Raised when the move fails, so the app says so instead of opening empty. The browser copy is
+// untouched, so nothing is lost and the next load tries again.
+export class ImportFailedError extends Error {
+  constructor(cause: unknown) {
+    super('The notes kept in this browser could not be moved to the store.', { cause })
+    this.name = 'ImportFailedError'
+  }
+}
+
+// Delete all removes the browser copy too, so no deleted note can come back from it. Resolves
+// false when another tab holds the database open: then nothing is deleted.
+export function deleteBrowserData(): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(OLD_DATABASE)
+    request.onsuccess = () => resolve(true)
+    request.onblocked = () => resolve(false)
+    request.onerror = () => reject(request.error ?? new Error('The browser data could not be deleted.'))
+  })
 }
 
 async function readOldDatabase() {

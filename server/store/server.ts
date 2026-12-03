@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Store } from './database.ts'
 import { readAttachment } from './draftsStore.ts'
+import { RequestError, decodedId } from './requestError.ts'
 import { type Body, findRoute } from './routes.ts'
 
 const MAX_BODY = 25 * 1024 * 1024
@@ -17,15 +18,24 @@ function refused(request: IncomingMessage): string | undefined {
   return undefined
 }
 
+function parseJson(text: string): Body {
+  try {
+    return JSON.parse(text) as Body
+  } catch {
+    throw new RequestError(400, 'The body is not JSON.')
+  }
+}
+
 async function readBody(request: IncomingMessage): Promise<Body> {
+  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY) throw new RequestError(413, 'The body is too large.')
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request) {
     size += (chunk as Buffer).length
-    if (size > MAX_BODY) throw new Error('Body too large.')
+    if (size > MAX_BODY) throw new RequestError(413, 'The body is too large.')
     chunks.push(chunk as Buffer)
   }
-  return chunks.length === 0 ? {} : (JSON.parse(Buffer.concat(chunks).toString('utf8')) as Body)
+  return chunks.length === 0 ? {} : parseJson(Buffer.concat(chunks).toString('utf8'))
 }
 
 function send(response: ServerResponse, status: number, value: unknown): void {
@@ -43,16 +53,19 @@ async function handle(store: Store, request: IncomingMessage, response: ServerRe
   if (problem) return send(response, 403, { error: problem })
   const path = new URL(request.url ?? '/', 'http://localhost').pathname
   const image = request.method === 'GET' ? ATTACHMENT.exec(path) : null
-  if (image) return sendAttachment(store, decodeURIComponent(image[1]!), response)
+  if (image) return sendAttachment(store, decodedId(image[1]!), response)
   const found = findRoute(request.method ?? 'GET', path)
   if (!found) return send(response, 404, { error: 'Not found.' })
   send(response, 200, await found.handle(store, found.params, await readBody(request)))
 }
 
-// Every failure is logged and answered with a 500, never swallowed.
+// Every failure is answered, never swallowed: a refused request with its own status and reason,
+// anything else logged and answered with a 500.
 export function storeServer(store: Store): Server {
   return createServer((request, response) => {
     handle(store, request, response).catch((failure: unknown) => {
+      // A refused body may still be arriving; closing the connection stops it.
+      if (failure instanceof RequestError) return send(response.setHeader('connection', 'close'), failure.status, { error: failure.message })
       console.error('Store request failed:', request.method, request.url, failure)
       if (!response.headersSent) send(response, 500, { error: 'The store could not do that.' })
     })

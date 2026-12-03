@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { countNotes, keepDraft, listDrafts, saveDraft } from '../../notes'
 import { startTestStore } from '../../notes/testStore'

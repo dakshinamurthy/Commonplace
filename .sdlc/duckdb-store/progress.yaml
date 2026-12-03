@@ -36,8 +36,9 @@ follow_ups:
   - "Settings still carries the 'blocked' Delete all branch, which the store never returns"
 review:
   status: completed
-  verdict: request_changes   # was block; ADR 0008 at the user's override
+  verdict: approve   # was block, then request_changes; ADR 0008 and the fixes at the user's direction
   override: {said: "Let's override the decision. Data can live either in indexdb or in a server.", at: 2026-12-03, resolved: [1, 2]}
   reviewed_sha: 8f46439
   report: review-pr-17-8f46439.md
-  counts: {critical: 0, major: 3, minor: 6}
+  counts: {critical: 0, major: 0, minor: 5}
+  fixes_said: "For Delete, remove any browser indexed data as well. For failed imports, you need to raise an exception and call it out. No silent failures. Add checks for the server as well."
