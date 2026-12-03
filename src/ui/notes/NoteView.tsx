@@ -3,7 +3,7 @@ import { getNote, type Note, removeUrl, sourceOf, type UpdateResult, updateNote 
 import { logFailure } from '../logFailure'
 import { NOTE_NOT_FOUND } from '../messages'
 import { Icon } from '../Icon'
-import { LinkCard } from '../LinkCard'
+import { LinkCard, type SaveLink } from '../LinkCard'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { DeleteNote } from './DeleteNote'
 import { NoteAttributes } from './NoteAttributes'
@@ -52,7 +52,7 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
         {imageUrl && <Thumbnail imageUrl={imageUrl} />}
         <div className="note-head-text">
           <h2>{note.title}</h2>
-          <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'} · captured {new Date(note.capturedAt).toLocaleString()}</p>
+          <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}</p>
         </div>
         <DeleteNote id={note.id} />
       </div>
@@ -82,6 +82,7 @@ function UrlList({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void
   }
   const save = (index: number) => (url: string) => apply(() => updateNote(note.id, { ...note, urls: note.urls.map((old, i) => (i === index ? url : old)) }), 'save the link')
   const remove = async (url: string) => setError(await apply(() => removeUrl(note.id, url), 'delete the link'))
+  const add = (url: string) => apply(() => updateNote(note.id, { ...note, urls: [...note.urls, url] }), 'add the link')
 
   return (
     <>
@@ -92,14 +93,14 @@ function UrlList({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void
           </li>
         ))}
       </ul>
-      <AddLink note={note} onSaved={onSaved} />
+      <AddLink onSave={add} />
       {error && <p role="alert">{error}</p>}
     </>
   )
 }
 
-// R-005: a link added to a saved note, through the same checks as any save (M-7, M-12).
-function AddLink({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
+// R-005: a link added to a saved note, saved like a link card (same checks, errors shown, M-7, M-12).
+function AddLink({ onSave }: { onSave: SaveLink }) {
   const [adding, setAdding] = useState(false)
   if (!adding) {
     return (
@@ -108,24 +109,28 @@ function AddLink({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void
       </button>
     )
   }
-  const save = async (url: string) => {
-    const result = await updateNote(note.id, { ...note, urls: [...note.urls, url] })
-    if (!result.ok) return result.message
-    onSaved(result.note)
-    void reindexNote(note.id)
-    setAdding(false)
-    return undefined
+  const save: SaveLink = async (url) => {
+    const problem = await onSave(url)
+    if (problem === undefined) setAdding(false)
+    return problem
   }
   return <NewLink onSave={save} onCancel={() => setAdding(false)} />
 }
 
-function NewLink({ onSave, onCancel }: { onSave: (url: string) => Promise<string | undefined>; onCancel: () => void }) {
+// The check and x match a link card's editor, so a mouse user can save or back out too.
+function NewLink({ onSave, onCancel }: { onSave: SaveLink; onCancel: () => void }) {
   const [value, setValue] = useState('')
   const [problem, setProblem] = useState<string>()
   const submit = async () => setProblem(await onSave(value.trim()))
   return (
     <div className="link-card-edit">
       <input aria-label="New link" value={value} placeholder="https://…" autoFocus onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => (e.key === 'Enter' ? void submit() : e.key === 'Escape' && onCancel())} />
+      <button type="button" className="icon-button" aria-label="Save link" title="Save link" onClick={() => void submit()}>
+        <Icon name="check" />
+      </button>
+      <button type="button" className="icon-button" aria-label="Cancel" title="Cancel" onClick={onCancel}>
+        <Icon name="x" />
+      </button>
       {problem && <span role="alert">{problem}</span>}
     </div>
   )

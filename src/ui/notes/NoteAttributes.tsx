@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { type Note, updateNote } from '../../notes'
 import { Icon } from '../Icon'
 import { LinkedText } from '../LinkedText'
@@ -36,6 +36,7 @@ export function NoteAttributes({ note, onSaved, links }: { note: Note; onSaved: 
 
 function Attribute({ field, note, onSaved }: { field: Field; note: Note; onSaved: Saved }) {
   const [editing, setEditing] = useState(false)
+  const pencil = usePencilFocus(editing)
   const finish = (saved?: Note) => {
     if (saved) onSaved(saved)
     setEditing(false)
@@ -55,7 +56,7 @@ function Attribute({ field, note, onSaved }: { field: Field; note: Note; onSaved
             <div className="attr-value" onClick={(event) => startUnlessLink(event.target)}>
               {shown(field, note)}
             </div>
-            <button type="button" className="icon-button" aria-label={`Edit ${LABELS[field].toLowerCase()}`} title={`Edit ${LABELS[field].toLowerCase()}`} onClick={() => setEditing(true)}>
+            <button type="button" className="icon-button" ref={pencil} aria-label={`Edit ${LABELS[field].toLowerCase()}`} title={`Edit ${LABELS[field].toLowerCase()}`} onClick={() => setEditing(true)}>
               <Icon name="pencil" />
             </button>
           </div>
@@ -63,6 +64,19 @@ function Attribute({ field, note, onSaved }: { field: Field; note: Note; onSaved
       </dd>
     </>
   )
+}
+
+// When an edit ends with Enter or Escape, focus would drop to the page; put it back on the pencil
+// so keyboard users keep their place. A click elsewhere already moved focus, so it is left there.
+function usePencilFocus(editing: boolean) {
+  const pencil = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    const focusLost = document.activeElement === null || document.activeElement === document.body
+    if (wasEditing.current && !editing && focusLost) pencil.current?.focus()
+    wasEditing.current = editing
+  }, [editing])
+  return pencil
 }
 
 function shown(field: Field, note: Note): ReactNode {

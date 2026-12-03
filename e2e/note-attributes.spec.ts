@@ -121,3 +121,45 @@ test('E2E-005 every action on the note page is an icon with a name and a tooltip
   await expect(page.getByRole('button', { name: 'Save link' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove link to Iconic one' })).toBeVisible()
 })
+
+// PR #11 review: what the in-place editing must keep from the old form, and the add-link controls.
+test('E2E-006 focus returns to the pencil after an edit is saved or cancelled', async ({ page }) => {
+  await keepScreenshotNote(page, 'Focus note')
+  await editAttribute(page, 'Title', 'Focus note v2')
+  await expect(page.getByRole('button', { name: 'Edit title' })).toBeFocused()
+  await page.getByRole('button', { name: 'Edit tags' }).click()
+  await page.getByLabel('Tags', { exact: true }).press('Escape')
+  await expect(page.getByRole('button', { name: 'Edit tags' })).toBeFocused()
+})
+
+test('E2E-006 Add link has Save and Cancel icons, and the capture time shows once', async ({ page }) => {
+  await keepScreenshotNote(page, 'Buttons note')
+  await expect(page.locator('.note-head .hint')).toHaveText('Screenshot')
+
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/thrown')
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByLabel('New link', { exact: true })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/clicked')
+  await page.getByRole('button', { name: 'Save link', exact: true }).click()
+  const links = page.getByRole('list', { name: 'URLs', exact: true }).getByRole('link')
+  await expect(links).toHaveText(['https://example.com/guide', 'https://example.com/clicked'])
+})
+
+test('E2E-006 Add link shows a failed save instead of staying silent', async ({ page }) => {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if ((window as unknown as { __broken?: boolean }).__broken) throw new Error('disk gone')
+      return put.apply(this, args)
+    }
+  })
+  await keepScreenshotNote(page, 'Broken note')
+  await page.evaluate(() => ((window as unknown as { __broken: boolean }).__broken = true))
+  await page.getByRole('button', { name: 'Add link' }).click()
+  await page.getByLabel('New link', { exact: true }).fill('https://example.com/lost')
+  await page.getByLabel('New link', { exact: true }).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('Could not add the link.')
+})
