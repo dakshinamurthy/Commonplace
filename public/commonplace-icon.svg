@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">Commonplace: a vault door whose dial is a clock, with a spark at its centre</title>
+  <!-- Tile: the app deep green, #23624f in the light theme -->
+  <rect width="512" height="512" rx="112" fill="#23624F"/>
+
+  <!-- Vault: the door's outer ring and its four bolts -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#F7F8F5" stroke-width="22"/>
+  <g fill="#F7F8F5">
+    <rect x="244" y="62" width="24" height="44" rx="8"/>
+    <rect x="244" y="406" width="24" height="44" rx="8"/>
+    <rect x="62" y="244" width="44" height="24" rx="8"/>
+    <rect x="406" y="244" width="44" height="24" rx="8"/>
+  </g>
+
+  <!-- Time: the combination dial is a clock, with twelve ticks and two hands -->
+  <circle cx="256" cy="256" r="112" fill="#1B4D3E"/>
+  <g stroke="#DAEADF" stroke-width="8" stroke-linecap="round">
+    <line x1="256" y1="156" x2="256" y2="176"/>
+    <line x1="256" y1="336" x2="256" y2="356"/>
+    <line x1="156" y1="256" x2="176" y2="256"/>
+    <line x1="336" y1="256" x2="356" y2="256"/>
+  </g>
+  <g fill="#DAEADF">
+    <circle cx="306" cy="169.4" r="5"/><circle cx="342.6" cy="206" r="5"/>
+    <circle cx="342.6" cy="306" r="5"/><circle cx="306" cy="342.6" r="5"/>
+    <circle cx="206" cy="342.6" r="5"/><circle cx="169.4" cy="306" r="5"/>
+    <circle cx="169.4" cy="206" r="5"/><circle cx="206" cy="169.4" r="5"/>
+  </g>
+  <g stroke="#F7F8F5" stroke-linecap="round">
+    <line x1="256" y1="256" x2="256" y2="190" stroke-width="12"/>
+    <line x1="256" y1="256" x2="304" y2="282" stroke-width="12"/>
+  </g>
+
+  <!-- Intelligence: a four-point spark at the centre, where the hands meet -->
+  <path d="M256 222 C260 246 266 252 290 256 C266 260 260 266 256 290 C252 266 246 260 222 256 C246 252 252 246 256 222 Z" fill="#8AABFF"/>
+</svg>
