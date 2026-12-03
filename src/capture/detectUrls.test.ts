@@ -80,6 +80,15 @@ describe('TC-019 detectUrls', () => {
     expect(detectUrls('See https://example.com/docs/\n\n\n2026 plans')).toEqual(['https://example.com/docs/'])
   })
 
+  // Found by verify (2026-12-03): the rest of the address was one path word with a hyphen.
+  it.each([
+    ['a hyphenated slug', 'Read more: https://example.com/blog/\nagent-loops', 'https://example.com/blog/agent-loops'],
+    ['a file name', 'Spec: https://example.com/docs/\nreadme.md', 'https://example.com/docs/readme.md'],
+    ['a query', 'Watch: https://www.youtube.com/watch?\nv=abc123', 'https://www.youtube.com/watch?v=abc123'],
+  ])('joins an address whose next line is %s', (_name, text, url) => {
+    expect(detectUrls(text)).toEqual([url])
+  })
+
   it('does not join an ordinary word on the next line', () => {
     expect(detectUrls('See https://example.com/guide/\nNext we look at tags')).toEqual(['https://example.com/guide/'])
     expect(detectUrls('Home: https://github.com/\nThen sign in')).toEqual([])

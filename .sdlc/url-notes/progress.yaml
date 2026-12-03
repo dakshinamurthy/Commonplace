@@ -197,6 +197,21 @@ phases:
           DoD-2: "met: lint, typecheck, 320 unit (4 new), 163 E2E (dev, preview, demo)"
           DoD-3: "met with real videos through http://localhost:5173/api/page-meta: youtube.com/watch?v=dQw4w9WgXcQ -> 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', 'by Rick Astley'; youtu.be/jNQXAC9IVRw -> 'Me at the zoo', 'by jawed'; a non-existent video -> 502 unreadable"
         at: 2026-12-03
+  verify:
+    status: awaiting_ci   # gates 2 and 3 green; gate 1 needs a push the user approves
+    report: verify/20261203T032539Z/report.md
+    found_and_fixed: "wrapped URL whose rest is one path word (agent-loops), after a non-slash end (?=&#-); 3 tests red first"
+    run_by: agent (aggressive mode runs deferrable phases)
+    launch: {command: "npm run dev", source: "README 'Run it' and .claude/launch.json; verify.launch.command not set in config"}
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-03
+      waived: false
+      verbatim: "Same as build DoD"
+      items:
+        - {id: DoD-1, text: "The app is up and running"}
+        - {id: DoD-2, text: "All tests pass"}
+        - {id: DoD-3, text: "Confirmed with real values, with the evidence recorded"}
 autonomy:
   mode: aggressive
 autonomy_log:

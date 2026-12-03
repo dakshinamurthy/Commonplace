@@ -41,17 +41,19 @@ export function findUrls(text: string): FoundUrl[] {
   return found
 }
 
-// OCR breaks a long address where the screenshot's line wraps. An address that stops at `://` or
-// a `/` right before a line break continues on the next line when that line starts with something
-// that can only be the rest of an address: a path (contains `/`) or an id (all digits). After a
-// bare scheme anything counts, since `https://` alone is never an address.
+// OCR breaks a long address where the screenshot's line wraps. An address that stops at `://`, a
+// `/`, or a query or slug character (`? = & # -`) right before a line break continues on the next
+// line when that line starts with something that can only be the rest of an address: a path
+// (contains `/`), an id (all digits), or one run of address characters with a `-`, `_`, `.`, `=`,
+// `&` or `%` in it (a slug, a file name, a query). A plain word such as "Then" is never joined.
+// After a bare scheme anything counts, since `https://` alone is never an address.
 // The break may carry spaces, indentation and at most one blank line (OCR adds them); a second
 // blank line ends a paragraph, so nothing after it is joined.
 const LINE_BREAK = /[ \t]*\r?\n(?:[ \t]*\r?\n)?[ \t]*/y
 const NEXT_TOKEN = /[^\s<>"'`]+/y
 
 function joinWrapped(text: string, candidate: string, end: number): { candidate: string; end: number } {
-  if (!candidate.endsWith('/')) return { candidate, end }
+  if (!/[/?=&#-]$/.test(candidate)) return { candidate, end }
   LINE_BREAK.lastIndex = end
   if (!LINE_BREAK.exec(text)) return { candidate, end }
   NEXT_TOKEN.lastIndex = LINE_BREAK.lastIndex
@@ -60,9 +62,12 @@ function joinWrapped(text: string, candidate: string, end: number): { candidate:
   return { candidate: candidate + next, end: NEXT_TOKEN.lastIndex }
 }
 
+const ADDRESS_PART = /^[\w\-.~%!$&'()*+,;=:@/?#]+$/
+
 function continuesAddress(candidate: string, next: string): boolean {
   if (candidate.endsWith('://')) return true
-  return next.includes('/') || /^\d+$/.test(next)
+  if (next.includes('/') || /^\d+$/.test(next)) return true
+  return ADDRESS_PART.test(next) && /[-_.=&%]/.test(next)
 }
 
 export function isHomePage(href: string): boolean {
