@@ -29,7 +29,7 @@ build:
   found_on_the_way: "a link draft could be marked failed after its title was fetched: the sweep for interrupted fetches crossed the save, a gap the HTTP store widened. Fixed in src/capture/addLink.ts; E2E-002 then passed 5 of 5."
   removed_tests: "IndexedDB-specific tests: the notes/*.test.ts against fake-indexeddb, storage-full (browser quota), the blocked Delete all case, the demo build tests"
 evidence: "DoD-1 met: grep finds no browser storage in src except the one-time read of old IndexedDB notes; every write is a /api/store request into DuckDB. DoD-2 met: npm run store serves data/commonplace.duckdb and the app runs on it. DoD-3 met: npm run store:sample inserted 3 linked notes and printed them back; the Notes screen shows all 3, with tags, URL and the backlink."
-decision: null   # keep or throw away: the user's call after trying it
+decision: {value: kept, said: "Keep the duckdb store", at: 2026-12-03}
 follow_ups:
   - "Disk full now surfaces as a store error, not the 'storage is full' message; that branch in the UI is dead"
   - "Demo-mode code (src/ui/demoMode.ts and its callers) is unreachable now that the demo build is gone"
