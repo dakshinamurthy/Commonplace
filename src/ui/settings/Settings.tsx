@@ -46,8 +46,7 @@ function Confirm({ busy, onConfirm, onCancel }: ConfirmProps) {
   return (
     <div role="group" aria-label="Confirm delete all data">
       <p>
-        This deletes every draft, note, link and screenshot in this browser, and cannot be undone. Export first if you want a
-        copy.
+        This deletes every draft, note, link and screenshot in this browser, and cannot be undone.
       </p>
       <button type="button" disabled={busy} onClick={onConfirm}>
         Yes, delete everything
