@@ -60,7 +60,7 @@ function useCloseOnEscape(active: boolean, close: () => void): void {
 
 // The first-use message says "No notes yet"; once notes exist it would be wrong, so say what is empty.
 function emptyText(noteCount: number): string {
-  return noteCount === 0 ? EMPTY_MESSAGE : 'No drafts to review — choose + New to add a link or a screenshot'
+  return noteCount === 0 ? EMPTY_MESSAGE : 'No drafts to review — choose + to add a link or a screenshot'
 }
 
 type DraftCardsProps = { drafts: Draft[]; openId: string | undefined; onOpen: (id: string) => void }

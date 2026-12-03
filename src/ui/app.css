@@ -334,15 +334,18 @@ mark {
   gap: var(--ui-space-2);
 }
 
-.settings-menu {
+.header-menu {
   position: relative;
 }
 
-.settings {
+.header-menu-panel {
   position: absolute;
   right: 0;
-  top: calc(100% + var(--ui-space-2));
+  top: calc(100% + var(--ui-space-1));
   z-index: 10;
+}
+
+.settings {
   min-width: 16rem;
 }
 
@@ -362,7 +365,7 @@ button.link {
   text-decoration: underline;
 }
 
-/* + New (URL notes D-8): the title row carries the menu on every screen. */
+/* + (URL notes D-8): the title row carries the menu on every screen. */
 .title-row {
   display: flex;
   align-items: center;
@@ -376,15 +379,7 @@ button.link {
   margin: 0;
 }
 
-.new-menu {
-  position: relative;
-}
-
 .menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--ui-space-1));
-  z-index: 5;
   min-width: 14rem;
   padding: var(--ui-space-1);
   background: var(--ui-surface);

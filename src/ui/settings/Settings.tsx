@@ -1,23 +1,18 @@
-import { useState } from 'react'
-import { Icon } from '../Icon'
+import { HeaderMenu } from '../HeaderMenu'
 import { type DeleteAllState, useDeleteAll } from './useDeleteAll'
 
 // Settings: a gear at the right of the title row on every screen (moved from the Notes header on
 // 2026-12-03, at the user's request) that opens the one setting there is, Delete all data (D-24,
-// SC-001). The panel drops down under the gear like + New's menu; it is not a dialog, so no focus trap.
+// SC-001). It is a HeaderMenu, like +; the panel is not a dialog, so no focus trap.
 export function Settings() {
-  const [open, setOpen] = useState(false)
   return (
-    <div className="settings-menu">
-      <button type="button" className="icon-button" aria-label="Settings" title="Settings" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="gear" />
-      </button>
-      {open && (
+    <HeaderMenu icon="gear" label="Settings">
+      {() => (
         <section className="box settings" aria-label="Settings">
           <DeleteAll />
         </section>
       )}
-    </div>
+    </HeaderMenu>
   )
 }
 
