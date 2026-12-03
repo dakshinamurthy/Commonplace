@@ -80,9 +80,9 @@ function UrlList({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void
       return `Could not ${what}.`
     }
   }
-  const save = (index: number) => (url: string) => apply(() => updateNote(note.id, { ...note, urls: note.urls.map((old, i) => (i === index ? url : old)) }), 'save the link')
+  const save = (index: number) => (url: string) => apply(() => updateNote(note.id, { ...note, urls: note.urls.map((old, i) => (i === index ? url : old)) }, ['urls']), 'save the link')
   const remove = async (url: string) => setError(await apply(() => removeUrl(note.id, url), 'delete the link'))
-  const add = (url: string) => apply(() => updateNote(note.id, { ...note, urls: [...note.urls, url] }), 'add the link')
+  const add = (url: string) => apply(() => updateNote(note.id, { ...note, urls: [...note.urls, url] }, ['urls']), 'add the link')
 
   return (
     <>

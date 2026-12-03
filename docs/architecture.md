@@ -2,19 +2,20 @@
 
 ## TL;DR
 
-Commonplace is a browser-only app (ADR 0001): it turns screenshots into searchable, linked notes. (Worth watching? and its `rules` module are out of this version; see ADR 0005.) Everything lives in IndexedDB in the user's browser (ADR 0003). There is no server.
+Commonplace is a browser app with a local store server (ADR 0001, 0008): it turns screenshots into searchable, linked notes. (Worth watching? and its `rules` module are out of this version; see ADR 0005.) Notes, links and images live in a local DuckDB file behind `server/store/`, reached at `/api/store` (ADR 0008). IndexedDB is only read once, to import older notes.
 
 ## Modules
 
 | Module | Path | Owns | ADRs |
 |--------|------|------|------|
 | ui | `src/ui/` | Screens (Inbox, Notes, Graph), routing, rendering as text | 0002, 0006 |
-| capture | `src/capture/` | Upload validation, drafts, URL detection | 0003 |
+| capture | `src/capture/` | Upload validation, drafts, URL detection | 0008 |
 | ocr | `src/ocr/` | The Tesseract worker | 0004 |
-| notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access | 0003 |
+| notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access, through `/api/store` | 0008 |
 | search | `src/search/` | Full-text index | — |
 | related | `src/related/` | Related-note and repeated-idea scoring | — |
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
+| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import | 0008 |
 
 ## Allowed dependencies
 
@@ -23,7 +24,8 @@ Commonplace is a browser-only app (ADR 0001): it turns screenshots into searchab
 | ui | capture, notes, search, related |
 | capture | ocr, notes, pagemeta |
 | search, related | notes (types and read functions) |
-| notes, ocr, pagemeta | nothing in `src/` |
+| notes, ocr, pagemeta | nothing in `src/` (notes calls the store server over `/api/store`) |
+| store server | nothing in `src/` |
 
 Anything not listed is not allowed.
 
@@ -33,7 +35,7 @@ Anything not listed is not allowed.
 flowchart LR
     U[User] --> UI[ui]
     UI --> CAP[capture] --> OCR[ocr]
-    CAP --> N[notes] --> DB[(IndexedDB)]
+    CAP --> N[notes] --> ST[store server] --> DB[(DuckDB)]
     UI --> N
     UI --> S[search] --> N
     UI --> R[related] --> N
@@ -45,10 +47,12 @@ flowchart LR
 
 | Store | Holds | Written by |
 |-------|-------|------------|
-| IndexedDB `drafts` | Captures awaiting review | capture |
-| IndexedDB `notes` | Kept notes and their findings | notes |
-| IndexedDB `links` | Note-to-note links (backlinks derived) | notes |
-| IndexedDB `attachments` | Original images | capture, notes |
+| DuckDB `draft` | Captures awaiting review | store server, for capture |
+| DuckDB `note`, `note_url`, `note_tag`, `url`, `tag` | Kept notes, their URLs and tags | store server, for notes |
+| DuckDB `note_link` | Note-to-note links (backlinks derived) | store server, for notes |
+| DuckDB `attachment` | Original images | store server, for capture and notes |
+| DuckDB `meta` | When the browser import ran | store server |
+| IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
 
 ## External boundaries
 
@@ -56,4 +60,5 @@ flowchart LR
 |----------|-------|----------|
 | Uploaded files | Untrusted | Magic-byte type check, 10 MB cap |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
-| Network | The app's own `/api/page-meta` only | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |
+| Store server | Local only: Host must be localhost, writes must be JSON | 127.0.0.1 only (ADR 0008) |
+| Network | The app's own `/api/page-meta` only and `/api/store` | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |

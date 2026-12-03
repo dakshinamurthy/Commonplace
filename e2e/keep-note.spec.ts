@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankScreenshot, storedCounts, upload } from './fixtures/upload'
 
 // The tracer bullet of T-002 (the first half of E2E-001, before OCR exists in T-003): upload a

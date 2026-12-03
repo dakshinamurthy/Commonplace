@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 
 // Settings sits at the right of the title row, beside +, on every screen (2026-12-03 request).
 async function expectSettingsTopRight(page: Page): Promise<void> {

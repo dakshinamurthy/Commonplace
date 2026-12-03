@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
 // The app has its own icon (2026-12-03): a vault door whose dial is a clock, with a spark at the
 // centre. It is a file next to the page; a data: URL would break E2E-018's no-data:-links rule.

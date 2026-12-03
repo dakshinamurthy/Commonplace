@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 // Pre-condition of E2E-015 (E2E-003 steps 1-2): two notes made through the UI, then linked.

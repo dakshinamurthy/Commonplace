@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
 // The README tells hosts which headers to send; it must name exactly what the served build sends.
 const documentedHeader = (name: string): string =>

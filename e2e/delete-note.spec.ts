@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 // A kept note with two URLs and the tag ai-coding (so two such notes are suggested as related), made through the UI (upload, then Keep).

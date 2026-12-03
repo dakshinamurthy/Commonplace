@@ -1,17 +1,18 @@
-import 'fake-indexeddb/auto'
-import { IDBFactory } from 'fake-indexeddb'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { discardDraft, listDrafts } from '../notes'
-import { closeDb } from '../notes/db'
+import { startTestStore } from '../notes/testStore'
 import { addLink } from './addLink'
 
 const NOT_A_LINK = 'Paste a full address that starts with http:// or https://.'
 const ok = (title: string, summary: string) => async () => ({ ok: true as const, title, summary })
 const failed = async () => ({ ok: false as const })
 
+let stopStore: () => Promise<void>
+
+afterEach(() => stopStore())
+
 beforeEach(async () => {
-  await closeDb()
-  globalThis.indexedDB = new IDBFactory()
+  stopStore = await startTestStore()
 })
 
 // TC-010 (R-003, D-9): what the URL dialog accepts, and the draft it makes.

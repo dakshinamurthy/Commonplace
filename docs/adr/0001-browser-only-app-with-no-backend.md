@@ -1,6 +1,6 @@
 # 0001. Browser-only app with no backend
 
-- Status: accepted, amended by 0007 (2026-12-03): one optional same-origin endpoint, `/api/page-meta`, reads public pages for link titles; there is still no server for data.
+- Status: accepted, amended by 0007 (2026-12-03): one optional same-origin endpoint, `/api/page-meta`, reads public pages for link titles; there is still no server for data. Amended by 0008 (2026-12-03): data may live in a local server.
 - Date: 2026-12-01
 - Feature: commonplace-prototype (technical-design.md, Decision Log D-1)
 

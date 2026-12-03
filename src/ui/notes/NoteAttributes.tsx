@@ -125,7 +125,7 @@ function AttributeEditor({ field, note, onDone }: { field: Field; note: Note; on
   )
 }
 
-// Saves one field into the whole note, so `updateNote` checks it exactly as before (M-12). An empty
+// Checks one field against the whole note, exactly as before (M-12), and saves only that field. An empty
 // title is refused here, since `notes` would otherwise save it as "Untitled".
 function useSaveAttribute(field: Field, note: Note, onDone: (saved?: Note) => void) {
   const [problem, setProblem] = useState<string>()
@@ -137,7 +137,7 @@ function useSaveAttribute(field: Field, note: Note, onDone: (saved?: Note) => vo
     busy.current = true
     try {
       const fields = { title: note.title, text: note.text, tags: note.tags, urls: note.urls }
-      const result = await updateNote(note.id, { ...fields, [field]: field === 'tags' ? value.split(',') : value })
+      const result = await updateNote(note.id, { ...fields, [field]: field === 'tags' ? value.split(',') : value }, [field])
       if (!result.ok) return setProblem(result.reason === 'storage-full' ? 'storage-full' : result.message)
       void reindexNote(note.id)
       onDone(result.note)

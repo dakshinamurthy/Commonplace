@@ -41,10 +41,15 @@ const cspMetaTag: Plugin = {
   ],
 }
 
+// The DuckDB store runs as its own local process (server/store/main.ts); the app reaches it on its
+// own origin, so the CSP's connect-src 'self' still holds.
+const STORE_PROXY = { '/api/store': `http://127.0.0.1:${process.env.COMMONPLACE_STORE_PORT ?? 5180}` }
+
 export default defineConfig({
   plugins: [react(), cspMetaTag, pageMetaPlugin()],
   // `vite preview` stands in for the real host, which must send the same headers (M-2).
-  preview: { headers: SECURITY_HEADERS },
+  server: { proxy: STORE_PROXY },
+  preview: { headers: SECURITY_HEADERS, proxy: STORE_PROXY },
   test: {
     include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
   },

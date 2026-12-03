@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 // Pre-condition of E2E-003: a note made through the UI (upload, then Keep), left open.

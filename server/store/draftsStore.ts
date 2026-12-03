@@ -1,0 +1,108 @@
+import { blobValue } from '@duckdb/node-api'
+import type { Row, Store, Tx } from './database.ts'
+import { type NoteEdits, writeNote } from './notesStore.ts'
+import { isoOf } from './schema.ts'
+
+export type Draft = {
+  id: string
+  source: 'screenshot' | 'link'
+  attachmentId?: string
+  title?: string
+  fetchStatus?: 'pending' | 'done' | 'failed'
+  ocrText: string
+  urls: string[]
+  ocrStatus: 'pending' | 'done' | 'failed'
+  capturedAt: string
+}
+export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>>
+export type Attachment = { id: string; mime: string; data: Uint8Array }
+
+const DRAFT_MISSING = { ok: false as const, reason: 'missing' as const, message: 'This draft no longer exists.' }
+
+const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls,
+  ${isoOf('captured_at')} AS captured_at FROM draft`
+
+function draftOf(row: Row): Draft {
+  return {
+    id: String(row.id),
+    source: row.source as Draft['source'],
+    ...(row.attachment_id !== null && { attachmentId: String(row.attachment_id) }),
+    ...(row.title !== null && { title: String(row.title) }),
+    ...(row.fetch_status !== null && { fetchStatus: row.fetch_status as Draft['fetchStatus'] }),
+    ocrText: String(row.ocr_text),
+    urls: row.urls as string[],
+    ocrStatus: row.ocr_status as Draft['ocrStatus'],
+    capturedAt: String(row.captured_at),
+  }
+}
+
+async function readDraft(tx: Tx, id: string): Promise<Draft | undefined> {
+  const row = await tx.first(`${SELECT_DRAFTS} WHERE id = $1`, [id])
+  return row ? draftOf(row) : undefined
+}
+
+export async function writeDraft(tx: Tx, draft: Draft): Promise<void> {
+  await tx.run(`INSERT OR REPLACE INTO draft VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ)`, [
+    draft.id, draft.source, draft.attachmentId ?? null, draft.title ?? null, draft.fetchStatus ?? null,
+    draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt,
+  ])
+}
+
+export async function writeAttachment(tx: Tx, attachment: Attachment): Promise<void> {
+  await tx.run('INSERT OR REPLACE INTO attachment VALUES ($1, $2, $3)', [attachment.id, attachment.mime, blobValue(attachment.data)])
+}
+
+// A draft and its image are stored together, so a draft never points at a missing image.
+export function saveDraft(store: Store, draft: Draft, attachment?: Attachment) {
+  return store.transaction(async (tx) => {
+    await writeDraft(tx, draft)
+    if (attachment) await writeAttachment(tx, attachment)
+    return { ok: true as const }
+  })
+}
+
+export function listDrafts(store: Store): Promise<Draft[]> {
+  return store.transaction(async (tx) => (await tx.rows(`${SELECT_DRAFTS} ORDER BY captured_at DESC`)).map(draftOf))
+}
+
+// Keep: the draft becomes a note and stops being a draft in one transaction (M-10).
+export function keepDraft(store: Store, id: string, fields: NoteEdits) {
+  return store.transaction(async (tx) => {
+    const draft = await readDraft(tx, id)
+    const imageMissing = draft?.attachmentId !== undefined && !(await tx.first('SELECT 1 FROM attachment WHERE id = $1', [draft.attachmentId]))
+    if (!draft || imageMissing) return DRAFT_MISSING
+    const noteId = crypto.randomUUID()
+    const { attachmentId, source, capturedAt } = draft
+    await writeNote(tx, { ...fields, id: noteId, source, ...(attachmentId && { attachmentId }), capturedAt, updatedAt: new Date().toISOString() })
+    await tx.run('DELETE FROM draft WHERE id = $1', [id])
+    return { ok: true as const, noteId }
+  })
+}
+
+// Discard: the draft and its image go together.
+export function discardDraft(store: Store, id: string): Promise<void> {
+  return store.transaction(async (tx) => {
+    const draft = await readDraft(tx, id)
+    if (!draft) return
+    if (draft.attachmentId) await tx.run('DELETE FROM attachment WHERE id = $1', [draft.attachmentId])
+    await tx.run('DELETE FROM draft WHERE id = $1', [id])
+  })
+}
+
+// Writes an OCR or fetch result only if the draft still exists, so a late result cannot revive it.
+export function updateDraftIfExists(store: Store, id: string, fields: DraftFields): Promise<boolean> {
+  return store.transaction(async (tx) => {
+    const draft = await readDraft(tx, id)
+    if (!draft) return false
+    await writeDraft(tx, { ...draft, ...fields })
+    return true
+  })
+}
+
+export function readAttachment(store: Store, id: string): Promise<{ mime: string; data: Uint8Array } | undefined> {
+  return store.transaction(async (tx) => {
+    const row = await tx.first('SELECT mime FROM attachment WHERE id = $1', [id])
+    const data = await tx.bytes('SELECT data FROM attachment WHERE id = $1', [id])
+    return row && data ? { mime: String(row.mime), data } : undefined
+  })
+}

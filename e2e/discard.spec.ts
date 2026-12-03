@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 import { blankScreenshot, EMPTY_MESSAGE, storedCounts, upload } from './fixtures/upload'
 
 // E2E-007 / TC-007: Discard removes the draft and its image, and the removal survives a reload (R-003).

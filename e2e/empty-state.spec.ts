@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
 const EMPTY_MESSAGE = 'No notes yet — upload a screenshot'
 
@@ -10,8 +10,8 @@ test.describe('E2E-014 first-use empty states', () => {
     await expect(page).toHaveURL(/#\/inbox$/)
     await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
     const notice = page.getByRole('note')
-    await expect(notice).toContainText('Your notes, screenshots and tags stay in this browser')
-    await expect(notice).toContainText('anyone using this browser profile can read your notes')
+    await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
+    await expect(notice).toContainText('anyone who can open that file can read your notes')
   })
 
   for (const route of ['#/notes', '#/graph']) {
@@ -63,4 +63,15 @@ test('an insecure context shows "Open over HTTPS or localhost" (M-15)', async ({
 
   await expect(page.getByText('Open over HTTPS or localhost')).toBeVisible()
   await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+})
+
+// A failed move from the browser is never silent: the user sees why instead of an empty list.
+test('a failed import says so instead of opening an empty app', async ({ page }) => {
+  await page.route('**/api/store/import', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { imported: false } }) : route.fulfill({ status: 500, json: { error: 'The store could not do that.' } }),
+  )
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your notes could not be moved' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText('The notes kept in this browser could not be moved to the store.')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
