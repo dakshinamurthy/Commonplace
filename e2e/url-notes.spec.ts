@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { blankScreenshot, upload } from './fixtures/upload'
 
 const LINK = 'https://example.com/blog/agent-loops'
 const TITLE = 'Agent loops explained'
@@ -88,4 +89,60 @@ test('E2E-005 the URL dialog refuses a non-link and a home page and Cancel adds 
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Drafts (0)' })).toBeVisible()
+})
+
+const card = (page: Page, url: string) => page.getByRole('listitem').filter({ has: page.getByRole('link', { name: url, exact: true }) })
+
+// E2E-006 (R-007, UF-004): every link is a card with edit and delete, on a kept note and on a draft.
+test('E2E-006 a link card edits its address in place, refuses a bad one, and deletes', async ({ page }) => {
+  await page.goto('/#/inbox')
+  await upload(page, blankScreenshot())
+  await page.getByLabel('Title', { exact: true }).fill('Two links')
+  await page.getByLabel('URLs', { exact: true }).fill('https://example.com/a\nhttps://example.com/b\nhttps://example.com/wrong')
+
+  // On the draft: the bin takes one out before Keep.
+  await page.getByRole('list', { name: 'Links' }).getByRole('button', { name: 'Delete link https://example.com/wrong' }).click()
+  await expect(page.getByLabel('URLs', { exact: true })).toHaveValue('https://example.com/a\nhttps://example.com/b')
+  await page.getByRole('button', { name: 'Keep' }).click()
+
+  // On the note: the pencil edits in place; a bad address is refused; Escape cancels.
+  await page.getByRole('button', { name: 'Edit link https://example.com/a' }).click()
+  await page.getByLabel('Link address', { exact: true }).fill('javascript:alert(1)')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Each URL must start with http:// or https://.')
+  await page.getByLabel('Link address', { exact: true }).press('Escape')
+  await page.getByRole('button', { name: 'Edit link https://example.com/a' }).click()
+  await page.getByLabel('Link address', { exact: true }).fill('https://example.com/a2')
+  await page.getByLabel('Link address', { exact: true }).press('Enter')
+  await expect(card(page, 'https://example.com/a2')).toBeVisible()
+  await page.getByRole('button', { name: 'Delete link https://example.com/b' }).click()
+  await expect(card(page, 'https://example.com/b')).toHaveCount(0)
+
+  await page.reload()
+  const links = page.getByRole('list', { name: 'URLs', exact: true }).getByRole('link')
+  await expect(links).toHaveText(['https://example.com/a2'])
+})
+
+// E2E-007 (R-008, UF-005): the note's Edit and Delete are icon buttons with names a screen reader says.
+test('E2E-007 the note title row has Edit note and Delete note icon buttons', async ({ page }) => {
+  await page.goto('/#/inbox')
+  await upload(page, blankScreenshot())
+  await page.getByLabel('Title', { exact: true }).fill('Iconic')
+  await page.getByRole('button', { name: 'Keep' }).click()
+
+  const edit = page.getByRole('button', { name: 'Edit note', exact: true })
+  const remove = page.getByRole('button', { name: 'Delete note', exact: true })
+  await expect(edit.locator('svg')).toBeAttached()
+  await expect(remove.locator('svg')).toBeAttached()
+  await expect(edit).toHaveText('')
+
+  await edit.click()
+  await expect(page.getByRole('heading', { name: 'Edit note' })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await remove.click()
+  await page.getByRole('group', { name: 'Confirm delete note' }).getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('heading', { name: 'Iconic', exact: true })).toBeVisible()
+  await remove.click()
+  await page.getByRole('button', { name: 'Yes, delete note' }).click()
+  await expect(page).toHaveURL(/#\/notes$/)
 })

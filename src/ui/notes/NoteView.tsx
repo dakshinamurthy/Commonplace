@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { getNote, type Note, removeUrl } from '../../notes'
+import { getNote, type Note, removeUrl, type UpdateResult, updateNote } from '../../notes'
 import { LinkedText } from '../LinkedText'
 import { logFailure } from '../logFailure'
 import { NOTE_NOT_FOUND } from '../messages'
-import { SafeLink } from '../SafeLink'
+import { Icon } from '../Icon'
+import { LinkCard } from '../LinkCard'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { DeleteNote } from './DeleteNote'
 import { NoteEditor } from './NoteEditor'
@@ -84,11 +85,13 @@ type NoteHeaderProps = { note: Note; editButton: React.RefObject<HTMLButtonEleme
 function NoteHeader({ note, editButton, onEdit }: NoteHeaderProps) {
   return (
     <>
-      <h2>{note.title}</h2>
-      <button type="button" ref={editButton} onClick={onEdit}>
-        Edit
-      </button>
-      <DeleteNote id={note.id} />
+      <div className="note-head">
+        <h2>{note.title}</h2>
+        <button type="button" className="icon-button" ref={editButton} aria-label="Edit note" title="Edit note" onClick={onEdit}>
+          <Icon name="pencil" />
+        </button>
+        <DeleteNote id={note.id} />
+      </div>
       <p className="hint">
         Captured {new Date(note.capturedAt).toLocaleString()}
         {note.tags.length > 0 && ` · Tags: ${note.tags.join(', ')}`}
@@ -108,33 +111,33 @@ function NoteContent({ note, onSaved }: { note: Note; onSaved: (saved: Note) => 
   )
 }
 
-// Each URL with a Remove button, for a wrong or unwanted link OCR picked up. Removing one saves the
-// note at once, like the other note changes, and the search index follows.
+// Each link as a card (R-007). Editing or deleting one saves the note at once, through the same
+// checks as any note save, and the search index follows.
 function UrlList({ note, onSaved }: { note: Note; onSaved: (saved: Note) => void }) {
   const [error, setError] = useState<string>()
 
-  async function remove(url: string): Promise<void> {
+  async function apply(change: () => Promise<UpdateResult>, what: string): Promise<string | undefined> {
     try {
-      const result = await removeUrl(note.id, url)
-      if (!result.ok) return setError(result.message)
+      const result = await change()
+      if (!result.ok) return result.message
       setError(undefined)
       onSaved(result.note)
       await reindexNote(note.id)
+      return undefined
     } catch (failure: unknown) {
-      logFailure('Could not remove the URL.', failure)
-      setError('Could not remove the URL.')
+      logFailure(`Could not ${what}.`, failure)
+      return `Could not ${what}.`
     }
   }
+  const save = (index: number) => (url: string) => apply(() => updateNote(note.id, { ...note, urls: note.urls.map((old, i) => (i === index ? url : old)) }), 'save the link')
+  const remove = async (url: string) => setError(await apply(() => removeUrl(note.id, url), 'delete the link'))
 
   return (
     <>
       <ul className="urls" aria-label="URLs">
-        {note.urls.map((url) => (
+        {note.urls.map((url, index) => (
           <li key={url}>
-            <SafeLink url={url} />{' '}
-            <button type="button" className="link" aria-label={`Remove ${url}`} onClick={() => void remove(url)}>
-              Remove
-            </button>
+            <LinkCard url={url} onSave={save(index)} onDelete={() => void remove(url)} />
           </li>
         ))}
       </ul>

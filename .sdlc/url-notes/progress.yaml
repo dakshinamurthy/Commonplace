@@ -132,3 +132,14 @@ phases:
           DoD-3: "met with real clicks and a real link in the running app: + New › URL, typed https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53, Enter; the Inbox draft filled live with title 'tools/colab-g4-glm53 at main · alesha-pro/tools' and the real summary; tags 'ai-coding, gpu'; Keep opened note 9586ceb5…; after reload it is stored as source 'link', no attachment, both tags. Related suggested 'Colab G4 launcher'. The note was left for the user."
         interim: "Upload in the menu goes to the Inbox's upload box until T-006 adds the Upload dialog"
         at: 2026-12-03
+      T-005:
+        status: done
+        tests: [TC-014, E2E-006, E2E-007]
+        red_first: "E2E-006 and E2E-007 failed before the cards and icons existed; TC-014 passed at once, as it guards the existing save checks that link edits now go through"
+        test_changes: "five older E2E tests renamed buttons only ('Edit' -> exact 'Edit note'; 'Remove <url>' -> 'Delete link <url>'); E2E-006 waits for the deleted card to go before reloading (it reloaded mid-save)"
+        dod:
+          DoD-1: "met: the note page with link card and icon buttons renders; editing and saving in the running app raised no errors"
+          DoD-2: "met: lint, typecheck, 387 unit, 160 E2E (dev, preview, demo); the 6 URL-notes E2E passed 36/36 over 3 repeats"
+          DoD-3: "met in the running app on the real GitHub note: the card shows host, link, pencil and bin; editing to javascript:alert(1) shows 'Each URL must start with http:// or https://.' and stores nothing; Escape cancels; stored URL stays https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53"
+        incident: "during the check, Cmd+A did not select the field, so typing appended to the address and a valid https URL ending 'glm53javascript:alert(1)' was saved (correctly, by the app). Restored to the original through the same editor and confirmed in IndexedDB."
+        at: 2026-12-03

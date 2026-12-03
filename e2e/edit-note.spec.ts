@@ -14,7 +14,7 @@ async function keepAgentGuide(page: Page): Promise<void> {
 }
 
 async function openEditor(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Edit note', exact: true }).click()
 }
 
 // E2E-002 / TC-002 (R-004, R-005): an edit survives a reload.

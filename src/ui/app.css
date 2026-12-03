@@ -426,3 +426,88 @@ button.link {
   background: var(--ui-blue-tint);
   overflow-wrap: anywhere;
 }
+
+/* Link cards and icon buttons (URL notes R-007, R-008). */
+.link-card {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+
+.urls {
+  list-style: none;
+  padding-left: 0;
+}
+
+.urls li + li {
+  margin-top: var(--ui-space-2);
+}
+
+.link-card-site {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-card-header);
+  color: var(--ui-blue);
+  font-weight: 700;
+}
+
+.link-card-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.link-card-host {
+  font-weight: 650;
+}
+
+.link-card-edit {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.link-card-edit input {
+  flex: 1 1 14rem;
+}
+
+.link-card-edit button + button,
+.link-card .icon-button + .icon-button,
+.note-head .icon-button + .icon-button {
+  margin-left: 0;
+}
+
+.icon-button {
+  width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+}
+
+.note-head h2 {
+  flex: 1;
+  margin: 0;
+}

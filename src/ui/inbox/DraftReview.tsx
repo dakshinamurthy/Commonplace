@@ -1,5 +1,6 @@
-import { type Draft, sourceOf } from '../../notes'
+import { type Draft, safeHttpUrl, sourceOf } from '../../notes'
 import { useAttachmentUrl } from '../useAttachmentUrl'
+import { LinkCard } from '../LinkCard'
 import { SafeLink } from '../SafeLink'
 import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
@@ -78,21 +79,24 @@ function ocrMessage(draft: Draft): string | undefined {
   return draft.ocrText === '' ? 'No text found' : undefined
 }
 
-// The addresses in the URLs field as clickable links. Each is a link only if it is a safe http(s)
-// address; anything else stays plain text (M-7). Remove takes one out of the URLs field, the same
-// as deleting its line, so a wrong address OCR found never reaches the note.
+// The addresses in the URLs field as link cards (R-007). Editing or deleting one changes the URLs
+// field, the same as editing its line, so a wrong address OCR found never reaches the note; an
+// edited address is checked like every URL (M-7).
 function LinkList({ urlsText, onChange }: { urlsText: string; onChange: (urlsText: string) => void }) {
   const urls = urlsText.split('\n').map((line) => line.trim()).filter(Boolean)
   if (urls.length === 0) return null
-  const remove = (index: number) => onChange(urls.filter((_, kept) => kept !== index).join('\n'))
+  const replace = (index: number, url?: string) => onChange(urls.flatMap((old, i) => (i !== index ? [old] : url ? [url] : [])).join('\n'))
+  const save = (index: number) => async (url: string) => {
+    const href = safeHttpUrl(url)
+    if (!href) return 'Each URL must start with http:// or https://.'
+    replace(index, href)
+    return undefined
+  }
   return (
     <ul className="urls" aria-label="Links">
       {urls.map((url, index) => (
         <li key={`${index}-${url}`}>
-          <SafeLink url={url} />{' '}
-          <button type="button" className="link" aria-label={`Remove ${url}`} onClick={() => remove(index)}>
-            Remove
-          </button>
+          <LinkCard url={url} onSave={save(index)} onDelete={() => replace(index)} />
         </li>
       ))}
     </ul>
