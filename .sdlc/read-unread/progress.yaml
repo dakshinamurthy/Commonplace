@@ -50,3 +50,10 @@ build:
     - {id: DoD-5, result: met, evidence: "read column in DuckDB; flag kept after a reload (browser). Store restart: for the user to check"}
     - {id: DoD-6, result: met, evidence: "the 3 notes in the existing store showed as read after the column was added"}
   keep_or_throw: {decision: keep, said: "Keep", at: 2026-12-03}
+review:
+  status: completed
+  when: before_pr
+  verdict: approve_after_fixes
+  report: review-code.md
+  counts: {critical: 0, major: 0, minor: 5}   # 3 major and 2 minor fixed before the PR
+  checks_after_fixes: "lint and typecheck clean; 285 unit; 180 E2E with E2E_STORE_DELAY=300 --repeat-each=2"

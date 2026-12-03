@@ -3,7 +3,7 @@ import { decodedId } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
-import { countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
+import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
 export type Body = Record<string, unknown>
 type Handler = (store: Store, params: string[], body: Body) => Promise<unknown>
@@ -26,7 +26,7 @@ export const ROUTES: Route[] = [
   route('GET', '/notes', (store) => listNotes(store)),
   route('GET', '/notes/count', async (store) => ({ count: await countNotes(store) })),
   route('GET', '/notes/:id', async (store, [id]) => (await readNoteById(store, id!)) ?? null),
-  route('PUT', '/notes/:id', (store, [id], body) => updateNote(store, id!, body.fields as never)),
+  route('PUT', '/notes/:id', (store, [id], body) => updateNote(store, id!, editsOf(body))),
   route('DELETE', '/notes/:id', (store, [id]) => deleteNote(store, id!)),
   route('POST', '/notes/:id/remove-url', (store, [id], body) => removeUrl(store, id!, String(body.url))),
   route('POST', '/notes/:id/read', (store, [id], body) => setNoteRead(store, id!, body.read === true)),
@@ -45,6 +45,12 @@ export const ROUTES: Route[] = [
   route('GET', '/import', (store) => importStatus(store)),
   route('POST', '/import', (store, _, body) => importBrowserData(store, importedOf(body))),
 ]
+
+// An edit carries only the fields a user edits; the read flag has its own route.
+function editsOf(body: Body): Partial<NoteEdits> {
+  const { title, text, tags, urls } = (body.fields ?? {}) as Partial<NoteEdits>
+  return Object.fromEntries(Object.entries({ title, text, tags, urls }).filter(([, value]) => value !== undefined))
+}
 
 function importedOf(body: Body): BrowserData {
   const attachments = (body.attachments as WireAttachment[]).map((wire) => attachmentOf(wire)!)

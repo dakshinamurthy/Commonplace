@@ -99,7 +99,7 @@ export function rewriteNote(store: Store, id: string, change: (note: Note) => No
   })
 }
 
-export function updateNote(store: Store, id: string, fields: NoteEdits) {
+export function updateNote(store: Store, id: string, fields: Partial<NoteEdits>) {
   return rewriteNote(store, id, (note) => ({ ...note, ...fields }))
 }
 
