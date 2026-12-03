@@ -34,7 +34,7 @@ prototype:
     - "unread-only view: yes, filters All / Unread / Drafts"
   scope_change: "Inbox and Notes become one You screen, an email-style list of drafts and notes; Discover is the feed spike's, sketched only"
 build:
-  status: built            # thin build done; waiting on the user's keep or throw
+  status: kept
   checks:
     lint: clean
     typecheck: clean
@@ -49,4 +49,4 @@ build:
     - {id: DoD-4, result: met, evidence: "unread dot, 'You (n)' tab and 'Unread (n)' filter (browser)"}
     - {id: DoD-5, result: met, evidence: "read column in DuckDB; flag kept after a reload (browser). Store restart: for the user to check"}
     - {id: DoD-6, result: met, evidence: "the 3 notes in the existing store showed as read after the column was added"}
-  keep_or_throw: null
+  keep_or_throw: {decision: keep, said: "Keep", at: 2026-12-03}
