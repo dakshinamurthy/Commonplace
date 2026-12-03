@@ -21,3 +21,18 @@ definition_of_done:
 branch: feature/folder-watch
 base: main (c62804c)
 prototype: {status: skipped}
+build:
+  commits: [e3df232, d922465]
+  evidence:
+    - {check: lint + typecheck, result: clean}
+    - {check: unit tests, result: "304 passed"}
+    - {check: e2e, result: "98 passed"}
+    - {check: e2e slow store (E2E_STORE_DELAY, --repeat-each=2), result: "196 passed"}
+    - {check: in-app browser, result: "Sync button renders; this browser has no showDirectoryPicker, so Sync shows 'This browser cannot open folders. Use Chrome or Edge.' A real-folder run needs Chrome or Edge."}
+  review: .sdlc/folder-watch/review-code.md (findings fixed in d922465)
+dod_check:
+  - {id: DoD-1, met: true, evidence: "e2e: Sync asks for a folder once; stored handle reused after reload (picks 0)"}
+  - {id: DoD-2, met: true, evidence: "e2e: permission 'prompt' -> requestPermission asked; refusal reads nothing and says so"}
+  - {id: DoD-3, met: true, evidence: "e2e: Sync reads .md and images into unread notes"}
+  - {id: DoD-4, met: true, evidence: "e2e + server/store/folder.test.ts: same path never read twice, even after reload or Delete all"}
+outcome: pending  # keep or throw, the user's call
