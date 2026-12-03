@@ -1,61 +1,42 @@
 import { useEffect, useRef, useState } from 'react'
+import { HeaderMenu } from './HeaderMenu'
+import { Icon } from './Icon'
 import { UploadDialog } from './UploadDialog'
 import { UrlDialog } from './UrlDialog'
 
-// + New (URL notes R-001, D-8): on every screen, a menu with Upload and URL, each its own flow so
-// each can be tried and tested alone. Escape or a click outside closes the menu.
+// + (URL notes R-001, D-8; named "New" for screen readers): on every screen, a menu with Upload and
+// URL (icons since 2026-12-03, named in their tooltips), each its own flow so each can be tried and tested alone.
 export function NewMenu() {
-  const [open, setOpen] = useState(false)
   const [dialog, setDialog] = useState<'upload' | 'url'>()
-  const wrap = useRef<HTMLDivElement>(null)
-  useCloseOnOutside(open, wrap, () => setOpen(false))
-
-  function choose(item: 'upload' | 'url'): void {
-    setOpen(false)
-    setDialog(item)
-  }
-
   return (
-    <div className="new-menu" ref={wrap}>
-      <button type="button" className="primary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        + New
-      </button>
-      {open && <MenuItems onChoose={choose} onClose={() => setOpen(false)} />}
+    <>
+      <HeaderMenu icon="plus" label="New" primary>
+        {(close) => (
+          <MenuItems
+            onChoose={(item) => {
+              close()
+              setDialog(item)
+            }}
+          />
+        )}
+      </HeaderMenu>
       {dialog === 'upload' && <UploadDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'url' && <UrlDialog onClose={() => setDialog(undefined)} />}
-    </div>
+    </>
   )
 }
 
-type MenuItemsProps = { onChoose: (item: 'upload' | 'url') => void; onClose: () => void }
-
-function MenuItems({ onChoose, onClose }: MenuItemsProps) {
+function MenuItems({ onChoose }: { onChoose: (item: 'upload' | 'url') => void }) {
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => first.current?.focus(), [])
   return (
-    <div role="menu" className="menu" onKeyDown={(event) => event.key === 'Escape' && onClose()}>
-      <button type="button" role="menuitem" ref={first} onClick={() => onChoose('upload')}>
-        Upload <span className="hint">a screenshot</span>
+    <div role="menu" className="menu">
+      <button type="button" role="menuitem" className="icon-button" ref={first} aria-label="Upload a screenshot" title="Upload a screenshot" onClick={() => onChoose('upload')}>
+        <Icon name="upload" />
       </button>
-      <button type="button" role="menuitem" onClick={() => onChoose('url')}>
-        URL <span className="hint">a page, post or video</span>
+      <button type="button" role="menuitem" className="icon-button" aria-label="URL: a page, post or video" title="URL: a page, post or video" onClick={() => onChoose('url')}>
+        <Icon name="link" />
       </button>
     </div>
   )
-}
-
-function useCloseOnOutside(open: boolean, wrap: React.RefObject<HTMLDivElement>, close: () => void): void {
-  useEffect(() => {
-    if (!open) return
-    const onClick = (event: MouseEvent) => {
-      if (!wrap.current?.contains(event.target as Node)) close()
-    }
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close()
-    document.addEventListener('mousedown', onClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, wrap, close])
 }

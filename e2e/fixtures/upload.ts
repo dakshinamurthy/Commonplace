@@ -16,7 +16,7 @@ export async function upload(page: Page, file: UploadFile): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Upload a screenshot' })
   // After a refused file the dialog is still open, as for a user trying another file.
   if (!(await dialog.isVisible())) {
-    await page.getByRole('button', { name: '+ New' }).click()
+    await page.getByRole('button', { name: 'New', exact: true }).click()
     await page.getByRole('menuitem', { name: /Upload/ }).click()
   }
   await page.getByLabel('Upload screenshot').setInputFiles(file)

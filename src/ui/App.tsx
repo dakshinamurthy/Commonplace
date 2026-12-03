@@ -43,10 +43,7 @@ function Shell() {
   return (
     <div className="page">
       <header>
-        <div className="title-row">
-          <h1>Commonplace</h1>
-          <NewMenu />
-        </div>
+        <TitleRow />
         {isDemo() && (
           <p role="status" className="banner">
             {DEMO_BANNER}
@@ -64,7 +61,6 @@ function Shell() {
             </a>
           ))}
         </nav>
-        {isNotesScreen(route) && <NotesTools />}
       </header>
       <main>
         <Screen route={route} />
@@ -76,22 +72,22 @@ function Shell() {
   )
 }
 
-// A single note is opened from the Notes tab, so that tab stays active on `#/notes/:id`.
-function isActiveTab(route: Route, screen: Route['screen']): boolean {
-  return route.screen === screen || (route.screen === 'note' && screen === 'notes')
-}
-
-// Settings sits in the header of the Notes screen and of an opened note (wireframe 2).
-function NotesTools() {
+// The same on every screen: the app's name, then + New and Settings at the right.
+function TitleRow() {
   return (
-    <>
-      <Settings />
-    </>
+    <div className="title-row">
+      <h1>Commonplace</h1>
+      <div className="header-actions">
+        <NewMenu />
+        <Settings />
+      </div>
+    </div>
   )
 }
 
-function isNotesScreen(route: Route): boolean {
-  return route.screen === 'notes' || route.screen === 'note'
+// A single note is opened from the Notes tab, so that tab stays active on `#/notes/:id`.
+function isActiveTab(route: Route, screen: Route['screen']): boolean {
+  return route.screen === screen || (route.screen === 'note' && screen === 'notes')
 }
 
 function Screen({ route }: { route: Route }) {

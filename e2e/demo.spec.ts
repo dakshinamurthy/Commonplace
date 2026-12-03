@@ -34,7 +34,7 @@ test.describe('E2E-009 standalone demo on file://', () => {
     await page.goto(DEMO_URL)
 
     await expect(page.getByText(/demo: do not store sensitive screenshots/i)).toBeVisible()
-    await page.getByRole('button', { name: '+ New' }).click()
+    await page.getByRole('button', { name: 'New', exact: true }).click()
     await page.getByRole('menuitem', { name: /Upload/ }).click()
     await expect(page.getByLabel('Upload screenshot')).toBeDisabled()
     await expect(page.getByText('Upload needs the served app')).toBeVisible()
@@ -62,7 +62,7 @@ test.describe('E2E-009 standalone demo on file://', () => {
     const problems = await watchForViolations(page)
     await page.goto(DEMO_URL)
 
-    await page.getByRole('button', { name: '+ New' }).click()
+    await page.getByRole('button', { name: 'New', exact: true }).click()
     await page.getByRole('menuitem', { name: /URL/ }).click()
     await page.getByLabel('Link', { exact: true }).fill('https://example.com/post')
     await page.getByRole('button', { name: 'Add', exact: true }).click()

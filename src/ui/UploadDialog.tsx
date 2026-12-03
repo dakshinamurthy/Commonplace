@@ -4,7 +4,7 @@ import { storeUpload } from './inbox/useUpload'
 import { routeHash } from './routes'
 import { StorageFull } from './StorageFull'
 
-const LINK_DROPPED = 'That is a link. Use + New › URL to add it.'
+const LINK_DROPPED = 'That is a link. Use + › URL to add it.'
 
 // + New › Upload (R-002): choose, drop or paste one screenshot, then Upload. Upload stays disabled
 // until there is a file; a refusal is shown here and the dialog stays open. The demo has no OCR, so

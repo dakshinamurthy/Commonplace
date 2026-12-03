@@ -26,7 +26,7 @@ test('E2E-001 a saved screenshot is a thumbnail that opens full size, and a link
   await expect(dialog).toBeHidden()
 
   await page.route('**/api/page-meta?**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ title: 'A link', summary: '' }) }))
-  await page.getByRole('button', { name: '+ New' }).click()
+  await page.getByRole('button', { name: 'New', exact: true }).click()
   await page.getByRole('menuitem', { name: /URL/ }).click()
   await page.getByLabel('Link', { exact: true }).fill('https://example.com/post')
   await page.getByRole('button', { name: 'Add', exact: true }).click()

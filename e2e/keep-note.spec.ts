@@ -28,7 +28,7 @@ test('uploading, editing and keeping a screenshot makes a note that survives a r
 
   // Postcondition of the test plan: one note, zero drafts. The Inbox no longer says "No notes yet".
   await page.goto('/#/inbox')
-  await expect(page.getByText('No drafts to review — choose + New to add a link or a screenshot')).toBeVisible()
+  await expect(page.getByText('No drafts to review — choose + to add a link or a screenshot')).toBeVisible()
   expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 1, notes: 1 })
   expect(errors).toEqual([])
 })
