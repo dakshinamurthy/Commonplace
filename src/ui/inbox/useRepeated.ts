@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listNotes, type Note } from '../../notes'
-import { findRepeated } from '../../related'
+import { findDuplicateLink, findRepeated } from '../../related'
 import { logFailure } from '../logFailure'
 
 // The kept note the draft being reviewed most repeats, checked again as the reviewer edits the
-// title or text (R-009). The hint is a help only: if the notes cannot be read there is no hint, and
+// title, text or links (R-009). A note with the same link wins over one with similar words (D-7). The hint is a help only: if the notes cannot be read there is no hint, and
 // Keep is unaffected.
-export function useRepeated(title: string, text: string): Note | undefined {
+export function useRepeated(title: string, text: string, urls: string[]): Note | undefined {
   const [notes, setNotes] = useState<Note[]>([])
 
   useEffect(() => {
@@ -20,5 +20,6 @@ export function useRepeated(title: string, text: string): Note | undefined {
     }
   }, [])
 
-  return useMemo(() => findRepeated({ title, text }, notes), [title, text, notes])
+  const links = urls.join('\n')
+  return useMemo(() => findDuplicateLink(links.split('\n'), notes) ?? findRepeated({ title, text }, notes), [title, text, links, notes])
 }

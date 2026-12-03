@@ -207,3 +207,25 @@ test('E2E-008 the notice says notes stay in this browser and only link titles ar
     await expect(notice).toContainText('Commonplace only goes online to fetch the title of a link you add.')
   }
 })
+
+// E2E-009 (R-011, UF-008): a link already kept is flagged on the new draft; Keep still works.
+test('E2E-009 a URL draft for a link already saved says so and can still be kept', async ({ page }) => {
+  await stubPageMeta(page, { status: 200, body: { title: TITLE, summary: SUMMARY } })
+  for (const round of [1, 2]) {
+    await page.goto('/#/inbox')
+    await openUrlDialog(page)
+    await page.getByLabel('Link', { exact: true }).fill(LINK)
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue(TITLE)
+    if (round === 1) {
+      await expect(page.getByText(/You may already have this/)).toHaveCount(0)
+      await page.getByRole('button', { name: 'Keep' }).click()
+      await expect(page.getByRole('heading', { name: TITLE, exact: true })).toBeVisible()
+    }
+  }
+  const hint = page.getByText(/You may already have this/)
+  await expect(hint).toContainText(`You may already have this: ${TITLE}`)
+  await page.getByLabel('Title', { exact: true }).fill('Second copy')
+  await page.getByRole('button', { name: 'Keep' }).click()
+  await expect(page.getByRole('heading', { name: 'Second copy', exact: true })).toBeVisible()
+})

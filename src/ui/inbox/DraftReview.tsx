@@ -11,7 +11,7 @@ import { useRepeated } from './useRepeated'
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
   const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
-  const repeated = useRepeated(values.title, values.text)
+  const repeated = useRepeated(values.title, values.text, values.urls.split('\n'))
   const isLink = sourceOf(draft) === 'link'
 
   return (
