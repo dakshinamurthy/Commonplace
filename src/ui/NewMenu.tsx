@@ -5,7 +5,7 @@ import { UploadDialog } from './UploadDialog'
 import { UrlDialog } from './UrlDialog'
 
 // + (URL notes R-001, D-8; named "New" for screen readers): on every screen, a menu with Upload and
-// URL (icons since 2026-12-03, named in their tooltips), each its own flow so each can be tried and tested alone.
+// URL as a drop-down list, one row each with an icon and its name (2026-12-03), each its own flow so each can be tried and tested alone.
 export function NewMenu() {
   const [dialog, setDialog] = useState<'upload' | 'url'>()
   return (
@@ -31,11 +31,11 @@ function MenuItems({ onChoose }: { onChoose: (item: 'upload' | 'url') => void })
   useEffect(() => first.current?.focus(), [])
   return (
     <div role="menu" className="menu">
-      <button type="button" role="menuitem" className="icon-button" ref={first} aria-label="Upload a screenshot" title="Upload a screenshot" onClick={() => onChoose('upload')}>
-        <Icon name="upload" />
+      <button type="button" role="menuitem" ref={first} title="Upload a screenshot" onClick={() => onChoose('upload')}>
+        <Icon name="upload" /> Upload
       </button>
-      <button type="button" role="menuitem" className="icon-button" aria-label="URL: a page, post or video" title="URL: a page, post or video" onClick={() => onChoose('url')}>
-        <Icon name="link" />
+      <button type="button" role="menuitem" title="URL: a page, post or video" onClick={() => onChoose('url')}>
+        <Icon name="link" /> URL
       </button>
     </div>
   )
