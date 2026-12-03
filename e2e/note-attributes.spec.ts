@@ -98,3 +98,26 @@ test('E2E-003 Add link adds a link card and refuses a script address', async ({ 
   await page.reload()
   await expect(links).toHaveText(['https://example.com/guide', 'https://example.com/added'])
 })
+
+// E2E-005 (R-004): every action on the note page is an icon with a name and a tooltip. The delete
+// confirmation keeps its words on purpose, and + New is the app's own control, not the note's.
+test('E2E-005 every action on the note page is an icon with a name and a tooltip', async ({ page }) => {
+  await keepScreenshotNote(page, 'Iconic one')
+  await keepScreenshotNote(page, 'Iconic two') // shares the tag, so Related suggests the first
+  await page.getByRole('region', { name: 'Related' }).getByRole('button', { name: 'Add link to Iconic one' }).click()
+  await page.getByRole('button', { name: 'Edit link https://example.com/guide' }).click()
+
+  const buttons = page.locator('main article button:not(.thumb), header button[aria-label="Settings"]') // the thumbnail shows the image itself
+  const count = await buttons.count()
+  expect(count).toBeGreaterThan(6)
+  for (let i = 0; i < count; i++) {
+    const button = buttons.nth(i)
+    const name = await button.getAttribute('aria-label')
+    expect(name, `button ${i} has a name`).toBeTruthy()
+    await expect(button, `${name} shows an icon`).toHaveText('')
+    await expect(button.locator('svg'), `${name} draws an icon`).toBeAttached()
+    await expect(button, `${name} has a tooltip`).toHaveAttribute('title', /\S/)
+  }
+  await expect(page.getByRole('button', { name: 'Save link' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove link to Iconic one' })).toBeVisible()
+})

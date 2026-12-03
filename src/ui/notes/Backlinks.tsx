@@ -1,4 +1,5 @@
 import type { Note } from '../../notes'
+import { Icon } from '../Icon'
 import { routeHash } from '../routes'
 
 type BacklinksProps = { links: Note[]; backlinks: Note[]; onRemove: (target: Note) => void }
@@ -16,8 +17,8 @@ export function Backlinks({ links, backlinks, onRemove }: BacklinksProps) {
         {links.map((note) => (
           <li key={`to-${note.id}`}>
             → <a href={routeHash({ screen: 'note', id: note.id })}>{note.title}</a>{' '}
-            <button type="button" onClick={() => onRemove(note)} aria-label={`Remove link to ${note.title}`}>
-              remove
+            <button type="button" className="icon-button" onClick={() => onRemove(note)} aria-label={`Remove link to ${note.title}`} title="Remove link">
+              <Icon name="unlink" />
             </button>
           </li>
         ))}

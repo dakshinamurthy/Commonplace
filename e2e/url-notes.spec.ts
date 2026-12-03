@@ -108,7 +108,7 @@ test('E2E-006 a link card edits its address in place, refuses a bad one, and del
   // On the note: the pencil edits in place; a bad address is refused; Escape cancels.
   await page.getByRole('button', { name: 'Edit link https://example.com/a' }).click()
   await page.getByLabel('Link address', { exact: true }).fill('javascript:alert(1)')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Save link', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('Each URL must start with http:// or https://.')
   await page.getByLabel('Link address', { exact: true }).press('Escape')
   await page.getByRole('button', { name: 'Edit link https://example.com/a' }).click()
