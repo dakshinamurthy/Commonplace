@@ -18,9 +18,15 @@ const demoCsp: Plugin = {
       const page = bundle['index.html']
       if (page?.type !== 'asset') throw new Error('The demo build produced no index.html')
       delete bundle['index.html']
-      this.emitFile({ type: 'asset', fileName: OUT_FILE, source: withDemoCsp(String(page.source)) })
+      this.emitFile({ type: 'asset', fileName: OUT_FILE, source: withDemoCsp(withoutIcon(String(page.source))) })
     },
   },
+}
+
+// The app icon is a file in `public/`, which the demo leaves out, and the demo's img-src does not
+// allow file: anyway; so the one-file demo has no icon rather than a blocked one.
+function withoutIcon(html: string): string {
+  return html.replace(/\s*<link rel="icon"[^>]*>/, '')
 }
 
 export default defineConfig({
