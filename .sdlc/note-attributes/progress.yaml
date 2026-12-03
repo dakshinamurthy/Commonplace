@@ -28,6 +28,13 @@ phases:
         - {id: DoD-1, text: "The app is up and running"}
         - {id: DoD-2, text: "All tests pass"}
         - {id: DoD-3, text: "Confirmed with real values, with the evidence recorded"}
+  verify:
+    status: done
+    started_at: 2026-12-03
+    completed_at: 2026-12-03
+    gates: {ci: "green on 0eacb8d: run 47047793558 (pushed with user OK: Push it); local lint, typecheck, 323 unit, 171 E2E also green", launch: green, smoke: green}
+    report: verify/20261203T113300Z/report.md
+    definition_of_done: {said: "Same as build DoD", items: {DoD-1: met, DoD-2: met, DoD-3: "met with a real MDN link; test note deleted"}}
 autonomy_log:
   - {gate: "spec, design, plan approval", mode: aggressive, by: agent, decision: approve, reason: "built from signed-off v2; DoDs waived by the user", at: 2026-12-03}
   - {gate: "D-6 add link to a saved note", mode: aggressive, by: agent, decision: edge, reason: "not in v2, but removing the form would silently remove the ability; kept as one more icon, consistent with R-004; shown to the user", at: 2026-12-03}
