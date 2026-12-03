@@ -47,10 +47,6 @@ phases:
         - id: DoD-3
           item: "Every MVP feature has at least one Decision Log entry"
           check: agent
-source_control:
-  branch: feature/commonplace-prototype
-  base_branch: main
-  repositories: [Commonplace]
   security:
     status: completed
     approved_at: 2026-12-01
@@ -128,6 +124,10 @@ source_control:
     pr_reviews: [{pr: 1, scope: "b82f8af..7ce1d21", verdict: Approve, counts: {minor: 1, nit: 2}, report: review-pr-1-7ce1d21.md}]
     approval: {by: agent, mode: moderate, decision: approve, evidence: ["verdict Approve, no Critical/Major", "lint, tsc green"], at: 2026-12-02}
   ship:     {status: pending}
+source_control:
+  branch: feature/commonplace-prototype
+  base_branch: main
+  repositories: [Commonplace]
 back_propagation_log:
   - phase: design
     edit: "feature-spec.md §12: Q-1, Q-4, Q-7, Q-8 marked resolved (D-11, D-20, D-6, D-8)"
