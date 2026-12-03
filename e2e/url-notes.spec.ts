@@ -195,6 +195,8 @@ test('E2E-011 drafts show as cards; a card opens its review beside the others, a
 
   await cards.nth(2).getByRole('button').click()
   await page.getByRole('button', { name: 'Keep' }).click()
+  // Keep opens the new note once the store has saved it; going back before then would be undone.
+  await expect(page.getByRole('heading', { name: TITLE, exact: true })).toBeVisible()
   await page.getByRole('link', { name: /Inbox/ }).click()
   await expect(cards).toHaveCount(2)
 })

@@ -31,12 +31,14 @@ export async function countNotes(): Promise<number> {
 }
 
 // Saves an edited note. The caps and the URL check are the ones Keep applies (M-12), and nothing is
-// written when one fails. The store reads and writes in one transaction, so an edit cannot revive
-// a note deleted in another tab. The image and `capturedAt` stay as they were.
-export async function updateNote(id: string, edits: NoteEdits): Promise<UpdateResult> {
+// written when one fails. Only the `changed` fields are sent; the store applies them to the note as
+// it is now, in one transaction. Sending the whole note would let two quick edits race: the second
+// save, built before the first one's answer, would write the first field back to its old value.
+export async function updateNote(id: string, edits: NoteEdits, changed: Array<keyof NoteEdits>): Promise<UpdateResult> {
   const prepared = prepareNoteFields(edits)
   if (!prepared.ok) return { ok: false, reason: 'invalid', message: prepared.message }
-  return orStorageFull(() => store<UpdateResult>('PUT', `/notes${idPath(id)}`, { fields: prepared.fields }))
+  const fields = Object.fromEntries(changed.map((key) => [key, prepared.fields[key]]))
+  return orStorageFull(() => store<UpdateResult>('PUT', `/notes${idPath(id)}`, { fields }))
 }
 
 // Takes one URL off a note, keeping the rest in order (a wrong or unwanted link OCR picked up).
