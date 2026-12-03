@@ -146,3 +146,54 @@ test('E2E-007 the note title row has Edit note and Delete note icon buttons', as
   await page.getByRole('button', { name: 'Yes, delete note' }).click()
   await expect(page).toHaveURL(/#\/notes$/)
 })
+
+// E2E-003 (R-002, UF-003): Upload is its own dialog: disabled until a file, Cancel adds nothing.
+test('E2E-003 + New › Upload takes a screenshot to a draft, and Cancel adds nothing', async ({ page }) => {
+  await page.goto('/#/notes')
+  await page.getByRole('button', { name: '+ New' }).click()
+  await page.getByRole('menuitem', { name: /Upload/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Upload a screenshot' })
+  await expect(dialog.getByRole('button', { name: 'Upload', exact: true })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(/#\/notes$/)
+
+  await upload(page, blankScreenshot())
+  await expect(page).toHaveURL(/#\/inbox$/)
+  await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
+  await expect(page.getByLabel('Title', { exact: true })).toBeVisible()
+})
+
+// E2E-011 (R-013): the Inbox is a grid of draft cards; a card opens the split view.
+test('E2E-011 drafts show as cards; a card opens its review beside the others, and Close returns', async ({ page }) => {
+  await stubPageMeta(page, { status: 200, body: { title: TITLE, summary: SUMMARY } })
+  await page.goto('/#/inbox')
+  for (const link of ['https://example.com/one', 'https://example.com/two']) {
+    await openUrlDialog(page)
+    await page.getByLabel('Link', { exact: true }).fill(link)
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue(TITLE)
+  }
+  await upload(page, blankScreenshot())
+
+  await page.getByRole('button', { name: 'Close draft' }).click()
+  const cards = page.getByRole('list', { name: 'Drafts' }).getByRole('listitem')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.first()).toContainText('Screenshot')
+  await expect(cards.nth(1)).toContainText(TITLE)
+  await expect(cards.nth(1)).toContainText('example.com')
+  await expect(page.getByLabel('Title', { exact: true })).toHaveCount(0)
+
+  await cards.nth(1).getByRole('button').click()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue(TITLE)
+  await expect(cards.nth(1).getByRole('button')).toHaveAttribute('aria-current', 'true')
+  await cards.nth(0).getByRole('button').click()
+  await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Title', { exact: true })).toHaveCount(0)
+
+  await cards.nth(2).getByRole('button').click()
+  await page.getByRole('button', { name: 'Keep' }).click()
+  await page.getByRole('link', { name: /Inbox/ }).click()
+  await expect(cards).toHaveCount(2)
+})

@@ -143,3 +143,14 @@ phases:
           DoD-3: "met in the running app on the real GitHub note: the card shows host, link, pencil and bin; editing to javascript:alert(1) shows 'Each URL must start with http:// or https://.' and stores nothing; Escape cancels; stored URL stays https://github.com/alesha-pro/tools/tree/main/colab-g4-glm53"
         incident: "during the check, Cmd+A did not select the field, so typing appended to the address and a valid https URL ending 'glm53javascript:alert(1)' was saved (correctly, by the app). Restored to the original through the same editor and confirmed in IndexedDB."
         at: 2026-12-03
+      T-006:
+        status: done
+        tests: [E2E-003, E2E-011]
+        red_first: "both failed before the Upload dialog and the grid existed"
+        bugs_caught: ["StrictMode ran the Inbox's state initializer twice and the first run cleared the 'open this draft' selection, so new drafts did not open in dev; fixed by reading in the initializer and clearing in an effect", "the old two-column Inbox CSS put the empty message beside 'Drafts (0)'; draft cards inherited centred button content"]
+        test_changes: "the shared upload() helper goes through + New › Upload and reuses an open dialog after a refusal; demo E2E-009 opens the Upload dialog to find the disabled control; repeated.spec opens the waiting draft from its card; keep-note uses the new empty-Inbox wording; two storage-full tests wait for the draft before filling storage (as E2E-012 already did)"
+        dod:
+          DoD-1: "met: the Inbox grid, split and Upload dialog render in the running app with no errors"
+          DoD-2: "met: lint, typecheck, 387 unit, 164 E2E (dev, preview, demo)"
+          DoD-3: "met with real drafts in the running app: + New › Upload, a real PNG of the Colab text dropped on the drop zone, Upload; the draft opened in the split with real OCR text, both wrapped links as cards and the 'You may already have this: Colab G4 launcher' hint. + New › URL with https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS filled 'Cross-Origin Resource Sharing (CORS) - HTTP | MDN'. ✕ showed both as cards in the grid. The 2 test drafts were discarded; the user's 2 notes untouched."
+        at: 2026-12-03

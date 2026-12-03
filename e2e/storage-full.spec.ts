@@ -41,6 +41,8 @@ test('after making room, the same draft can be kept', async ({ page }) => {
   await failWritesWhenQuotaSet(page)
   await page.goto('/#/inbox')
   await upload(page, blankScreenshot())
+  // The draft must be stored before storage fills, as in E2E-012; only Keep is refused.
+  await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await setQuota(page, true)
   await page.getByLabel('Title', { exact: true }).fill('Kept')
   await page.getByRole('button', { name: 'Keep' }).click()

@@ -34,10 +34,13 @@ test.describe('E2E-009 standalone demo on file://', () => {
     await page.goto(DEMO_URL)
 
     await expect(page.getByText(/demo: do not store sensitive screenshots/i)).toBeVisible()
+    await page.getByRole('button', { name: '+ New' }).click()
+    await page.getByRole('menuitem', { name: /Upload/ }).click()
     await expect(page.getByLabel('Upload screenshot')).toBeDisabled()
     await expect(page.getByText('Upload needs the served app')).toBeVisible()
     // A disabled control cannot be driven, so the attempt may be refused by the browser itself.
     await page.getByLabel('Upload screenshot').setInputFiles(blankScreenshot(), { timeout: 2000 }).catch(() => undefined)
+    await page.getByRole('dialog', { name: 'Upload a screenshot' }).getByRole('button', { name: 'Cancel' }).click()
     await expect(page.getByRole('heading', { name: 'Drafts (0)' })).toBeVisible()
     await expect(page.getByText('Review draft')).toHaveCount(0)
     expect(await problems()).toEqual([])

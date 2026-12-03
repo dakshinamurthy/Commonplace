@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { routeHash } from './routes'
+import { UploadDialog } from './UploadDialog'
 import { UrlDialog } from './UrlDialog'
 
 // + New (URL notes R-001, D-8): on every screen, a menu with Upload and URL, each its own flow so
 // each can be tried and tested alone. Escape or a click outside closes the menu.
 export function NewMenu() {
   const [open, setOpen] = useState(false)
-  const [urlDialog, setUrlDialog] = useState(false)
+  const [dialog, setDialog] = useState<'upload' | 'url'>()
   const wrap = useRef<HTMLDivElement>(null)
   useCloseOnOutside(open, wrap, () => setOpen(false))
 
   function choose(item: 'upload' | 'url'): void {
     setOpen(false)
-    if (item === 'url') return setUrlDialog(true)
-    // T-006 gives Upload its own dialog; until then it goes to the Inbox's upload box.
-    window.location.hash = routeHash({ screen: 'inbox' })
+    setDialog(item)
   }
 
   return (
@@ -23,7 +21,8 @@ export function NewMenu() {
         + New
       </button>
       {open && <MenuItems onChoose={choose} onClose={() => setOpen(false)} />}
-      {urlDialog && <UrlDialog onClose={() => setUrlDialog(false)} />}
+      {dialog === 'upload' && <UploadDialog onClose={() => setDialog(undefined)} />}
+      {dialog === 'url' && <UrlDialog onClose={() => setDialog(undefined)} />}
     </div>
   )
 }

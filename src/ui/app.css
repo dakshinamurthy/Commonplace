@@ -197,7 +197,6 @@ input[type='radio'] {
 }
 
 /* Two-column screens: a side list and a main card, stacking when narrow. */
-.inbox,
 .notes,
 .graph {
   display: flex;
@@ -206,14 +205,12 @@ input[type='radio'] {
   align-items: flex-start;
 }
 
-.inbox-side,
 .notes-side,
 .graph-side {
   flex: 0 1 17rem;
   min-width: 0;
 }
 
-.inbox-main,
 .notes-main,
 .graph-main {
   flex: 1 1 22rem;
@@ -510,4 +507,101 @@ button.link {
 .note-head h2 {
   flex: 1;
   margin: 0;
+}
+
+/* The Inbox as a grid of draft cards; an open draft splits the screen (URL notes R-013). */
+.draft-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--ui-space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.draft-cards.column {
+  grid-template-columns: 1fr;
+  gap: var(--ui-space-2);
+}
+
+.draft-card {
+  display: grid;
+  gap: var(--ui-space-1);
+  align-content: start;
+  justify-content: stretch; /* buttons centre their content by default */
+  width: 100%;
+  min-height: 7rem;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  text-align: left;
+  font-weight: 400;
+  background: var(--ui-surface);
+  border: var(--ui-border) solid var(--ui-card-border);
+  border-radius: var(--ui-card-radius);
+  box-shadow: var(--ui-card-shadow);
+  overflow-wrap: anywhere;
+}
+
+.draft-cards.column .draft-card {
+  min-height: auto;
+}
+
+.draft-card[aria-current='true'] {
+  border-color: var(--ui-blue);
+  background: var(--ui-selection);
+}
+
+.draft-card-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.draft-kind {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ui-muted);
+}
+
+.draft-card-title {
+  font-weight: 650;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) 1fr;
+  gap: var(--ui-space-4);
+  align-items: start;
+}
+
+@media (max-width: 40rem) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.split-detail {
+  display: grid;
+}
+
+.split-close {
+  justify-self: end;
+}
+
+.drop-zone {
+  padding: var(--ui-space-4);
+  margin-bottom: var(--ui-space-3);
+  border: 2px dashed var(--ui-outline);
+  border-radius: var(--ui-card-radius);
+}
+
+.drop-zone.over {
+  background: var(--ui-selection);
+  border-color: var(--ui-blue);
+}
+
+/* The Inbox stacks its parts: the demo note box, the empty message, then the cards or the split. */
+.inbox {
+  display: grid;
+  gap: var(--ui-space-4);
 }
