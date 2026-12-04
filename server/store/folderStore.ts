@@ -11,9 +11,11 @@ export type FolderFileRequest = {
   image?: { mime: string; data: Buffer }
   links?: FolderLink[] // a digest file's articles (src/folder/digest.ts)
 }
-export type FolderLink = { url: string; title: string; summary: string }
+export type FolderLink = { url: string; title: string; summary: string; tags: string[] }
 const MAX_LINKS = 50
 const MAX_URL = 2000
+const MAX_SUMMARY = 4000
+const MAX_ARTICLE_TAGS = 5
 
 const MAX_TITLE = 200
 const MAX_TEXT = 1024 * 1024
@@ -68,10 +70,15 @@ function checkLinks(source: string, links: unknown): void {
   for (const link of links as Partial<FolderLink>[]) checkLink(link ?? {})
 }
 
-function checkLink({ url, title, summary }: Partial<FolderLink>): void {
+function checkLink({ url, title, summary, tags }: Partial<FolderLink>): void {
   if (!isHttpUrl(url)) refuse('Each article needs an http:// or https:// address.')
   if (typeof title !== 'string' || title.trim() === '' || title.length > MAX_TITLE) refuse(`Each article needs a title of at most ${MAX_TITLE} characters.`)
-  if (typeof summary !== 'string' || summary.length > MAX_URL) refuse('An article summary is text of at most 2000 characters.')
+  if (typeof summary !== 'string' || summary.length > MAX_SUMMARY) refuse(`An article's text is at most ${MAX_SUMMARY} characters.`)
+  if (!isTagList(tags)) refuse(`An article has at most ${MAX_ARTICLE_TAGS} tags, each a word of at most 40 characters.`)
+}
+
+function isTagList(tags: unknown): boolean {
+  return strings(tags) && tags.length <= MAX_ARTICLE_TAGS && tags.every((tag) => tag.trim() !== '' && tag.length <= 40)
 }
 
 function isHttpUrl(url: unknown): boolean {
@@ -103,12 +110,13 @@ function writeItems(tx: Tx, file: FolderFileRequest, now: string): Promise<Folde
 }
 
 // A digest's articles, each the link draft + URL makes once its page is fetched: the digest
-// already gives the title and why it is worth reading, so nothing is fetched.
+// already gives the title, why it is worth reading, and the article's text and tags as the digest
+// task read them, so nothing is fetched here.
 async function writeLinkDrafts(tx: Tx, links: FolderLink[], now: string): Promise<string[]> {
   const ids: string[] = []
   for (const link of links) {
     const id = crypto.randomUUID()
-    await writeDraft(tx, { id, source: 'link', title: link.title.trim(), fetchStatus: 'done', ocrText: link.summary, urls: [link.url], ocrStatus: 'done', capturedAt: now, read: false })
+    await writeDraft(tx, { id, source: 'link', title: link.title.trim(), fetchStatus: 'done', ocrText: link.summary, tags: link.tags, urls: [link.url], ocrStatus: 'done', capturedAt: now, read: false })
     ids.push(id)
   }
   return ids

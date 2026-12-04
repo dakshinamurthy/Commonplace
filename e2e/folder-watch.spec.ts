@@ -188,9 +188,9 @@ test('cancelling the folder picker adds no folder and says so', async ({ page })
   await expect(page.getByRole('button', { name: 'Sync folder' })).toBeDisabled()
 })
 
-test('a digest file puts one link draft per article in the inbox, with its title and why', async ({ page }) => {
+test('a digest file puts one link draft per article in the inbox, with its title, why, text and tags from the digest', async ({ page }) => {
   await page.goto('/#/you')
-  const digest = ['---', 'commonplace: digest', '---', '# Tech Digest', '- [ ] [Cursor 2.1 changelog](https://cursor.com/changelog/2-1) — plan mode and background agents', '- [Context engineering](https://www.langchain.com/blog/context-engineering)'].join('\n')
+  const digest = ['---', 'commonplace: digest', '---', '# Tech Digest', '- [ ] [Cursor 2.1 changelog](https://cursor.com/changelog/2-1) — plan mode and background agents', '  tags: cursor, ai-coding', '  text: Cursor 2.1 adds plan mode.', '- [Context engineering](https://www.langchain.com/blog/context-engineering)'].join('\n')
   await putFile(page, 'tech-digest-2026-12-04.md', text(digest))
   await addFolder(page)
   await sync(page)
@@ -199,5 +199,6 @@ test('a digest file puts one link draft per article in the inbox, with its title
   const list = page.getByRole('list', { name: 'You' })
   await list.getByRole('button', { name: 'Cursor 2.1 changelog' }).click()
   await expect(page.getByLabel('Title')).toHaveValue('Cursor 2.1 changelog')
-  await expect(page.getByLabel('Text')).toHaveValue('plan mode and background agents')
+  await expect(page.getByLabel('Text')).toHaveValue('plan mode and background agents\n\nCursor 2.1 adds plan mode.')
+  await expect(page.getByLabel('Tags')).toHaveValue('cursor, ai-coding')
 })

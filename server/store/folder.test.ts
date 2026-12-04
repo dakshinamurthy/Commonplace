@@ -79,17 +79,17 @@ function digestFile(path: string, links: FolderFileRequest['links']): FolderFile
 test('a digest file lands in the inbox as one unread link draft per article, and is read once', async () => {
   const store = await Store.open(':memory:')
   const links = [
-    { url: 'https://cursor.com/changelog/2-1', title: 'Cursor 2.1', summary: 'plan mode' },
-    { url: 'https://www.langchain.com/blog/x', title: 'Context engineering', summary: '' },
+    { url: 'https://cursor.com/changelog/2-1', title: 'Cursor 2.1', summary: 'plan mode', tags: ['cursor', 'ai-coding'] },
+    { url: 'https://www.langchain.com/blog/x', title: 'Context engineering', summary: '', tags: [] },
   ]
   const { draftIds } = await addFolderFile(store, digestFile('folder-1/tech-digest-2026-12-04.md', links))
   expect(draftIds).toHaveLength(2)
   expect(await listNotes(store)).toEqual([])
   const drafts = await listDrafts(store)
-  expect(drafts.map(({ source, title, urls, ocrText, fetchStatus, read }) => ({ source, title, urls, ocrText, fetchStatus, read }))).toEqual(
+  expect(drafts.map(({ source, title, urls, ocrText, fetchStatus, read, tags }) => ({ source, title, urls, ocrText, fetchStatus, read, tags }))).toEqual(
     expect.arrayContaining([
-      { source: 'link', title: 'Cursor 2.1', urls: ['https://cursor.com/changelog/2-1'], ocrText: 'plan mode', fetchStatus: 'done', read: false },
-      { source: 'link', title: 'Context engineering', urls: ['https://www.langchain.com/blog/x'], ocrText: '', fetchStatus: 'done', read: false },
+      { source: 'link', title: 'Cursor 2.1', urls: ['https://cursor.com/changelog/2-1'], ocrText: 'plan mode', fetchStatus: 'done', read: false, tags: ['cursor', 'ai-coding'] },
+      { source: 'link', title: 'Context engineering', urls: ['https://www.langchain.com/blog/x'], ocrText: '', fetchStatus: 'done', read: false, tags: [] },
     ]),
   )
   expect(await addFolderFile(store, digestFile('folder-1/tech-digest-2026-12-04.md', links))).toEqual({})
@@ -97,13 +97,15 @@ test('a digest file lands in the inbox as one unread link draft per article, and
 })
 
 describe('what the store refuses in a digest', () => {
-  const link = { url: 'https://a.org/x', title: 'A', summary: '' }
+  const link = { url: 'https://a.org/x', title: 'A', summary: '', tags: [] as string[] }
   const refusals: [string, FolderFileRequest][] = [
     ['no articles', digestFile('p', [])],
     ['more than 50 articles', digestFile('p', Array.from({ length: 51 }, () => link))],
     ['an address that is not http(s)', digestFile('p', [{ ...link, url: 'javascript:alert(1)' }])],
     ['an empty title', digestFile('p', [{ ...link, title: ' ' }])],
     ['a title over 200 characters', digestFile('p', [{ ...link, title: 'x'.repeat(201) }])],
+    ['more than 5 tags', digestFile('p', [{ ...link, tags: ['a', 'b', 'c', 'd', 'e', 'f'] }])],
+    ['an empty tag', digestFile('p', [{ ...link, tags: [' '] }])],
     ['a screenshot with articles', { ...screenshotFile('p'), links: [link] }],
   ]
   test.each(refusals)('%s', async (_, file) => {

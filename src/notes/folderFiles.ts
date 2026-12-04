@@ -9,7 +9,7 @@ export async function newFolderPaths(paths: string[]): Promise<string[]> {
 }
 
 export type FolderFileAdded = { noteId?: string; draftId?: string; draftIds?: string[] }
-export type FolderLink = { url: string; title: string; summary: string }
+export type FolderLink = { url: string; title: string; summary: string; tags: string[] }
 
 // Adds what one folder file becomes and records the path as read: a markdown note, for an image a
 // screenshot draft like an upload's, or for a digest one link draft per article. The store makes the id and returns it; neither id
