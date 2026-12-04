@@ -65,3 +65,22 @@ describe('UT-04/UT-05 parseSaved and parseCollections', () => {
     expect(parseCollections({ nonsense: 1 }).size).toBe(0)
   })
 })
+
+describe('SEC-02/SEC-03 untrusted names and dates', () => {
+  it('keeps only username characters in an author, so it cannot split into tags or spoof a title', () => {
+    const parsed = parseSaved(fakeSaved([savedItem('evil, category:x\u202Egnp.exe', 'p/C1', MARCH_4), savedItem(',,,', 'p/C2', MARCH_4)]))
+    expect(parsed.ok && parsed.items.map((item) => item.author)).toEqual(['evilcategoryxgnp.exe'])
+    expect(parsed.ok && parsed.unreadable).toBe(1)
+  })
+
+  it('drops commas, control and direction characters from a collection name', () => {
+    const collections = parseCollections(fakeCollections({ 'Recipes,\u202E Desserts\n': ['p/C1'] }))
+    expect(collections.get('https://www.instagram.com/p/C1/')).toBe('Recipes Desserts')
+  })
+
+  it.each([[0], [-5], [Number.NaN], [1e20], ['soon']])('leaves the date out of the title when the timestamp is %s', (timestamp) => {
+    const parsed = parseSaved(fakeSaved([savedItem('someone', 'p/C1', timestamp as number)]))
+    const item = parsed.ok ? parsed.items[0]! : undefined
+    expect(toDraft(item!, CAPTURED).title).toBe('＠someone · post')
+  })
+})

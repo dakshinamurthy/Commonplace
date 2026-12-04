@@ -26,8 +26,11 @@ export async function readExport(file: File): Promise<ExportFiles> {
   if (!unzipped) return { ok: false, message: notAnExport(file.name) }
   const saved = entry(unzipped, SAVED)
   if (!saved) return { ok: false, message: notAnExport(file.name) }
+  const savedJson = parsedJson(saved)
+  // A saved_posts.json that isn't JSON (cut short, say) is no export at all (security F-1).
+  if (savedJson === undefined) return { ok: false, message: notAnExport(file.name) }
   const collections = entry(unzipped, COLLECTIONS)
-  return { ok: true, saved: parsedJson(saved), ...(collections && { collections: parsedJson(collections) }) }
+  return { ok: true, saved: savedJson, ...(collections && { collections: parsedJson(collections) }) }
 }
 
 function isZip(bytes: Uint8Array): boolean {
@@ -48,24 +51,31 @@ function parsedJson(input: Uint8Array | string): unknown {
   }
 }
 
-function isWanted(name: string): boolean {
-  return name === SAVED || name === COLLECTIONS || name.endsWith(`/${SAVED}`) || name.endsWith(`/${COLLECTIONS}`)
-}
-
-// The zip's wanted entries, 'too-large' when one claims more than 20 MB unpacked, or undefined
-// when the file isn't a zip fflate can read. The sync unzip inflates each entry into a buffer of
-// exactly its declared size, so an entry that lies about its size can't grow past the cap (SC-001).
-function unzipWanted(bytes: Uint8Array): Unzipped | 'too-large' | undefined {
+// Which zip entries to unpack: the first saved_posts.json and the first saved_collections.json,
+// each at most 20 MB as declared. A zip holding many copies can't make the browser unpack them all
+// (security F-1, CWE-409); entry names are only compared, never used as paths.
+export function entryFilter() {
+  const taken = new Set<string>()
   let tooLarge = false
   const filter = (file: { name: string; originalSize: number }) => {
-    if (!isWanted(file.name)) return false
+    const wanted = [SAVED, COLLECTIONS].find((name) => file.name === name || file.name.endsWith(`/${name}`))
+    if (!wanted || taken.has(wanted)) return false
+    taken.add(wanted)
     if (file.originalSize <= MAX_ENTRY_BYTES) return true
-    tooLarge = true
+    if (wanted === SAVED) tooLarge = true
     return false
   }
+  return Object.assign(filter, { tooLarge: () => tooLarge })
+}
+
+// The zip's wanted entries, 'too-large' when saved_posts.json claims more than 20 MB unpacked, or
+// undefined when the file isn't a zip fflate can read. The sync unzip inflates each entry into a
+// buffer of exactly its declared size, so an entry that lies about its size can't grow past the cap.
+function unzipWanted(bytes: Uint8Array): Unzipped | 'too-large' | undefined {
+  const filter = entryFilter()
   try {
     const files = unzipSync(bytes, { filter })
-    return tooLarge ? 'too-large' : files
+    return filter.tooLarge() ? 'too-large' : files
   } catch {
     return undefined
   }

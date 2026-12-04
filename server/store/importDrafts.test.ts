@@ -52,3 +52,16 @@ test('UT-12: a draft saved without tags reads back with none', async () => {
   await saveDraft(store, { id: 'plain', source: 'link', ocrText: '', urls: [REEL('Z')], ocrStatus: 'done', capturedAt: NOW })
   expect((await listDrafts(store))[0]?.tags).toEqual([])
 })
+
+test('SEC-04: an import never replaces an existing draft, whatever id it sends', async () => {
+  await saveDraft(store, linkDraft('existing', REEL('A')))
+  await importDrafts(store, importedDraftsOf({ drafts: [linkDraft('existing', REEL('B'))] }))
+  const urls = (await listDrafts(store)).map((draft) => draft.urls[0]).sort()
+  expect(urls).toEqual([REEL('A'), REEL('B')])
+})
+
+test('SEC-04: refuses oversized titles and tags', () => {
+  expect(() => importedDraftsOf({ drafts: [{ ...linkDraft('1', REEL('A')), title: 'x'.repeat(201) }] })).toThrow()
+  expect(() => importedDraftsOf({ drafts: [linkDraft('1', REEL('A'), ['x'.repeat(51)])] })).toThrow()
+  expect(() => importedDraftsOf({ drafts: [linkDraft('1', REEL('A'), Array.from({ length: 21 }, (_, i) => `t${i}`))] })).toThrow()
+})

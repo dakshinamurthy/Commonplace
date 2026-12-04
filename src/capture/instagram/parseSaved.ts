@@ -1,7 +1,7 @@
 import type { Draft } from '../../notes'
 
 // One saved reel or post, as read from Instagram's export (instagram-import, ADR 0009).
-export type SavedItem = { url: string; kind: 'reel' | 'post'; author: string; savedAt: number; collection?: string }
+export type SavedItem = { url: string; kind: 'reel' | 'post'; author: string; savedAt?: number; collection?: string }
 export type ParsedSaved = { ok: true; items: SavedItem[]; unreadable: number } | { ok: false }
 
 // Every string from the file is untrusted (SC-002): trimmed and capped before it is stored. Both
@@ -30,8 +30,22 @@ export function instagramUrl(raw: string): { url: string; kind: SavedItem['kind'
   return { url: `https://www.instagram.com/${segment}/${code}/`, kind }
 }
 
-function cleaned(value: unknown, max: number): string {
-  return typeof value === 'string' ? value.trim().slice(0, max) : ''
+// Instagram usernames are letters, digits, . and _. Anything else in the file's author is dropped,
+// so it can't split into extra tags at a comma or reverse a title's text (security F-2, CWE-116).
+function authorOf(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/[^A-Za-z0-9._]/g, '').slice(0, MAX_AUTHOR) : ''
+}
+
+// A collection name keeps its words but loses commas (the tag separator) and every control or
+// format character, direction overrides included (security F-2).
+function collectionOf(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  return value.replace(/[\p{C},]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_COLLECTION)
+}
+
+// Seconds since 1970, from 2010 (before Instagram) to 2100; anything else is no date (security F-3).
+function savedAtOf(value: unknown): number | undefined {
+  return typeof value === 'number' && value >= 1262304000 && value < 4102444800 ? value : undefined
 }
 
 function entriesOf(json: unknown, key: string): Entry[] | undefined {
@@ -51,9 +65,10 @@ export function parseSaved(json: unknown): ParsedSaved {
 function savedItemOf(entry: Entry | null): SavedItem | undefined {
   const saved = entry?.string_map_data?.['Saved on']
   const link = linkOf(saved?.href)
-  const author = cleaned(entry?.title, MAX_AUTHOR)
+  const author = authorOf(entry?.title)
   if (!link || !author) return undefined
-  return { ...link, author, savedAt: typeof saved?.timestamp === 'number' ? saved.timestamp : 0 }
+  const savedAt = savedAtOf(saved?.timestamp)
+  return { ...link, author, ...(savedAt !== undefined && { savedAt }) }
 }
 
 function linkOf(href: unknown) {
@@ -68,7 +83,7 @@ export function parseCollections(json: unknown): Map<string, string> {
   for (const entry of entriesOf(json, 'saved_saved_collections') ?? []) {
     const name = entry?.string_map_data?.Name
     const link = linkOf(name?.href)
-    if (!link) current = cleaned(name?.value, MAX_COLLECTION)
+    if (!link) current = collectionOf(name?.value)
     else if (current) byUrl.set(link.url, current)
   }
   return byUrl
@@ -87,7 +102,7 @@ export function toDraft(item: SavedItem, capturedAt: string): Draft {
   return {
     id: crypto.randomUUID(),
     source: 'link',
-    title: `＠${item.author} · ${item.kind} · saved ${savedDate(item.savedAt)}`,
+    title: `＠${item.author} · ${item.kind}${item.savedAt === undefined ? '' : ` · saved ${savedDate(item.savedAt)}`}`,
     fetchStatus: 'done',
     ocrText: '',
     urls: [item.url],

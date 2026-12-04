@@ -38,14 +38,21 @@ export function importedDraftsOf(body: Record<string, unknown>): ImportedDraft[]
 function checkedDraft(value: unknown): ImportedDraft {
   const draft = (typeof value === 'object' && value !== null ? value : {}) as Partial<ImportedDraft>
   if (!isLinkDraft(draft)) throw new RequestError(400, 'An imported draft must be a link draft with one https address.')
-  return { id: draft.id, source: 'link', title: draft.title, fetchStatus: 'done', ocrText: '', urls: draft.urls, ocrStatus: 'done', capturedAt: draft.capturedAt, tags: draft.tags }
+  // A fresh id, so an import can only add drafts, never replace one (security F-4, CWE-915).
+  return { id: crypto.randomUUID(), source: 'link', title: draft.title, fetchStatus: 'done', ocrText: '', urls: draft.urls, ocrStatus: 'done', capturedAt: draft.capturedAt, tags: draft.tags }
 }
+
+// The caps notes puts on a kept note (noteFields.ts), so an imported draft can always be kept.
+const MAX_TITLE = 200
+const MAX_TAGS = 20
+const MAX_TAG_LENGTH = 50
 
 type LinkDraft = { id: string; title: string; capturedAt: string; urls: [string]; tags: string[] }
 
 function isLinkDraft(draft: Partial<ImportedDraft>): draft is Partial<ImportedDraft> & LinkDraft {
   const strings = (list: unknown) => Array.isArray(list) && list.every((item) => typeof item === 'string')
+  const tagsOk = strings(draft.tags) && draft.tags!.length <= MAX_TAGS && draft.tags!.every((tag) => tag.length <= MAX_TAG_LENGTH)
   const oneHttps = strings(draft.urls) && draft.urls!.length === 1 && draft.urls![0]!.startsWith('https://')
-  const texts = [draft.id, draft.title, draft.capturedAt].every((field) => typeof field === 'string')
-  return draft.source === 'link' && oneHttps && texts && strings(draft.tags)
+  const texts = [draft.id, draft.title, draft.capturedAt].every((field) => typeof field === 'string') && draft.title!.length <= MAX_TITLE
+  return draft.source === 'link' && oneHttps && texts && tagsOk
 }
