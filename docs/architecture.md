@@ -17,7 +17,7 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | folder | `src/folder/` | Folder watch: + → Folder chooses the folder; on Sync, images land in the inbox as screenshot drafts read by OCR (the upload's path), markdown becomes unread notes | 0008 |
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
 | recipes | `src/recipes/` | A recipe's pipeline (steps, inputs, runs) as data, and the calls to `/api/recipes` | — |
-| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta: turns steps or a screenshot into a pipeline and runs its steps through the local `claude` CLI; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store | — |
+| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta: turns steps or a screenshot into a pipeline and runs its steps through the local `claude` CLI; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010 |
 | store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; asks the local `claude` CLI for a screenshot's title and tags (`suggest.ts`) | 0008 |
 
 ## Allowed dependencies
@@ -62,6 +62,7 @@ flowchart LR
 | IndexedDB `commonplace-folder` | The chosen folder's handle (a pointer, not note data) | folder |
 | IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
 | Files under `~/.commonplace` | Recipes, their runs and the documents given to them (a resume, say); not in DuckDB. Delete all removes them after emptying the store | recipes server |
+| launchd LaunchAgents | `~/Library/LaunchAgents/com.commonplace.recipe.<uuid>.plist`, one per recipe whose schedule is on; written and removed only by the recipes server (`COMMONPLACE_LAUNCH_AGENTS` in tests) | recipes server |
 
 ## External boundaries
 

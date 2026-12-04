@@ -133,17 +133,19 @@ flowchart LR
 
 ### T-006: The user can turn a recipe's schedule on and off
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: a Schedule row on each card with weekday chips and a time, prefilled from Claude's text. Turn on writes one LaunchAgent; Turn off removes it.
 - **Acceptance criteria**:
-  - [ ] `src/recipes/schedule.ts`: `parseSchedule`, `suggestSchedule` (D-6, D-16)
-  - [ ] `server/recipes/launchd.ts`: plist builder (XML-escaped, UUID only), install (bootout then bootstrap, plist 0644), remove, removeAll; `execFile` only; `COMMONPLACE_LAUNCHCTL` / `COMMONPLACE_LAUNCH_AGENTS` overrides (D-5)
-  - [ ] Plist runs `node --no-warnings <abs>/server/recipes/scheduled.ts <uuid>` with `COMMONPLACE_CLAUDE` and `COMMONPLACE_HOME` set; logs to `~/.commonplace/logs/<uuid>.log`
-  - [ ] `PUT` / `DELETE /saved/:id/schedule`; launchctl failure → 500 and no plist left
-  - [ ] `ScheduleRow`: off/saving/on/error, chips `aria-pressed`, keyboard usable
+  - [x] `src/recipes/schedule.ts`: `parseSchedule`, `suggestSchedule` (D-6, D-16)
+  - [x] `server/recipes/launchd.ts`: plist builder (XML-escaped, UUID only), install (bootout then bootstrap, plist 0644), remove, removeAll; `execFile` only; `COMMONPLACE_LAUNCHCTL` / `COMMONPLACE_LAUNCH_AGENTS` overrides (D-5)
+  - [x] Plist runs `node --no-warnings <abs>/server/recipes/scheduled.ts <uuid>` with `COMMONPLACE_CLAUDE` and `COMMONPLACE_HOME` set; logs to `~/.commonplace/logs/<uuid>.log`
+  - [x] `PUT` / `DELETE /saved/:id/schedule`; launchctl failure → 500 and no plist left
+  - [x] `ScheduleRow`: off/saving/on/error, chips `aria-pressed`, keyboard usable
 - **Stacks**: frontend · **Complexity**: M
 - **Requirements**: R-008 · **Test cases**: TC-008, TC-009, TC-010, TC-011, TC-026, TC-SEC-06, E2E-005
 - **Likely files**: new `src/recipes/schedule.ts`, new `server/recipes/launchd.ts`, `server/recipes/routes.ts`, `server/recipes/store.ts`, new `src/ui/recipes/ScheduleRow.tsx`, new `e2e/fixtures/fake-launchctl.mjs`
+- **Files changed**: `src/recipes/schedule.ts` (new; also `describeSchedule`), `src/recipes/schedule.test.ts` (new), `server/recipes/launchd.ts` (new), `server/recipes/launchd.test.ts` (new), `server/recipes/routes.ts` (`PUT`/`DELETE /saved/:id/schedule`; `Helper.launchd`), `server/recipes/routes.test.ts`, `server/recipes/store.ts` (`setSchedule`, schedule read back, `UUID` exported), `server/recipes/recipesPlugin.ts`, `src/recipes/recipe.ts` (`schedule?`), `src/recipes/api.ts` (`setSchedule`, `clearSchedule`), `src/ui/recipes/ScheduleRow.tsx` (new), `src/ui/recipes/ScheduleRow.test.tsx` (new), `src/ui/recipes/Recipes.tsx`, `src/ui/app.css`, `e2e/recipes.spec.ts` (E2E-005), `e2e/fixtures/fake-launchctl.mjs` (new), `e2e/fixtures/launchAgents.ts` (new), `playwright.config.ts`, `vite.config.ts` (unit tests include `*.test.tsx`), `docs/architecture.md` (LaunchAgents row; recipes server writes them)
+- **Notes**: seams agreed with the user 2026-12-05 ("Yes, use them"). The plist also sets `PATH` to node's folder plus `/usr/bin:/bin`, because `claude` starts with `#!/usr/bin/env node` and launchd's PATH is minimal. `claude`'s absolute path is `COMMONPLACE_CLAUDE` or the first `claude` on PATH, found without a shell; none found → 500 launchd. `bootout` errors are ignored (it fails when the job isn't loaded); the plist file decides whether a job exists. While on, the chips and time are locked; Turn off to change them. TC-026 renders each state with `react-dom/server` (no jsdom). `removeAll` exists but Delete all wires it in T-010. Real `launchctl` is not called in any test; M-001 (T-011) covers a real job.
 
 ### T-007: Scheduled runs start from launchd with Commonplace closed
 

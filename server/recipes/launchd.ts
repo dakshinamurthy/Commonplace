@@ -1,0 +1,126 @@
+import { execFile } from 'node:child_process'
+import { access, constants, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { delimiter, dirname, join, resolve } from 'node:path'
+import { promisify } from 'node:util'
+import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
+import { UUID } from './store.ts'
+
+// One LaunchAgent per scheduled recipe (technical-design.md D-5, ADR 0010). launchd starts
+// scheduled.ts at each chosen weekday and time, also while Commonplace is closed. Tests point
+// COMMONPLACE_LAUNCHCTL at a stand-in and COMMONPLACE_LAUNCH_AGENTS at a folder of their own, the
+// way COMMONPLACE_CLAUDE stands in for claude.
+const run = promisify(execFile)
+const PREFIX = 'com.commonplace.recipe.'
+const JOB_FILE = new RegExp(`^${PREFIX.replace(/\./g, '\\.')}([0-9a-f-]{36})\\.plist$`)
+const SCRIPT = new URL('./scheduled.ts', import.meta.url).pathname
+const LAUNCHCTL_TIMEOUT = 30_000
+
+export interface JobPaths {
+  node: string
+  script: string
+  claude: string
+  home: string // the data folder, ~/.commonplace
+}
+
+export interface Launchd {
+  install(recipeId: string, schedule: Schedule): Promise<void>
+  remove(recipeId: string): Promise<void>
+  removeAll(): Promise<void>
+}
+
+export class LaunchdError extends Error {}
+
+// launchd needs absolute paths: it starts jobs with a minimal PATH (D-5), so node's folder is added
+// for claude's `#!/usr/bin/env node`.
+export function plist(recipeId: string, schedule: Schedule, paths: JobPaths): string {
+  if (!UUID.test(recipeId)) throw new LaunchdError('Not a recipe id.')
+  const valid = parseSchedule(schedule)
+  if (!valid) throw new LaunchdError('Not a schedule.')
+  const [hour, minute] = valid.time.split(':').map(Number)
+  const log = join(paths.home, 'logs', `${recipeId}.log`)
+  const env = { COMMONPLACE_CLAUDE: paths.claude, COMMONPLACE_HOME: paths.home, PATH: `${dirname(paths.node)}:/usr/bin:/bin` }
+  const args = [paths.node, '--no-warnings', paths.script, recipeId].map((arg) => `<string>${xml(arg)}</string>`)
+  const entries = valid.days.map((day) => `<dict><key>Weekday</key><integer>${day}</integer><key>Hour</key><integer>${hour}</integer><key>Minute</key><integer>${minute}</integer></dict>`)
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${PREFIX}${recipeId}</string>
+  <key>ProgramArguments</key>
+  <array>
+    ${args.join('\n    ')}
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    ${Object.entries(env).map(([key, value]) => `<key>${key}</key><string>${xml(value)}</string>`).join('\n    ')}
+  </dict>
+  <key>StartCalendarInterval</key>
+  <array>
+    ${entries.join('\n    ')}
+  </array>
+  <key>StandardOutPath</key>
+  <string>${xml(log)}</string>
+  <key>StandardErrorPath</key>
+  <string>${xml(log)}</string>
+</dict>
+</plist>
+`
+}
+
+// The real launchd, or the stand-ins the tests name. `home` is the data folder the jobs will use.
+export function launchd(home: string): Launchd {
+  const launchctl = process.env.COMMONPLACE_LAUNCHCTL ?? '/bin/launchctl'
+  const agents = process.env.COMMONPLACE_LAUNCH_AGENTS ?? join(homedir(), 'Library', 'LaunchAgents')
+  const domain = `gui/${process.getuid?.() ?? 0}`
+  const launch = (args: string[]) => run(launchctl, args, { timeout: LAUNCHCTL_TIMEOUT })
+  // bootout fails when the job isn't loaded, which is the normal case before a first install or
+  // after a reboot; the plist file is what decides whether a job exists.
+  const bootout = (recipeId: string) => launch(['bootout', `${domain}/${PREFIX}${recipeId}`]).catch(() => undefined)
+  const file = (recipeId: string) => join(agents, `${PREFIX}${recipeId}.plist`)
+  const remove = async (recipeId: string) => {
+    if (!UUID.test(recipeId)) throw new LaunchdError('Not a recipe id.')
+    await bootout(recipeId)
+    await rm(file(recipeId), { force: true })
+  }
+  return {
+    async install(recipeId, schedule) {
+      const claude = await findClaude()
+      if (!claude) throw new LaunchdError('Claude Code was not found.')
+      const xmlText = plist(recipeId, schedule, { node: process.execPath, script: SCRIPT, claude, home })
+      await mkdir(join(home, 'logs'), { recursive: true, mode: 0o700 })
+      await mkdir(agents, { recursive: true })
+      await writeFile(file(recipeId), xmlText, { mode: 0o644 }) // launchd must be able to read it
+      await bootout(recipeId)
+      await launch(['bootstrap', domain, file(recipeId)]).catch(async (error: unknown) => {
+        await rm(file(recipeId), { force: true })
+        throw new LaunchdError(`launchctl bootstrap failed: ${error instanceof Error ? error.message : String(error)}`)
+      })
+    },
+    remove,
+    async removeAll() {
+      const names = await readdir(agents).catch((error: NodeJS.ErrnoException) => (error.code === 'ENOENT' ? [] : Promise.reject(error)))
+      for (const name of names) {
+        const recipeId = name.match(JOB_FILE)?.[1]
+        if (recipeId) await remove(recipeId)
+      }
+    },
+  }
+}
+
+// The claude the helper itself uses (COMMONPLACE_CLAUDE), else the first `claude` on PATH, as an
+// absolute path; looked up without a shell.
+async function findClaude(): Promise<string | undefined> {
+  const named = process.env.COMMONPLACE_CLAUDE
+  if (named) return resolve(named)
+  for (const folder of (process.env.PATH ?? '').split(delimiter).filter(Boolean)) {
+    const candidate = join(folder, 'claude')
+    if (await access(candidate, constants.X_OK).then(() => true, () => false)) return candidate
+  }
+  return undefined
+}
+
+function xml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}

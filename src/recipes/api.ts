@@ -1,5 +1,6 @@
 import { type Pipeline, parsePipeline } from './pipeline'
 import type { Recipe } from './recipe'
+import type { Schedule } from './schedule'
 import { type RunView, parseRunView } from './run'
 
 // Calls to the local helper (server/recipes). It exists only where Commonplace runs on this
@@ -26,6 +27,27 @@ export async function listRecipes(): Promise<Recipe[]> {
 
 export async function saveRecipe(pipeline: Pipeline, inputs: Record<string, string>): Promise<Recipe> {
   const recipe = await call('/api/recipes/saved', { pipeline, inputs })
+  if (!isRecipe(recipe)) throw new Error('The recipe helper answered in the wrong shape.')
+  return recipe
+}
+
+// Turn on (D-16): the helper writes and loads the recipe's launchd job, then saves the schedule.
+export async function setSchedule(recipeId: string, schedule: Schedule): Promise<Recipe> {
+  return scheduled(await fetchJson(`/api/recipes/saved/${recipeId}/schedule`, schedule, 'PUT'), "Couldn't turn on the schedule.")
+}
+
+// Turn off: the helper unloads and removes the job.
+export async function clearSchedule(recipeId: string): Promise<Recipe> {
+  return scheduled(await fetchJson(`/api/recipes/saved/${recipeId}/schedule`, {}, 'DELETE'), "Couldn't turn off the schedule.")
+}
+
+// The messages the card shows (technical-design.md, API contracts): 400 is a bad pick, 404 a deleted
+// recipe, anything else launchd or the helper failing.
+async function scheduled(response: Response, failed: string): Promise<Recipe> {
+  if (response.status === 400) throw new Error('Pick at least one day and a time.')
+  if (response.status === 404 && response.headers.get('Content-Type')?.includes('json')) throw new Error('This recipe was deleted.')
+  if (response.status >= 500) throw new Error(failed)
+  const recipe = await answered(response)
   if (!isRecipe(recipe)) throw new Error('The recipe helper answered in the wrong shape.')
   return recipe
 }
@@ -89,8 +111,12 @@ function readSavedDocument(value: unknown): SavedDocument {
 }
 
 async function call(path: string, body?: object, method = 'POST'): Promise<unknown> {
+  return answered(await fetchJson(path, body, method))
+}
+
+function fetchJson(path: string, body?: object, method = 'POST'): Promise<Response> {
   const init = body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}
-  return answered(await fetch(path, init))
+  return fetch(path, init)
 }
 
 // A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo).

@@ -52,7 +52,7 @@ export default defineConfig({
   server: { proxy: STORE_PROXY },
   preview: { headers: SECURITY_HEADERS, proxy: STORE_PROXY },
   test: {
-    include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
     // Tests never run the real `claude` CLI (server/store/claude.ts).
     env: { COMMONPLACE_CLAUDE: 'e2e/fixtures/fake-claude.mjs' },
   },

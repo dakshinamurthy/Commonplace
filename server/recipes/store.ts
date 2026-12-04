@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { type Pipeline, parsePipeline } from '../../src/recipes/pipeline.ts'
 import type { LastRun, Recipe } from '../../src/recipes/recipe.ts'
+import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
 import type { RunView } from '../../src/recipes/run.ts'
 import type { RunFiles } from './prompts.ts'
 
@@ -14,7 +15,8 @@ import type { RunFiles } from './prompts.ts'
 // Files are readable by this user only; the folder sits outside the code, so git never sees it.
 const PRIVATE_FILE = { mode: 0o600 }
 const PRIVATE_DIR = { recursive: true, mode: 0o700 }
-const UUID = /^[0-9a-f-]{36}$/
+// Recipe ids are file names and launchd labels, so nothing else is accepted (D-22).
+export const UUID = /^[0-9a-f-]{36}$/
 const EXTENSION: Record<string, string> = { 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md' }
 
 export interface SavedDocument {
@@ -47,7 +49,8 @@ export class RecipeStore {
     const saved = await readJson(join(this.home, 'recipes', `${id}.json`))
     const pipeline = parsePipeline(saved?.pipeline)
     if (!saved || !pipeline) return undefined
-    const recipe: Recipe = { id, pipeline, inputs: saved.inputs as Record<string, string>, createdAt: String(saved.createdAt) }
+    const schedule = parseSchedule(saved.schedule)
+    const recipe: Recipe = { id, pipeline, inputs: saved.inputs as Record<string, string>, createdAt: String(saved.createdAt), ...(schedule && { schedule }) }
     const lastRun = await this.lastRun(id)
     return lastRun ? { ...recipe, lastRun } : recipe
   }
@@ -56,6 +59,16 @@ export class RecipeStore {
     const recipe: Recipe = { id: randomUUID(), pipeline, inputs, createdAt: new Date().toISOString() }
     await this.write(['recipes'], `${recipe.id}.json`, JSON.stringify(recipe, null, 2))
     return recipe
+  }
+
+  // Records the schedule the user turned on, or removes it (undefined). The caller has already
+  // installed or removed the launchd job. undefined when there is no such recipe.
+  async setSchedule(id: string, schedule: Schedule | undefined): Promise<Recipe | undefined> {
+    if (!UUID.test(id)) return undefined
+    const saved = await readJson(join(this.home, 'recipes', `${id}.json`))
+    if (!saved) return undefined
+    await this.write(['recipes'], `${id}.json`, JSON.stringify({ ...saved, schedule }, null, 2)) // undefined drops the key
+    return this.getRecipe(id)
   }
 
   async saveRun(run: RunRecord): Promise<void> {

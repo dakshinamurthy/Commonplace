@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { type Claude, claudeCli } from './claude.ts'
+import { launchd } from './launchd.ts'
 import { type Helper, route } from './routes.ts'
 import { Runs } from './runs.ts'
 import { RecipeStore } from './store.ts'
@@ -17,7 +18,7 @@ const ROUTE = '/api/recipes'
 export function recipesPlugin(claude: Claude = claudeCli(), home = process.env.COMMONPLACE_HOME ?? join(homedir(), '.commonplace')): Plugin {
   const store = new RecipeStore(home)
   const runs = new Runs(claude, (run) => store.saveRun(run))
-  const helper: Helper = { claude, runs, store }
+  const helper: Helper = { claude, runs, store, launchd: launchd(home) }
   const handle = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname
     if (!path.startsWith(`${ROUTE}/`)) return next()

@@ -2,6 +2,7 @@ import type { Recipe } from '../../recipes/recipe'
 import type { RunView } from '../../recipes/run'
 import { Icon } from '../Icon'
 import { PipelineView } from './PipelineView'
+import { ScheduleRow } from './ScheduleRow'
 import { useRecipes } from './useRecipes'
 import { useRun } from './useRun'
 
@@ -35,6 +36,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
       </header>
       <p>{pipeline.summary}</p>
       <PipelineView pipeline={pipeline} current={active ? run?.step : undefined} found={run?.found ?? recipe.lastRun?.found} />
+      <ScheduleRow recipe={recipe} />
       {run && <RunStatus recipe={recipe} run={run} onAnswer={answer} />}
       {error && <p role="alert">{error}</p>}
       {!active && recipe.lastRun && <LastRun lastRun={recipe.lastRun} />}

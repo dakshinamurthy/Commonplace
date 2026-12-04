@@ -2,15 +2,19 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
+import { launchAgentsFolder } from './e2e/fixtures/launchAgents'
 
 const DEV_URL = 'http://localhost:5173'
 const PREVIEW_URL = 'http://localhost:4173'
 const STORE_URL = 'http://127.0.0.1:5181/api/store/counts'
 // Recipe runs start Claude Code; tests use a stand-in so they run offline and touch no real site,
-// and each server keeps its recipes in a fresh folder, never the user's ~/.commonplace.
-const recipeServer = () => ({
+// and each server keeps its recipes in a fresh folder, never the user's ~/.commonplace. Schedules
+// go to a stand-in launchctl and LaunchAgents folder, never the user's launchd.
+const recipeServer = (port: number) => ({
   COMMONPLACE_CLAUDE: new URL('./e2e/fixtures/fake-claude.mjs', import.meta.url).pathname,
   COMMONPLACE_HOME: mkdtempSync(join(tmpdir(), 'commonplace-e2e-')),
+  COMMONPLACE_LAUNCHCTL: new URL('./e2e/fixtures/fake-launchctl.mjs', import.meta.url).pathname,
+  COMMONPLACE_LAUNCH_AGENTS: launchAgentsFolder(port),
 })
 
 // `dev` is the quick loop on the Vite dev server; `preview` runs the production build, the only
@@ -42,13 +46,13 @@ export default defineConfig({
     },
     {
       command: 'npm run dev -- --port 5173',
-      env: { COMMONPLACE_STORE_PORT: '5181', ...recipeServer() },
+      env: { COMMONPLACE_STORE_PORT: '5181', ...recipeServer(5173) },
       url: DEV_URL,
       reuseExistingServer: !process.env.CI,
     },
     {
       command: 'npm run build && npx vite preview --port 4173',
-      env: { COMMONPLACE_STORE_PORT: '5181', ...recipeServer() },
+      env: { COMMONPLACE_STORE_PORT: '5181', ...recipeServer(4173) },
       url: PREVIEW_URL,
       reuseExistingServer: !process.env.CI,
     },

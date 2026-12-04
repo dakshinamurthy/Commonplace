@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyKinds } from '../../src/recipes/classify.ts'
 import { parsePipeline } from '../../src/recipes/pipeline.ts'
+import { parseSchedule } from '../../src/recipes/schedule.ts'
 import { type Claude, readAnswer } from './claude.ts'
+import { type Launchd, LaunchdError } from './launchd.ts'
 import { pipelineArgs } from './prompts.ts'
 import type { Runs } from './runs.ts'
 import type { RecipeStore } from './store.ts'
@@ -17,11 +19,14 @@ const DOCUMENT = /^data:(application\/pdf|text\/plain|text\/markdown);base64,([A
 // The /api/recipes routes, behind recipesPlugin's same-origin check (technical-design.md D-21).
 // Each answers a status and a JSON body; the plugin sends it.
 export type Answer = [number, object]
-export type Helper = { claude: Claude; runs: Runs; store: RecipeStore }
+export type Helper = { claude: Claude; runs: Runs; store: RecipeStore; launchd: Launchd }
 
-export async function route(req: IncomingMessage, path: string, { claude, runs, store }: Helper): Promise<Answer> {
+export async function route(req: IncomingMessage, path: string, helper: Helper): Promise<Answer> {
+  const { claude, runs, store } = helper
   if (req.method === 'POST' && path === '/pipeline') return makePipeline(await readJson(req), claude)
   if (path === '/saved') return savedRoute(req, store)
+  const scheduleOf = path.match(/^\/saved\/([0-9a-f-]{36})\/schedule$/)?.[1]
+  if (scheduleOf) return scheduleRoute(req, scheduleOf, helper)
   if (path.startsWith('/documents/')) return documentRoute(req, decodeURIComponent(path.slice('/documents/'.length)), store)
   if (req.method === 'POST' && path === '/runs') return startRun(await readJson(req), runs, store)
   return runRoute(req, path, runs)
@@ -34,6 +39,23 @@ async function savedRoute(req: IncomingMessage, store: RecipeStore): Promise<Ans
   const body = await readJson(req)
   const pipeline = parsePipeline(body.pipeline)
   return pipeline ? [201, await store.saveRecipe(classifyKinds(pipeline), readInputs(body.inputs))] : [400, { error: 'pipeline' }]
+}
+
+// Turn on writes and loads the launchd job before the schedule is saved, so a saved schedule always
+// has a job; launchd failing answers 500 launchd and leaves neither (TC-011).
+async function scheduleRoute(req: IncomingMessage, id: string, { store, launchd }: Helper): Promise<Answer> {
+  if (req.method !== 'PUT' && req.method !== 'DELETE') return [405, { error: 'method' }]
+  if (!(await store.getRecipe(id))) return [404, { error: 'not found' }]
+  const schedule = req.method === 'PUT' ? parseSchedule(await readJson(req)) : undefined
+  if (req.method === 'PUT' && !schedule) return [400, { error: 'schedule' }]
+  try {
+    await (schedule ? launchd.install(id, schedule) : launchd.remove(id))
+  } catch (error) {
+    if (!(error instanceof LaunchdError)) throw error
+    console.error('Recipe schedule failed.', error.message)
+    return [500, { error: 'launchd' }]
+  }
+  return found(await store.setSchedule(id, schedule))
 }
 
 async function documentRoute(req: IncomingMessage, name: string, store: RecipeStore): Promise<Answer> {

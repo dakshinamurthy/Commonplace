@@ -1,10 +1,12 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Pipeline } from '../../src/recipes/pipeline'
 import type { Claude } from './claude'
+import { launchd } from './launchd'
 import { type Helper, route } from './routes'
 import { Runs } from './runs'
 import { RecipeStore } from './store'
@@ -29,7 +31,7 @@ let home: string
 const helperAnswering = (structured: unknown): Helper => {
   const claude: Claude = async () => JSON.stringify({ structured_output: structured })
   const store = new RecipeStore(home)
-  return { claude, store, runs: new Runs(claude) }
+  return { claude, store, runs: new Runs(claude), launchd: launchd(home) }
 }
 
 beforeEach(async () => {
@@ -74,5 +76,77 @@ describe('TC-006 POST /pipeline refuses', () => {
   it('answers 502 for any other shape', async () => {
     const [status] = await route(request('POST', { text: 'steps' }), '/pipeline', helperAnswering({ title: 'No steps field' }))
     expect(status).toBe(502)
+  })
+})
+
+// TC-009 and TC-011 (R-008, D-5): Turn on writes one LaunchAgent and loads it; Turn off unloads and
+// removes it. A stand-in launchctl logs its calls in the test's own LaunchAgents folder.
+describe('schedule routes', () => {
+  const fixtures = new URL('../../e2e/fixtures/', import.meta.url).pathname
+  const saved = { ...process.env }
+  let agents: string
+  const log = async () => (await readFile(join(agents, 'launchctl.log'), 'utf8')).trim().split('\n')
+  const jobs = async () => (await readdir(agents)).filter((name) => name.endsWith('.plist'))
+
+  beforeEach(async () => {
+    agents = await mkdtemp(join(tmpdir(), 'commonplace-agents-'))
+    Object.assign(process.env, { COMMONPLACE_LAUNCHCTL: `${fixtures}fake-launchctl.mjs`, COMMONPLACE_LAUNCH_AGENTS: agents, COMMONPLACE_CLAUDE: `${fixtures}fake-claude.mjs` })
+  })
+  afterEach(async () => {
+    process.env = { ...saved }
+    await rm(agents, { recursive: true, force: true })
+  })
+
+  async function savedRecipe() {
+    const helper = helperAnswering(linkedIn)
+    const recipe = await helper.store.saveRecipe(linkedIn as Pipeline, {})
+    return { helper, id: recipe.id }
+  }
+
+  it('TC-009: turns a schedule on with one plist and bootout then bootstrap, and off again', async () => {
+    const { helper, id } = await savedRecipe()
+    const [status, body] = await route(request('PUT', { days: [4, 1], time: '08:30' }), `/saved/${id}/schedule`, helper)
+
+    expect(status).toBe(200)
+    expect((body as { schedule?: unknown }).schedule).toEqual({ days: [1, 4], time: '08:30' })
+    expect((await helper.store.getRecipe(id))?.schedule).toEqual({ days: [1, 4], time: '08:30' })
+    const label = `com.commonplace.recipe.${id}`
+    const file = join(agents, `${label}.plist`)
+    expect(await jobs()).toEqual([`${label}.plist`])
+    expect((await stat(file)).mode & 0o777).toBe(0o644)
+    const xml = await readFile(file, 'utf8')
+    expect(xml.match(/<key>Weekday<\/key>/g)).toHaveLength(2)
+    expect(xml).toContain(`<string>${process.execPath}</string>`)
+    expect(xml).toContain(`<key>COMMONPLACE_CLAUDE</key><string>${fixtures}fake-claude.mjs</string>`)
+    expect(xml).toContain(`<key>COMMONPLACE_HOME</key><string>${home}</string>`)
+    const domain = `gui/${process.getuid?.()}`
+    expect(await log()).toEqual([`bootout ${domain}/${label}`, `bootstrap ${domain} ${file}`])
+
+    const [offStatus, off] = await route(request('DELETE', {}), `/saved/${id}/schedule`, helper)
+    expect(offStatus).toBe(200)
+    expect(off).not.toHaveProperty('schedule')
+    expect((await helper.store.getRecipe(id))?.schedule).toBeUndefined()
+    expect(await jobs()).toEqual([])
+    expect((await log()).at(-1)).toBe(`bootout ${domain}/${label}`)
+  })
+
+  it('TC-011: when bootstrap fails, answers 500 launchd, leaves no plist and saves no schedule', async () => {
+    process.env.COMMONPLACE_LAUNCHCTL_FAIL = 'bootstrap'
+    const { helper, id } = await savedRecipe()
+    const [status, body] = await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${id}/schedule`, helper)
+
+    expect([status, body]).toEqual([500, { error: 'launchd' }])
+    expect(await jobs()).toEqual([])
+    expect((await helper.store.getRecipe(id))?.schedule).toBeUndefined()
+  })
+
+  it('answers 400 for a bad schedule and 404 for an unknown recipe, and touches launchd for neither', async () => {
+    const { helper, id } = await savedRecipe()
+    expect((await route(request('PUT', { days: [], time: '09:00' }), `/saved/${id}/schedule`, helper))[0]).toBe(400)
+    const unknown = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    expect((await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${unknown}/schedule`, helper))[0]).toBe(404)
+    expect((await route(request('DELETE', {}), `/saved/${unknown}/schedule`, helper))[0]).toBe(404)
+    expect((await route(request('PUT', { days: [1], time: '09:00' }), '/saved/../x/schedule', helper))[0]).toBe(404)
+    expect(await jobs()).toEqual([])
   })
 })

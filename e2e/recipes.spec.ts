@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { launchAgentsFolder } from './fixtures/launchAgents'
 
 // Recipes and the resume live on the server's disk, shared by every test on that server, so these
 // run in order: the second finds the resume the first uploaded.
@@ -91,6 +94,38 @@ test('text that is not steps toward an outcome is refused and kept', async ({ pa
   await expect(dialog.getByRole('alert')).toHaveText("Couldn't make a recipe from this. Write the steps you want done.")
   await expect(dialog.getByRole('textbox', { name: 'Steps' })).toHaveValue('make my life easier')
   await expect(dialog.getByRole('button', { name: 'Save as widget' })).toHaveCount(0)
+})
+
+// E2E-005 (UF-005, TC-009; R-008): the Schedule row prefilled from "Every Monday", turned on and
+// off; the job goes to the stand-in LaunchAgents folder and launchctl.
+test('a schedule turns on as one launchd job and off again', async ({ page, baseURL }) => {
+  const agents = launchAgentsFolder(new URL(baseURL ?? '').port)
+  const jobs = () => readdirSync(agents).filter((name) => name.endsWith('.plist'))
+  const log = () => readFileSync(join(agents, 'launchctl.log'), 'utf8').trim().split('\n')
+  await page.goto('/#/recipes')
+  const card = page.getByRole('article', { name: 'Naukri skills' }).first()
+  const row = card.getByRole('group', { name: 'Schedule' })
+  const day = (name: string) => row.getByRole('button', { name, exact: true })
+
+  await expect(day('Monday')).toHaveAttribute('aria-pressed', 'true')
+  await expect(day('Thursday')).toHaveAttribute('aria-pressed', 'false')
+  await expect(row.getByLabel('Time')).toHaveValue('09:00')
+  await expect(row.getByText('Off', { exact: true })).toBeVisible()
+
+  await day('Thursday').focus()
+  await page.keyboard.press('Space') // the chips work from the keyboard
+  await expect(day('Thursday')).toHaveAttribute('aria-pressed', 'true')
+  await row.getByLabel('Time').fill('08:30')
+  await row.getByRole('button', { name: 'Turn on' }).click()
+  await expect(row.getByText('Mondays and Thursdays at 08:30')).toBeVisible()
+  const plist = jobs().find((name) => /^com\.commonplace\.recipe\.[0-9a-f-]{36}\.plist$/.test(name))
+  expect(plist).toBeDefined()
+  expect(log().at(-1)).toMatch(/^bootstrap gui\/\d+ .*\.plist$/)
+
+  await row.getByRole('button', { name: 'Turn off' }).click()
+  await expect(row.getByText('Off', { exact: true })).toBeVisible()
+  expect(jobs()).not.toContain(plist)
+  expect(log().at(-1)).toMatch(/^bootout gui\/\d+\/com\.commonplace\.recipe\./)
 })
 
 test('Delete all data removes the recipes on disk too', async ({ page }) => {

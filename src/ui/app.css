@@ -856,6 +856,39 @@ button.link {
   border: var(--ui-border) solid var(--ui-card-border);
 }
 
+/* The Schedule row (D-16): weekday chips, a time, Turn on / Turn off. */
+.recipe-schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin: var(--ui-space-3) 0;
+  padding: var(--ui-space-3);
+  border: var(--ui-border) solid var(--ui-card-border);
+  border-radius: var(--ui-radius);
+}
+
+.recipe-schedule legend {
+  padding: 0 var(--ui-space-1);
+  font-weight: 600;
+}
+
+.recipe-schedule p {
+  margin: 0;
+}
+
+.recipe-schedule-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+}
+
+.recipe-schedule-days button[aria-pressed='true'] {
+  background: var(--ui-selection);
+  border-color: var(--ui-blue);
+  color: var(--ui-blue);
+}
+
 /* With step outputs, pipes stack so each output sits under the pipe that produced it. */
 .pipeline-with-output {
   flex-direction: column;
