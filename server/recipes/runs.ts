@@ -66,7 +66,7 @@ export class Runs {
 
   private async doStep(run: Run): Promise<string> {
     const printed = await this.claude(stepArgs(run.pipeline, run.step, run.inputs, run.found))
-    return readAnswer(printed)?.text.slice(0, 600) ?? 'No answer from this step.'
+    return readAnswer(printed)?.text.slice(0, 4000) ?? 'No answer from this step.'
   }
 }
 

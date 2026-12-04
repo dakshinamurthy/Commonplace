@@ -34,7 +34,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
         </button>
       </header>
       <p>{pipeline.summary}</p>
-      <PipelineView pipeline={pipeline} current={active ? run?.step : undefined} />
+      <PipelineView pipeline={pipeline} current={active ? run?.step : undefined} found={run?.found ?? recipe.lastRun?.found} />
       {run && <RunStatus recipe={recipe} run={run} onAnswer={answer} />}
       {error && <p role="alert">{error}</p>}
       {!active && recipe.lastRun && <LastRun lastRun={recipe.lastRun} />}

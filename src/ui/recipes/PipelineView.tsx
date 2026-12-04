@@ -6,16 +6,28 @@ const KIND_LABEL = { automatic: '', asks: 'Asks you first', you: 'You do this' }
 // Prototype v5: pipes joined end to end. Each joint says what flows into the next pipe; a hand marks
 // a step that waits for a yes, a person a step only the user can do, arrows a step that repeats.
 // `current` highlights the pipe a run is on.
-export function PipelineView({ pipeline, current }: { pipeline: Pipeline; current?: number }) {
+// `found` holds each finished step's own account (what it used, did and found), shown under its pipe
+// so the user can check every step, not only the last.
+export function PipelineView({ pipeline, current, found = [] }: { pipeline: Pipeline; current?: number; found?: string[] }) {
   return (
-    <ol className="pipeline" aria-label="Steps">
+    <ol className={found.length > 0 ? "pipeline pipeline-with-output" : "pipeline"} aria-label="Steps">
       {pipeline.steps.map((step, index) => (
         <li key={index} className={`pipe pipe-${step.kind}`} aria-current={index === current ? 'step' : undefined}>
           <PipeBody step={step} />
+          {found[index] !== undefined && <StepOutput verb={step.verb} text={found[index]} />}
           {step.passes && index < pipeline.steps.length - 1 && <span className="joint">{step.passes}</span>}
         </li>
       ))}
     </ol>
+  )
+}
+
+function StepOutput({ verb, text }: { verb: string; text: string }) {
+  return (
+    <details className="step-output" open>
+      <summary>What "{verb}" found</summary>
+      <p>{text}</p>
+    </details>
   )
 }
 

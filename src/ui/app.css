@@ -837,3 +837,30 @@ button.link {
   border-radius: var(--ui-radius);
   border: var(--ui-border) solid var(--ui-card-border);
 }
+
+/* With step outputs, pipes stack so each output sits under the pipe that produced it. */
+.pipeline-with-output {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.pipeline-with-output .pipe {
+  flex-wrap: wrap;
+}
+
+.pipeline-with-output .pipe-body {
+  max-width: none;
+  flex: 1;
+}
+
+.step-output {
+  flex-basis: 100%;
+  margin: var(--ui-space-1) 0 var(--ui-space-3) var(--ui-space-4);
+  padding-left: var(--ui-space-3);
+  border-left: 2px solid var(--ui-card-border);
+}
+
+.step-output p {
+  margin: var(--ui-space-1) 0 0;
+  white-space: pre-wrap;
+}

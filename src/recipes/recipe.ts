@@ -8,7 +8,7 @@ export interface Recipe {
   pipeline: Pipeline
   inputs: Record<string, string>
   createdAt: string
-  lastRun?: { at: string; outcome: 'done' | 'stopped' | 'failed'; result: string }
+  lastRun?: { at: string; outcome: 'done' | 'stopped' | 'failed'; result: string; found?: string[] }
 }
 
 export async function saveRecipe(pipeline: Pipeline, inputs: Record<string, string>): Promise<Recipe> {

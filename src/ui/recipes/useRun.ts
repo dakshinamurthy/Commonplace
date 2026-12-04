@@ -22,7 +22,7 @@ export function useRun(recipe: Recipe) {
   useEffect(() => {
     if (!run || run.status === 'running' || run.status === 'waiting') return
     const result = run.found.at(-1) ?? ''
-    void recordRun(recipe.id, { at: new Date().toISOString(), outcome: run.status, result }).then(notifyRecipesChanged, fail)
+    void recordRun(recipe.id, { at: new Date().toISOString(), outcome: run.status, result, found: run.found }).then(notifyRecipesChanged, fail)
   }, [run, recipe.id])
 
   function fail(failure: unknown) {

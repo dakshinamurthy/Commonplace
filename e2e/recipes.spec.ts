@@ -20,6 +20,10 @@ test('turns steps into a recipe widget, runs it, and asks before the step that c
   await expect(card.getByText('Next: update skills. Go ahead?')).toBeVisible()
   await card.getByRole('button', { name: 'Allow once' }).click()
   await expect(card.getByRole('region', { name: 'Result' })).toContainText('Did update skills.')
+  // Every step's own output is shown under its pipe, so each can be checked.
+  for (const verb of ['read ads', 'rank skills', 'update skills']) {
+    await expect(card.getByRole('group').filter({ hasText: `What "${verb}" found` })).toContainText(`Did ${verb}.`)
+  }
 })
 
 test('a no at the asking step stops the run', async ({ page }) => {

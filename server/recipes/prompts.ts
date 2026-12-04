@@ -6,7 +6,8 @@ export const RULES = [
   'You are running one step of a Commonplace recipe in the user\'s own browser, with their existing sign-ins.',
   'Never read, type, paste or submit a password, one-time code, PIN or verification code, and never type into a password or code field.',
   'If a step needs a sign-in, a code or a verification, stop and say what the user must do.',
-  'Do only this step. Answer in at most three short sentences: what you did and what you found.',
+  'Do only this step. Answer so the user can check it: first what you used (which page, file, document or input, by name),',
+  'then what you did, then what you found. If something the step needs is missing, such as a document to start from, say exactly what the user should provide.',
 ].join(' ')
 
 const PIPELINE_PROMPT =
