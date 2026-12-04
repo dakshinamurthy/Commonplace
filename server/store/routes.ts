@@ -70,7 +70,7 @@ function stringsOf(value: unknown): string[] {
 function folderFileOf(body: Body): FolderFileRequest {
   const image = body.attachment as { mime?: unknown; base64?: unknown } | undefined
   if (image && (typeof image.mime !== 'string' || typeof image.base64 !== 'string')) throw new RequestError(400, 'Send the image as its type and base64 bytes.')
-  return { path: body.path as string, note: body.note as FolderFileRequest['note'], image: image && { mime: image.mime as string, data: Buffer.from(image.base64 as string, 'base64') } }
+  return { path: body.path as string, note: body.note as FolderFileRequest['note'], image: image && { mime: image.mime as string, data: Buffer.from(image.base64 as string, 'base64') }, links: body.links as FolderFileRequest['links'] }
 }
 
 function importedOf(body: Body): BrowserData {

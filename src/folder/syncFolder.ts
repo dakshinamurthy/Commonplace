@@ -14,7 +14,7 @@ export type Skipped = { name: string; reason: string }
 // and each of `readings` settles when a draft's text, then Claude's title and tags, are in
 // (as an upload's do; never rejects).
 export type SyncResult = { folder: string; added: string[]; drafts: string[]; skipped: Skipped[]; readings: Promise<void>[] }
-type Read = { noteId?: string; draftId?: string; reading?: ScreenshotReading }
+type Read = { noteId?: string; draftId?: string; draftIds?: string[]; reading?: ScreenshotReading }
 
 const COULD_NOT_READ = 'Could not read this file.'
 
@@ -33,7 +33,7 @@ async function readOne(path: string, entry: FileSystemFileHandle, now: string): 
     const made = await folderNote(await entry.getFile(), now)
     if (!made.ok) return { name: entry.name, reason: made.reason }
     if (made.image && !canReadScreenshot()) return { name: entry.name, reason: BUSY_MESSAGE }
-    const added = await addFolderFile(path, made.note, made.image)
+    const added = await addFolderFile(path, made.note, made.image, made.links)
     if (!added.draftId || !made.image) return added
     return { ...added, reading: readScreenshotText(added.draftId, made.image.data) }
   } catch (failure) {
@@ -47,11 +47,14 @@ export async function syncFolder(chosen: ChosenFolder): Promise<SyncResult> {
   const result: SyncResult = { folder: chosen.folder.name, added: [], drafts: [], skipped: [], readings: [] }
   const now = new Date().toISOString()
   for (const path of await newFolderPaths([...files.keys()])) {
-    const outcome = await readOne(path, files.get(path)!, now)
-    if ('reason' in outcome) result.skipped.push(outcome)
-    if ('noteId' in outcome && outcome.noteId) result.added.push(outcome.noteId)
-    if ('draftId' in outcome && outcome.draftId) result.drafts.push(outcome.draftId)
-    if ('reading' in outcome && outcome.reading) result.readings.push(outcome.reading.ocrDone, outcome.reading.suggestDone)
+    record(result, await readOne(path, files.get(path)!, now))
   }
   return result
+}
+
+function record(result: SyncResult, outcome: Read | Skipped): void {
+  if ('reason' in outcome) return void result.skipped.push(outcome)
+  if (outcome.noteId) result.added.push(outcome.noteId)
+  result.drafts.push(...(outcome.draftId ? [outcome.draftId] : []), ...(outcome.draftIds ?? []))
+  if (outcome.reading) result.readings.push(outcome.reading.ocrDone, outcome.reading.suggestDone)
 }

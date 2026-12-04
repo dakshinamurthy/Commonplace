@@ -72,6 +72,49 @@ test('the store makes the ids, so a folder file cannot overwrite another note', 
   store.close()
 })
 
+function digestFile(path: string, links: FolderFileRequest['links']): FolderFileRequest {
+  return { path, note: { title: 'digest', text: '', tags: [], urls: [], source: 'markdown' }, links }
+}
+
+test('a digest file lands in the inbox as one unread link draft per article, and is read once', async () => {
+  const store = await Store.open(':memory:')
+  const links = [
+    { url: 'https://cursor.com/changelog/2-1', title: 'Cursor 2.1', summary: 'plan mode' },
+    { url: 'https://www.langchain.com/blog/x', title: 'Context engineering', summary: '' },
+  ]
+  const { draftIds } = await addFolderFile(store, digestFile('folder-1/tech-digest-2026-12-04.md', links))
+  expect(draftIds).toHaveLength(2)
+  expect(await listNotes(store)).toEqual([])
+  const drafts = await listDrafts(store)
+  expect(drafts.map(({ source, title, urls, ocrText, fetchStatus, read }) => ({ source, title, urls, ocrText, fetchStatus, read }))).toEqual(
+    expect.arrayContaining([
+      { source: 'link', title: 'Cursor 2.1', urls: ['https://cursor.com/changelog/2-1'], ocrText: 'plan mode', fetchStatus: 'done', read: false },
+      { source: 'link', title: 'Context engineering', urls: ['https://www.langchain.com/blog/x'], ocrText: '', fetchStatus: 'done', read: false },
+    ]),
+  )
+  expect(await addFolderFile(store, digestFile('folder-1/tech-digest-2026-12-04.md', links))).toEqual({})
+  store.close()
+})
+
+describe('what the store refuses in a digest', () => {
+  const link = { url: 'https://a.org/x', title: 'A', summary: '' }
+  const refusals: [string, FolderFileRequest][] = [
+    ['no articles', digestFile('p', [])],
+    ['more than 50 articles', digestFile('p', Array.from({ length: 51 }, () => link))],
+    ['an address that is not http(s)', digestFile('p', [{ ...link, url: 'javascript:alert(1)' }])],
+    ['an empty title', digestFile('p', [{ ...link, title: ' ' }])],
+    ['a title over 200 characters', digestFile('p', [{ ...link, title: 'x'.repeat(201) }])],
+    ['a screenshot with articles', { ...screenshotFile('p'), links: [link] }],
+  ]
+  test.each(refusals)('%s', async (_, file) => {
+    const store = await Store.open(':memory:')
+    await expect(addFolderFile(store, file)).rejects.toMatchObject({ status: 400 })
+    expect(await listDrafts(store)).toEqual([])
+    expect(await newPaths(store, ['p'])).toEqual(['p'])
+    store.close()
+  })
+})
+
 describe('what the store refuses', () => {
   const refusals: [string, FolderFileRequest][] = [
     ['a link note', { ...markdownFile('p'), note: { ...markdownFile('p').note, source: 'link' as never } }],

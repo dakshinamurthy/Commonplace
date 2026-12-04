@@ -9,7 +9,11 @@ export type FolderFileRequest = {
   path: string
   note: Pick<Note, 'title' | 'text' | 'tags' | 'urls'> & { source: 'screenshot' | 'markdown' }
   image?: { mime: string; data: Buffer }
+  links?: FolderLink[] // a digest file's articles (src/folder/digest.ts)
 }
+export type FolderLink = { url: string; title: string; summary: string }
+const MAX_LINKS = 50
+const MAX_URL = 2000
 
 const MAX_TITLE = 200
 const MAX_TEXT = 1024 * 1024
@@ -51,13 +55,30 @@ function checkImage(source: string, image: FolderFileRequest['image']): void {
 }
 
 // Every field the note will hold is checked here; the app's own checks are not relied on.
-export function checkFolderFile({ path, note, image }: FolderFileRequest): void {
+export function checkFolderFile({ path, note, image, links }: FolderFileRequest): void {
   if (typeof path !== 'string' || path === '' || path.length > 1000) refuse('A folder file needs its path.')
   checkNote(note)
   checkImage(note.source, image)
+  if (links !== undefined) checkLinks(note.source, links)
 }
 
-export type FolderFileAdded = { noteId?: string; draftId?: string }
+function checkLinks(source: string, links: unknown): void {
+  if (source !== 'markdown') refuse('Only a markdown digest lists articles.')
+  if (!Array.isArray(links) || links.length === 0 || links.length > MAX_LINKS) refuse(`A digest lists 1 to ${MAX_LINKS} articles.`)
+  for (const link of links as Partial<FolderLink>[]) checkLink(link ?? {})
+}
+
+function checkLink({ url, title, summary }: Partial<FolderLink>): void {
+  if (!isHttpUrl(url)) refuse('Each article needs an http:// or https:// address.')
+  if (typeof title !== 'string' || title.trim() === '' || title.length > MAX_TITLE) refuse(`Each article needs a title of at most ${MAX_TITLE} characters.`)
+  if (typeof summary !== 'string' || summary.length > MAX_URL) refuse('An article summary is text of at most 2000 characters.')
+}
+
+function isHttpUrl(url: unknown): boolean {
+  return typeof url === 'string' && url.length <= MAX_URL && /^https?:\/\//i.test(url)
+}
+
+export type FolderFileAdded = { noteId?: string; draftId?: string; draftIds?: string[] }
 
 // The item, its image and the record that the file was read go in one transaction: a file is
 // either read once with its item, or not at all. A path already read changes nothing (DoD-4).
@@ -69,10 +90,28 @@ export async function addFolderFile(store: Store, file: FolderFileRequest): Prom
   return store.transaction(async (tx) => {
     if (await tx.first('SELECT 1 FROM folder_file WHERE path = $1', [file.path])) return {}
     const now = new Date().toISOString()
-    const added = file.image ? { draftId: await writeScreenshotDraft(tx, file.image, now) } : { noteId: await writeMarkdownNote(tx, file.note, now) }
-    await tx.run('INSERT INTO folder_file VALUES ($1, $2, $3::TIMESTAMPTZ)', [file.path, added.draftId ?? added.noteId, now])
+    const added = await writeItems(tx, file, now)
+    await tx.run('INSERT INTO folder_file VALUES ($1, $2, $3::TIMESTAMPTZ)', [file.path, added.draftId ?? added.noteId ?? added.draftIds?.[0] ?? null, now])
     return added
   })
+}
+
+function writeItems(tx: Tx, file: FolderFileRequest, now: string): Promise<FolderFileAdded> {
+  if (file.links) return writeLinkDrafts(tx, file.links, now).then((draftIds) => ({ draftIds }))
+  if (file.image) return writeScreenshotDraft(tx, file.image, now).then((draftId) => ({ draftId }))
+  return writeMarkdownNote(tx, file.note, now).then((noteId) => ({ noteId }))
+}
+
+// A digest's articles, each the link draft + URL makes once its page is fetched: the digest
+// already gives the title and why it is worth reading, so nothing is fetched.
+async function writeLinkDrafts(tx: Tx, links: FolderLink[], now: string): Promise<string[]> {
+  const ids: string[] = []
+  for (const link of links) {
+    const id = crypto.randomUUID()
+    await writeDraft(tx, { id, source: 'link', title: link.title.trim(), fetchStatus: 'done', ocrText: link.summary, urls: [link.url], ocrStatus: 'done', capturedAt: now, read: false })
+    ids.push(id)
+  }
+  return ids
 }
 
 // The same draft an upload saves (src/capture/addImage.ts): no text yet, OCR pending.
