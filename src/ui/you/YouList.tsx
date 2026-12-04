@@ -5,20 +5,22 @@ import { routeHash } from '../routes'
 import { titleOf, whenOf } from './draftLabels'
 import { type Filter, isUnread, type YouItem } from './youItems'
 
-type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; unread: number; drafts: number }
+type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; counts: Record<Filter, number> }
 
-// All / Unread / Drafts: which items the list shows (prototype v2).
-export function FilterBar({ filter, onChange, unread, drafts }: FilterBarProps) {
+// All / Unread / Drafts: which items the list shows (prototype v2). One row each, the count at the
+// right edge, so the three line up (2026-12-04 request). All (0) is also the empty state.
+export function FilterBar({ filter, onChange, counts }: FilterBarProps) {
   const option = (value: Filter, label: string) => (
-    <button type="button" aria-pressed={filter === value} onClick={() => onChange(value)}>
-      {label}
+    <button type="button" aria-pressed={filter === value} aria-label={`${label} (${counts[value]})`} onClick={() => onChange(value)}>
+      <span>{label}</span>
+      <span className="filter-count">{counts[value]}</span>
     </button>
   )
   return (
     <div className="filters" role="group" aria-label="Show">
       {option('all', 'All')}
-      {option('unread', `Unread (${unread})`)}
-      {option('drafts', `Drafts (${drafts})`)}
+      {option('unread', 'Unread')}
+      {option('drafts', 'Drafts')}
     </div>
   )
 }

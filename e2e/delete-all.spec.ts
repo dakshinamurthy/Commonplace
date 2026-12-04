@@ -1,5 +1,5 @@
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, EMPTY_MESSAGE, storedCounts, upload } from './fixtures/upload'
+import { blankScreenshot, storedCounts, upload } from './fixtures/upload'
 
 async function keepNote(page: Page, title: string): Promise<void> {
   await page.goto('/#/you')
@@ -43,9 +43,9 @@ test.describe('E2E-016 delete all data', () => {
     await page.getByRole('button', { name: 'Delete all data' }).click()
     await page.getByRole('button', { name: 'Yes, delete everything' }).click()
 
-    await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'All (0)' })).toBeVisible()
     expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 0, notes: 0 })
     await other.reload()
-    await expect(other.getByText(EMPTY_MESSAGE)).toBeVisible()
+    await expect(other.getByRole('button', { name: 'All (0)' })).toBeVisible()
   })
 })

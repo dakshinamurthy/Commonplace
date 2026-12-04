@@ -3,7 +3,6 @@ import { type Draft, setDraftRead } from '../../notes'
 import { DraftReview } from '../inbox/DraftReview'
 import { notifyDraftsChanged, useDrafts } from '../inbox/useDrafts'
 import { useRecoverDrafts } from '../inbox/useUpload'
-import { EMPTY_MESSAGE } from '../messages'
 import { NoteView } from '../notes/NoteView'
 import { SearchBox } from '../notes/SearchBox'
 import { useNoteSearch } from '../notes/useNoteSearch'
@@ -52,14 +51,15 @@ function YouSide({ query, onFilter, selectedId, onOpenDraft }: YouSideProps) {
   const items = youItems(query)
   const everyNote = query.index.all()
   const searching = query.query.trim() !== ''
+  const total = query.drafts.length + everyNote.length
   return (
     <section className="box">
       <h2>{searching ? `Results (${items.length})` : 'You'}</h2>
-      {!searching && <FilterBar filter={query.filter} onChange={onFilter} unread={unreadCount(query.drafts, everyNote)} drafts={query.drafts.length} />}
+      {!searching && <FilterBar filter={query.filter} onChange={onFilter} counts={{ all: total, unread: unreadCount(query.drafts, everyNote), drafts: query.drafts.length }} />}
       {items.length > 0 ? (
         <YouList items={items} selectedId={selectedId} openDraftId={query.drafts.some((draft) => draft.id === query.openId) ? query.openId : undefined} onOpenDraft={onOpenDraft} />
       ) : (
-        <p>{emptyText(query.drafts.length + everyNote.length, query.filter, searching)}</p>
+        emptyText(total, query.filter, searching) && <p>{emptyText(total, query.filter, searching)}</p>
       )}
     </section>
   )
@@ -89,9 +89,10 @@ function OpenDraft({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   )
 }
 
+// Nothing at all needs no words: the All (0) row says it (2026-12-04 request).
 function emptyText(total: number, filter: Filter, searching: boolean): string {
   if (searching) return 'No notes match'
-  if (total === 0) return EMPTY_MESSAGE
+  if (total === 0) return ''
   if (filter === 'unread') return 'Nothing unread'
   return 'No drafts to review — choose + to add a link or a screenshot'
 }

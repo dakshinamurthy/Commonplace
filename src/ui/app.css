@@ -770,15 +770,27 @@ button.link {
    dot and a bold title; a read row keeps the dot's space so titles line up. */
 .filters {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--ui-space-1);
   margin-bottom: var(--ui-space-2);
 }
 
 .filters button {
-  min-height: 28px;
-  padding: 2px 10px;
-  font-size: 0.85rem;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}
+
+/* The rows are stacked, so the side gap every other button pair gets would misalign them. */
+.filters button + button {
+  margin-left: 0;
+}
+
+.filter-count {
+  font-variant-numeric: tabular-nums;
 }
 
 .filters button[aria-pressed='true'] {
