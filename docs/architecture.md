@@ -14,15 +14,17 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access, through `/api/store` | 0008 |
 | search | `src/search/` | Full-text index | — |
 | related | `src/related/` | Related-note and repeated-idea scoring | — |
+| folder | `src/folder/` | Folder watch: + → Folder chooses the folder; on Sync, images land in the inbox as screenshot drafts read by OCR (the upload's path), markdown becomes unread notes | 0008 |
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
-| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import | 0008 |
+| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; asks the local `claude` CLI for a screenshot's title and tags (`suggest.ts`) | 0008 |
 
 ## Allowed dependencies
 
 | From | May use |
 |------|---------|
-| ui | capture, notes, search, related |
+| ui | capture, folder, notes, search, related |
 | capture | ocr, notes, pagemeta |
+| folder | capture (URL finding, image checks, OCR), notes |
 | search, related | notes (types and read functions) |
 | notes, ocr, pagemeta | nothing in `src/` (notes calls the store server over `/api/store`) |
 | store server | nothing in `src/` |
@@ -47,17 +49,21 @@ flowchart LR
 
 | Store | Holds | Written by |
 |-------|-------|------------|
-| DuckDB `draft` | Captures awaiting review | store server, for capture |
+| DuckDB `draft` | Captures awaiting review, with Claude's suggested title and tags | store server, for capture |
 | DuckDB `note`, `note_url`, `note_tag`, `url`, `tag` | Kept notes, their URLs and tags | store server, for notes |
 | DuckDB `note_link` | Note-to-note links (backlinks derived) | store server, for notes |
 | DuckDB `attachment` | Original images | store server, for capture and notes |
 | DuckDB `meta` | When the browser import ran | store server |
+| DuckDB `folder_file` | Every folder file already read, with the draft or note it became, so Sync never reads it twice; kept by Delete all | store server, for folder |
+| IndexedDB `commonplace-folder` | The chosen folder's handle (a pointer, not note data) | folder |
 | IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
 
 ## External boundaries
 
 | Boundary | Trust | Handling |
 |----------|-------|----------|
+| Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, with no tools; the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
+| Folder files | Untrusted | Images pass the upload checks; markdown is stored and rendered as text (ADR 0006) |
 | Uploaded files | Untrusted | Magic-byte type check, 10 MB cap |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
 | Store server | Local only: Host must be localhost, writes must be JSON | 127.0.0.1 only (ADR 0008) |

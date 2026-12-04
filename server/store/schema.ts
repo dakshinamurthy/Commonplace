@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS note (
   id VARCHAR PRIMARY KEY,
   title VARCHAR NOT NULL,
   body VARCHAR NOT NULL,
-  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link')),
+  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown')),
   attachment_id VARCHAR,
   captured_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
@@ -61,10 +61,16 @@ CREATE TABLE IF NOT EXISTS meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL
 -- cannot add a NOT NULL column with IF NOT EXISTS, so the writes are what keep it set.)
 ALTER TABLE note ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
+-- Folder watch: every file already read from the user's folder, so a Sync never reads it twice.
+CREATE TABLE IF NOT EXISTS folder_file (path VARCHAR PRIMARY KEY, note_id VARCHAR NOT NULL, read_at TIMESTAMPTZ NOT NULL);
+-- Claude's suggestion for a screenshot draft: a title and 1 to 5 tags from its OCR text.
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS tags VARCHAR[];
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS suggest_status VARCHAR;
 `
 
-// Every data table, children first, for Delete all. `meta` is left out on purpose: it holds the
-// marker that the browser import already ran, and losing it would import deleted notes again.
+// Every data table, children first, for Delete all. `meta` and `folder_file` are left out on
+// purpose: they record what was already imported or read, and losing them would bring deleted
+// notes back from the browser or the folder.
 export const TABLES = ['note_link', 'note_url', 'note_tag', 'note', 'url', 'tag', 'draft', 'attachment']
 
 // ISO-8601 in UTC with milliseconds, the form the app has always stored (`new Date().toISOString()`).

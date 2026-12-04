@@ -1,7 +1,10 @@
 import type { Store } from './database.ts'
-import { decodedId } from './requestError.ts'
+import { decodedId, RequestError } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
+import { claudeCli } from './claude.ts'
+import { suggestForDraft } from './suggest.ts'
+import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
 import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
@@ -22,6 +25,9 @@ function attachmentOf(wire: WireAttachment | undefined) {
 }
 
 // The store's JSON API. Every write the app makes goes through one of these, into DuckDB only.
+// One Claude for the whole server: the real CLI, or the stand-in COMMONPLACE_CLAUDE names.
+const claude = claudeCli()
+
 export const ROUTES: Route[] = [
   route('GET', '/notes', (store) => listNotes(store)),
   route('GET', '/notes/count', async (store) => ({ count: await countNotes(store) })),
@@ -38,11 +44,14 @@ export const ROUTES: Route[] = [
   route('POST', '/drafts', (store, _, body) => saveDraft(store, body.draft as Draft, attachmentOf(body.attachment as WireAttachment | undefined))),
   route('PATCH', '/drafts/:id', async (store, [id], body) => ({ updated: await updateDraftIfExists(store, id!, body.fields as never) })),
   route('POST', '/drafts/:id/read', async (store, [id], body) => ({ updated: await setDraftRead(store, id!, body.read === true) })),
+  route('POST', '/drafts/:id/suggest', (store, [id]) => suggestForDraft(store, id!, claude)),
   route('POST', '/drafts/:id/keep', (store, [id], body) => keepDraft(store, id!, body.fields as never)),
   route('DELETE', '/drafts/:id', (store, [id]) => discardDraft(store, id!)),
   route('POST', '/delete-all', (store) => deleteAll(store)),
   route('GET', '/counts', (store) => counts(store)),
   route('GET', '/import', (store) => importStatus(store)),
+  route('POST', '/folder/new', async (store, _, body) => ({ paths: await newPaths(store, stringsOf(body.paths)) })),
+  route('POST', '/folder/files', (store, _, body) => addFolderFile(store, folderFileOf(body))),
   route('POST', '/import', (store, _, body) => importBrowserData(store, importedOf(body))),
 ]
 
@@ -50,6 +59,18 @@ export const ROUTES: Route[] = [
 function editsOf(body: Body): Partial<NoteEdits> {
   const { title, text, tags, urls } = (body.fields ?? {}) as Partial<NoteEdits>
   return Object.fromEntries(Object.entries({ title, text, tags, urls }).filter(([, value]) => value !== undefined))
+}
+
+function stringsOf(value: unknown): string[] {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) throw new RequestError(400, 'Send a list of paths.')
+  return value
+}
+
+// The body as sent; folderStore checks every field before anything is written.
+function folderFileOf(body: Body): FolderFileRequest {
+  const image = body.attachment as { mime?: unknown; base64?: unknown } | undefined
+  if (image && (typeof image.mime !== 'string' || typeof image.base64 !== 'string')) throw new RequestError(400, 'Send the image as its type and base64 bytes.')
+  return { path: body.path as string, note: body.note as FolderFileRequest['note'], image: image && { mime: image.mime as string, data: Buffer.from(image.base64 as string, 'base64') }, links: body.links as FolderFileRequest['links'] }
 }
 
 function importedOf(body: Body): BrowserData {

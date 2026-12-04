@@ -1,6 +1,5 @@
 import { expect, test } from './fixtures/test'
 
-const EMPTY_MESSAGE = 'No notes yet — upload a screenshot'
 
 // E2E-014 / TC-014: first-use empty states and the privacy notice (R-005, D-24).
 test.describe('E2E-014 first-use empty states', () => {
@@ -8,7 +7,7 @@ test.describe('E2E-014 first-use empty states', () => {
     await page.goto('/')
 
     await expect(page).toHaveURL(/#\/you$/)
-    await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'All (0)' })).toBeVisible()
     const notice = page.getByRole('note')
     await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
     await expect(notice).toContainText('anyone who can open that file can read your notes')
@@ -25,7 +24,9 @@ test.describe('E2E-014 first-use empty states', () => {
       await page.goto('/')
       await page.goto(`/${route}`)
 
-      await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+      // You's empty state is its All (0) row; Graph still says it in words.
+      const empty = route === '#/graph' ? page.getByText('No notes yet — upload a screenshot') : page.getByRole('button', { name: 'All (0)' })
+      await expect(empty).toBeVisible()
       expect(errors).toEqual([])
     })
   }
@@ -62,7 +63,7 @@ test('an insecure context shows "Open over HTTPS or localhost" (M-15)', async ({
   await page.goto('/')
 
   await expect(page.getByText('Open over HTTPS or localhost')).toBeVisible()
-  await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'All (0)' })).toHaveCount(0)
 })
 
 // A failed move from the browser is never silent: the user sees why instead of an empty list.

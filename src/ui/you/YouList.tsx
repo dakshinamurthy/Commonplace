@@ -1,24 +1,26 @@
 import { Fragment } from 'react'
-import { sourceOf } from '../../notes'
+import { sourceLabel } from '../../notes'
 import { highlightSegments } from '../../search'
 import { routeHash } from '../routes'
 import { titleOf, whenOf } from './draftLabels'
 import { type Filter, isUnread, type YouItem } from './youItems'
 
-type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; unread: number; drafts: number }
+type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; counts: Record<Filter, number> }
 
-// All / Unread / Drafts: which items the list shows (prototype v2).
-export function FilterBar({ filter, onChange, unread, drafts }: FilterBarProps) {
+// All / Unread / Drafts: which items the list shows (prototype v2). One row each, the count at the
+// right edge, so the three line up (2026-12-04 request). All (0) is also the empty state.
+export function FilterBar({ filter, onChange, counts }: FilterBarProps) {
   const option = (value: Filter, label: string) => (
-    <button type="button" aria-pressed={filter === value} onClick={() => onChange(value)}>
-      {label}
+    <button type="button" aria-pressed={filter === value} aria-label={`${label} (${counts[value]})`} onClick={() => onChange(value)}>
+      <span>{label}</span>
+      <span className="filter-count">{counts[value]}</span>
     </button>
   )
   return (
     <div className="filters" role="group" aria-label="Show">
       {option('all', 'All')}
-      {option('unread', `Unread (${unread})`)}
-      {option('drafts', `Drafts (${drafts})`)}
+      {option('unread', 'Unread')}
+      {option('drafts', 'Drafts')}
     </div>
   )
 }
@@ -48,7 +50,7 @@ function NoteRow({ item, selectedId }: { item: Extract<YouItem, { kind: 'note' }
         <Highlighted text={note.title} terms={terms} />
       </a>
       <span className="hint you-meta">
-        {whenOf(note.capturedAt)} · {sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}
+        {whenOf(note.capturedAt)} · {sourceLabel(note)}
       </span>
       {note.text && <span className="hint you-snippet">{note.text}</span>}
     </div>
@@ -64,7 +66,7 @@ function DraftRow({ item: { draft }, openId, onOpen }: DraftRowProps) {
         {titleOf(draft)}
       </button>
       <span className="hint you-meta">
-        <span className="draft-tag">Draft · to review</span> {whenOf(draft.capturedAt)} · {sourceOf(draft) === 'link' ? 'Link' : 'Screenshot'}
+        <span className="draft-tag">Draft · to review</span> {whenOf(draft.capturedAt)} · {sourceLabel(draft)}
       </span>
     </div>
   )

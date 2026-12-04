@@ -7,10 +7,17 @@ export type Attachment = {
 
 // Where a draft or note came from (URL notes D-2). Records written before links existed have no
 // `source`; `sourceOf` reads them as screenshots, so no database upgrade is needed.
-export type Source = 'screenshot' | 'link'
+export type Source = 'screenshot' | 'link' | 'markdown'
 
 export function sourceOf(record: { source?: Source }): Source {
   return record.source ?? 'screenshot'
+}
+
+const SOURCE_LABELS: Record<Source, string> = { screenshot: 'Screenshot', link: 'Link', markdown: 'Markdown file' }
+
+// What the lists and the note page call a record's kind.
+export function sourceLabel(record: { source?: Source }): string {
+  return SOURCE_LABELS[sourceOf(record)]
 }
 
 export type Draft = {
@@ -24,6 +31,8 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read?: boolean // set by the store; a new draft is unread
+  tags?: string[] // a screenshot's tags as Claude suggested them
+  suggestStatus?: 'pending' | 'done' | 'failed' // screenshots only: Claude's title and tags
 }
 
 export type Note = {
