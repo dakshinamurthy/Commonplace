@@ -66,11 +66,11 @@ No AI surface: Claude-suggested categories were deferred (spec §10).
 | ID | Severity | Ref | Finding | Mitigation (where / what) | Verified by |
 |----|----------|-----|---------|----------------------------|-------------|
 | F-1 | Medium | CWE-409, CWE-400 | A zip with many `saved_posts.json` copies was unpacked whole; a truncated entry returned `ok` with no data | `readExport.ts` `entryFilter()`: unpack only the **first** `saved_posts.json` and `saved_collections.json`, each ≤ 20 MB as declared; `unzipSync` caps each at its declared size; a non-JSON `saved_posts.json` is "not an export" | `readExport.test.ts` SEC-01 (×3) |
-| F-2 | Low | CWE-116, CWE-176 | Commas split tags; bidi and control characters in titles and tags | `parseSaved.ts` `authorOf` keeps `[A-Za-z0-9._]` only; `collectionOf` removes `\p{C}` and commas and collapses whitespace | `parseSaved.test.ts` SEC-02 |
+| F-2 | Low | CWE-116, CWE-176 | Commas split tags; bidi and control characters in titles and tags; a `:` in a collection made a second `category:` tag (code review #2) | `parseSaved.ts` `authorOf` keeps `[A-Za-z0-9._]` only; `collectionOf` removes `\p{C}`, commas and colons and collapses whitespace | `parseSaved.test.ts` SEC-02 |
 | F-3 | Low | CWE-20 | Missing or invalid timestamps produced misleading titles | `savedAtOf`: 2010–2100 only, otherwise the title has no date | `parseSaved.test.ts` SEC-03 |
 | F-4 | Low | CWE-915, CWE-770 | Client draft id trusted (overwrite); no caps on title or tags | `importDrafts.ts`: server assigns `crypto.randomUUID()`; title ≤ 200, ≤ 20 tags of ≤ 50 characters (the same caps as `noteFields.ts`) | `importDrafts.test.ts` SEC-04 (×2) |
 
-Accepted, not fixed (Info): a 50 MB file is read and parsed on the main thread, so a crafted file can freeze the user's own tab for a moment. It's self-inflicted, bounded by the caps, and there's no data loss.
+Accepted, not fixed (Info, CWE-400): F-1 caps memory, not CPU. fflate 0.8.2's `unzipSync` inflates an entry's whole compressed stream even when its declared size is tiny, on the main thread. The code review measured about 2 s for a 1 MiB highly compressed zip, so a crafted file near the 50 MB cap could block the user's own tab for much longer: tens of seconds or more, not a moment. It's self-inflicted (the user picks the file), and there's no data loss or memory blow-up. Options if it matters later: reject extreme compressed-to-declared size ratios in `entryFilter`, stream with fflate's `Unzip` and a byte counter, or unzip in a worker (code review #1).
 
 ## Spec callout resolution
 

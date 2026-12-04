@@ -36,11 +36,12 @@ function authorOf(value: unknown): string {
   return typeof value === 'string' ? value.replace(/[^A-Za-z0-9._]/g, '').slice(0, MAX_AUTHOR) : ''
 }
 
-// A collection name keeps its words but loses commas (the tag separator) and every control or
-// format character, direction overrides included (security F-2).
+// A collection name keeps its words but loses commas (the tag separator), colons (so it can't
+// make a second `category:` tag, code review #2) and every control or format character,
+// direction overrides included (security F-2).
 function collectionOf(value: unknown): string {
   if (typeof value !== 'string') return ''
-  return value.replace(/[\p{C},]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_COLLECTION)
+  return value.replace(/[\p{C},:]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_COLLECTION)
 }
 
 // Seconds since 1970, from 2010 (before Instagram) to 2100; anything else is no date (security F-3).

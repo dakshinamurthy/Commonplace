@@ -78,6 +78,14 @@ describe('SEC-02/SEC-03 untrusted names and dates', () => {
     expect(collections.get('https://www.instagram.com/p/C1/')).toBe('Recipes Desserts')
   })
 
+  it('drops colons from a collection name, so it cannot add a second category tag', () => {
+    const collections = parseCollections(fakeCollections({ 'Category:Foo': ['p/C1'] }))
+    const collection = collections.get('https://www.instagram.com/p/C1/')
+    expect(collection).toBe('Category Foo')
+    const draft = toDraft({ url: 'https://www.instagram.com/p/C1/', kind: 'post', author: 'someone', collection }, CAPTURED)
+    expect(draft.tags?.filter((tag) => tag.startsWith('category:'))).toEqual(['category:category foo'])
+  })
+
   it.each([[0], [-5], [Number.NaN], [1e20], ['soon']])('leaves the date out of the title when the timestamp is %s', (timestamp) => {
     const parsed = parseSaved(fakeSaved([savedItem('someone', 'p/C1', timestamp as number)]))
     const item = parsed.ok ? parsed.items[0]! : undefined
