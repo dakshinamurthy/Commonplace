@@ -1,6 +1,4 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
-import type { SavedDocument } from '../recipes/documents'
-import type { Recipe } from '../recipes/recipe'
 import type { Attachment, Draft, Note } from './types'
 
 // Four stores (D-3). `links` is created now so later tasks need no schema upgrade; backlinks are
@@ -14,10 +12,6 @@ interface CommonplaceDb extends DBSchema {
     indexes: { toId: string }
   }
   attachments: { key: string; value: Attachment }
-  // Recipe generator: saved recipes live here too, so Delete all removes them with everything else.
-  recipes: { key: string; value: Recipe }
-  // A document a recipe asked for (a resume), kept once and offered again to every recipe (D5).
-  documents: { key: string; value: SavedDocument }
 }
 
 export type Db = IDBPDatabase<CommonplaceDb>
@@ -52,12 +46,10 @@ export async function closeDb(): Promise<void> {
   db?.close()
 }
 
-// Version 1 made the first four stores; version 2 adds recipes and 3 their documents, keeping every
-// note in place.
+// Version 1 made the four stores. Versions 2 and 3 briefly held recipes in the browser; recipes
+// moved to disk (2026-12-04), and a database can't go back a version, so 3 stays with nothing new.
 function createStores(db: Db, oldVersion: number): void {
   if (oldVersion < 1) createFirstStores(db)
-  if (oldVersion < 2) db.createObjectStore('recipes', { keyPath: 'id' })
-  if (oldVersion < 3) db.createObjectStore('documents', { keyPath: 'key' })
 }
 
 function createFirstStores(db: Db): void {

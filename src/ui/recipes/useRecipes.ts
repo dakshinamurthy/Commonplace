@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { listRecipes, type Recipe } from '../../recipes/recipe'
+import { listRecipes } from '../../recipes/api'
+import type { Recipe } from '../../recipes/recipe'
 import { logFailure } from '../logFailure'
 
 const CHANGED = 'commonplace-recipes-changed'

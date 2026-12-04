@@ -18,5 +18,5 @@ const pipeline = {
 }
 const prompt = args[args.indexOf('-p') + 1] ?? ''
 const step = prompt.match(/Now do step \d+, "([^"]+)"/)?.[1]
-const answer = args.includes('--json-schema') ? { structured_output: pipeline } : { result: `Did ${step}.${/Resume is the file at \S+document-1\.txt/.test(prompt) ? ' Used your resume.' : ''}` }
+const answer = args.includes('--json-schema') ? { structured_output: pipeline } : { result: `Did ${step}.${/Resume is the file at \S+resume\.txt/.test(prompt) ? ' Used your resume.' : ''}` }
 process.stdout.write(JSON.stringify(answer))

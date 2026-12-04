@@ -1,4 +1,5 @@
 import { type Pipeline, parsePipeline } from './pipeline'
+import type { Recipe } from './recipe'
 import { type RunView, parseRunView } from './run'
 
 // Calls to the local helper (server/recipes). It exists only where Commonplace runs on this
@@ -13,9 +14,38 @@ export async function makePipeline(source: Source): Promise<Pipeline> {
   return pipeline
 }
 
-// `files`: the run's documents as data: URLs, by input name (documentsFor).
-export async function startRun(pipeline: Pipeline, inputs: Record<string, string>, files: Record<string, string>): Promise<RunView> {
-  return run(await call('/api/recipes/runs', { pipeline, inputs, files }))
+// Recipes and documents live on disk under ~/.commonplace; the helper reads and writes them.
+export async function listRecipes(): Promise<Recipe[]> {
+  const value = await call('/api/recipes/saved')
+  if (!Array.isArray(value)) throw new Error('The recipe helper answered in the wrong shape.')
+  return value.flatMap((recipe) => (isRecipe(recipe) ? [recipe] : []))
+}
+
+export async function saveRecipe(pipeline: Pipeline, inputs: Record<string, string>): Promise<Recipe> {
+  const recipe = await call('/api/recipes/saved', { pipeline, inputs })
+  if (!isRecipe(recipe)) throw new Error('The recipe helper answered in the wrong shape.')
+  return recipe
+}
+
+export interface SavedDocument {
+  fileName: string
+  savedAt: string
+}
+
+// undefined when no document of this name has been saved yet.
+export async function findDocument(name: string): Promise<SavedDocument | undefined> {
+  const response = await fetch(`/api/recipes/documents/${encodeURIComponent(name)}`)
+  if (response.status === 404 && response.headers.get('Content-Type')?.includes('json')) return undefined
+  return readSavedDocument(await answered(response))
+}
+
+export async function saveDocument(name: string, fileName: string, data: string): Promise<SavedDocument> {
+  return readSavedDocument(await call(`/api/recipes/documents/${encodeURIComponent(name)}`, { fileName, data }, 'PUT'))
+}
+
+// The helper reads the recipe and its documents from disk, so only the id is sent.
+export async function startRun(recipeId: string): Promise<RunView> {
+  return run(await call('/api/recipes/runs', { recipeId }))
 }
 
 export async function getRun(id: string): Promise<RunView> {
@@ -32,9 +62,27 @@ function run(value: unknown): RunView {
   return view
 }
 
-async function call(path: string, body?: object): Promise<unknown> {
-  const response = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
-  if (response.status === 404) throw new Error(HELPER_MISSING)
+// Only the parts the cards use are checked; the helper already parsed the pipeline from disk.
+function isRecipe(value: unknown): value is Recipe {
+  if (typeof value !== 'object' || value === null) return false
+  const { id, pipeline, inputs } = value as Record<string, unknown>
+  return typeof id === 'string' && parsePipeline(pipeline) !== undefined && typeof inputs === 'object' && inputs !== null
+}
+
+function readSavedDocument(value: unknown): SavedDocument {
+  const { fileName, savedAt } = (value ?? {}) as Record<string, unknown>
+  if (typeof fileName !== 'string' || typeof savedAt !== 'string') throw new Error('The recipe helper answered in the wrong shape.')
+  return { fileName, savedAt }
+}
+
+async function call(path: string, body?: object, method = 'POST'): Promise<unknown> {
+  const init = body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}
+  return answered(await fetch(path, init))
+}
+
+// A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo).
+async function answered(response: Response): Promise<unknown> {
+  if (response.status === 404 && !response.headers.get('Content-Type')?.includes('json')) throw new Error(HELPER_MISSING)
   if (!response.ok) throw new Error(`The recipe helper answered ${response.status}.`)
   return response.json()
 }

@@ -1,30 +1,34 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { parsePipeline } from '../../src/recipes/pipeline.ts'
 import { type Claude, claudeCli, readAnswer } from './claude.ts'
-import { pipelineArgs, type RunFiles } from './prompts.ts'
+import { pipelineArgs } from './prompts.ts'
 import { Runs } from './runs.ts'
+import { RecipeStore } from './store.ts'
 
 const ROUTE = '/api/recipes'
 const MAX_BODY = 8 * 1024 * 1024 // a phone screenshot as base64, with room to spare
 const IMAGE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/
 // Documents a recipe may take (D5): what Claude Code's Read tool can open.
 const DOCUMENT = /^data:(application\/pdf|text\/plain|text\/markdown);base64,([A-Za-z0-9+/=]+)$/
-const EXTENSION: Record<string, string> = { 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md' }
 
 // The local helper (D1): starts Claude Code on this machine for the app's own page only. Mounted in
 // `vite` and `vite preview` like page-meta, so it exists only where Commonplace runs locally; the
 // demo has none. Another site in the browser can't use it: every request must be same-origin.
-export function recipesPlugin(claude: Claude = claudeCli()): Plugin {
-  const runs = new Runs(claude)
+// Recipes, documents and runs are files under `home` (store.ts); tests point COMMONPLACE_HOME at a
+// folder of their own.
+export function recipesPlugin(claude: Claude = claudeCli(), home = process.env.COMMONPLACE_HOME ?? join(homedir(), '.commonplace')): Plugin {
+  const store = new RecipeStore(home)
+  const runs = new Runs(claude, (run) => store.saveRun(run))
+  const helper: Helper = { claude, runs, store }
   const handle = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname
     if (!path.startsWith(`${ROUTE}/`)) return next()
     if (!sameOrigin(req)) return send(res, 403, { error: 'origin' })
-    route(req, path.slice(ROUTE.length), runs, claude).then(
+    route(req, path.slice(ROUTE.length), helper).then(
       ([status, body]) => send(res, status, body),
       (error: unknown) => {
         console.error('Recipe request failed.', error instanceof Error ? error.name : '')
@@ -40,11 +44,31 @@ export function recipesPlugin(claude: Claude = claudeCli()): Plugin {
 }
 
 type Answer = [number, object]
+type Helper = { claude: Claude; runs: Runs; store: RecipeStore }
 
-async function route(req: IncomingMessage, path: string, runs: Runs, claude: Claude): Promise<Answer> {
+async function route(req: IncomingMessage, path: string, { claude, runs, store }: Helper): Promise<Answer> {
   if (req.method === 'POST' && path === '/pipeline') return makePipeline(await readJson(req), claude)
-  if (req.method === 'POST' && path === '/runs') return startRun(await readJson(req), runs)
+  if (path === '/saved') return savedRoute(req, store)
+  if (path.startsWith('/documents/')) return documentRoute(req, decodeURIComponent(path.slice('/documents/'.length)), store)
+  if (req.method === 'POST' && path === '/runs') return startRun(await readJson(req), runs, store)
   return runRoute(req, path, runs)
+}
+
+async function savedRoute(req: IncomingMessage, store: RecipeStore): Promise<Answer> {
+  if (req.method === 'GET') return [200, await store.listRecipes()]
+  if (req.method !== 'POST') return [405, { error: 'method' }]
+  const body = await readJson(req)
+  const pipeline = parsePipeline(body.pipeline)
+  return pipeline ? [201, await store.saveRecipe(pipeline, readInputs(body.inputs))] : [400, { error: 'pipeline' }]
+}
+
+async function documentRoute(req: IncomingMessage, name: string, store: RecipeStore): Promise<Answer> {
+  if (req.method === 'GET') return found(await store.findDocument(name))
+  if (req.method !== 'PUT') return [405, { error: 'method' }]
+  const body = await readJson(req)
+  const [, type, data] = (typeof body.data === 'string' && body.data.match(DOCUMENT)) || []
+  if (!type || !data || typeof body.fileName !== 'string') return [400, { error: 'a PDF, text or Markdown file' }]
+  return [200, await store.saveDocument(name, body.fileName, type, Buffer.from(data, 'base64'))]
 }
 
 async function runRoute(req: IncomingMessage, path: string, runs: Runs): Promise<Answer> {
@@ -74,33 +98,11 @@ async function ask(claude: Claude, args: string[]): Promise<Answer> {
   return pipeline ? [200, pipeline] : [502, { error: 'Claude Code did not return a pipeline' }]
 }
 
-async function startRun(body: Record<string, unknown>, runs: Runs): Promise<Answer> {
-  const pipeline = parsePipeline(body.pipeline)
-  if (!pipeline) return [400, { error: 'pipeline' }]
-  const fileInputs = pipeline.inputs.filter((input) => input.kind === 'file').map((input) => input.name)
-  const files = await writeFiles(body.files, fileInputs)
-  if (files === 'bad') return [400, { error: 'files' }]
-  return [201, runs.start(pipeline, readInputs(body.inputs), files)]
-}
-
-// Writes the run's documents to a folder of their own, named after the pipeline's file inputs only.
-// The folder is removed when the run ends (Runs).
-async function writeFiles(value: unknown, names: string[]): Promise<RunFiles | undefined | 'bad'> {
-  if (typeof value !== 'object' || value === null) return undefined
-  const given = names.flatMap((name) => {
-    const match = (value as Record<string, unknown>)[name]
-    const [, type, data] = (typeof match === 'string' && match.match(DOCUMENT)) || []
-    return type && data ? [{ name, type, data }] : []
-  })
-  if (given.length === 0) return Object.keys(value).length > 0 ? 'bad' : undefined
-  const folder = await mkdtemp(join(tmpdir(), 'commonplace-run-'))
-  const paths: Record<string, string> = {}
-  for (const [index, file] of given.entries()) {
-    const path = join(folder, `document-${index + 1}.${EXTENSION[file.type]}`)
-    paths[file.name] = path
-    await writeFile(path, Buffer.from(file.data, 'base64'))
-  }
-  return { folder, paths }
+// The app sends only which recipe to run; the helper reads it and its documents from disk.
+async function startRun(body: Record<string, unknown>, runs: Runs, store: RecipeStore): Promise<Answer> {
+  const recipe = typeof body.recipeId === 'string' ? await store.getRecipe(body.recipeId) : undefined
+  if (!recipe) return [404, { error: 'recipe' }]
+  return [201, runs.start(recipe, await store.runFiles(recipe.pipeline))]
 }
 
 function readInputs(value: unknown): Record<string, string> {

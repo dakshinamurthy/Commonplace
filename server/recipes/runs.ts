@@ -1,27 +1,33 @@
 import { randomUUID } from 'node:crypto'
-import type { Pipeline } from '../../src/recipes/pipeline.ts'
+import type { Recipe } from '../../src/recipes/recipe.ts'
 import type { RunView } from '../../src/recipes/run.ts'
 import { type Claude, readAnswer } from './claude.ts'
-import { rm } from 'node:fs/promises'
 import { type RunFiles, stepArgs } from './prompts.ts'
+import type { RunRecord } from './store.ts'
 
 interface Run extends RunView {
-  pipeline: Pipeline
+  recipeId: string
+  at: string
+  pipeline: Recipe['pipeline']
   inputs: Record<string, string>
   files?: RunFiles
   answer?: (allow: boolean) => void
 }
 
-// Recipe runs started from the app, kept in memory while the server lives. Each step is its own
+// Recipe runs started from the app. Each change is handed to `save` (the disk store) so every
+// step's output outlives the server; the run itself, and its pause at a valve, live in memory. Each step is its own
 // `claude -p`, so an asking step can stop the run and wait for the user's yes (the valve in v5).
 export class Runs {
   private runs = new Map<string, Run>()
 
-  constructor(private claude: Claude) {}
+  constructor(
+    private claude: Claude,
+    private save: (run: RunRecord) => Promise<void> = async () => {},
+  ) {}
 
-  // `files` is removed from disk when the run ends, whatever the outcome.
-  start(pipeline: Pipeline, inputs: Record<string, string>, files?: RunFiles): RunView {
-    const run: Run = { id: randomUUID(), status: 'running', step: 0, found: [], pipeline, inputs, files }
+  start({ id: recipeId, pipeline, inputs }: Pick<Recipe, 'id' | 'pipeline' | 'inputs'>, files?: RunFiles): RunView {
+    const at = new Date().toISOString()
+    const run: Run = { id: randomUUID(), recipeId, at, status: 'running', step: 0, found: [], pipeline, inputs, files }
     this.runs.set(run.id, run)
     void this.go(run)
     return view(run)
@@ -48,14 +54,22 @@ export class Runs {
           return
         }
         run.found.push(await this.doStep(run))
+        await this.saved(run)
       }
       run.status = 'done'
     } catch (error) {
       console.error('Recipe run failed.', error instanceof Error ? error.name : '')
       run.status = 'failed'
     } finally {
-      if (run.files) await rm(run.files.folder, { recursive: true, force: true })
+      await this.saved(run)
     }
+  }
+
+  // A failed write is logged, not thrown: the run goes on, and the card still sees it live.
+  private async saved({ id, recipeId, at, status, step, found }: Run): Promise<void> {
+    await this.save({ id, recipeId, at, status, step, found: [...found] }).catch((error: unknown) => {
+      console.error('Could not save the recipe run.', error instanceof Error ? error.name : '')
+    })
   }
 
   private waitForYes(run: Run): Promise<boolean> {

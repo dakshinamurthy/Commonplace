@@ -7,6 +7,7 @@ import { Runs } from './runs'
 
 const step = (verb: string, kind: Step['kind'] = 'automatic'): Step => ({ verb, does: `${verb}.`, kind, repeats: false, passes: '' })
 const pipeline = (...steps: Step[]): Pipeline => ({ title: 'T', summary: 'S', schedule: '', inputs: [], steps })
+const recipe = (p: Pipeline) => ({ id: 'r1', pipeline: p, inputs: {} })
 const answer = (text: string) => JSON.stringify({ result: text })
 
 async function settle(runs: Runs, id: string, status: string) {
@@ -18,7 +19,7 @@ describe('Runs', () => {
   it('runs every step in order and keeps what each found', async () => {
     const claude = vi.fn().mockResolvedValueOnce(answer('15 ads')).mockResolvedValueOnce(answer('SQL, Python'))
     const runs = new Runs(claude)
-    const { id } = runs.start(pipeline(step('read ads'), step('rank skills')), {})
+    const { id } = runs.start(recipe(pipeline(step('read ads'), step('rank skills'))))
     expect((await settle(runs, id, 'done'))?.found).toEqual(['15 ads', 'SQL, Python'])
     expect(claude.mock.calls[1]?.[0].join(' ')).toContain('15 ads') // the first pipe feeds the second
   })
@@ -26,7 +27,7 @@ describe('Runs', () => {
   it('waits at a step that asks, and runs it only after a yes', async () => {
     const claude = vi.fn().mockResolvedValue(answer('saved'))
     const runs = new Runs(claude)
-    const { id } = runs.start(pipeline(step('update skills', 'asks')), {})
+    const { id } = runs.start(recipe(pipeline(step('update skills', 'asks'))))
     expect((await settle(runs, id, 'waiting'))?.step).toBe(0)
     expect(claude).not.toHaveBeenCalled()
     expect(runs.answer(id, true)).toBe(true)
@@ -36,11 +37,19 @@ describe('Runs', () => {
   it('stops at a no, without running the step', async () => {
     const claude = vi.fn()
     const runs = new Runs(claude)
-    const { id } = runs.start(pipeline(step('update skills', 'asks')), {})
+    const { id } = runs.start(recipe(pipeline(step('update skills', 'asks'))))
     await settle(runs, id, 'waiting')
     runs.answer(id, false)
     await settle(runs, id, 'stopped')
     expect(claude).not.toHaveBeenCalled()
+  })
+
+  it('saves every step\'s output as it goes, and the outcome at the end', async () => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    const runs = new Runs(vi.fn().mockResolvedValue(answer('15 ads')), save)
+    const { id } = runs.start(recipe(pipeline(step('read ads'))))
+    await settle(runs, id, 'done')
+    await vi.waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ id, recipeId: 'r1', status: 'done', found: ['15 ads'] })))
   })
 
   it('refuses an answer when nothing is waiting', () => {
@@ -50,7 +59,7 @@ describe('Runs', () => {
   it('marks the run failed when Claude Code fails', async () => {
     const runs = new Runs(vi.fn().mockRejectedValue(new Error('exit 1')))
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { id } = runs.start(pipeline(step('read ads')), {})
+    const { id } = runs.start(recipe(pipeline(step('read ads'))))
     await settle(runs, id, 'failed')
   })
 })
