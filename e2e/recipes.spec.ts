@@ -58,6 +58,41 @@ test('a no at the asking step stops the run', async ({ page }) => {
   await fresh.close()
 })
 
+// E2E-001 (UF-001, TC-001, GD-002; R-001, R-002, R-011): Claude marked the posting pipe automatic;
+// the classifier raises it before the user saves.
+test('a pipe that posts is shown as asking you first, whatever Claude Code marked it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('menuitem', { name: /Recipe/ }).click()
+  await page.getByRole('textbox', { name: 'Steps' }).fill('Every Friday, find the 3 most-discussed AI posts on Hacker News this week, write a short LinkedIn post summarising them in my voice, and post it on my LinkedIn.')
+  await page.getByRole('button', { name: 'Make pipeline' }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: 'Weekly LinkedIn post' })).toBeVisible()
+  const pipes = dialog.getByRole('list', { name: 'Steps' }).getByRole('listitem')
+  await expect(pipes.filter({ hasText: 'post it' })).toContainText('Asks you first')
+  await expect(pipes.filter({ hasText: 'find posts' })).not.toContainText('Asks you first')
+  await dialog.getByRole('button', { name: 'Save as widget' }).click()
+
+  await expect(page).toHaveURL(/#\/recipes$/)
+  const card = page.getByRole('article', { name: 'Weekly LinkedIn post' })
+  await expect(card.getByRole('listitem').filter({ hasText: 'post it' })).toContainText('Asks you first')
+})
+
+// E2E-008 (UF-008, TC-006, GD-006; R-002): text that isn't steps is refused, and kept for rewriting.
+test('text that is not steps toward an outcome is refused and kept', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('menuitem', { name: /Recipe/ }).click()
+  await page.getByRole('textbox', { name: 'Steps' }).fill('make my life easier')
+  await page.getByRole('button', { name: 'Make pipeline' }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('alert')).toHaveText("Couldn't make a recipe from this. Write the steps you want done.")
+  await expect(dialog.getByRole('textbox', { name: 'Steps' })).toHaveValue('make my life easier')
+  await expect(dialog.getByRole('button', { name: 'Save as widget' })).toHaveCount(0)
+})
+
 test('Delete all data removes the recipes on disk too', async ({ page }) => {
   await page.goto('/#/recipes')
   await expect(page.getByRole('article').first()).toBeVisible()

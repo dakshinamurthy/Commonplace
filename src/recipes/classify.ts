@@ -1,0 +1,71 @@
+import type { Pipeline, Step } from './pipeline'
+
+// Run safety (spec R-011, technical-design.md D-8, ADR 0011): a pipe whose words log in, submit,
+// upload, post, send, pay or change anything waits for Allow once, whatever Claude Code marked it.
+// Each word with the forms a step's sentence uses ("Uploads the resume", "Booking the flight").
+const CHANGING: Record<string, string[]> = {
+  'log in': ['log in', 'logs in', 'logging in', 'logged in', 'log into', 'login'],
+  'sign in': ['sign in', 'signs in', 'signing in', 'signed in', 'sign into', 'signin'],
+  submit: ['submit', 'submits', 'submitting', 'submitted'],
+  upload: ['upload', 'uploads', 'uploading', 'uploaded'],
+  post: ['post', 'posts', 'posting', 'posted'],
+  publish: ['publish', 'publishes', 'publishing', 'published'],
+  apply: ['apply', 'applies', 'applying', 'applied'],
+  send: ['send', 'sends', 'sending', 'sent'],
+  email: ['email', 'emails', 'emailing', 'emailed'],
+  message: ['message', 'messages', 'messaging', 'messaged'],
+  buy: ['buy', 'buys', 'buying', 'bought'],
+  pay: ['pay', 'pays', 'paying', 'paid'],
+  book: ['book', 'books', 'booking', 'booked'],
+  order: ['order', 'orders', 'ordering', 'ordered'],
+  delete: ['delete', 'deletes', 'deleting', 'deleted'],
+  remove: ['remove', 'removes', 'removing', 'removed'],
+  update: ['update', 'updates', 'updating', 'updated'],
+  change: ['change', 'changes', 'changing', 'changed'],
+  edit: ['edit', 'edits', 'editing', 'edited'],
+  add: ['add', 'adds', 'adding', 'added'],
+  renew: ['renew', 'renews', 'renewing', 'renewed'],
+  cancel: ['cancel', 'cancels', 'cancelling', 'canceling', 'cancelled', 'canceled'],
+  follow: ['follow', 'follows', 'following', 'followed'],
+  connect: ['connect', 'connects', 'connecting', 'connected'],
+  comment: ['comment', 'comments', 'commenting', 'commented'],
+  reply: ['reply', 'replies', 'replying', 'replied'],
+  accept: ['accept', 'accepts', 'accepting', 'accepted'],
+  confirm: ['confirm', 'confirms', 'confirming', 'confirmed'],
+}
+
+// These -s forms are also plural nouns ("the AI posts", "books due", "latest updates"). They count
+// only as a verb with an object after them ("Posts it", "Emails your resume"); the base and -ing/-ed
+// forms always count. Build T-003 narrowed D-8 this way so reading recipes don't all ask.
+const NOUN_PLURALS = new Set(['posts', 'emails', 'messages', 'books', 'orders', 'updates', 'changes', 'edits', 'comments', 'follows'])
+const OBJECT_WORDS = /^\s+(the|a|an|your|my|it|them|this|that|these|those|each|every|all|any|his|her|their|our)\b/i
+// Common phrases that use a changing word without changing anything.
+const HARMLESS = /\b(in order to|the following|as follows)\b/gi
+
+const FORMS = Object.values(CHANGING).flat().sort((a, b) => b.length - a.length)
+const PATTERN = new RegExp(`\\b(${FORMS.map((form) => form.replace(/ /g, '\\s+')).join('|')})\\b`, 'gi')
+
+// The first changing word in a step's label and sentence, as written, or undefined.
+export function changingWord(step: Pick<Step, 'verb' | 'does'>): string | undefined {
+  const text = `${step.verb}. ${step.does}`.replace(HARMLESS, (phrase) => ' '.repeat(phrase.length))
+  for (const match of text.matchAll(PATTERN)) {
+    const word = match[0].toLowerCase().replace(/\s+/g, ' ')
+    const after = text.slice(match.index + match[0].length)
+    if (!NOUN_PLURALS.has(word) || OBJECT_WORDS.test(after)) return word
+  }
+  return undefined
+}
+
+// Raises every automatic pipe with a changing word to `asks`, recording the word in `raisedBy` so
+// Allow once can say why (D-25). Never lowers a kind; leaves `you` pipes alone. `raisedBy` is always
+// recomputed from the text, so a value sent by Claude Code or the browser is never shown.
+export function classifyKinds(pipeline: Pipeline): Pipeline {
+  return { ...pipeline, steps: pipeline.steps.map(classifyStep) }
+}
+
+function classifyStep({ raisedBy, ...step }: Step): Step {
+  if (step.kind === 'you') return step
+  const word = changingWord(step)
+  if (step.kind === 'automatic') return word ? { ...step, kind: 'asks', raisedBy: word } : step
+  return raisedBy && word ? { ...step, raisedBy: word } : step
+}

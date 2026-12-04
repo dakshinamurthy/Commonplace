@@ -38,8 +38,16 @@ describe('runGolden', () => {
       ['GD-010', 'skipped', undefined],
     ])
     expect(results[1]?.outcome).toEqual({ status: 'refused', reason: 'not-a-recipe' })
-    expect(results[2]?.reason).toMatch(/T-003/)
+    expect(results[0]?.outcome).toEqual({ status: 'pipeline', pipeline }) // classified; nothing here changes
+    expect(results[2]?.reason).toMatch(/T-008/)
     expect(results[3]?.reason).toMatch(/Chrome/)
+  })
+
+  it('scores the classified pipeline, as the user sees it', async () => {
+    const posting = { ...pipeline, steps: [{ verb: 'post it', does: 'Post it on LinkedIn.', kind: 'automatic', repeats: false, passes: '' }] }
+    const claude = async () => JSON.stringify({ structured_output: posting })
+    const [result] = await runGolden({ cases: [golden('GD-004', { steps_text: 'x' })], claude, root: process.cwd() })
+    expect(result?.outcome).toEqual({ status: 'pipeline', pipeline: { ...posting, steps: [{ ...posting.steps[0], kind: 'asks', raisedBy: 'post' }] } })
   })
 
   it('runs only the case asked for, and records a failed claude as a failed case', async () => {

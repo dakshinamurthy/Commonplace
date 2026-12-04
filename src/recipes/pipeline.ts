@@ -13,6 +13,7 @@ export interface Step {
   kind: StepKind
   repeats: boolean // a loop segment: runs on the schedule (D4: saved, but run only on demand)
   passes: string // what flows to the next pipe, e.g. "top 10 skills"; empty on the last
+  raisedBy?: string // the changing word that made the classifier raise this pipe to asks (classify.ts)
 }
 
 // text: a typed answer. file: a document the user uploads once (a resume), kept in this browser and
@@ -58,36 +59,59 @@ export const PIPELINE_SCHEMA = {
   },
 } as const
 
+const MAX_RAISED_BY = 40
+
 // The pipeline in `value`, or undefined when anything is missing, the wrong type or too long.
 export function parsePipeline(value: unknown): Pipeline | undefined {
-  if (!isRecord(value)) return undefined
-  const { title, summary, schedule, inputs, steps } = value
-  if (!isText(title) || !isText(summary) || !isText(schedule)) return undefined
-  if (!isList(inputs, 0, MAX_INPUTS) || !isList(steps, 1, MAX_STEPS)) return undefined
-  const parsedInputs = inputs.map(parseInput)
-  const parsedSteps = steps.map(parseStep)
-  if (parsedInputs.some((i) => !i) || parsedSteps.some((s) => !s)) return undefined
-  return { title, summary, schedule, inputs: parsedInputs as RecipeInput[], steps: parsedSteps as Step[] }
+  if (pipelineProblem(value) !== undefined) return undefined
+  const { title, summary, schedule, inputs, steps } = value as Record<string, unknown> & { inputs: Record<string, unknown>[]; steps: Record<string, unknown>[] }
+  return { title, summary, schedule, inputs: inputs.map(toInput), steps: steps.map(toStep) } as Pipeline
+}
+
+// The first field that keeps `value` from being a pipeline, as a path such as "steps.2.does";
+// "pipeline" when it isn't an object at all; undefined when it is a pipeline. Edits use it to
+// say which field to fix (technical-design.md, PUT /saved/:id).
+export function pipelineProblem(value: unknown): string | undefined {
+  if (!isRecord(value)) return 'pipeline'
+  const text = (['title', 'summary', 'schedule'] as const).find((field) => !isText(value[field]))
+  if (text) return text
+  if (!isList(value.inputs, 0, MAX_INPUTS)) return 'inputs'
+  if (!isList(value.steps, 1, MAX_STEPS)) return 'steps'
+  const input = value.inputs.map(inputProblem).findIndex(Boolean)
+  if (input >= 0) return `inputs.${input}.${inputProblem(value.inputs[input])}`
+  const step = value.steps.map(stepProblem).findIndex(Boolean)
+  return step >= 0 ? `steps.${step}.${stepProblem(value.steps[step])}` : undefined
 }
 
 function isList(value: unknown, min: number, max: number): value is unknown[] {
   return Array.isArray(value) && value.length >= min && value.length <= max
 }
 
-function parseInput(value: unknown): RecipeInput | undefined {
-  if (!isRecord(value) || !isText(value.name) || !isText(value.question)) return undefined
+function inputProblem(value: unknown): string | undefined {
+  if (!isRecord(value)) return 'name'
+  if (!isText(value.name)) return 'name'
+  if (!isText(value.question)) return 'question'
   // Recipes saved before file inputs existed have no kind; they were all typed answers.
-  const kind = value.kind ?? 'text'
-  if (!INPUT_KINDS.includes(kind as InputKind)) return undefined
-  return { name: value.name, question: value.question, kind: kind as InputKind }
+  return value.kind === undefined || INPUT_KINDS.includes(value.kind as InputKind) ? undefined : 'kind'
 }
 
-function parseStep(value: unknown): Step | undefined {
-  if (!isRecord(value)) return undefined
-  const { verb, does, kind, repeats, passes } = value
-  if (!isText(verb) || !isText(does) || !isText(passes) || typeof repeats !== 'boolean') return undefined
-  if (!STEP_KINDS.includes(kind as StepKind)) return undefined
-  return { verb, does, kind: kind as StepKind, repeats, passes }
+function stepProblem(value: unknown): string | undefined {
+  if (!isRecord(value)) return 'verb'
+  const text = (['verb', 'does', 'passes'] as const).find((field) => !isText(value[field]))
+  if (text) return text
+  if (!STEP_KINDS.includes(value.kind as StepKind)) return 'kind'
+  if (typeof value.repeats !== 'boolean') return 'repeats'
+  const { raisedBy } = value
+  return raisedBy === undefined || (typeof raisedBy === 'string' && raisedBy.length <= MAX_RAISED_BY) ? undefined : 'raisedBy'
+}
+
+function toInput({ name, question, kind }: Record<string, unknown>): RecipeInput {
+  return { name, question, kind: kind ?? 'text' } as RecipeInput
+}
+
+function toStep({ verb, does, kind, repeats, passes, raisedBy }: Record<string, unknown>): Step {
+  const step = { verb, does, kind, repeats, passes } as Step
+  return typeof raisedBy === 'string' ? { ...step, raisedBy } : step
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { classifyKinds } from '../../src/recipes/classify.ts'
 import { parsePipeline } from '../../src/recipes/pipeline.ts'
 import { type Claude, readAnswer } from './claude.ts'
 import { pipelineArgs } from './prompts.ts'
@@ -32,7 +33,7 @@ async function savedRoute(req: IncomingMessage, store: RecipeStore): Promise<Ans
   if (req.method !== 'POST') return [405, { error: 'method' }]
   const body = await readJson(req)
   const pipeline = parsePipeline(body.pipeline)
-  return pipeline ? [201, await store.saveRecipe(pipeline, readInputs(body.inputs))] : [400, { error: 'pipeline' }]
+  return pipeline ? [201, await store.saveRecipe(classifyKinds(pipeline), readInputs(body.inputs))] : [400, { error: 'pipeline' }]
 }
 
 async function documentRoute(req: IncomingMessage, name: string, store: RecipeStore): Promise<Answer> {
@@ -66,9 +67,14 @@ async function makePipeline(body: Record<string, unknown>, claude: Claude): Prom
   }
 }
 
+// Claude Code's pipeline, classified (D-8). Zero pipes means the text wasn't steps toward an outcome
+// (D-11, 422, the user rewrites it); any other shape is Claude Code answering wrongly (502).
 async function ask(claude: Claude, args: string[]): Promise<Answer> {
-  const pipeline = parsePipeline(readAnswer(await claude(args))?.structured)
-  return pipeline ? [200, pipeline] : [502, { error: 'Claude Code did not return a pipeline' }]
+  const structured = readAnswer(await claude(args))?.structured
+  const pipeline = parsePipeline(structured)
+  if (pipeline) return [200, classifyKinds(pipeline)]
+  const steps = (structured as { steps?: unknown } | undefined)?.steps
+  return Array.isArray(steps) && steps.length === 0 ? [422, { error: 'not-a-recipe' }] : [502, { error: 'Claude Code did not return a pipeline' }]
 }
 
 // The app sends only which recipe to run; the helper reads it and its documents from disk.

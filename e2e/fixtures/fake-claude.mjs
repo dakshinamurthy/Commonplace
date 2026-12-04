@@ -38,6 +38,25 @@ function answerRecipe() {
   }
   const prompt = args[args.indexOf('-p') + 1] ?? ''
   const step = prompt.match(/Now do step \d+, "([^"]+)"/)?.[1]
-  const answer = args.includes('--json-schema') ? { structured_output: pipeline } : { result: `Did ${step}.${/Resume is the file at \S+resume\.txt/.test(prompt) ? ' Used your resume.' : ''}` }
+  const answer = args.includes('--json-schema') ? { structured_output: pipelineFor(prompt, pipeline) } : { result: `Did ${step}.${/Resume is the file at \S+resume\.txt/.test(prompt) ? ' Used your resume.' : ''}` }
   process.stdout.write(JSON.stringify(answer))
+}
+
+// The steps the test typed pick the answer: GD-002's LinkedIn recipe, with the posting pipe marked
+// automatic so the classifier has to raise it (E2E-001); "make my life easier" gets no pipes (E2E-008).
+function pipelineFor(prompt, naukri) {
+  const steps = prompt.slice(prompt.lastIndexOf('<UNTRUSTED_STEPS>'))
+  if (/make my life easier/i.test(steps)) return { ...naukri, steps: [] }
+  if (!/linkedin/i.test(steps)) return naukri
+  return {
+    title: 'Weekly LinkedIn post',
+    summary: 'Every Friday, post about the top AI stories on Hacker News.',
+    schedule: 'Every Friday',
+    inputs: [],
+    steps: [
+      { verb: 'find posts', does: 'Finds the 3 most-discussed AI posts on Hacker News this week.', kind: 'automatic', repeats: true, passes: '3 stories' },
+      { verb: 'write', does: 'Drafts a short summary in your voice.', kind: 'automatic', repeats: true, passes: 'a draft' },
+      { verb: 'post it', does: 'Post it on LinkedIn.', kind: 'automatic', repeats: true, passes: '' },
+    ],
+  }
 }

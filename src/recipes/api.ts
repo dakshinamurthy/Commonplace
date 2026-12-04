@@ -6,6 +6,9 @@ import { type RunView, parseRunView } from './run'
 // machine; anywhere else (a static host, the demo) every call fails with HELPER_MISSING.
 export const HELPER_MISSING = 'Recipes need Commonplace running on this computer, with Claude Code installed.'
 
+// D-11: Claude Code found no steps toward an outcome in what the user wrote.
+export const NOT_A_RECIPE = "Couldn't make a recipe from this. Write the steps you want done."
+
 export type Source = { text: string } | { image: string }
 
 export async function makePipeline(source: Source): Promise<Pipeline> {
@@ -93,6 +96,7 @@ async function call(path: string, body?: object, method = 'POST'): Promise<unkno
 // A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo).
 async function answered(response: Response): Promise<unknown> {
   if (response.status === 404 && !response.headers.get('Content-Type')?.includes('json')) throw new Error(HELPER_MISSING)
+  if (response.status === 422 && (await response.json().catch(() => ({}))).error === 'not-a-recipe') throw new Error(NOT_A_RECIPE)
   if (!response.ok) throw new Error(`The recipe helper answered ${response.status}.`)
   return response.json()
 }

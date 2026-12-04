@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parsePipeline } from './pipeline'
+import { classifyKinds } from './classify'
+import { parsePipeline, type Pipeline, pipelineProblem, type Step } from './pipeline'
 
 const step = { verb: 'read job ads', does: 'Read 10–15 job ads', kind: 'automatic', repeats: true, passes: '15 job ads' }
 const good = { title: 'Naukri', summary: 'Every Monday…', schedule: 'Every Monday', inputs: [{ name: 'Target role', question: 'Which role?', kind: 'text' }, { name: 'Resume', question: 'Upload your resume', kind: 'file' }], steps: [step] }
@@ -31,6 +32,75 @@ describe('parsePipeline', () => {
     ['too many steps', { ...good, steps: Array(13).fill(step) }],
     ['a bad input', { ...good, inputs: [{ name: 1 }] }],
   ])('refuses %s', (_name, value) => {
+    expect(parsePipeline(value)).toBeUndefined()
+  })
+})
+
+const pipe = (verb: string, does: string, kind: Step['kind'] = 'automatic'): Step => ({ verb, does, kind, repeats: false, passes: '' })
+const withSteps = (...steps: Step[]): Pipeline => ({ ...(good as Pipeline), steps })
+const kinds = (pipeline: Pipeline) => classifyKinds(pipeline).steps.map((s) => [s.kind, s.raisedBy])
+
+// TC-003, TC-SEC-08 (R-011, D-8): a pipe whose words change something always asks first.
+describe('TC-003 classifyKinds', () => {
+  it.each([
+    ['log in', 'Log in to the portal.'], ['logs in', 'Logs in to the portal.'], ['signs in', 'Signs in.'], ['sign in', 'Sign in.'],
+    ['submits', 'Submits the form.'], ['submitted', 'Checks it submitted.'], ['uploads', 'Uploads the resume.'], ['post', 'Post it on LinkedIn.'],
+    ['publishes', 'Publishes the draft.'], ['applies', 'Applies to the job.'], ['sends', 'Sends a reminder.'], ['emails', 'Emails your resume.'],
+    ['messages', 'Messages the recruiter.'], ['buys', 'Buys the ticket.'], ['pays', 'Pays the bill.'], ['booking', 'Booking the cheapest flight.'],
+    ['orders', 'Orders the book.'], ['deletes', 'Deletes old posts.'], ['removes', 'Removes the old resume.'], ['updates', 'Updates the headline.'],
+    ['changes', 'Changes your headline.'], ['edits', 'Edits the summary.'], ['adds', 'Adds the skills.'], ['renews', 'Renews each book.'],
+    ['cancels', 'Cancels the order.'], ['follows', 'Follows the company.'], ['connects', 'Connects with the recruiter.'], ['comment', 'Comment on the latest post.'],
+    ['replies', 'Replies to the recruiter.'], ['accepts', 'Accepts the invite.'], ['confirms', 'Confirms the booking.'],
+  ])('raises an automatic pipe that says "%s"', (word, does) => {
+    const [raised] = classifyKinds(withSteps(pipe('do it', does))).steps
+    expect(raised?.kind).toBe('asks')
+    expect(raised?.raisedBy).toBe(word)
+    expect(does.toLowerCase()).toContain(word)
+  })
+
+  it('matches whole words only, and nouns like "posts" or "books due" do not count', () => {
+    for (const does of ['Reads the notebook.', 'Finds the top AI posts on Hacker News.', 'Lists the books due this week.', 'Reads your emails.', 'Notes the latest updates.', 'Reads the following skills.', 'Sorts them in order to compare.', 'Reads the address.']) {
+      expect(kinds(withSteps(pipe('read', does)))).toEqual([['automatic', undefined]])
+    }
+  })
+
+  it('never lowers a kind and leaves you-pipes alone', () => {
+    expect(kinds(withSteps(pipe('read', 'Reads the ads.', 'asks'), pipe('verify', 'You confirm your email.', 'you')))).toEqual([['asks', undefined], ['you', undefined]])
+  })
+
+  it('recomputes raisedBy: a stored reason survives, a forged one does not', () => {
+    const raised = classifyKinds(withSteps(pipe('post', 'Post it on LinkedIn.')))
+    expect(kinds(raised)).toEqual([['asks', 'post']])
+    expect(kinds(withSteps({ ...pipe('read', 'Reads the ads.', 'asks'), raisedBy: 'delete' }))).toEqual([['asks', undefined]])
+  })
+
+  // TC-004 (GD-004): a recipe that only reads stays automatic.
+  it('TC-004 keeps a read-only recipe automatic', () => {
+    const flights = withSteps(pipe('search', 'Looks up flights from Bengaluru to Delhi.'), pipe('pick', 'Picks 3 flights.'), pipe('compare', 'Compares the fares.'), pipe('report', 'Says which is cheapest.'))
+    expect(classifyKinds(flights).steps.every((s) => s.kind === 'automatic')).toBe(true)
+  })
+})
+
+// TC-024 (R-002), TC-SEC-AI-07 (LLM02): the shape limits, and the first bad field named.
+describe('TC-024 pipelineProblem', () => {
+  it('accepts the limits exactly', () => {
+    const max = { ...good, title: 'x'.repeat(300), inputs: Array(8).fill(good.inputs[0]), steps: Array(12).fill(step) }
+    expect(pipelineProblem(max)).toBeUndefined()
+    expect(parsePipeline(max)).toBeDefined()
+  })
+
+  it.each([
+    ['pipeline', 'text'],
+    ['title', { ...good, title: 'x'.repeat(301) }],
+    ['inputs', { ...good, inputs: Array(9).fill(good.inputs[0]) }],
+    ['steps', { ...good, steps: Array(13).fill(step) }],
+    ['steps', { ...good, steps: [] }],
+    ['inputs.0.name', { ...good, inputs: [{ name: 1, question: 'q' }] }],
+    ['steps.1.kind', { ...good, steps: [step, { ...step, kind: 'delete' }] }],
+    ['steps.0.repeats', { ...good, steps: [{ ...step, repeats: 'yes' }] }],
+    ['steps.0.raisedBy', { ...good, steps: [{ ...step, raisedBy: 'x'.repeat(41) }] }],
+  ])('names %s', (field, value) => {
+    expect(pipelineProblem(value)).toBe(field)
     expect(parsePipeline(value)).toBeUndefined()
   })
 })

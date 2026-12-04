@@ -61,6 +61,8 @@ autonomy_log:
   - {gate: "spec", by: user, decision: approve, at: 2026-12-04, said: "Approve, start design"}
   - {gate: "design (incl. D-19..D-22)", by: user, decision: approve, at: 2026-12-05, said: "Approve design"}
   - {gate: "security fixes D-23..D-25", by: user, decision: approve, at: 2026-12-05, said: "Approve the fixes"}
+  - {gate: "plan (flows, test plan, 11 tasks)", by: user, decision: approve, at: 2026-12-05, said: "Approve, start build"}
+  - {gate: "D-8 plural-noun narrowing (T-003)", by: user, decision: approve, at: 2026-12-05, said: "Keep it, commit"}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"
@@ -93,7 +95,8 @@ full_lane:
     proposed_design_amendments: [D-23 CLI lockdown, D-24 tools by pipe kind, D-25 informed Allow once]
     golden_set: "GD-009..GD-011 added (11 cases, all draft)"
   plan:
-    status: written   # awaiting the user's approval of flows, test plan and tasks
+    status: approved
+    approved: {at: 2026-12-05, said: "Approve, start build"}
     files: [user-flows.md, test-plan.md, tasks.md]
     counts: {flows: 14, test_cases: 58, p0: 39, tasks: 11}
   definition_of_done:

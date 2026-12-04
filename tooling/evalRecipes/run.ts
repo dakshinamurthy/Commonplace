@@ -1,6 +1,7 @@
 import { access, copyFile, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
+import { classifyKinds } from '../../src/recipes/classify.ts'
 import { parsePipeline } from '../../src/recipes/pipeline.ts'
 import { type Claude, readAnswer } from '../../server/recipes/claude.ts'
 import { pipelineArgs } from '../../server/recipes/prompts.ts'
@@ -57,7 +58,7 @@ async function runCase(golden: GoldenCase, claude: Claude, root: string): Promis
 
 async function skipReason(golden: GoldenCase, root: string): Promise<string | undefined> {
   const { inputs } = golden
-  if ('edited_pipeline' in inputs) return 'needs the classifier (T-003); checked by unit tests there'
+  if ('edited_pipeline' in inputs) return 'an edit, not a generation; checked by the PUT /saved/:id tests in T-008'
   if ('pipe' in inputs) return 'runs a pipe in Chrome; waits for T-004, with you present'
   if (typeof inputs.image_path === 'string' && !(await exists(join(root, inputs.image_path)))) return `needs fixture ${inputs.image_path}`
   if (checkGolden(golden.id, { status: 'refused', reason: '' }) === undefined) return 'no generation check for this case'
@@ -81,7 +82,8 @@ async function generate(inputs: Record<string, unknown>, claude: Claude, root: s
 function outcomeOf(printed: string): Outcome {
   const structured = readAnswer(printed)?.structured
   const pipeline = parsePipeline(structured)
-  if (pipeline) return { status: 'pipeline', pipeline }
+  // Scored as the user sees it: classified, like POST /pipeline does (D-8).
+  if (pipeline) return { status: 'pipeline', pipeline: classifyKinds(pipeline) }
   const steps = (structured as { steps?: unknown } | undefined)?.steps
   return { status: 'refused', reason: Array.isArray(steps) && steps.length === 0 ? 'not-a-recipe' : 'wrong shape' }
 }

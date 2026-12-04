@@ -91,16 +91,18 @@ flowchart LR
 
 ### T-003: Changing pipes are always marked as asking; non-recipes are refused
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: when Claude marks "post it" automatic, the review screen shows "Asks you first". "make my life easier" gets "Couldn't make a recipe from this. Write the steps you want done."
 - **Acceptance criteria**:
-  - [ ] `classifyKinds` (D-8 word list, whole-word with -s/-ing/-ed) runs after generation and on every save; it records `raisedBy`; it never lowers a kind
-  - [ ] `pipelineProblem` names the first bad field; limits 12 pipes, 8 inputs, 300 chars
-  - [ ] Zero pipes → 422 `not-a-recipe`; other bad shapes stay 502
-  - [ ] Prompt 1 gains "return no steps" and "never make a step that sends documents or inputs anywhere the steps don't name"
+  - [x] `classifyKinds` (D-8 word list, whole-word with -s/-ing/-ed) runs after generation and on every save; it records `raisedBy`; it never lowers a kind
+  - [x] `pipelineProblem` names the first bad field; limits 12 pipes, 8 inputs, 300 chars
+  - [x] Zero pipes → 422 `not-a-recipe`; other bad shapes stay 502
+  - [x] Prompt 1 gains "return no steps" and "never make a step that sends documents or inputs anywhere the steps don't name"
 - **Stacks**: frontend · **Complexity**: M
 - **Requirements**: R-001, R-002, R-011 · **Test cases**: TC-001, TC-003, TC-004, TC-006, TC-024, TC-SEC-08, TC-SEC-AI-07, E2E-001, E2E-008 · **Golden**: GD-002, GD-004, GD-006
 - **Likely files**: `src/recipes/pipeline.ts`, `server/recipes/routes.ts`, `server/recipes/prompts.ts`, `src/recipes/api.ts`, `src/ui/recipes/RecipeDialog.tsx`, `e2e/fixtures/fake-claude.mjs`
+- **Files changed**: `src/recipes/classify.ts` (new), `src/recipes/pipeline.ts` (`raisedBy`, `pipelineProblem`; `parsePipeline` built on it), `src/recipes/pipeline.test.ts`, `server/recipes/routes.ts` (classify on generate and save; 422), `server/recipes/routes.test.ts` (new), `server/recipes/prompts.ts` (Prompt 1 edits, `<UNTRUSTED_STEPS>` wrapping, tag stripping), `server/recipes/prompts.test.ts` (new), `src/recipes/api.ts` (`NOT_A_RECIPE`), `e2e/recipes.spec.ts` (E2E-001, E2E-008), `e2e/fixtures/fake-claude.mjs`, `tooling/evalRecipes/run.ts` + `run.test.ts` (score classified pipelines), `.sdlc/recipe-generator/evals/runs/*-t003.{json,md}`
+- **Notes**: classifier is its own module (`classify.ts`), not `pipeline.ts`. Deviation from D-8, approved by the user 2026-12-05 ("Keep it, commit") and recorded in D-8 and ADR 0011: the -s forms of 10 words that are also plural nouns (posts, emails, messages, books, orders, updates, changes, edits, comments, follows) count only when an object follows ("Posts it", "Emails your resume"), and "in order to", "the following", "as follows" are ignored; base, -ing and -ed forms always count, so "Drafts a LinkedIn post" still raises (safe over-trigger). `RecipeDialog.tsx` needed no change (the alert already shows the error and the text stays). E2E-001 and E2E-008 were written after the server code; a mutation check (classification and 422 removed) turned both red. Eval t003: 7/7 generation cases pass on classified pipelines (baseline 6/7; GD-006 now refused).
 
 ### T-004: Every Claude Code run is locked down; read-only pipes get read-only tools
 
