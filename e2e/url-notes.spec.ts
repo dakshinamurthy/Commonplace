@@ -206,7 +206,8 @@ test('E2E-008 the notice says notes stay in this browser and only link titles ar
     await page.goto(screen)
     const notice = page.getByRole('note')
     await expect(notice).toContainText('Your notes, screenshots and tags stay in this browser')
-    await expect(notice).toContainText('Commonplace only goes online to fetch the title of a link you add.')
+    await expect(notice).toContainText('Recipes and the documents you give them stay on this computer in ~/.commonplace.')
+    await expect(notice).toContainText('Commonplace only goes online to fetch the title of a link you add, and when you run a recipe, which Claude Code carries out in your browser.')
   }
 })
 

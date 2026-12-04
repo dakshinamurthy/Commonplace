@@ -43,6 +43,16 @@ export async function saveDocument(name: string, fileName: string, data: string)
   return readSavedDocument(await call(`/api/recipes/documents/${encodeURIComponent(name)}`, { fileName, data }, 'PUT'))
 }
 
+// Removes ~/.commonplace (Delete all data). Where there is no helper (a static host, the demo)
+// nothing is on disk, so there is nothing to remove.
+export async function deleteAllRecipes(): Promise<void> {
+  try {
+    await call('/api/recipes/saved', {}, 'DELETE')
+  } catch (failure) {
+    if (!(failure instanceof Error && failure.message === HELPER_MISSING)) throw failure
+  }
+}
+
 // The helper reads the recipe and its documents from disk, so only the id is sent.
 export async function startRun(recipeId: string): Promise<RunView> {
   return run(await call('/api/recipes/runs', { recipeId }))

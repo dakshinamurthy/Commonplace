@@ -43,6 +43,15 @@ describe('RecipeStore', () => {
     expect(await store.runFiles(pipeline)).toEqual({ folder: join(home, 'documents'), paths: { Resume: join(home, 'documents', 'resume.pdf') } })
   })
 
+  it('deletes every recipe, run and document', async () => {
+    const { id } = await store.saveRecipe(pipeline, {})
+    await store.saveDocument('Resume', 'cv.pdf', 'application/pdf', Buffer.from('%PDF'))
+    await store.deleteAll()
+    expect(await store.listRecipes()).toEqual([])
+    expect(await store.getRecipe(id)).toBeUndefined()
+    expect(await store.findDocument('Resume')).toBeUndefined()
+  })
+
   it('keeps document names inside the documents folder', async () => {
     expect(documentKey('../../etc/passwd')).toBe('etc-passwd')
     await store.saveDocument('../../x', 'x.txt', 'text/plain', Buffer.from('x'))

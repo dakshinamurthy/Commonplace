@@ -20,9 +20,10 @@ const TABS = [
 ] as const
 
 // D-24: shown on every screen, because anyone using this browser profile can read the notes. URL
-// notes R-009: it also says the one thing that goes online, so the promise stays true.
+// notes R-009: it also says what goes online, so the promise stays true; recipes (2026-12-04) are on
+// disk and go online when run.
 const PRIVACY_NOTICE =
-  'Your notes, screenshots and tags stay in this browser — anyone using this browser profile can read your notes. Commonplace only goes online to fetch the title of a link you add.'
+  'Your notes, screenshots and tags stay in this browser — anyone using this browser profile can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace only goes online to fetch the title of a link you add, and when you run a recipe, which Claude Code carries out in your browser.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.

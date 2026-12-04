@@ -6,10 +6,13 @@ import { keepDraft, saveDraft } from '../../notes'
 import { cancelAllOcr } from '../../capture'
 import { loadSearchIndex } from '../notes/noteSearch'
 import { createBlobUrl, liveBlobUrlCount } from '../blobUrls'
+import { deleteAllRecipes } from '../../recipes/api'
 import { deleteEverything } from './deleteEverything'
 
 // The OCR queue is the boundary here: this test only needs to know it was told to stop, and when.
 vi.mock('../../capture', () => ({ cancelAllOcr: vi.fn() }))
+// The helper is the boundary for recipes on disk; its own tests cover removing the folder.
+vi.mock('../../recipes/api', () => ({ deleteAllRecipes: vi.fn() }))
 
 async function aKeptNote(): Promise<string> {
   const data = new Blob(['png bytes'], { type: 'image/png' })
@@ -73,5 +76,11 @@ describe('deleteEverything', () => {
     expect(index.search('prompting')).toHaveLength(1)
     expect(liveBlobUrlCount()).toBe(1)
     otherTab.close()
+  })
+
+  it('removes the recipes on disk too, once the browser data is gone', async () => {
+    await aKeptNote()
+    expect(await deleteEverything()).toEqual({ ok: true })
+    expect(deleteAllRecipes).toHaveBeenCalled()
   })
 })

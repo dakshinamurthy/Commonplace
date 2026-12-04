@@ -57,3 +57,14 @@ test('a no at the asking step stops the run', async ({ page }) => {
   await expect(fresh.getByRole('article', { name: 'Naukri skills' }).first().getByRole('region', { name: 'Result' })).toContainText('Stopped at your no')
   await fresh.close()
 })
+
+test('Delete all data removes the recipes on disk too', async ({ page }) => {
+  await page.goto('/#/recipes')
+  await expect(page.getByRole('article').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Delete all data' }).click()
+  await page.getByRole('button', { name: 'Yes, delete everything' }).click()
+  await expect(page).toHaveURL(/#\/inbox$/) // Delete all reloads to the empty Inbox when done
+  await page.getByRole('navigation').getByRole('link', { name: 'Recipes' }).click()
+  await expect(page.getByText('No recipes yet. Add one from + New › Recipe.')).toBeVisible()
+})

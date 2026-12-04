@@ -56,6 +56,7 @@ async function route(req: IncomingMessage, path: string, { claude, runs, store }
 
 async function savedRoute(req: IncomingMessage, store: RecipeStore): Promise<Answer> {
   if (req.method === 'GET') return [200, await store.listRecipes()]
+  if (req.method === 'DELETE') return store.deleteAll().then(() => [200, {}])
   if (req.method !== 'POST') return [405, { error: 'method' }]
   const body = await readJson(req)
   const pipeline = parsePipeline(body.pipeline)

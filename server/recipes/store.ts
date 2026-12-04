@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { type Pipeline, parsePipeline } from '../../src/recipes/pipeline.ts'
 import type { LastRun, Recipe } from '../../src/recipes/recipe.ts'
@@ -30,6 +30,11 @@ export interface RunRecord extends RunView {
 
 export class RecipeStore {
   constructor(private home: string) {}
+
+  // Delete all data (D-24) reaches the disk too: every recipe, run and document goes.
+  async deleteAll(): Promise<void> {
+    await rm(this.home, { recursive: true, force: true })
+  }
 
   async listRecipes(): Promise<Recipe[]> {
     const names = await list(join(this.home, 'recipes'))
