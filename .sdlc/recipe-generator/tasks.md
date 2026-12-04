@@ -62,15 +62,17 @@ flowchart LR
 
 ### T-001: Recipe routes live in their own module (prefactor)
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: no visible change. The route table moves from `recipesPlugin.ts` to `server/recipes/routes.ts` (D-21), so later tasks add routes without growing the plugin past 300 lines. Requests from other sites or Hosts are still refused, now proved by tests.
 - **Acceptance criteria**:
-  - [ ] `recipesPlugin.ts` only mounts and checks `sameOrigin`; all routes are in `routes.ts`
-  - [ ] Existing unit and `e2e/recipes.spec.ts` tests pass unchanged
-  - [ ] Cross-site and foreign-Host requests get 403 in dev and preview (F-7)
+  - [x] `recipesPlugin.ts` only mounts and checks `sameOrigin`; all routes are in `routes.ts`
+  - [x] Existing unit and `e2e/recipes.spec.ts` tests pass unchanged
+  - [x] Cross-site and foreign-Host requests get 403 in dev and preview (F-7)
 - **Stacks**: frontend · **Complexity**: S
 - **Requirements**: — · **Test cases**: E2E-011, TC-SEC-03, TC-SEC-04
 - **Likely files**: `server/recipes/recipesPlugin.ts`, new `server/recipes/routes.ts`, `e2e/recipes.spec.ts`
+- **Files changed**: `server/recipes/recipesPlugin.ts` (modified), `server/recipes/routes.ts` (new), `server/recipes/recipesPlugin.test.ts` (new), `e2e/recipes-origin.spec.ts` (new)
+- **Notes**: prefactor; tests are characterization tests, so they passed first time. Mutation check: breaking `sameOrigin` turns TC-SEC-03 red. E2E needs local port binding (ran outside the sandbox).
 
 ### T-002: Golden-set eval harness with a baseline run
 
