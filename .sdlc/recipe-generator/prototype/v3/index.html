@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commonplace · Recipe generator · Prototype v3</title>
+<style>
+:root{--ui-sans:"Inter","Source Sans 3",system-ui,sans-serif;--ui-mono:"IBM Plex Mono",ui-monospace,monospace;--ui-space-1:.25rem;--ui-space-2:.5rem;--ui-space-3:.75rem;--ui-space-4:1rem;--ui-space-6:1.5rem;--ui-radius:8px;--ui-card-radius:14px;--ui-card-shadow:0 2px 6px rgb(17 17 17/7%);
+--ui-canvas:#f7f8f5;--ui-surface:#fff;--ui-card-border:#d7e0d8;--ui-card-header:#daeadf;--ui-text:#202923;--ui-muted:#526158;--ui-divider:#d7e0d8;--ui-outline:#748178;--ui-blue:#23624f;--ui-on-blue:#fff;--ui-blue-tint:#e5f2eb;--ui-selection:#e5f2eb;--ui-hover:#f0f5f0}
+*{box-sizing:border-box}body{margin:0;background:var(--ui-canvas);color:var(--ui-text);font:1rem/1.5 var(--ui-sans)}
+.proto{background:#202923;color:#fff;font-size:.8rem;padding:4px 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}.proto b{color:#9fe0bf}
+.proto button{min-height:auto;padding:2px 8px;font-size:.75rem}
+.page{max-width:64rem;margin:0 auto;padding:var(--ui-space-6) var(--ui-space-4)}
+.title-row{display:flex;justify-content:space-between;align-items:center;gap:var(--ui-space-4);flex-wrap:wrap;margin-bottom:var(--ui-space-4)}h1{margin:0;font-size:1.75rem}
+.header-actions{display:flex;align-items:center;gap:var(--ui-space-2)}.header-menu{position:relative}
+nav{display:flex;gap:var(--ui-space-2);margin-bottom:var(--ui-space-6)}nav a{padding:.6rem 1rem;border-radius:var(--ui-radius);font-weight:600;color:var(--ui-text);text-decoration:none;cursor:pointer}nav a.on{background:var(--ui-selection);color:var(--ui-blue)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--ui-blue);border-color:var(--ui-blue);color:var(--ui-on-blue)}
+button.icon{width:36px;min-height:36px;padding:0;border-color:transparent;background:transparent}button.icon:hover{background:var(--ui-hover)}button.icon.primary{background:var(--ui-blue);color:var(--ui-on-blue)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ui-blue);outline-offset:2px}
+.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;min-width:12rem;display:flex;flex-direction:column;background:var(--ui-surface);border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);box-shadow:0 6px 18px rgb(17 17 17/12%);padding:4px}
+.menu button{width:100%;justify-content:flex-start;border:0;font-weight:500}.menu button:hover{background:var(--ui-hover)}.menu .new{margin-left:auto;font-size:.7rem;padding:0 6px;border-radius:999px;background:var(--ui-blue-tint);color:var(--ui-blue)}
+.card{background:var(--ui-surface);border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);overflow:hidden;margin-bottom:var(--ui-space-4)}
+.card>h2{margin:0;padding:10px 20px;background:var(--ui-card-header);font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.card>.body{padding:var(--ui-space-4) 20px var(--ui-space-6)}
+h3{margin:1.25rem 0 .25rem;font-size:1rem}
+.meta{color:var(--ui-muted);font-size:.875rem}.empty{color:var(--ui-muted);font-style:italic}
+.tabs{display:flex;gap:4px;margin-bottom:var(--ui-space-4);border-bottom:1px solid var(--ui-divider)}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-weight:600;color:var(--ui-muted)}.tabs button.on{color:var(--ui-blue);border-bottom-color:var(--ui-blue)}
+textarea,input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit}
+label.f{display:block;font-weight:600;font-size:.9rem;margin:var(--ui-space-3) 0 4px}
+.row-end{display:flex;gap:var(--ui-space-2);justify-content:flex-end;margin-top:var(--ui-space-4);flex-wrap:wrap;align-items:center}
+.shot{max-width:min(100%,22rem);max-height:26rem;overflow:auto;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);margin:0 auto}.shot img{width:100%;display:block}
+.drop{border:2px dashed var(--ui-outline);border-radius:var(--ui-card-radius);padding:var(--ui-space-6);text-align:center}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--ui-blue-tint);border-top-color:var(--ui-blue);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}@keyframes sp{to{transform:rotate(360deg)}}
+/* v3: the recipe is a short note. Underlined words edit in place, like the note page's attributes (src/ui/notes/NoteAttributes.tsx). */
+.note{font-size:1.1rem;line-height:2;max-width:44rem}.note p{margin:0 0 .6rem}
+.slot{display:inline;min-height:auto;padding:0 2px;border:0;border-radius:4px;background:none;font:inherit;font-weight:600;color:inherit;text-decoration:underline;text-decoration-color:var(--ui-blue);text-decoration-thickness:2px;text-underline-offset:5px;cursor:text}
+.slot:hover{background:var(--ui-hover)}.slot.missing{color:var(--ui-muted);font-style:italic;text-decoration-style:dashed}
+input.inline,select.inline{display:inline-block;width:auto;max-width:100%;padding:0 6px;border:1px solid var(--ui-blue);border-radius:6px;font:inherit;font-size:1rem;line-height:1.6;background:#fff}
+.mark{display:inline-flex;min-height:auto;width:24px;height:24px;padding:0;margin:0 1px;border:0;border-radius:6px;background:none;vertical-align:-4px;color:var(--ui-blue)}
+.mark:hover{background:var(--ui-hover)}.mark .ic{width:16px;height:16px}.mark.auto{opacity:0}.clause:hover .mark.auto,.mark.auto:focus-visible,.mark.auto[aria-expanded=true]{opacity:.55}
+.picker{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center;vertical-align:middle;margin:0 4px;padding:3px 5px;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);background:#fff;box-shadow:0 4px 12px rgb(17 17 17/10%);line-height:1.3}
+.picker button{min-height:26px;padding:0 9px;border:1px solid var(--ui-card-border);border-radius:999px;font-size:.8rem;font-weight:600}.picker button .ic{width:13px;height:13px}
+.picker button[aria-pressed=true]{background:var(--ui-blue-tint);border-color:var(--ui-blue);color:var(--ui-blue)}.picker .sep{width:1px;height:18px;background:var(--ui-divider)}
+.question{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;padding:8px 12px;border-left:4px solid var(--ui-blue);border-radius:var(--ui-radius);background:var(--ui-blue-tint)}
+.question b{margin-right:4px}.question button{min-height:28px;padding:0 10px;border-radius:999px;border-color:var(--ui-card-border);font-size:.85rem}.question input{width:10rem;padding:2px 8px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--ui-muted);margin-top:4px}.legend span{display:inline-flex;align-items:center;gap:3px}.legend .ic{width:14px;height:14px;color:var(--ui-blue)}
+.from{font-size:.85rem;color:var(--ui-muted);margin:0}
+.title-edit{all:unset;cursor:text;border-radius:4px;padding:0 2px}.title-edit:hover{background:rgb(255 255 255/55%)}.title-edit:focus-visible{outline:2px solid var(--ui-blue)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;background:var(--ui-blue-tint);font-size:.85rem}
+.list .item{display:flex;align-items:center;gap:var(--ui-space-3);padding:12px 20px;border-top:1px solid var(--ui-divider)}.list .item:first-child{border-top:0}.list .item .t{flex:1;min-width:0}.list .item .t a{font-weight:600;cursor:pointer;color:var(--ui-blue)}
+.vtabs{display:flex;gap:6px;margin:var(--ui-space-2) 0 var(--ui-space-3);flex-wrap:wrap}.vtabs button{font-size:.85rem;min-height:30px;padding:2px 10px}.vtabs button.on{background:var(--ui-selection);border-color:var(--ui-blue);color:var(--ui-blue)}
+pre.code{font:13px/1.5 var(--ui-mono);background:#f0f3ee;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+ol.log{margin:0;padding:0;list-style:none;counter-reset:s}ol.log li{counter-increment:s;display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--ui-divider)}ol.log li:last-child{border-bottom:0}ol.log li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--ui-blue-tint);color:var(--ui-blue);font-weight:700;font-size:.8rem;display:grid;place-items:center}
+ol.log li .st{flex:1;min-width:0;padding-top:1px}
+.log li.done::before{background:var(--ui-blue);color:#fff}.log li.now::before{outline:2px solid var(--ui-blue)}.log li.wait{opacity:.55}.log li.stop::before{background:var(--ui-text);color:#fff}.log li.todo::before{background:#fff;border:2px solid var(--ui-text);color:var(--ui-text)}.log li.skip{opacity:.4}
+.ask{margin:6px 0;padding:10px 12px;border:1px solid var(--ui-text);border-left-width:4px;border-radius:var(--ui-radius);background:var(--ui-surface)}.ask p{margin:2px 0 8px}.ask.you{background:#f7f8f5}
+details.state{position:fixed;right:12px;bottom:12px;max-width:340px;background:#202923;color:#e8f0ea;border-radius:10px;padding:6px 10px;font:12px/1.4 ui-monospace,monospace}details.state pre{max-height:40vh;overflow:auto;margin:6px 0 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="proto"><span><b>Prototype v3</b> · not the real app · fake data, nothing is read, saved or run</span><span>New: the recipe is a short note · click underlined words · marks for step kinds</span><button type="button" onclick="reset()">Reset</button></div>
+<div class="page">
+  <div class="title-row"><h1>Commonplace</h1>
+    <div class="header-actions">
+      <div class="header-menu" id="plus-wrap"><button type="button" class="icon primary" aria-label="New" title="New" aria-expanded="false" id="plus" onclick="s.menu=!s.menu;render()"></button><div id="menu"></div></div>
+      <button type="button" class="icon" aria-label="Settings" title="Settings (as today)" id="gear"></button>
+    </div>
+  </div>
+  <nav aria-label="Screens"><a data-s="inbox">Inbox</a><a data-s="notes">Notes</a><a data-s="recipes">Recipes</a></nav>
+  <main id="app"></main>
+</div>
+<details class="state"><summary>State</summary><pre id="state"></pre></details>
+<script>
+const P = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const ICON = { plus: P('<path d="M5 12h14"/><path d="M12 5v14"/>'), upload: P('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>'), link: P('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'), wand: P('<path d="m15 4-1 1"/><path d="M15 9 4 20"/><path d="m21 3-1 1"/><path d="M19 9h2"/><path d="M15 3v2"/><path d="m21 9-1-1"/>'), play: P('<path d="m6 3 14 9-14 9z"/>'), pen: P('<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>'), bin: P('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'), x: P('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'), copy: P('<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>'), globe: P('<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/>'), terminal: P('<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>'), file: P('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/>'), book: P('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>'),
+  gear: P('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
+  dot: P('<circle cx="12" cy="12" r="5" stroke-dasharray="2 3"/>'), hand: P('<path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>'), repeat: P('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'), user: P('<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>') }
+const TOOLS = { browser: 'globe', terminal: 'terminal', files: 'file' }
+// v2's four step kinds, unchanged underneath. v3 shows them as marks; automatic has none (feedback v2, 2026-12-03).
+const KINDS = {
+  auto: { label: 'Automatic', short: 'Automatic', icon: 'dot' },
+  ask: { label: 'Asks before this step', short: 'Asks first', icon: 'hand' },
+  repeat: { label: 'Repeats', short: 'Repeats', icon: 'repeat' },
+  you: { label: 'You do this', short: 'You do this', icon: 'user' },
+}
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'day']
+const SAMPLE_TYPED = 'Every Monday, collect the AI posts from the Hacker News front page into a note.\n1. Open news.ycombinator.com\n2. Find posts about AI or LLMs on the front page\n3. Open the top 5 and summarise each in two lines\n4. Save it as a Commonplace note tagged ai-news'
+const IMAGE = '../examples/naukri-tips.jpg'
+const RESUME = 'resume-generic.pdf in your Notes, saved 12 Nov'
+// What the generator would make from naukri-tips.jpg. Role, experience, skills and the resume are inferred from the
+// user's notes; only the notice period can't be found, so it's the one question.
+const NAUKRI = () => ({ title: 'Get your Naukri profile to 100%', outcome: 'A Naukri profile recruiters find: matching skills, a targeted headline, the right resume, fresh every week, and verified contact details', source: 'image',
+  facts: {
+    day: { label: 'Day', value: 'Monday', options: DAYS }, tool: { label: 'Tool', value: 'browser', options: Object.keys(TOOLS) },
+    count: { label: 'How many job ads', value: '10–15', from: 'Tip 1' },
+    role: { label: 'Target role', value: 'Data Analyst', from: RESUME }, experience: { label: 'Experience', value: '4 years', from: RESUME },
+    skills: { label: 'Top skills', value: 'SQL, Tableau, Python', from: RESUME }, resume: { label: 'Resume', value: 'resume-generic.pdf', from: 'your Notes, saved 12 Nov' },
+    notice: { label: 'notice period', value: '', question: "What's your notice period?", options: ['Immediately available', '15 days notice', '30 days notice', '60 days notice', '90 days notice'] },
+  },
+  steps: [
+    { say: 'check {count} {role} job ads on Naukri and list the skills they ask for', kind: 'repeat', changes: false, from: 'Tip 1' },
+    { say: 'add the most-asked skills to your Key Skills', kind: 'repeat', changes: true, from: 'Tip 2' },
+    { say: 'refresh your headline to {role} | {experience} | {notice} | {skills}', kind: 'repeat', changes: true, from: 'Tips 3 and 4' },
+    { say: 'upload {resume} as your profile resume', kind: 'ask', from: 'Tip 5' },
+    { say: 'remind you to tailor that resume to each job before you apply', kind: 'you', from: 'Tip 5', check: 'Nothing to check on Naukri: this one is yours, before each application.' },
+    { say: 'remind you to verify your phone', kind: 'you', from: 'Tip 6', check: 'Claude Code checked Naukri: email is verified, mobile is not. Verify your mobile in Naukri yourself; it texts you a one-time code, which the run never reads or types.' },
+    { say: 'tell you your profile completeness score', kind: 'auto', from: 'Closing line' },
+  ] })
+const SEED = () => ({ screen: 'recipes', menu: false, mode: 'type', typed: '', draft: null, openId: null, editing: null, picking: null, focusKey: null, variant: 'B', copied: false, run: null,
+  recipes: [{ id: 'r1', title: "Check the week's weather for the allotment", outcome: 'A note with the 7-day forecast and the best two days to plant', source: 'typed', lastRun: 'Ran Mon 30 Nov 2026 · finished',
+    facts: { day: { label: 'Day', value: 'Monday', options: DAYS }, tool: { label: 'Tool', value: 'browser', options: Object.keys(TOOLS) }, town: { label: 'Town', value: 'Brighton', from: 'your steps' } },
+    steps: [{ say: 'open the Met Office forecast for {town}', kind: 'repeat' }, { say: 'pick the two driest days above 8 °C', kind: 'repeat' }, { say: 'save them as a note tagged garden', kind: 'repeat' }] }] })
+let s = SEED()
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const ib = (icon, label, onclick, cls = 'icon') => `<button type="button" class="${cls}" aria-label="${esc(label)}" title="${esc(label)}" onclick="${onclick}">${ICON[icon]}</button>`
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+function reset() { s = SEED(); render() }
+function go(screen) { Object.assign(s, { screen, menu: false, run: null, copied: false, editing: null, picking: null }); render() }
+const R = () => (s.screen === 'review' ? s.draft : s.recipes.find((r) => r.id === s.openId))
+const current = () => s.recipes.find((r) => r.id === s.openId)
+
+// Fake generator for typed steps: each line becomes a clause; numbers and tags become underlined parts.
+function kindOf(text) {
+  if (/verify|one-time|otp|code|captcha|password/i.test(text)) return 'you'
+  return /log in|sign in|renew|buy|pay|submit|send|delete|upload|update|change|post\b/i.test(text) ? 'ask' : 'auto'
+}
+function generate(text) {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  const isStep = (l) => /^\d+[.)]\s*/.test(l)
+  const outcome = lines.find((l) => !isStep(l)) || ''
+  const day = (outcome.match(/every (\w+day|day)\b/i) || [])[1]
+  const facts = { day: { label: 'Day', value: day ? cap(day.toLowerCase()).replace(/^Day$/, 'day') : 'Monday', options: DAYS }, tool: { label: 'Tool', value: /website|open|page|\.com|log in/i.test(text) ? 'browser' : 'files', options: Object.keys(TOOLS) } }
+  const steps = lines.filter((l) => l !== outcome).map((l, i) => {
+    let say = l.replace(/^\d+[.)]\s*/, '')
+    say = say.charAt(0).toLowerCase() + say.slice(1)
+    say = say.replace(/\b(top )(\d+)\b/i, (_, w, n) => { facts['n' + i] = { label: 'How many', value: n, from: 'your steps' }; return `${w}{n${i}}` })
+    say = say.replace(/\btagged ([\w-]+)/i, (_, t) => { facts.tag = { label: 'Tag', value: t, from: 'your steps' }; return 'tagged {tag}' })
+    const kind = kindOf(say)
+    // "Every Monday" in the outcome: every step repeats on that day (asking first if it changes something).
+    return { say, kind: day && kind !== 'you' ? 'repeat' : kind, changes: kind === 'ask' }
+  })
+  const title = outcome.replace(/^every \w+,?\s*/i, '').split(/\s+(?:into|so that|and then)\s+|[.,;:]/i)[0].replace(/\b(the|a|an)\s+/gi, '').trim()
+  return { title: title ? cap(title) : 'Untitled recipe', outcome: outcome.replace(/^every \w+,?\s*/i, '') || 'Not stated', source: 'typed', facts, steps }
+}
+const newRecipe = (r) => ({ id: 'r' + Date.now(), lastRun: 'Never run', ...r })
+const missing = (r) => Object.entries(r.facts).filter(([, f]) => !f.value).map(([n]) => n)
+const repeating = (r) => r.steps.map((st, i) => (st.kind === 'repeat' ? i : -1)).filter((i) => i >= 0)
+const asksBefore = (st) => st.kind === 'ask' || (st.kind === 'repeat' && st.changes)
+const plain = (r, text) => esc(text).replace(/\{(\w+)\}/g, (_, n) => `<b>${esc(r.facts[n]?.value || r.facts[n]?.label + '?')}</b>`)
+
+// --- Click-to-edit: Enter or a change saves, Escape cancels, moving away saves (as the note page, design D-3).
+function edit(key) { Object.assign(s, { editing: key, picking: null }); render() }
+function saveEdit(key, value) {
+  if (s.editing !== key) return
+  const v = value.trim(), r = R(), [kind, name] = key.split(':')
+  if (v && kind === 'fact') r.facts[name].value = v
+  if (v && kind === 'step') r.steps[+name].say = v
+  if (v && kind === 'title') r.title = v
+  if (kind === 'new' && v) r.steps.push({ say: v.charAt(0).toLowerCase() + v.slice(1), kind: kindOf(v), changes: kindOf(v) === 'ask' })
+  Object.assign(s, { editing: null, focusKey: key }); render()
+}
+function cancelEdit(key) { if (key && s.editing !== key) return; Object.assign(s, { focusKey: s.editing, editing: null }); render() }
+const keys = (key) => `onkeydown="if(event.key==='Enter'){event.preventDefault();saveEdit('${key}',this.value)}if(event.key==='Escape')cancelEdit()"`
+function editor(key, value, label, options) {
+  if (options) return `<select id="edit" class="inline" aria-label="${esc(label)}" onchange="saveEdit('${key}',this.value)" onkeydown="if(event.key==='Escape')cancelEdit()" onblur="cancelEdit('${key}')">${options.map((o) => `<option ${o === value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+  return `<input type="text" id="edit" class="inline" size="${Math.max(6, value.length + 2)}" value="${esc(value)}" aria-label="${esc(label)}" ${keys(key)} onblur="saveEdit('${key}',this.value)">`
+}
+function slot(r, name) {
+  const f = r.facts[name], key = `fact:${name}`
+  if (s.editing === key) return editor(key, f.value, f.label, f.options && (f.value ? f.options : ['', ...f.options]))
+  const shown = name === 'day' && f.value === 'day' ? 'day' : f.value
+  const tip = f.value ? `${f.from ? `From ${f.from}. ` : ''}Click to change` : 'Not found yet: click to fill in'
+  return `<button type="button" class="slot${f.value ? '' : ' missing'}" data-key="${key}" title="${esc(tip)}" aria-label="${esc(f.label)}: ${esc(f.value || 'not set')}. Change" onclick="edit('${key}')">${esc(shown || f.label + '?')}</button>`
+}
+
+// --- The note: a few plain sentences built from the steps. The schedule appears only when a step repeats.
+function clause(r, i, capital) {
+  const st = r.steps[i], key = `step:${i}`
+  if (s.editing === key) return `${editor(key, st.say, `Wording of step ${i + 1}`)} <span class="meta">Words in {braces} become the underlined parts</span>`
+  const text = esc(capital ? cap(st.say) : st.say).replace(/\{(\w+)\}/g, (_, n) => (r.facts[n] ? slot(r, n) : `{${n}}`))
+  return `<span class="clause">${text}${mark(r, i)}${s.picking === i ? picker(r, i) : ''}</span>`
+}
+function mark(r, i) {
+  const k = r.steps[i].kind
+  return `<button type="button" class="mark ${k}" data-key="mark:${i}" aria-expanded="${s.picking === i}" aria-label="Step ${i + 1}: ${KINDS[k].label}. Change" title="${KINDS[k].label}: click to change" onclick="s.picking=s.picking===${i}?null:${i};s.editing=null;render()">${ICON[KINDS[k].icon]}</button>`
+}
+function picker(r, i) {
+  const st = r.steps[i]
+  const kinds = Object.entries(KINDS).map(([k, v]) => `<button type="button" aria-pressed="${st.kind === k}" onclick="setKind(${i},'${k}')">${k === 'auto' ? '' : ICON[v.icon]}${v.short}</button>`).join('')
+  return `<span class="picker" role="group" aria-label="Kind of step ${i + 1}">${kinds}<span class="sep"></span>${ib('pen', `Edit wording of step ${i + 1}`, `edit('step:${i}')`)}${ib('bin', `Remove step ${i + 1}`, `R().steps.splice(${i},1);s.picking=null;render()`)}</span>`
+}
+function setKind(i, k) { const st = R().steps[i]; if (k === 'ask') st.changes = true; st.kind = k; s.picking = null; s.focusKey = `mark:${i}`; render() }
+const joined = (parts) => (parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + (parts.length > 2 ? ', and ' : ' and ') + parts.at(-1))
+function noteHtml(r) {
+  const all = r.steps.map((_, i) => i), rep = repeating(r), once = all.filter((i) => !rep.includes(i))
+  const when = rep.length ? `<p>Every ${slot(r, 'day')}, ${joined(rep.map((i) => clause(r, i)))}.</p>` : ''
+  const first = once.length ? `<p>${rep.length ? 'The first time, also ' : ''}${joined(once.map((i, n) => clause(r, i, !rep.length && n === 0)))}.</p>` : ''
+  const adding = s.editing === 'new:0' ? `<p>Also ${editor('new:0', '', 'New step')}</p>` : ''
+  const tool = r.facts.tool.value
+  return `<div class="note">${when}${first}${adding}<p class="meta" style="font-size:.95rem">Uses your ${slot(r, 'tool')}${tool === 'browser' ? ', with the sign-ins already there' : ''}. It never reads or types one-time codes or passwords; those stay yours.</p></div>`
+}
+function inferred(r) {
+  const from = Object.values(r.facts).filter((f) => f.from === RESUME)
+  return from.length ? `<p class="from">Filled in from ${esc(RESUME)}: ${from.map((f) => esc(f.value)).join(' · ')}. Click any underlined part to change it.</p>` : '<p class="from">Click any underlined part to change it.</p>'
+}
+// One short question for the first thing that couldn't be found; the next appears once it's answered.
+function question(r, lead = '') {
+  const name = missing(r)[0]
+  if (!name) return ''
+  const f = r.facts[name], answer = (v) => `answerFact('${name}',${v})`
+  const choices = f.options ? f.options.map((o) => `<button type="button" onclick="${answer(`'${o}'`)}">${esc(o)}</button>`).join('') : `<input type="text" aria-label="${esc(f.label)}" placeholder="Type it, then Enter" onkeydown="if(event.key==='Enter'&&this.value.trim())${answer('this.value')}">`
+  return `<div class="question" role="group" aria-label="One question">${lead}<b>${esc(f.question || `What's your ${f.label}?`)}</b>${choices}</div>`
+}
+function answerFact(name, value) { R().facts[name].value = value; if (s.run?.status === 'needs' && !missing(R()).length) { s.run.status = 'running'; render(); return tick() } render() }
+const legend = () => `<div class="legend" aria-label="Marks">${['ask', 'repeat', 'you'].map((k) => `<span>${ICON[KINDS[k].icon]} ${KINDS[k].short.toLowerCase()}</span>`).join('')}<span>no mark: automatic</span><span>· click a mark to change it</span></div>`
+function noteCard(r, footer) {
+  const title = s.editing === 'title:0' ? editor('title:0', r.title, 'Title') : `<button type="button" class="title-edit" data-key="title:0" title="Click to change" onclick="edit('title:0')">${esc(r.title)}</button>`
+  return `<section class="card"><h2>${ICON[TOOLS[r.facts.tool.value]]} ${title}</h2><div class="body">${question(r)}${noteHtml(r)}${inferred(r)}${legend()}
+    <p style="margin:8px 0 0"><a href="#" onclick="edit('new:0');return false">+ Add a step</a></p>
+    <details style="margin-top:10px"><summary class="meta">What Claude Code gets</summary><pre class="code">${esc(recipeMd(r))}</pre></details>${footer}</div></section>`
+}
+
+// --- Screens
+function menu() {
+  if (!s.menu) return ''
+  return `<div class="menu" role="menu"><button type="button" role="menuitem">${ICON.upload} Upload</button><button type="button" role="menuitem">${ICON.link} URL</button><button type="button" role="menuitem" onclick="s.mode='type';s.typed='';go('new')">${ICON.wand} Recipe<span class="new">new</span></button></div>`
+}
+function newScreen() {
+  const typed = `<label class="f" for="steps">What do you want done, and the steps to get there</label>
+    <textarea id="steps" rows="8" placeholder="The outcome on the first line, then one step per line" oninput="s.typed=this.value">${esc(s.typed)}</textarea>
+    <p class="meta">Write it the way you'd tell a person. <a href="#" onclick="s.typed=SAMPLE_TYPED;render();return false">Fill in an example</a></p>
+    <div class="row-end"><button type="button" onclick="go('recipes')">Cancel</button><button type="button" class="primary" onclick="fromTyped()">${ICON.wand} Make recipe</button></div>${s.error ? `<p class="meta" role="alert" style="color:var(--ui-text)">${esc(s.error)}</p>` : ''}`
+  const image = `<div class="drop"><p>${ICON.upload} Drop a screenshot or a photo of steps or tips</p><label class="f" for="img" style="display:inline">Choose image </label><input id="img" type="file" accept="image/*" onchange="fromImage(this.files[0])"><p class="meta">Or <a href="#" onclick="fromImage();return false">use the sample: a screenshot of six Naukri profile tips</a></p><p class="meta">(Prototype: any image gives the Naukri recipe.)</p></div>
+    <div class="row-end"><button type="button" onclick="go('recipes')">Cancel</button></div>`
+  return `<section class="card"><h2>${ICON.wand} New recipe</h2><div class="body">
+    <div class="tabs" role="tablist"><button type="button" role="tab" class="${s.mode === 'type' ? 'on' : ''}" onclick="s.mode='type';s.error='';render()">Type the steps</button><button type="button" role="tab" class="${s.mode === 'image' ? 'on' : ''}" onclick="s.mode='image';s.error='';render()">From an image</button></div>
+    ${s.mode === 'type' ? typed : image}</div></section>`
+}
+function fromTyped() {
+  if (s.typed.trim().split('\n').filter(Boolean).length < 2) { s.error = 'Add the outcome and at least one step.'; return render() }
+  s.error = ''; s.draft = newRecipe(generate(s.typed)); go('review')
+}
+function fromImage(file) {
+  s.imageSrc = file ? URL.createObjectURL(file) : IMAGE
+  s.screen = 'reading'; render()
+  setTimeout(() => { s.draft = newRecipe(NAUKRI()); go('review') }, 1600)
+}
+const reading = () => `<section class="card"><h2>${ICON.wand} New recipe</h2><div class="body"><div class="shot"><img src="${esc(s.imageSrc)}" alt="Your image"></div><p style="text-align:center"><span class="spin"></span> Reading the image and checking your notes for what it needs…</p></div></section>`
+const review = () => noteCard(s.draft, `<div class="row-end"><span class="meta" style="margin-right:auto">Made from ${s.draft.source === 'image' ? 'your image' : 'your steps'}. Nothing runs until you press Run.</span><button type="button" onclick="s.draft=null;go('recipes')">Discard</button><button type="button" class="primary" onclick="s.recipes.unshift(s.draft);s.openId=s.draft.id;s.draft=null;go('recipe')">Save recipe</button></div>`)
+function recipesList() {
+  const items = s.recipes.map((r) => `<div class="item"><span class="chip" title="${r.facts.tool.value}">${ICON[TOOLS[r.facts.tool.value]]}</span><span class="t"><a onclick="s.openId='${r.id}';go('recipe')">${esc(r.title)}</a><br><span class="meta">${repeating(r).length ? `Every ${esc(r.facts.day.value)} · ` : ''}${esc(r.lastRun)}</span></span>${ib('play', `Run ${r.title}`, `s.openId='${r.id}';go('recipe');startRun()`)}</div>`).join('')
+  return `<section class="card"><h2>${ICON.book} Recipes</h2><div class="list">${items || '<p class="empty" style="padding:12px 20px">No recipes yet. Use + then Recipe.</p>'}</div></section>`
+}
+function recipeMd(r) {
+  const fill = (t) => t.replace(/\{(\w+)\}/g, (_, n) => r.facts[n]?.value || `<ask: ${r.facts[n]?.label}>`)
+  const kindTag = (st) => `${KINDS[st.kind].label}${st.kind === 'repeat' ? `, every ${r.facts.day.value}${st.changes ? ', asks first' : ''}` : ''}`
+  return `# ${r.title}\n\nOutcome: ${r.outcome}\nTool: ${r.facts.tool.value}\n\n## Steps\n${r.steps.map((st, i) => `${i + 1}. [${kindTag(st)}] ${cap(fill(st.say))}`).join('\n')}\n\nAsk before any step that changes something. Never do a "You do this" step: never read or type one-time codes, passwords or verification; check its state and tell the user.`
+}
+function recipeScreen() {
+  const r = current(), rep = repeating(r)
+  const runA = `<p class="meta">You run it yourself in a terminal; Commonplace hands Claude Code the recipe file. Repeats need Commonplace to start the run, so they only work with variant B.</p>
+    <pre class="code">${esc(`claude --chrome "Follow the recipe in ~/Commonplace/recipes/${r.id}.md"`)}</pre>
+    <div class="row-end" style="justify-content:flex-start"><button type="button" class="primary" onclick="s.copied=true;render()">${ICON.copy} ${s.copied ? 'Copied' : 'Copy command'}</button></div>`
+  const runB = s.run ? runLog(r) : `<div class="row-end" style="justify-content:flex-start"><button type="button" class="primary" onclick="startRun()">${ICON.play} Run now</button>${rep.length ? `<button type="button" onclick="startRun(true)">${ICON.repeat} Try next ${esc(r.facts.day.value)}'s run now</button>` : ''}<span class="meta">${esc(r.lastRun)}</span></div>`
+  return noteCard(r, `<h3>Run with Claude Code</h3>
+    <div class="vtabs" role="tablist" aria-label="Run variants"><button type="button" class="${s.variant === 'A' ? 'on' : ''}" onclick="s.variant='A';render()">Variant A: copy a command</button><button type="button" class="${s.variant === 'B' ? 'on' : ''}" onclick="s.variant='B';render()">Variant B: run from Commonplace</button></div>
+    ${s.variant === 'A' ? runA : runB}
+    <div class="row-end">${ib('bin', 'Delete recipe', `s.recipes=s.recipes.filter(x=>x.id!=='${r.id}');go('recipes')`)}<button type="button" onclick="go('recipes')">Back to recipes</button></div>`)
+}
+
+// --- Fake run (as v2): one step every 0.9 s; steps that change something wait for Allow; a you-do-this step checks, then waits.
+function runLog(r) {
+  const run = s.run
+  if (run.status === 'needs') return `${question(r, 'Before the first run: ')}<button type="button" onclick="s.run=null;render()">Cancel</button>`
+  const items = r.steps.map((st, i) => {
+    const inRun = !run.only || run.only.includes(i)
+    const cls = !inRun ? 'skip' : run.todo.includes(i) ? 'todo' : i < run.at ? 'done' : i === run.at && run.status !== 'finished' ? (run.status === 'stopped' ? 'stop' : 'now') : 'wait'
+    const here = i === run.at, text = cap(plain(r, st.say))
+    const ask = here && run.status === 'asking' ? `<div class="ask" role="alertdialog" aria-label="Claude Code is asking"><b>${ICON.hand} Claude Code wants to: ${text}</b><p class="meta">In the browser it is driving, using your existing sign-in.${st.kind === 'repeat' ? ` This step repeats every ${esc(r.facts.day.value)} and asks you every time.` : ''}</p><button type="button" class="primary" onclick="answer(true)">Allow once</button> <button type="button" onclick="answer(false)">Deny and stop</button></div>` : ''
+    const you = here && run.status === 'you' ? `<div class="ask you" role="alertdialog" aria-label="You do this"><b>${ICON.user} You do this</b><p>${esc(st.check || 'The run does not do this step. Do it yourself, then tell the run.')}</p><button type="button" class="primary" onclick="youDone(true)">I've done it, check again</button> <button type="button" onclick="youDone(false)">Later: carry on without it</button></div>` : ''
+    const tag = cls === 'todo' ? ' <span class="meta">(left for you)</span>' : !inRun ? ' <span class="meta">(not in this run)</span>' : cls === 'now' && run.status === 'running' ? ' <span class="spin"></span>' : ''
+    return `<li class="${cls}"><div class="st">${text}${tag}${ask}${you}</div></li>`
+  }).join('')
+  const todo = run.todo.map((i) => `<li>${cap(plain(r, r.steps[i].say))}</li>`).join('')
+  const rep = repeating(r)
+  const end = run.status === 'finished' ? `<p><b>Finished.</b> ${run.only ? `${esc(r.facts.day.value)}'s run: step ${run.only.map((i) => i + 1).join(', ')} done.` : `${r.steps.length - run.todo.length} of ${r.steps.length} steps done.`} ${r.steps.some((st) => /completeness/i.test(st.say)) && !run.only ? 'Profile completeness: 90% (mobile not verified).' : ''}</p>${todo ? `<p style="margin-bottom:0"><b>Left for you:</b></p><ul style="margin-top:0">${todo}</ul>` : ''}${rep.length ? `<p class="meta">Next: every ${esc(r.facts.day.value)}, 9:00; it asks you before any change, and waits under Recipes if you're away.</p>` : ''}`
+    : run.status === 'stopped' ? `<p><b>Stopped at step ${run.at + 1}:</b> you denied it. Nothing after it ran.</p>` : ''
+  return `<ol class="log">${items}</ol>${end}${['running', 'asking', 'you'].includes(run.status) ? `<button type="button" onclick="answer(false)">${ICON.x} Stop run</button>` : `<button type="button" onclick="startRun()">${ICON.play} Run again</button>`}`
+}
+function startRun(onlyRepeats) {
+  const r = current(), only = onlyRepeats ? repeating(r) : null
+  Object.assign(s, { variant: 'B', editing: null, picking: null })
+  s.run = { at: only ? only[0] : 0, only, status: missing(r).length ? 'needs' : 'running', allowed: [], todo: [], handled: [] }
+  render(); tick()
+}
+function tick() {
+  const r = current(), run = s.run
+  if (!run || run.status !== 'running') return
+  const st = r.steps[run.at]
+  if (asksBefore(st) && !run.allowed.includes(run.at)) { run.status = 'asking'; return render() }
+  if (st.kind === 'you' && !run.handled.includes(run.at)) { run.status = 'you'; return render() }
+  setTimeout(() => {
+    if (s.run !== run || run.status !== 'running') return
+    run.at++
+    while (run.only && run.at < r.steps.length && !run.only.includes(run.at)) run.at++
+    if (run.at >= r.steps.length) { run.status = 'finished'; r.lastRun = `Ran Thu 3 Dec 2026 · finished${run.todo.length ? `, ${run.todo.length} left for you` : ''}` }
+    render(); tick()
+  }, 900)
+}
+function answer(ok) {
+  const run = s.run
+  if (!ok) { run.status = 'stopped'; current().lastRun = `Ran Thu 3 Dec 2026 · stopped at step ${run.at + 1}`; return render() }
+  run.allowed.push(run.at); run.status = 'running'; render(); tick()
+}
+function youDone(done) { const run = s.run; run.handled.push(run.at); if (!done) run.todo.push(run.at); run.status = 'running'; render(); tick() }
+
+function render() {
+  document.getElementById('plus').innerHTML = ICON.plus
+  document.getElementById('gear').innerHTML = ICON.gear
+  document.getElementById('plus').setAttribute('aria-expanded', String(s.menu))
+  document.getElementById('menu').innerHTML = menu()
+  const tab = { recipe: 'recipes', new: 'recipes', review: 'recipes', reading: 'recipes' }[s.screen] || s.screen
+  document.querySelectorAll('nav a').forEach((a) => { a.className = a.dataset.s === tab ? 'on' : ''; a.onclick = () => go(a.dataset.s) })
+  const view = { recipes: recipesList, new: newScreen, reading, review, recipe: recipeScreen, inbox: () => '<p class="empty">Inbox, as today.</p>', notes: () => '<p class="empty">Notes, as today.</p>' }[s.screen]
+  document.getElementById('app').innerHTML = view()
+  const ed = document.getElementById('edit')
+  if (ed) { ed.focus(); ed.select?.() }
+  // After an edit, focus goes back to the part that was edited (as the note page's pencil focus).
+  else if (s.focusKey) document.querySelector(`[data-key="${s.focusKey}"]`)?.focus()
+  s.focusKey = null
+  document.getElementById('state').textContent = JSON.stringify(s, null, 1)
+}
+document.addEventListener('mousedown', (e) => {
+  if (s.menu && !document.getElementById('plus-wrap').contains(e.target)) { s.menu = false; render() }
+  if (s.picking !== null && !e.target.closest('.picker, .mark')) { s.picking = null; render() }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return
+  if (s.menu) { s.menu = false; render(); document.getElementById('plus').focus() }
+  if (s.picking !== null) { s.focusKey = `mark:${s.picking}`; s.picking = null; render() }
+})
+render()
+</script>
+</body>
+</html>
