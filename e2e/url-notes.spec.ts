@@ -17,15 +17,16 @@ async function openUrlDialog(page: Page): Promise<void> {
 }
 
 // E2E-001 (R-001, UF-001): + New on every screen, with Upload and URL; Escape and a click outside close it.
-test('E2E-001 + opens a menu with Upload and URL on the Inbox and Notes', async ({ page }) => {
+test('E2E-001 + opens a menu with Upload, URL and Saved on Instagram on the Inbox and Notes', async ({ page }) => {
   for (const screen of ['/#/inbox', '/#/notes']) {
     await page.goto(screen)
     await page.getByRole('button', { name: 'New', exact: true }).click()
     const menu = page.getByRole('menu')
     // Icons since 2026-12-03, so each item is found by its name, not by visible words.
-    await expect(menu.getByRole('menuitem')).toHaveCount(2)
-    await expect(menu.getByRole('menuitem').first()).toHaveAccessibleName(/Upload/)
-    await expect(menu.getByRole('menuitem').last()).toHaveAccessibleName(/URL/)
+    await expect(menu.getByRole('menuitem')).toHaveCount(3)
+    await expect(menu.getByRole('menuitem').nth(0)).toHaveAccessibleName(/Upload/)
+    await expect(menu.getByRole('menuitem').nth(1)).toHaveAccessibleName(/URL/)
+    await expect(menu.getByRole('menuitem').nth(2)).toHaveAccessibleName(/Saved on Instagram/)
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
   }

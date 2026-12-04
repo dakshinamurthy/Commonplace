@@ -24,6 +24,7 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read?: boolean // set by the store; a new draft is unread
+  tags?: string[] // what the draft arrived with, e.g. an Instagram item's author (instagram-import D-5)
 }
 
 export type Note = {

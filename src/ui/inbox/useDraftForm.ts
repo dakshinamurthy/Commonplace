@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 import { discardDraft } from '../../capture'
-import { type Draft, keepDraft } from '../../notes'
+import { type Draft, keepCategory, keepDraft, withoutCategory } from '../../notes'
 import { logFailure } from '../logFailure'
 import { reindexNote } from '../notes/noteSearch'
 import { routeHash } from '../routes'
@@ -13,7 +13,7 @@ const FAILED = 'Something went wrong, so nothing was changed. Please try again.'
 // The review form for one draft: what the reviewer typed, and the Keep and Discard actions. The
 // text and URLs start from what OCR found; a link's title and text from what its page said.
 export function useDraftForm(draft: Draft) {
-  const [values, setValues] = useState<DraftValues>(() => ({ tags: '', ...ocrValues(draft) }))
+  const [values, setValues] = useState<DraftValues>(() => ({ tags: withoutCategory(draft.tags).join(', '), ...ocrValues(draft) }))
   const [error, setError] = useState<string>()
   const [storageFull, setStorageFull] = useState(false)
   const setField = useOcrFill(draft, setValues)
@@ -21,7 +21,8 @@ export function useDraftForm(draft: Draft) {
   async function keep(): Promise<void> {
     setError(undefined)
     setStorageFull(false)
-    const edits = { ...values, tags: values.tags.split(','), urls: values.urls.split('\n') }
+    // A category tag is read-only (instagram-import D-8): what was typed, plus the draft's own.
+    const edits = { ...values, tags: keepCategory(draft.tags, values.tags.split(',')), urls: values.urls.split('\n') }
     try {
       const result = await keepDraft(draft.id, edits)
       if (result.ok) {

@@ -1,0 +1,44 @@
+feature: instagram-import
+request: "Integrate Instagram saved reels and posts into Commonplace as a feed, from Instagram's official data export (no login or scraping)."
+phases:
+  prototype:
+    status: completed
+    signed_off: v4
+    sha: e985b94090492b609be630bdaaa8b129f4d4c40ad27da409ce0dd58751c8bb5a
+    signed_off_note: "User said 'Go ahead' with v4 showing (2026-12-04)."
+    questions_answered:
+      - "Feeds screen import button: upload icon only, no 'Import export' text"
+    decisions:
+      - "Name: Saved on Instagram"
+      - "Entry point: + New menu only (no Feeds row)"
+      - "No preview: import straight to Inbox with a summary"
+      - "Category: Claude suggests one per item (AI-driven)"
+    open_questions_resolved:
+      - "Name: 'Saved on Instagram' (v2) or 'Instagram Export' (v3/v4)? v4 shows 'Instagram Export'; recommended 'Saved on Instagram'"
+      - "Entry point: + New menu item (A) or Feeds screen (B), or both? Not answered"
+      - "Preview before import, or straight to Inbox? Not answered"
+      - "Are caption-less drafts useful enough? Not answered"
+      - "How each item gets a category (user picks vs Claude suggests), needed by the next feature, micro-courses"
+    earlier_versions:
+      v1: 0fd5cb588ae83e046175242c17401a75025c048a276773de7d24afe429363a33
+      v2: 82bf975403b18a4caf0bb1a974e0b42e5e27d86f08f17af7ff888aaf17990b5d
+      v3: d5cc9c8e3862a776ea045b32df673010e82b188bc9475e3e483c67fca4d05076
+next_feature: "Micro-courses: story-style quick lessons built from tagged and categorised saved items (see prototype/feedback.md, v1 item 1)"
+  spec:
+    status: approved
+    file: feature-spec.md
+    ai_driven: false
+    score: 97/110
+    justification: Adequate (17/25)
+  design:
+    status: approved
+    file: technical-design.md
+    adr: docs/adr/0009-saved-instagram-items-come-from-the-official-export.md
+  plan:
+    status: approved
+    files: [user-flows.md, test-plan.md, tasks.md]
+    note: "No security-review.md; abuse flows taken from spec SC-001..003"
+  build:
+    status: done
+    tasks_done: [T-001, T-002, T-003, T-004]
+    checks: "lint, typecheck, vitest 318 passed, playwright 183 passed (dev + preview)"

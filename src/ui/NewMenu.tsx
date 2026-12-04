@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { HeaderMenu } from './HeaderMenu'
 import { Icon } from './Icon'
+import { InstagramDialog } from './InstagramDialog'
 import { UploadDialog } from './UploadDialog'
 import { UrlDialog } from './UrlDialog'
 
-// + (URL notes R-001, D-8; named "New" for screen readers): on every screen, a menu with Upload and
-// URL as a drop-down list, one row each with an icon and its name (2026-12-03), each its own flow so each can be tried and tested alone.
+// + (URL notes R-001, D-8; named "New" for screen readers): on every screen, a menu with Upload,
+// URL and Saved on Instagram (instagram-import R-001) as a drop-down list, one row each with an icon and its name (2026-12-03), each its own flow so each can be tried and tested alone.
+type Item = 'upload' | 'url' | 'instagram'
+
 export function NewMenu() {
-  const [dialog, setDialog] = useState<'upload' | 'url'>()
+  const [dialog, setDialog] = useState<Item>()
   return (
     <>
       <HeaderMenu icon="plus" label="New" primary>
@@ -22,11 +25,12 @@ export function NewMenu() {
       </HeaderMenu>
       {dialog === 'upload' && <UploadDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'url' && <UrlDialog onClose={() => setDialog(undefined)} />}
+      {dialog === 'instagram' && <InstagramDialog onClose={() => setDialog(undefined)} />}
     </>
   )
 }
 
-function MenuItems({ onChoose }: { onChoose: (item: 'upload' | 'url') => void }) {
+function MenuItems({ onChoose }: { onChoose: (item: Item) => void }) {
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => first.current?.focus(), [])
   return (
@@ -36,6 +40,9 @@ function MenuItems({ onChoose }: { onChoose: (item: 'upload' | 'url') => void })
       </button>
       <button type="button" role="menuitem" title="URL: a page, post or video" onClick={() => onChoose('url')}>
         <Icon name="link" /> URL
+      </button>
+      <button type="button" role="menuitem" title="Import saved reels and posts from Instagram's data export" onClick={() => onChoose('instagram')}>
+        <Icon name="download" /> Saved on Instagram
       </button>
     </div>
   )

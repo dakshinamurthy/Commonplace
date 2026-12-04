@@ -2,6 +2,7 @@ import type { Store } from './database.ts'
 import { decodedId } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
+import { importDrafts, importedDraftsOf } from './importDrafts.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
 import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
@@ -36,6 +37,7 @@ export const ROUTES: Route[] = [
   route('DELETE', '/links/:id/:id', async (store, [from, to]) => removeLink(store, from!, to!)),
   route('GET', '/drafts', (store) => listDrafts(store)),
   route('POST', '/drafts', (store, _, body) => saveDraft(store, body.draft as Draft, attachmentOf(body.attachment as WireAttachment | undefined))),
+  route('POST', '/drafts/import', (store, _, body) => importDrafts(store, importedDraftsOf(body))),
   route('PATCH', '/drafts/:id', async (store, [id], body) => ({ updated: await updateDraftIfExists(store, id!, body.fields as never) })),
   route('POST', '/drafts/:id/read', async (store, [id], body) => ({ updated: await setDraftRead(store, id!, body.read === true) })),
   route('POST', '/drafts/:id/keep', (store, [id], body) => keepDraft(store, id!, body.fields as never)),

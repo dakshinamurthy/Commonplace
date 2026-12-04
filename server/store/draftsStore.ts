@@ -14,13 +14,14 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read: boolean
+  tags?: string[] // what the draft arrived with (instagram-import D-5); old rows have none
 }
 export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>>
 export type Attachment = { id: string; mime: string; data: Uint8Array }
 
 const DRAFT_MISSING = { ok: false as const, reason: 'missing' as const, message: 'This draft no longer exists.' }
 
-const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, read,
+const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, read, tags,
   ${isoOf('captured_at')} AS captured_at FROM draft`
 
 function draftOf(row: Row): Draft {
@@ -35,6 +36,7 @@ function draftOf(row: Row): Draft {
     ocrStatus: row.ocr_status as Draft['ocrStatus'],
     capturedAt: String(row.captured_at),
     read: row.read === true,
+    tags: (row.tags as string[] | null) ?? [],
   }
 }
 
@@ -44,10 +46,10 @@ async function readDraft(tx: Tx, id: string): Promise<Draft | undefined> {
 }
 
 export async function writeDraft(tx: Tx, draft: Draft): Promise<void> {
-  await tx.run(`INSERT OR REPLACE INTO draft (id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, captured_at, read)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ, $10)`, [
+  await tx.run(`INSERT OR REPLACE INTO draft (id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, captured_at, read, tags)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ, $10, from_json($11, '["VARCHAR"]'))`, [
     draft.id, draft.source, draft.attachmentId ?? null, draft.title ?? null, draft.fetchStatus ?? null,
-    draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt, draft.read,
+    draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt, draft.read, JSON.stringify(draft.tags ?? []),
   ])
 }
 

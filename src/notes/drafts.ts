@@ -47,3 +47,11 @@ export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'tit
 export async function updateDraftIfExists(id: string, fields: Partial<DraftOcrFields>): Promise<boolean> {
   return (await store<{ updated: boolean }>('PATCH', `/drafts${idPath(id)}`, { fields })).updated
 }
+
+export type ImportDraftsResult = { ok: true; added: number; skipped: number } | StorageFull
+
+// Saves a batch of link drafts in one store transaction (instagram-import D-3). The store skips
+// links already in a draft or note, so the counts say what was new.
+export function importDrafts(drafts: Draft[]): Promise<ImportDraftsResult> {
+  return orStorageFull(() => store<ImportDraftsResult>('POST', '/drafts/import', { drafts }))
+}

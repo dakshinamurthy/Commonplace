@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS meta (key VARCHAR PRIMARY KEY, value VARCHAR NOT NULL
 -- cannot add a NOT NULL column with IF NOT EXISTS, so the writes are what keep it set.)
 ALTER TABLE note ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
+-- Tags a draft arrives with, such as an Instagram item's author and category (instagram-import D-5).
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS tags VARCHAR[] DEFAULT [];
 `
 
 // Every data table, children first, for Delete all. `meta` is left out on purpose: it holds the
