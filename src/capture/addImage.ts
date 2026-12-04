@@ -33,8 +33,18 @@ export async function addImage(file: File, queue: OcrQueue = sharedOcrQueue()): 
   const saved = await saveDraft({ id: draftId, source: 'screenshot', attachmentId, ocrText: '', urls: [], ocrStatus: 'pending', capturedAt }, image)
   if (!saved.ok) return saved
 
-  const job = queue.enqueue(draftId, image.data)
-  return { ok: true, draftId, ocrDone: finishOcr(draftId, job) }
+  return { ok: true, draftId, ocrDone: readScreenshotText(draftId, image.data, queue) }
+}
+
+// Whether another screenshot can be read now; when not, Sync leaves the image for the next Sync.
+export function canReadScreenshot(queue: OcrQueue = sharedOcrQueue()): boolean {
+  return queue.hasRoom()
+}
+
+// Reads a saved screenshot draft's text into it. Upload and folder Sync both end here, so a
+// screenshot from either lands in the inbox the same way. Never rejects.
+export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue()): Promise<void> {
+  return finishOcr(draftId, queue.enqueue(draftId, image))
 }
 
 // Writes the outcome into the draft. Nothing is written for a job that was cancelled or is stale

@@ -60,7 +60,7 @@ async function sync(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Sync folder' })).toHaveAttribute('aria-busy', 'false')
 }
 
-test('A folder added with + → Folder is read on Sync: reads its new files into unread notes, and never reads a file twice', async ({ page }) => {
+test('A folder added with + → Folder is read on Sync: markdown becomes an unread note, an image an inbox draft like an upload, and it never reads a file twice', async ({ page }) => {
   await page.goto('/#/you')
   await putFile(page, 'reading.md', text('# Reading list\n- https://duckdb.org/docs/\n'))
   await putFile(page, 'shot.png', PNG_1x1)
@@ -75,17 +75,25 @@ test('A folder added with + → Folder is read on Sync: reads its new files into
 
   // DoD-3: Sync reads it.
   await sync(page)
-  await expect(page.getByRole('status')).toHaveText(`Added 2 new notes from ${FOLDER}.`)
+  await expect(page.getByRole('status')).toHaveText(`Added 2 new items from ${FOLDER}.`)
   await expect(list.getByRole('listitem').filter({ hasText: 'Reading list' }).getByRole('img', { name: 'Unread' })).toBeVisible()
-  await expect(list.getByRole('listitem').filter({ hasText: 'shot.png' })).toBeVisible()
-  await expect(page.getByRole('navigation').getByRole('link', { name: /^You/ })).toHaveText('You (2)')
+  // The image takes the upload's path: a screenshot draft in the inbox, its text read by OCR.
+  await expect(page.getByRole('button', { name: 'Drafts (1)' })).toBeVisible()
+  await page.getByRole('button', { name: 'Drafts (1)' }).click()
+  await list.getByRole('button', { name: 'Untitled screenshot' }).click()
+  await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Discard' })).toBeVisible()
+  await expect(page.getByText('The text could not be read.')).toBeVisible() // OCR ran; a 1×1 image has no text
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^All/ }).click()
+  await expect(page.getByRole('navigation').getByRole('link', { name: /^You/ })).toHaveText('You (1)') // opening the draft marked it read, as with an upload
 
   // DoD-4: the same files are not read again, and only a new one is.
   await sync(page)
   await expect(page.getByRole('status')).toHaveText(`Nothing new in ${FOLDER}.`)
   await putFile(page, 'later.md', text('Written later'))
   await sync(page)
-  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
   await expect(list.getByRole('listitem').filter({ hasText: 'later' })).toBeVisible()
 
   // The folder and what was read both last through a reload: no new picker, nothing read twice.
@@ -109,7 +117,7 @@ test('when the browser no longer lets the app read the folder, Sync asks for per
 
   await setBrowser(page, { grant: 'granted' })
   await sync(page)
-  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
   expect(await browser(page)).toMatchObject({ asked: 2, picks: 1 })
 })
 
@@ -141,7 +149,7 @@ test('after a refusal, Choose another folder opens the picker and reads that fol
   await putFile(page, 'other.md', text('# From the other folder'))
   await setBrowser(page, { permission: 'granted' }) // a newly picked folder comes with access
   await page.getByRole('button', { name: 'Choose another folder' }).click()
-  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
   expect((await browser(page)).picks).toBe(2)
 })
 
@@ -150,14 +158,14 @@ test('two folders with the same name are two folders: each one is read', async (
   await putFile(page, 'same.md', text('# Same name, first folder'))
   await addFolder(page)
   await sync(page)
-  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
 
   // Choosing again gives a new folder id, though the picker returns a folder of the same name.
   await setBrowser(page, { permission: 'prompt', grant: 'denied' })
   await sync(page)
   await setBrowser(page, { permission: 'granted' })
   await page.getByRole('button', { name: 'Choose another folder' }).click()
-  await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
 })
 
 test('a file too large to read is named, and the files after it are still read', async ({ page }) => {
@@ -166,7 +174,7 @@ test('a file too large to read is named, and the files after it are still read',
   await putFile(page, 'b-small.md', text('# Small'))
   await addFolder(page)
   await sync(page)
-  await expect(page.getByRole('alert')).toHaveText(`Added 1 new note from ${FOLDER}. Not read: a-huge.md: Markdown files over 1 MB are not read.`)
+  await expect(page.getByRole('alert')).toHaveText(`Added 1 new item from ${FOLDER}. Not read: a-huge.md: Markdown files over 1 MB are not read.`)
   await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem').filter({ hasText: 'Small' })).toBeVisible()
 })
 

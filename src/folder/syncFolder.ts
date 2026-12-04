@@ -1,4 +1,4 @@
-import { logFailure } from '../capture'
+import { BUSY_MESSAGE, canReadScreenshot, logFailure, readScreenshotText } from '../capture'
 import { addFolderFile, newFolderPaths } from '../notes'
 import type { ChosenFolder } from './folderAccess'
 import { folderNote, isFolderFile } from './folderNote'
@@ -10,7 +10,10 @@ import { folderNote, isFolderFile } from './folderNote'
 // files after it are still read.
 
 export type Skipped = { name: string; reason: string }
-export type SyncResult = { folder: string; added: string[]; skipped: Skipped[] }
+// `added` are new markdown notes; `drafts` are new screenshots waiting in the inbox for review,
+// and `ocrDone` settles when their text has been read (as an upload's does; never rejects).
+export type SyncResult = { folder: string; added: string[]; drafts: string[]; skipped: Skipped[]; ocrDone: Promise<void>[] }
+type Read = { noteId?: string; draftId?: string; ocrDone?: Promise<void> }
 
 const COULD_NOT_READ = 'Could not read this file.'
 
@@ -22,12 +25,16 @@ async function filesIn({ folder, id }: ChosenFolder): Promise<Map<string, FileSy
   return files
 }
 
-// The new note's id, or why the file was not read.
-async function readOne(path: string, entry: FileSystemFileHandle, now: string): Promise<string | Skipped | undefined> {
+// The new note's or draft's id, or why the file was not read. An image takes the upload's path
+// from here: a pending screenshot draft, then OCR fills in its text (readScreenshotText).
+async function readOne(path: string, entry: FileSystemFileHandle, now: string): Promise<Read | Skipped> {
   try {
     const made = await folderNote(await entry.getFile(), now)
     if (!made.ok) return { name: entry.name, reason: made.reason }
-    return await addFolderFile(path, made.note, made.image)
+    if (made.image && !canReadScreenshot()) return { name: entry.name, reason: BUSY_MESSAGE }
+    const added = await addFolderFile(path, made.note, made.image)
+    if (!added.draftId || !made.image) return added
+    return { ...added, ocrDone: readScreenshotText(added.draftId, made.image.data) }
   } catch (failure) {
     logFailure('Could not read a folder file.', failure)
     return { name: entry.name, reason: COULD_NOT_READ }
@@ -36,12 +43,14 @@ async function readOne(path: string, entry: FileSystemFileHandle, now: string): 
 
 export async function syncFolder(chosen: ChosenFolder): Promise<SyncResult> {
   const files = await filesIn(chosen)
-  const result: SyncResult = { folder: chosen.folder.name, added: [], skipped: [] }
+  const result: SyncResult = { folder: chosen.folder.name, added: [], drafts: [], skipped: [], ocrDone: [] }
   const now = new Date().toISOString()
   for (const path of await newFolderPaths([...files.keys()])) {
     const outcome = await readOne(path, files.get(path)!, now)
-    if (typeof outcome === 'string') result.added.push(outcome)
-    else if (outcome) result.skipped.push(outcome)
+    if ('reason' in outcome) result.skipped.push(outcome)
+    if ('noteId' in outcome && outcome.noteId) result.added.push(outcome.noteId)
+    if ('draftId' in outcome && outcome.draftId) result.drafts.push(outcome.draftId)
+    if ('ocrDone' in outcome && outcome.ocrDone) result.ocrDone.push(outcome.ocrDone)
   }
   return result
 }

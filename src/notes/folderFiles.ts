@@ -8,11 +8,13 @@ export async function newFolderPaths(paths: string[]): Promise<string[]> {
   return (await store<{ paths: string[] }>('POST', '/folder/new', { paths })).paths
 }
 
-// Adds the note made from one folder file, with its image if it has one, and records the path as
-// read. The store gives the note its id and returns it; undefined when the path was already read,
-// so nothing is written twice.
-export async function addFolderFile(path: string, note: Note, image?: { id: string; mime: string; data: Blob }): Promise<string | undefined> {
+export type FolderFileAdded = { noteId?: string; draftId?: string }
+
+// Adds what one folder file becomes and records the path as read: a markdown note, or for an
+// image a screenshot draft like an upload's. The store makes the id and returns it; neither id
+// when the path was already read, so nothing is written twice.
+export async function addFolderFile(path: string, note: Note, image?: { id: string; mime: string; data: Blob }): Promise<FolderFileAdded> {
   const attachment = image && { mime: image.mime, base64: await base64Of(image.data) }
   const { title, text, tags, urls, source } = note
-  return (await store<{ noteId?: string }>('POST', '/folder/files', { path, note: { title, text, tags, urls, source }, attachment })).noteId
+  return store<FolderFileAdded>('POST', '/folder/files', { path, note: { title, text, tags, urls, source }, attachment })
 }

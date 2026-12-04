@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { counts, deleteAll } from './adminStore.ts'
 import { Store } from './database.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
+import { listDrafts } from './draftsStore.ts'
 import { listNotes, readNoteById, writeNote } from './notesStore.ts'
 import { SCHEMA } from './schema.ts'
 
@@ -48,6 +49,16 @@ test('a file is read once: its note is added unread, and the same path again add
   const notes = await listNotes(store)
   expect(notes.map((note) => [note.id, note.source, note.read])).toEqual([[noteId, 'markdown', false]])
   expect(notes[0]?.urls).toEqual(['https://duckdb.org/'])
+  store.close()
+})
+
+test('an image lands in the inbox as an unread screenshot draft waiting for OCR, as an upload does', async () => {
+  const store = await Store.open(':memory:')
+  const { draftId, noteId } = await addFolderFile(store, screenshotFile('folder-1/shot.png'))
+  expect(noteId).toBeUndefined()
+  expect(await listNotes(store)).toEqual([])
+  expect(await listDrafts(store)).toMatchObject([{ id: draftId, source: 'screenshot', ocrStatus: 'pending', ocrText: '', read: false }])
+  expect(await addFolderFile(store, screenshotFile('folder-1/shot.png'))).toEqual({})
   store.close()
 })
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { askAccess, checkAccess, type ChosenFolder, chooseFolder, type SyncResult, syncFolder } from '../folder'
 import { Icon } from './Icon'
 import { logFailure } from './logFailure'
+import { notifyDraftsChanged } from './inbox/useDrafts'
 import { reindexNote } from './notes/noteSearch'
 
 // What the last Sync said, and whether to offer choosing another folder.
@@ -87,6 +88,8 @@ function useHasFolder(): [boolean, () => Promise<void>] {
 async function syncAndSay(chosen: ChosenFolder): Promise<Outcome> {
   const result = await syncFolder(chosen)
   await Promise.all(result.added.map((id) => reindexNote(id)))
+  if (result.drafts.length > 0) notifyDraftsChanged()
+  for (const done of result.ocrDone) void done.then(notifyDraftsChanged)
   return { kind: result.skipped.length > 0 ? 'alert' : 'status', text: summaryOf(result) }
 }
 
@@ -110,8 +113,9 @@ async function pickedFolder(): Promise<ChosenFolder | Outcome> {
   return (await chooseFolder()) ?? { kind: 'status', text: 'No folder chosen.' }
 }
 
-function summaryOf({ folder, added, skipped }: SyncResult): string {
-  const read = added.length === 0 ? `Nothing new in ${folder}.` : `Added ${added.length} new ${added.length === 1 ? 'note' : 'notes'} from ${folder}.`
+function summaryOf({ folder, added, drafts, skipped }: SyncResult): string {
+  const count = added.length + drafts.length
+  const read = count === 0 ? `Nothing new in ${folder}.` : `Added ${count} new ${count === 1 ? 'item' : 'items'} from ${folder}.`
   const refused = skipped.map((file) => `${file.name}: ${file.reason}`).join(' ')
   return refused ? `${read} Not read: ${refused}` : read
 }
