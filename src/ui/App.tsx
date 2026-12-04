@@ -7,6 +7,7 @@ import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
 import { Notes } from './notes/Notes'
+import { Recipes } from './recipes/Recipes'
 import { type Route, routeHash, useRoute } from './routes'
 import { Settings } from './settings/Settings'
 
@@ -15,6 +16,7 @@ import { Settings } from './settings/Settings'
 const TABS = [
   { label: 'Inbox', screen: 'inbox' },
   { label: 'Notes', screen: 'notes' },
+  { label: 'Recipes', screen: 'recipes' },
 ] as const
 
 // D-24: shown on every screen, because anyone using this browser profile can read the notes. URL
@@ -92,6 +94,7 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
 
 function Screen({ route }: { route: Route }) {
   if (route.screen === 'inbox') return <Inbox />
+  if (route.screen === 'recipes') return <Recipes />
   // One component for both routes, so the search keeps its query while a note is opened beside it.
   if (route.screen === 'notes') return <Notes selectedId={undefined} />
   if (route.screen === 'note') return <Notes selectedId={route.id} />

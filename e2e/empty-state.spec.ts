@@ -30,13 +30,15 @@ test.describe('E2E-014 first-use empty states', () => {
     })
   }
 
-  test('the two tabs navigate between the screens, and Graph is hidden in this version', async ({ page }) => {
+  test('the three tabs navigate between the screens, and Graph is hidden in this version', async ({ page }) => {
     await page.goto('/')
     const nav = page.getByRole('navigation')
 
-    await expect(nav.getByRole('link')).toHaveText(['Inbox', 'Notes'])
+    await expect(nav.getByRole('link')).toHaveText(['Inbox', 'Notes', 'Recipes'])
     await nav.getByRole('link', { name: 'Notes' }).click()
     await expect(page).toHaveURL(/#\/notes$/)
+    await nav.getByRole('link', { name: 'Recipes' }).click()
+    await expect(page).toHaveURL(/#\/recipes$/)
     await nav.getByRole('link', { name: 'Inbox' }).click()
     await expect(page).toHaveURL(/#\/inbox$/)
   })

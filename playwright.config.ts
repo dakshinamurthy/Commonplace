@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 const DEV_URL = 'http://localhost:5173'
 const PREVIEW_URL = 'http://localhost:4173'
 // The demo's files belong to the `demo` projects only; the other two projects must not pick them up.
+// Recipe runs start Claude Code; tests use a stand-in so they run offline and touch no real site.
+const FAKE_CLAUDE = { COMMONPLACE_CLAUDE: new URL('./e2e/fixtures/fake-claude.mjs', import.meta.url).pathname }
 const DEMO_FILES = /demo\.(spec|setup)\.ts/
 
 // `dev` is the quick loop on the Vite dev server; `preview` runs the production build, the only
@@ -37,11 +39,13 @@ export default defineConfig({
     {
       command: 'npm run dev -- --port 5173',
       url: DEV_URL,
+      env: FAKE_CLAUDE,
       reuseExistingServer: !process.env.CI,
     },
     {
       command: 'npm run build && npx vite preview --port 4173',
       url: PREVIEW_URL,
+      env: FAKE_CLAUDE,
       reuseExistingServer: !process.env.CI,
     },
   ],
