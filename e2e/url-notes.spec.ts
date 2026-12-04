@@ -23,9 +23,10 @@ test('E2E-001 + opens a menu with Upload and URL on the Inbox and Notes', async 
     await page.getByRole('button', { name: 'New', exact: true }).click()
     const menu = page.getByRole('menu')
     // Icons since 2026-12-03, so each item is found by its name, not by visible words.
-    await expect(menu.getByRole('menuitem')).toHaveCount(2)
-    await expect(menu.getByRole('menuitem').first()).toHaveAccessibleName(/Upload/)
-    await expect(menu.getByRole('menuitem').last()).toHaveAccessibleName(/URL/)
+    await expect(menu.getByRole('menuitem')).toHaveCount(3)
+    await expect(menu.getByRole('menuitem').nth(0)).toHaveAccessibleName(/Upload/)
+    await expect(menu.getByRole('menuitem').nth(1)).toHaveAccessibleName(/URL/)
+    await expect(menu.getByRole('menuitem').nth(2)).toHaveAccessibleName(/Folder/)
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
   }

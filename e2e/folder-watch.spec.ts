@@ -49,19 +49,31 @@ const text = (value: string) => Buffer.from(value).toString('base64')
 const browser = (page: Page) => page.evaluate(() => (window as unknown as { folderTest: Browser }).folderTest)
 const setBrowser = (page: Page, change: Partial<Browser>) => page.evaluate((c) => Object.assign((window as unknown as { folderTest: Browser }).folderTest, c), change)
 
+// + → Folder: the only way to add the folder Sync reads.
+async function addFolder(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Folder' }).click()
+}
+
 async function sync(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Sync folder' }).click()
   await expect(page.getByRole('button', { name: 'Sync folder' })).toHaveAttribute('aria-busy', 'false')
 }
 
-test('Sync asks for a folder once, reads its new files into unread notes, and never reads a file twice', async ({ page }) => {
+test('A folder added with + → Folder is read on Sync: reads its new files into unread notes, and never reads a file twice', async ({ page }) => {
   await page.goto('/#/you')
   await putFile(page, 'reading.md', text('# Reading list\n- https://duckdb.org/docs/\n'))
   await putFile(page, 'shot.png', PNG_1x1)
   await putFile(page, 'ignore.txt', text('not a note'))
   const list = page.getByRole('list', { name: 'You' })
 
-  // DoD-1, DoD-3: no folder yet, so Sync asks for one, then reads it.
+  // DoD-1: Sync is off until a folder is added with + → Folder, and adding one reads nothing yet.
+  await expect(page.getByRole('button', { name: 'Sync folder' })).toBeDisabled()
+  await addFolder(page)
+  await expect(page.getByRole('status')).toHaveText(`Watching ${FOLDER}. Click Sync to read it.`)
+  await expect(list.getByRole('listitem')).toHaveCount(0)
+
+  // DoD-3: Sync reads it.
   await sync(page)
   await expect(page.getByRole('status')).toHaveText(`Added 2 new notes from ${FOLDER}.`)
   await expect(list.getByRole('listitem').filter({ hasText: 'Reading list' }).getByRole('img', { name: 'Unread' })).toBeVisible()
@@ -86,7 +98,7 @@ test('Sync asks for a folder once, reads its new files into unread notes, and ne
 
 test('when the browser no longer lets the app read the folder, Sync asks for permission', async ({ page }) => {
   await page.goto('/#/you')
-  await sync(page) // chooses the folder
+  await addFolder(page)
   await putFile(page, 'new.md', text('# After a while'))
   await setBrowser(page, { permission: 'prompt', grant: 'denied' })
 
@@ -104,6 +116,7 @@ test('when the browser no longer lets the app read the folder, Sync asks for per
 test('a file that cannot become a note is named, and is tried again on the next Sync', async ({ page }) => {
   await page.goto('/#/you')
   await putFile(page, 'fake.png', text('not an image'))
+  await addFolder(page)
   await sync(page)
   await expect(page.getByRole('alert')).toHaveText(`Nothing new in ${FOLDER}. Not read: fake.png: File must be a PNG, JPEG or WebP under 10 MB`)
   await sync(page)
@@ -113,13 +126,14 @@ test('a file that cannot become a note is named, and is tried again on the next 
 test('a browser that cannot open folders says so', async ({ page }) => {
   await page.addInitScript(() => Reflect.deleteProperty(window, 'showDirectoryPicker'))
   await page.goto('/#/you')
-  await sync(page)
+  await addFolder(page)
   await expect(page.getByRole('alert')).toHaveText('This browser cannot open folders. Use Chrome or Edge.')
+  await expect(page.getByRole('button', { name: 'Sync folder' })).toBeDisabled()
 })
 
 test('after a refusal, Choose another folder opens the picker and reads that folder', async ({ page }) => {
   await page.goto('/#/you')
-  await sync(page)
+  await addFolder(page)
   await setBrowser(page, { permission: 'prompt', grant: 'denied' })
   await sync(page)
   await expect(page.getByRole('alert')).toHaveText('Commonplace needs your permission to read the folder.')
@@ -134,6 +148,7 @@ test('after a refusal, Choose another folder opens the picker and reads that fol
 test('two folders with the same name are two folders: each one is read', async ({ page }) => {
   await page.goto('/#/you')
   await putFile(page, 'same.md', text('# Same name, first folder'))
+  await addFolder(page)
   await sync(page)
   await expect(page.getByRole('status')).toHaveText(`Added 1 new note from ${FOLDER}.`)
 
@@ -149,16 +164,18 @@ test('a file too large to read is named, and the files after it are still read',
   await page.goto('/#/you')
   await putFile(page, 'a-huge.md', text('x'.repeat(1024 * 1024 + 1)))
   await putFile(page, 'b-small.md', text('# Small'))
+  await addFolder(page)
   await sync(page)
   await expect(page.getByRole('alert')).toHaveText(`Added 1 new note from ${FOLDER}. Not read: a-huge.md: Markdown files over 1 MB are not read.`)
   await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem').filter({ hasText: 'Small' })).toBeVisible()
 })
 
-test('cancelling the folder picker reads nothing and says so', async ({ page }) => {
+test('cancelling the folder picker adds no folder and says so', async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(window, { showDirectoryPicker: () => Promise.reject(new DOMException('The user aborted a request.', 'AbortError')) })
   })
   await page.goto('/#/you')
-  await sync(page)
+  await addFolder(page)
   await expect(page.getByRole('status')).toHaveText('No folder chosen.')
+  await expect(page.getByRole('button', { name: 'Sync folder' })).toBeDisabled()
 })
