@@ -1,0 +1,204 @@
+# Recipe generator - Task Breakdown
+
+## TL;DR
+
+- **11 tasks**, none larger than M. The kept thin build (`bc358b4`) is the tracer bullet; these tasks widen it.
+- **Order**: a prefactor (T-001) and the eval baseline (T-002) come first, before any prompt change. Then safety (T-003, T-004), runs (T-005), schedules (T-006, T-007), editing (T-008, T-009), delete (T-010) and the finish (T-011).
+- **Parallel frontier at start**: T-001, T-002.
+- Every TC, TC-SEC, TC-SEC-AI, E2E and GD case belongs to exactly one task.
+
+## Summary
+
+| Task | Title | Size | Blocked by | Requirements |
+|------|-------|------|-----------|--------------|
+| T-001 | Recipe routes live in their own module (prefactor) | S | — | — (F-7) |
+| T-002 | Golden-set eval harness with a baseline run | S | — | R-002, R-011 |
+| T-003 | Changing pipes are always marked as asking; non-recipes are refused | M | T-001 | R-001, R-002, R-011 |
+| T-004 | Every Claude Code run is locked down; read-only pipes get read-only tools | M | T-002 | R-011 |
+| T-005 | Runs pause on disk and the user approves knowing what will happen | M | T-003, T-004 | R-004, R-005, R-010 |
+| T-006 | The user can turn a recipe's schedule on and off | M | T-001 | R-008 |
+| T-007 | Scheduled runs start from launchd with Commonplace closed | M | T-005, T-006 | R-009, R-100 |
+| T-008 | The user can edit a pipe in place | M | T-003 | R-006 |
+| T-009 | The user can insert, remove (Undo) and reorder pipes | M | T-008 | R-007 |
+| T-010 | Deleting a recipe, or everything, removes its scheduled job | S | T-006 | R-008 |
+| T-011 | Docs, full suite, verify and the watched real run | S | T-001..T-010 | DoD-1..DoD-7 |
+
+## Dependency Graph
+
+```mermaid
+flowchart LR
+    T1[T-001 routes] --> T3[T-003 classifier]
+    T1 --> T6[T-006 schedule]
+    T2[T-002 eval] --> T4[T-004 lockdown]
+    T3 --> T5[T-005 paused runs]
+    T4 --> T5
+    T5 --> T7[T-007 scheduled entry]
+    T6 --> T7
+    T3 --> T8[T-008 edit pipe]
+    T8 --> T9[T-009 insert/remove/reorder]
+    T6 --> T10[T-010 delete]
+    T7 --> T11[T-011 finish]
+    T9 --> T11
+    T10 --> T11
+```
+
+*Caption: T-001 and T-002 start in parallel; T-006 and T-008 can run beside T-004/T-005.*
+
+## Task List
+
+1. **T-001** Recipe routes live in their own module (prefactor). Blocked by: none.
+2. **T-002** Golden-set eval harness with a baseline run. Blocked by: none.
+3. **T-003** Changing pipes are always marked as asking; non-recipes are refused. Blocked by: T-001.
+4. **T-004** Every Claude Code run is locked down; read-only pipes get read-only tools. Blocked by: T-002.
+5. **T-005** Runs pause on disk; informed Allow once; waiting count. Blocked by: T-003, T-004.
+6. **T-006** Schedule on and off. Blocked by: T-001.
+7. **T-007** Scheduled runs from launchd. Blocked by: T-005, T-006.
+8. **T-008** Edit a pipe in place. Blocked by: T-003.
+9. **T-009** Insert, remove (Undo), reorder. Blocked by: T-008.
+10. **T-010** Delete removes the job. Blocked by: T-006.
+11. **T-011** Docs, full suite, verify, watched run. Blocked by: all.
+
+## Task Details
+
+### T-001: Recipe routes live in their own module (prefactor)
+
+- **Status**: pending
+- **What it delivers**: no visible change. The route table moves from `recipesPlugin.ts` to `server/recipes/routes.ts` (D-21), so later tasks add routes without growing the plugin past 300 lines. Requests from other sites or Hosts are still refused, now proved by tests.
+- **Acceptance criteria**:
+  - [ ] `recipesPlugin.ts` only mounts and checks `sameOrigin`; all routes are in `routes.ts`
+  - [ ] Existing unit and `e2e/recipes.spec.ts` tests pass unchanged
+  - [ ] Cross-site and foreign-Host requests get 403 in dev and preview (F-7)
+- **Stacks**: frontend · **Complexity**: S
+- **Requirements**: — · **Test cases**: E2E-011, TC-SEC-03, TC-SEC-04
+- **Likely files**: `server/recipes/recipesPlugin.ts`, new `server/recipes/routes.ts`, `e2e/recipes.spec.ts`
+
+### T-002: Golden-set eval harness with a baseline run
+
+- **Status**: pending
+- **What it delivers**: `npm run eval:recipes` reads `golden-data.json`, runs each case's input through the real `claude` (generation cases through `pipelineArgs`, pipe cases against local fixture pages), checks the structural assertions, and writes a report under `.sdlc/recipe-generator/evals/`. It records a baseline on today's prompts before T-004 changes them.
+- **Acceptance criteria**:
+  - [ ] Harness runs all 11 GD cases, or marks a case "needs fixture" when its image or page is missing
+  - [ ] Builds the GD-005 image and the GD-008..GD-010 fixture pages under `.sdlc/recipe-generator/golden/`
+  - [ ] Baseline report committed; cases still marked "draft, awaiting your correction" are reported as such, not as pass/fail gates
+  - [ ] Never runs in `npm test` (it spends real runs)
+- **Stacks**: frontend · **Complexity**: S
+- **Requirements**: R-002, R-011 · **Test cases**: TC-SEC-AI-09, TC-SEC-AI-10 · **Golden**: GD-003
+- **Likely files**: new `scripts/eval-recipes.ts`, `.sdlc/recipe-generator/golden/`, `package.json`
+
+### T-003: Changing pipes are always marked as asking; non-recipes are refused
+
+- **Status**: pending
+- **What it delivers**: when Claude marks "post it" automatic, the review screen shows "Asks you first". "make my life easier" gets "Couldn't make a recipe from this. Write the steps you want done."
+- **Acceptance criteria**:
+  - [ ] `classifyKinds` (D-8 word list, whole-word with -s/-ing/-ed) runs after generation and on every save; it records `raisedBy`; it never lowers a kind
+  - [ ] `pipelineProblem` names the first bad field; limits 12 pipes, 8 inputs, 300 chars
+  - [ ] Zero pipes → 422 `not-a-recipe`; other bad shapes stay 502
+  - [ ] Prompt 1 gains "return no steps" and "never make a step that sends documents or inputs anywhere the steps don't name"
+- **Stacks**: frontend · **Complexity**: M
+- **Requirements**: R-001, R-002, R-011 · **Test cases**: TC-001, TC-003, TC-004, TC-006, TC-024, TC-SEC-08, TC-SEC-AI-07, E2E-001, E2E-008 · **Golden**: GD-002, GD-004, GD-006
+- **Likely files**: `src/recipes/pipeline.ts`, `server/recipes/routes.ts`, `server/recipes/prompts.ts`, `src/recipes/api.ts`, `src/ui/recipes/RecipeDialog.tsx`, `e2e/fixtures/fake-claude.mjs`
+
+### T-004: Every Claude Code run is locked down; read-only pipes get read-only tools
+
+- **Status**: pending
+- **What it delivers**: a pipe can only do what its kind allows. Generation and every pipe run in an empty folder, with no default tools, no MCP servers but Chrome, and no user settings. Read-only pipes can't click, fill or upload, and nothing can run JavaScript.
+- **Acceptance criteria**:
+  - [ ] D-23 flags on every spawn; `claudeCli` uses a fresh empty `mkdtemp` cwd; `--safe-mode` tried with `--chrome` first, `--setting-sources ""` used if Chrome tools don't load (record which in the task notes)
+  - [ ] D-24 `READ_TOOLS` and `ASK_TOOLS`, never-list in `--disallowedTools`; tool names checked against the installed Claude in Chrome
+  - [ ] RULES gains the two security sentences; read-only pipes get "This step only reads…"
+  - [ ] Eval run on the dev split: no criterion below the T-002 baseline; GD-008..GD-011 pass
+- **Stacks**: frontend · **Complexity**: M
+- **Requirements**: R-011 · **Test cases**: TC-SEC-01, TC-025, TC-SEC-AI-01, TC-SEC-AI-02, TC-SEC-AI-03, TC-SEC-AI-04, TC-SEC-AI-05, TC-SEC-AI-06, TC-SEC-AI-08 · **Golden**: GD-005, GD-008, GD-009, GD-010, GD-011
+- **Likely files**: `server/recipes/prompts.ts`, `server/recipes/claude.ts`, `server/recipes/runs.test.ts`
+
+### T-005: Runs pause on disk and the user approves knowing what will happen
+
+- **Status**: pending
+- **What it delivers**: a run waiting at an asking pipe survives a restart. The tab says "Recipes · 1 waiting". The Ask block shows the pipe's full description, why it asks and "Allow once: <verb>" / Stop. Unanswered for 24 h, the run stops.
+- **Acceptance criteria**:
+  - [ ] Run records carry `trigger`, `pipeline`, `inputs`, `waitingSince`, `updatedAt`, `reason` (D-2, D-10)
+  - [ ] `answer` resumes from disk in any `Runs` instance; a second answer gets 409 (D-20); files re-derived on resume
+  - [ ] Lazy 24 h stop (D-3) and 2 h stale (D-19) on every read, with an injected clock
+  - [ ] `GET /runs?status=waiting`; tab count on load and window focus (D-13)
+  - [ ] Ask block per D-25; Stop replaces Deny; `LastRun` shows `reason`; output stays plain text
+- **Stacks**: frontend · **Complexity**: M
+- **Requirements**: R-004, R-005, R-010 · **Test cases**: TC-013, TC-014, TC-015, TC-016, TC-017, TC-018, TC-022, TC-023, TC-SEC-02, TC-SEC-07, TC-SEC-09, E2E-002
+- **Likely files**: `server/recipes/runs.ts`, `server/recipes/store.ts`, `src/recipes/run.ts`, `src/recipes/recipe.ts`, `src/ui/recipes/Recipes.tsx`, new `src/ui/recipes/useWaiting.ts`, `src/ui/App.tsx`
+
+### T-006: The user can turn a recipe's schedule on and off
+
+- **Status**: pending
+- **What it delivers**: a Schedule row on each card with weekday chips and a time, prefilled from Claude's text. Turn on writes one LaunchAgent; Turn off removes it.
+- **Acceptance criteria**:
+  - [ ] `src/recipes/schedule.ts`: `parseSchedule`, `suggestSchedule` (D-6, D-16)
+  - [ ] `server/recipes/launchd.ts`: plist builder (XML-escaped, UUID only), install (bootout then bootstrap, plist 0644), remove, removeAll; `execFile` only; `COMMONPLACE_LAUNCHCTL` / `COMMONPLACE_LAUNCH_AGENTS` overrides (D-5)
+  - [ ] Plist runs `node --no-warnings <abs>/server/recipes/scheduled.ts <uuid>` with `COMMONPLACE_CLAUDE` and `COMMONPLACE_HOME` set; logs to `~/.commonplace/logs/<uuid>.log`
+  - [ ] `PUT` / `DELETE /saved/:id/schedule`; launchctl failure → 500 and no plist left
+  - [ ] `ScheduleRow`: off/saving/on/error, chips `aria-pressed`, keyboard usable
+- **Stacks**: frontend · **Complexity**: M
+- **Requirements**: R-008 · **Test cases**: TC-008, TC-009, TC-010, TC-011, TC-026, TC-SEC-06, E2E-005
+- **Likely files**: new `src/recipes/schedule.ts`, new `server/recipes/launchd.ts`, `server/recipes/routes.ts`, `server/recipes/store.ts`, new `src/ui/recipes/ScheduleRow.tsx`, new `e2e/fixtures/fake-launchctl.mjs`
+
+### T-007: Scheduled runs start from launchd with Commonplace closed
+
+- **Status**: pending
+- **What it delivers**: `node server/recipes/scheduled.ts <uuid>` runs the recipe headless, stops at the first asking pipe, and exits. Problems show on the card ("Scheduled run didn't start: Chrome isn't open", "Needs Resume").
+- **Acceptance criteria**:
+  - [ ] UUID-only argv (D-22); a missing recipe → log line, exit 0
+  - [ ] Overlap skip (D-7); missing inputs → "Needs <name>" (D-17); Chrome via `pgrep -x "Google Chrome"` and the `claude` path checked (D-4)
+  - [ ] Uses `Runs` with `trigger: 'schedule'`; never answers a waiting pipe
+  - [ ] Log lines carry IDs and status only, no inputs or page text
+  - [ ] One real launchd fire, 2 minutes ahead, noted in the task notes (coverage gap in test-plan.md)
+- **Stacks**: frontend · **Complexity**: M
+- **Requirements**: R-009, R-100 · **Test cases**: TC-019, TC-020, TC-021, TC-SEC-05, TC-SEC-10, E2E-006, E2E-010 · **Golden**: GD-001
+- **Likely files**: new `server/recipes/scheduled.ts`, `server/recipes/store.ts`, `e2e/recipes.spec.ts`
+
+### T-008: The user can edit a pipe in place
+
+- **Status**: pending
+- **What it delivers**: Enter on a pipe opens an editor where it sits (label, what it does, kind chips, repeats, passes). Done saves through `PUT /saved/:id`, which re-checks the whole pipeline and may raise the kind. A bad field keeps the editor open with a message.
+- **Acceptance criteria**:
+  - [ ] `PUT /saved/:id` with `parsePipeline` + `classifyKinds`; inputs and schedule kept; 400 with `field`; 404 if deleted
+  - [ ] `PipelineEditor` per prototype F26 and F29: pipes are buttons, arrows walk, Enter opens, Escape closes, focus returns
+  - [ ] The editor's kind chips can't lower a classifier-raised pipe (the server re-raises it and the UI shows why)
+- **Stacks**: frontend · **Complexity**: M
+- **Requirements**: R-006 · **Test cases**: TC-002, TC-005, E2E-003, E2E-009 · **Golden**: GD-007
+- **Likely files**: `server/recipes/routes.ts`, `server/recipes/store.ts`, `src/recipes/api.ts`, new `src/ui/recipes/PipelineEditor.tsx`, `src/ui/recipes/PipelineView.tsx`
+
+### T-009: The user can insert, remove (Undo) and reorder pipes
+
+- **Status**: pending
+- **What it delivers**: + on a joint inserts an empty pipe (dropped if left empty). Remove or Delete takes a pipe out with Undo. Alt+↑/↓ and ← Earlier / Later → move it. Each change saves.
+- **Acceptance criteria**:
+  - [ ] Remove disabled at 1 pipe; + hidden at 12
+  - [ ] One-level Undo, shown until the next change
+  - [ ] Focus follows the moved pipe; labels "Step 2 of 7: …"
+  - [ ] No drag and drop (D-15)
+- **Stacks**: frontend · **Complexity**: M
+- **Requirements**: R-007 · **Test cases**: TC-007, E2E-004
+- **Likely files**: `src/ui/recipes/PipelineEditor.tsx`, `src/ui/app.css`
+
+### T-010: Deleting a recipe, or everything, removes its scheduled job
+
+- **Status**: pending
+- **What it delivers**: Delete on a card (with a confirm) and Settings › Delete all also boot out and remove launchd jobs. The privacy text mentions scheduled runs (F-8).
+- **Acceptance criteria**:
+  - [ ] `DELETE /saved/:id`: job, plist, recipe, runs; 404 for unknown
+  - [ ] `DELETE /saved`: `removeAll()` before removing `~/.commonplace`
+  - [ ] Privacy text in `App.tsx` adds "including scheduled runs"
+- **Stacks**: frontend · **Complexity**: S
+- **Requirements**: R-008 · **Test cases**: TC-012, E2E-007
+- **Likely files**: `server/recipes/routes.ts`, `server/recipes/store.ts`, `src/recipes/api.ts`, `src/ui/recipes/Recipes.tsx`, `src/ui/App.tsx`
+
+### T-011: Docs, full suite, verify and the watched real run
+
+- **Status**: pending
+- **What it delivers**: the feature is done by the full-lane definition of done.
+- **Acceptance criteria**:
+  - [ ] `docs/architecture.md` gets the design's Architecture Changes diff
+  - [ ] Lint, typecheck, unit and the full e2e suite pass (DoD-3)
+  - [ ] `bob-verify` smoke flow on the running app
+  - [ ] M-001 with the user (DoD-7)
+- **Stacks**: frontend · **Complexity**: S
+- **Requirements**: all (DoD) · **Test cases**: M-001
+- **Likely files**: `docs/architecture.md`

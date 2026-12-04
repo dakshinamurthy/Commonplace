@@ -92,6 +92,10 @@ full_lane:
     findings: {critical: 0, high: 2, medium: 3, low: 3, info: 1}
     proposed_design_amendments: [D-23 CLI lockdown, D-24 tools by pipe kind, D-25 informed Allow once]
     golden_set: "GD-009..GD-011 added (11 cases, all draft)"
+  plan:
+    status: written   # awaiting the user's approval of flows, test plan and tasks
+    files: [user-flows.md, test-plan.md, tasks.md]
+    counts: {flows: 14, test_cases: 58, p0: 39, tasks: 11}
   definition_of_done:
     set_by: user
     said: "Same, plus a real run"
