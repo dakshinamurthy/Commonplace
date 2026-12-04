@@ -29,10 +29,16 @@ phases:
         - {id: DoD-1, text: "The user confirms to proceed to the spike"}
     questions: [Q1 start, Q2 review, Q3 run variant A or B, Q4 inputs, Q5 step kinds, Q6 repeats, Q7 note, Q8 asking, Q9 output, Q10 scripts, Q11 widgets, Q12 pipeline, Q13 marks, Q14 narrow]   # see prototype/feedback.md; none answered in words at sign-off
   thin_build:
-    status: blocked
+    status: built   # awaiting the user's keep-or-throw
     started_at: 2026-12-04
-    blocked_on: "permission: `git switch -c feature/recipe-generator` and `npm run ...` (typecheck, tests, lint) were refused as 'requires approval' on 2026-12-04; no code written yet, nothing committed to main"
-    branch: feature/recipe-generator   # planned; not created yet (see blocked_on)
+    branch: feature/recipe-generator   # local only, not pushed
+    commit: bc358b4
+    evidence:
+      typecheck: "tsc -b clean"
+      lint: "eslint . clean (prototype smoke scripts under .sdlc/ ignored)"
+      unit: "vitest 343/343 (pipeline shape, Runs order/ask/no/fail, stepArgs rules, sameOrigin)"
+      e2e: "playwright dev+preview: recipes.spec.ts 4/4 (steps -> pipeline -> widget -> Run -> Allow once -> result; Deny stops); full suite green after tab/menu counts updated to 3"
+      not_verified: "a real Claude Code run against Naukri with Claude in Chrome; the screenshot upload path is covered by the server only, not E2E"
     decisions:   # the user, 2026-12-04: "Approved" (all five recommendations)
       - {id: D1, topic: "how a run starts (Q3)", choice: "B: Commonplace starts Claude Code through a local helper built like server/pageMetaPlugin.ts, accepting only Commonplace's own page"}
       - {id: D2, topic: "how steps or an image become a pipeline", choice: "(a) claude -p through that helper turns typed steps or an image into the pipeline"}
