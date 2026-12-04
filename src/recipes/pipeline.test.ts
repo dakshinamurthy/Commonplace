@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classifyKinds } from './classify'
-import { parsePipeline, type Pipeline, pipelineProblem, type Step } from './pipeline'
+import { fieldMessage, parsePipeline, type Pipeline, pipelineProblem, type Step } from './pipeline'
 
 const step = { verb: 'read job ads', does: 'Read 10–15 job ads', kind: 'automatic', repeats: true, passes: '15 job ads' }
 const good = { title: 'Naukri', summary: 'Every Monday…', schedule: 'Every Monday', inputs: [{ name: 'Target role', question: 'Which role?', kind: 'text' }, { name: 'Resume', question: 'Upload your resume', kind: 'file' }], steps: [step] }
@@ -102,5 +102,28 @@ describe('TC-024 pipelineProblem', () => {
   ])('names %s', (field, value) => {
     expect(pipelineProblem(value)).toBe(field)
     expect(parsePipeline(value)).toBeUndefined()
+  })
+})
+
+// UF-009 (R-006): the editor shows why the helper refused an edit, beside the field it named.
+describe('fieldMessage', () => {
+  const pipeline = {
+    title: 'T',
+    summary: '',
+    schedule: '',
+    inputs: [],
+    steps: [
+      { verb: 'read', does: '', kind: 'automatic', repeats: false, passes: '' },
+      { verb: 'x'.repeat(301), does: 'Reads.', kind: 'sometimes', repeats: false, passes: '' },
+    ],
+  }
+  it.each([
+    ['steps.0.does', "This can't be empty"],
+    ['steps.1.verb', 'This is too long'],
+    ['steps.1.kind', "This isn't valid"],
+    ['steps', 'A recipe has 1 to 12 pipes'],
+    ['steps.9.verb', "This isn't valid"],
+  ])('%s → %s', (field, message) => {
+    expect(fieldMessage(pipeline, field)).toBe(message)
   })
 })

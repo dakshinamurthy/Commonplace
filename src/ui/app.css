@@ -856,6 +856,60 @@ button.link {
   border: var(--ui-border) solid var(--ui-card-border);
 }
 
+/* A saved recipe's pipes are buttons that open an editor in place (R-006, prototype F26). */
+.pipe-button {
+  align-items: flex-start;
+  justify-content: flex-start;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--ui-surface);
+  cursor: pointer;
+}
+
+.pipe-button:hover {
+  background: var(--ui-hover);
+}
+
+.pipe-form {
+  max-width: 22rem;
+  gap: var(--ui-space-2);
+}
+
+.pipe-form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  font-size: 0.85em;
+}
+
+.pipe-form label:has(input[type='checkbox']) {
+  flex-direction: row;
+  align-items: center;
+}
+
+.pipe-form p {
+  margin: 0;
+  font-size: 0.85em;
+}
+
+.pipe-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+}
+
+.pipe-kinds button[aria-pressed='true'] {
+  background: var(--ui-selection);
+  border-color: var(--ui-blue);
+  color: var(--ui-blue);
+}
+
+.pipe-form [aria-invalid='true'] {
+  border-color: currentColor;
+  outline: 2px solid currentColor;
+}
+
 /* The Schedule row (D-16): weekday chips, a time, Turn on / Turn off. */
 .recipe-schedule {
   display: flex;

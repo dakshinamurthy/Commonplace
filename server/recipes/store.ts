@@ -61,13 +61,23 @@ export class RecipeStore {
     return recipe
   }
 
+  // Replaces the pipeline after an edit (D-9), keeping inputs, schedule and runs. The caller has
+  // checked and classified it. undefined when there is no such recipe.
+  async updatePipeline(id: string, pipeline: Pipeline): Promise<Recipe | undefined> {
+    return this.rewrite(id, { pipeline })
+  }
+
   // Records the schedule the user turned on, or removes it (undefined). The caller has already
   // installed or removed the launchd job. undefined when there is no such recipe.
   async setSchedule(id: string, schedule: Schedule | undefined): Promise<Recipe | undefined> {
+    return this.rewrite(id, { schedule }) // undefined drops the key
+  }
+
+  private async rewrite(id: string, changes: Record<string, unknown>): Promise<Recipe | undefined> {
     if (!UUID.test(id)) return undefined
     const saved = await readJson(join(this.home, 'recipes', `${id}.json`))
     if (!saved) return undefined
-    await this.write(['recipes'], `${id}.json`, JSON.stringify({ ...saved, schedule }, null, 2)) // undefined drops the key
+    await this.write(['recipes'], `${id}.json`, JSON.stringify({ ...saved, ...changes }, null, 2))
     return this.getRecipe(id)
   }
 

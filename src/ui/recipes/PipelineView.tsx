@@ -1,7 +1,7 @@
 import type { Pipeline, Step } from '../../recipes/pipeline'
 import { Icon } from '../Icon'
 
-const KIND_LABEL = { automatic: '', asks: 'Asks you first', you: 'You do this' } as const
+export const KIND_LABEL = { automatic: '', asks: 'Asks you first', you: 'You do this' } as const
 
 // Prototype v5: pipes joined end to end. Each joint says what flows into the next pipe; a hand marks
 // a step that waits for a yes, a person a step only the user can do, arrows a step that repeats.
@@ -22,7 +22,7 @@ export function PipelineView({ pipeline, current, found = [] }: { pipeline: Pipe
   )
 }
 
-function StepOutput({ verb, text }: { verb: string; text: string }) {
+export function StepOutput({ verb, text }: { verb: string; text: string }) {
   return (
     <details className="step-output" open>
       <summary>What "{verb}" found</summary>
@@ -34,6 +34,15 @@ function StepOutput({ verb, text }: { verb: string; text: string }) {
 function PipeBody({ step }: { step: Step }) {
   return (
     <div className="pipe-body">
+      <PipeContent step={step} />
+    </div>
+  )
+}
+
+// A pipe's label, sentence and kind; the card's editor shows the same inside a button.
+export function PipeContent({ step }: { step: Step }) {
+  return (
+    <>
       <strong className="pipe-verb">
         {step.kind === 'asks' && <Icon name="hand" />}
         {step.kind === 'you' && <Icon name="user" />}
@@ -42,6 +51,6 @@ function PipeBody({ step }: { step: Step }) {
       </strong>
       <span className="pipe-does">{step.does}</span>
       {KIND_LABEL[step.kind] && <span className="pipe-kind">{KIND_LABEL[step.kind]}</span>}
-    </div>
+    </>
   )
 }

@@ -96,6 +96,62 @@ test('text that is not steps toward an outcome is refused and kept', async ({ pa
   await expect(dialog.getByRole('button', { name: 'Save as widget' })).toHaveCount(0)
 })
 
+// E2E-003 (UF-003, TC-002, GD-007; R-006, R-011): keyboard only. An edit that makes a pipe submit is
+// raised to asking, stays so after a reload, and can't be lowered from the editor.
+test('a pipe is edited in place and the edit is classified', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('menuitem', { name: /Recipe/ }).click()
+  await page.getByRole('textbox', { name: 'Steps' }).fill('Open my saved jobs on Naukri, list them and summarise them.')
+  await page.getByRole('button', { name: 'Make pipeline' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Save as widget' }).click()
+  await expect(page).toHaveURL(/#\/recipes$/)
+
+  const card = page.getByRole('article', { name: 'Saved jobs' }).first()
+  const pipe = (n: number) => card.getByRole('button', { name: new RegExp(`^Step ${n} of 3:`) })
+  await pipe(1).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(pipe(2)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(card.getByRole('textbox', { name: 'Pipe label' })).toBeFocused()
+  await card.getByRole('textbox', { name: 'What it does' }).fill('Submit an application to each saved job.')
+  await page.keyboard.press('Enter')
+  await expect(pipe(2)).toBeFocused()
+  await expect(pipe(2)).toHaveAccessibleName('Step 2 of 3: list saved jobs. Asks you first.')
+
+  await page.reload()
+  await expect(pipe(2)).toContainText('Asks you first')
+
+  await pipe(2).click()
+  await expect(card.getByText('Asks you first because it says “submit”.')).toBeVisible()
+  await card.getByRole('button', { name: 'Automatic' }).click()
+  await card.getByRole('button', { name: 'Done' }).click()
+  await expect(pipe(2)).toHaveAccessibleName('Step 2 of 3: list saved jobs. Asks you first.')
+
+  await pipe(3).focus()
+  await page.keyboard.press('Enter')
+  await card.getByRole('textbox', { name: 'Pipe label' }).fill('changed')
+  await page.keyboard.press('Escape')
+  await expect(pipe(3)).toBeFocused()
+  await expect(pipe(3)).toHaveAccessibleName('Step 3 of 3: summarise.')
+})
+
+// E2E-009 (UF-009, TC-005; R-006): a refused edit keeps the editor open and says why by the field.
+test('an emptied field is refused by name and the edit stays open', async ({ page }) => {
+  await page.goto('/#/recipes')
+  const card = page.getByRole('article', { name: 'Saved jobs' }).first()
+  await card.getByRole('button', { name: /^Step 1 of 3:/ }).focus()
+  await page.keyboard.press('Enter')
+  const does = card.getByRole('textbox', { name: 'What it does' })
+  await does.fill('')
+  await page.keyboard.press('Enter')
+  await expect(card.getByRole('alert')).toHaveText("This can't be empty")
+  await expect(does).toBeFocused()
+  await expect(does).toHaveAttribute('aria-invalid', 'true')
+  await page.keyboard.press('Escape')
+  await expect(card.getByRole('button', { name: 'Step 1 of 3: open Naukri.' })).toBeFocused()
+})
+
 // E2E-005 (UF-005, TC-009; R-008): the Schedule row prefilled from "Every Monday", turned on and
 // off; the job goes to the stand-in LaunchAgents folder and launchctl.
 test('a schedule turns on as one launchd job and off again', async ({ page, baseURL }) => {

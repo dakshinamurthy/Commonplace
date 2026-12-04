@@ -83,6 +83,16 @@ export function pipelineProblem(value: unknown): string | undefined {
   return step >= 0 ? `steps.${step}.${stepProblem(value.steps[step])}` : undefined
 }
 
+// What the editor says beside a field the helper refused (UF-009). `field` is pipelineProblem's
+// answer, such as "steps.2.does"; the value sent decides between empty and too long.
+export function fieldMessage(pipeline: unknown, field: string): string {
+  if (field === 'steps') return `A recipe has 1 to ${MAX_STEPS} pipes`
+  const value = field.split('.').reduce<unknown>((at, key) => (isRecord(at) || Array.isArray(at) ? (at as Record<string, unknown>)[key] : undefined), pipeline)
+  if (typeof value !== 'string') return "This isn't valid"
+  if (value.length > MAX_TEXT) return 'This is too long'
+  return value.trim() ? "This isn't valid" : "This can't be empty"
+}
+
 function isList(value: unknown, min: number, max: number): value is unknown[] {
   return Array.isArray(value) && value.length >= min && value.length <= max
 }
@@ -99,6 +109,9 @@ function stepProblem(value: unknown): string | undefined {
   if (!isRecord(value)) return 'verb'
   const text = (['verb', 'does', 'passes'] as const).find((field) => !isText(value[field]))
   if (text) return text
+  // A pipe with no label or no sentence can't be read or run (R-006: an emptied field is rejected).
+  const blank = (['verb', 'does'] as const).find((field) => !(value[field] as string).trim())
+  if (blank) return blank
   if (!STEP_KINDS.includes(value.kind as StepKind)) return 'kind'
   if (typeof value.repeats !== 'boolean') return 'repeats'
   const { raisedBy } = value

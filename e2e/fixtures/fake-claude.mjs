@@ -43,10 +43,12 @@ function answerRecipe() {
 }
 
 // The steps the test typed pick the answer: GD-002's LinkedIn recipe, with the posting pipe marked
-// automatic so the classifier has to raise it (E2E-001); "make my life easier" gets no pipes (E2E-008).
+// automatic so the classifier has to raise it (E2E-001); "make my life easier" gets no pipes (E2E-008);
+// "saved jobs" gets three reading pipes for the editor tests (E2E-003, E2E-009).
 function pipelineFor(prompt, naukri) {
   const steps = prompt.slice(prompt.lastIndexOf('<UNTRUSTED_STEPS>'))
   if (/make my life easier/i.test(steps)) return { ...naukri, steps: [] }
+  if (/saved jobs/i.test(steps)) return savedJobs()
   if (!/linkedin/i.test(steps)) return naukri
   return {
     title: 'Weekly LinkedIn post',
@@ -57,6 +59,20 @@ function pipelineFor(prompt, naukri) {
       { verb: 'find posts', does: 'Finds the 3 most-discussed AI posts on Hacker News this week.', kind: 'automatic', repeats: true, passes: '3 stories' },
       { verb: 'write', does: 'Drafts a short summary in your voice.', kind: 'automatic', repeats: true, passes: 'a draft' },
       { verb: 'post it', does: 'Post it on LinkedIn.', kind: 'automatic', repeats: true, passes: '' },
+    ],
+  }
+}
+
+function savedJobs() {
+  return {
+    title: 'Saved jobs',
+    summary: 'List the jobs I saved on Naukri.',
+    schedule: '',
+    inputs: [],
+    steps: [
+      { verb: 'open Naukri', does: 'Open Naukri.', kind: 'automatic', repeats: false, passes: 'jobs page' },
+      { verb: 'list saved jobs', does: 'Open my saved jobs on Naukri and list them.', kind: 'automatic', repeats: false, passes: 'saved jobs' },
+      { verb: 'summarise', does: 'Summarise the saved jobs for me.', kind: 'automatic', repeats: false, passes: '' },
     ],
   }
 }

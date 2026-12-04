@@ -101,7 +101,7 @@ full_lane:
     counts: {flows: 14, test_cases: 58, p0: 39, tasks: 11}
   build:
     status: in_progress
-    done: [T-001 fd98364, T-002 d120711, T-003 6198a67, T-006]
+    done: [T-001 fd98364, T-002 d120711, T-003 6198a67, T-006 319a534, T-008]
   definition_of_done:
     set_by: user
     said: "Same, plus a real run"

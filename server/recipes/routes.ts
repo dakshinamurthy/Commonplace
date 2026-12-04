@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyKinds } from '../../src/recipes/classify.ts'
-import { parsePipeline } from '../../src/recipes/pipeline.ts'
+import { parsePipeline, pipelineProblem } from '../../src/recipes/pipeline.ts'
 import { parseSchedule } from '../../src/recipes/schedule.ts'
 import { type Claude, readAnswer } from './claude.ts'
 import { type Launchd, LaunchdError } from './launchd.ts'
@@ -25,8 +25,7 @@ export async function route(req: IncomingMessage, path: string, helper: Helper):
   const { claude, runs, store } = helper
   if (req.method === 'POST' && path === '/pipeline') return makePipeline(await readJson(req), claude)
   if (path === '/saved') return savedRoute(req, store)
-  const scheduleOf = path.match(/^\/saved\/([0-9a-f-]{36})\/schedule$/)?.[1]
-  if (scheduleOf) return scheduleRoute(req, scheduleOf, helper)
+  if (path.startsWith('/saved/')) return recipeRoute(req, path, helper)
   if (path.startsWith('/documents/')) return documentRoute(req, decodeURIComponent(path.slice('/documents/'.length)), store)
   if (req.method === 'POST' && path === '/runs') return startRun(await readJson(req), runs, store)
   return runRoute(req, path, runs)
@@ -39,6 +38,24 @@ async function savedRoute(req: IncomingMessage, store: RecipeStore): Promise<Ans
   const body = await readJson(req)
   const pipeline = parsePipeline(body.pipeline)
   return pipeline ? [201, await store.saveRecipe(classifyKinds(pipeline), readInputs(body.inputs))] : [400, { error: 'pipeline' }]
+}
+
+// /saved/:id (an edit) and /saved/:id/schedule; any other id is not found (D-22).
+function recipeRoute(req: IncomingMessage, path: string, helper: Helper): Promise<Answer> {
+  const [, id, schedule] = path.match(/^\/saved\/([0-9a-f-]{36})(\/schedule)?$/) ?? []
+  if (!id) return Promise.resolve([404, { error: 'not found' }])
+  return schedule ? scheduleRoute(req, id, helper) : editRoute(req, id, helper.store)
+}
+
+// An edit sends the whole pipeline (D-9). It is checked like Claude Code's own and classified, so
+// an edit can raise a pipe to asks but never lower one (R-006, R-011); 400 names the first bad field.
+async function editRoute(req: IncomingMessage, id: string, store: RecipeStore): Promise<Answer> {
+  if (req.method !== 'PUT') return [405, { error: 'method' }]
+  const { pipeline: value } = await readJson(req)
+  const field = pipelineProblem(value)
+  const pipeline = parsePipeline(value)
+  if (field || !pipeline) return [400, { error: 'pipeline', field: field ?? 'pipeline' }]
+  return found(await store.updatePipeline(id, classifyKinds(pipeline)))
 }
 
 // Turn on writes and loads the launchd job before the schedule is saved, so a saved schedule always

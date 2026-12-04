@@ -163,15 +163,17 @@ flowchart LR
 
 ### T-008: The user can edit a pipe in place
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: Enter on a pipe opens an editor where it sits (label, what it does, kind chips, repeats, passes). Done saves through `PUT /saved/:id`, which re-checks the whole pipeline and may raise the kind. A bad field keeps the editor open with a message.
 - **Acceptance criteria**:
-  - [ ] `PUT /saved/:id` with `parsePipeline` + `classifyKinds`; inputs and schedule kept; 400 with `field`; 404 if deleted
-  - [ ] `PipelineEditor` per prototype F26 and F29: pipes are buttons, arrows walk, Enter opens, Escape closes, focus returns
-  - [ ] The editor's kind chips can't lower a classifier-raised pipe (the server re-raises it and the UI shows why)
+  - [x] `PUT /saved/:id` with `parsePipeline` + `classifyKinds`; inputs and schedule kept; 400 with `field`; 404 if deleted
+  - [x] `PipelineEditor` per prototype F26 and F29: pipes are buttons, arrows walk, Enter opens, Escape closes, focus returns
+  - [x] The editor's kind chips can't lower a classifier-raised pipe (the server re-raises it and the UI shows why)
 - **Stacks**: frontend · **Complexity**: M
 - **Requirements**: R-006 · **Test cases**: TC-002, TC-005, E2E-003, E2E-009 · **Golden**: GD-007
 - **Likely files**: `server/recipes/routes.ts`, `server/recipes/store.ts`, `src/recipes/api.ts`, new `src/ui/recipes/PipelineEditor.tsx`, `src/ui/recipes/PipelineView.tsx`
+- **Files changed**: `server/recipes/routes.ts` (`PUT /saved/:id`; `/saved/:id…` routing in `recipeRoute`), `server/recipes/routes.test.ts`, `server/recipes/store.ts` (`updatePipeline`; `rewrite` shared with `setSchedule`), `src/recipes/pipeline.ts` (`verb` and `does` must not be blank; `fieldMessage`), `src/recipes/pipeline.test.ts`, `src/recipes/api.ts` (`updatePipeline`, `EditRejected`, `RECIPE_DELETED`; `recipeAnswer` shared with the schedule calls), `src/ui/recipes/PipelineEditor.tsx` (new), `src/ui/recipes/PipelineEditor.test.tsx` (new), `src/ui/recipes/usePipeEditor.ts` (new), `src/ui/recipes/PipelineView.tsx` (exports `PipeContent`, `StepOutput`, `KIND_LABEL`), `src/ui/recipes/Recipes.tsx` (editor when no run is going), `src/ui/app.css`, `e2e/recipes.spec.ts` (E2E-003, E2E-009), `e2e/fixtures/fake-claude.mjs` ("saved jobs" pipeline)
+- **Notes**: seams and choices agreed with the user 2026-12-05 ("Yes, use them"): editing only on saved cards (the Make pipeline dialog stays read-only), read-only while a run is going, insert/remove/reorder/Undo left to T-009. `parsePipeline` now refuses a blank `verb` or `does` (it accepted empty strings), which also applies to Claude Code's own pipelines. GD-007's pipe is raised by "apply" (the verb, first in text order), not "submit"; E2E-003 edits only `does`, so it is raised by "submit". An unchanged Done closes without a `PUT`. E2E-003 and E2E-009 were written after the code; removing `classifyKinds` from the edit route, and separately the focus return, each turned E2E-003 red.
 
 ### T-009: The user can insert, remove (Undo) and reorder pipes
 

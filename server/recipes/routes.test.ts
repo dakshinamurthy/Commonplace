@@ -150,3 +150,66 @@ describe('schedule routes', () => {
     expect(await jobs()).toEqual([])
   })
 })
+
+// TC-002 and TC-005 (R-006, R-011, D-9, GD-007): an edit is the whole pipeline, checked like Claude
+// Code's own and classified; inputs and the schedule stay.
+describe('PUT /saved/:id', () => {
+  const savedJobs = {
+    title: 'Apply to saved jobs',
+    summary: 'Apply to the jobs I saved this week.',
+    schedule: '',
+    inputs: [{ name: 'Role', question: 'Which role?', kind: 'text' }],
+    steps: [
+      { verb: 'list saved jobs', does: 'Open my saved jobs on Naukri and list them.', kind: 'automatic', repeats: false, passes: 'saved jobs' },
+      { verb: 'apply', does: 'Submit an application to each saved job.', kind: 'automatic', repeats: false, passes: '' },
+    ],
+  }
+  const step = (changes: object) => ({ ...savedJobs.steps[0], ...changes })
+
+  async function saved() {
+    const helper = helperAnswering(linkedIn)
+    const recipe = await helper.store.saveRecipe(linkedIn as Pipeline, { Role: 'Data Analyst' })
+    await helper.store.setSchedule(recipe.id, { days: [1], time: '09:00' })
+    return { helper, id: recipe.id }
+  }
+
+  it('TC-002: saves GD-007 classified, the submitting pipe raised, and keeps inputs and schedule', async () => {
+    const { helper, id } = await saved()
+    const [status, body] = await route(request('PUT', { pipeline: savedJobs }), `/saved/${id}`, helper)
+
+    expect(status).toBe(200)
+    const kinds = (r: { pipeline: Pipeline }) => r.pipeline.steps.map((s) => [s.kind, s.raisedBy])
+    expect(kinds(body as { pipeline: Pipeline })).toEqual([
+      ['automatic', undefined],
+      ['asks', 'apply'], // the verb is a changing word too, and comes first
+    ])
+    const stored = await helper.store.getRecipe(id)
+    expect(stored && kinds(stored)).toEqual([
+      ['automatic', undefined],
+      ['asks', 'apply'], // the verb is a changing word too, and comes first
+    ])
+    expect(stored?.inputs).toEqual({ Role: 'Data Analyst' })
+    expect(stored?.schedule).toEqual({ days: [1], time: '09:00' })
+    expect(stored?.pipeline.title).toBe('Apply to saved jobs')
+  })
+
+  it.each([
+    ['an empty does', 'steps.0.does', { steps: [step({ does: '' }), savedJobs.steps[1]] }],
+    ['a blank verb', 'steps.1.verb', { steps: [savedJobs.steps[0], { ...savedJobs.steps[1], verb: '   ' }] }],
+    ['a 301-character verb', 'steps.0.verb', { steps: [step({ verb: 'x'.repeat(301) })] }],
+    ['13 pipes', 'steps', { steps: Array.from({ length: 13 }, () => savedJobs.steps[0]) }],
+    ['a bad kind', 'steps.0.kind', { steps: [step({ kind: 'delete' })] }],
+  ])('TC-005: %s answers 400 naming %s and changes nothing', async (_, field, changes) => {
+    const { helper, id } = await saved()
+    const [status, body] = await route(request('PUT', { pipeline: { ...savedJobs, ...changes } }), `/saved/${id}`, helper)
+
+    expect([status, body]).toEqual([400, { error: 'pipeline', field }])
+    expect((await helper.store.getRecipe(id))?.pipeline.title).toBe('Weekly LinkedIn post')
+  })
+
+  it('answers 404 for a recipe that is gone or an id that is not one', async () => {
+    const { helper } = await saved()
+    expect((await route(request('PUT', { pipeline: savedJobs }), '/saved/0f8fad5b-d9cb-469f-a165-70867728950e', helper))[0]).toBe(404)
+    expect((await route(request('PUT', { pipeline: savedJobs }), '/saved/..%2f..%2fx', helper))[0]).toBe(404)
+  })
+})

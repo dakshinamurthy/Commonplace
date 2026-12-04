@@ -1,6 +1,7 @@
 import type { Recipe } from '../../recipes/recipe'
 import type { RunView } from '../../recipes/run'
 import { Icon } from '../Icon'
+import { PipelineEditor } from './PipelineEditor'
 import { PipelineView } from './PipelineView'
 import { ScheduleRow } from './ScheduleRow'
 import { useRecipes } from './useRecipes'
@@ -35,13 +36,19 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
         </button>
       </header>
       <p>{pipeline.summary}</p>
-      <PipelineView pipeline={pipeline} current={active ? run?.step : undefined} found={run?.found ?? recipe.lastRun?.found} />
+      <CardPipeline recipe={recipe} run={run} active={active} />
       <ScheduleRow recipe={recipe} />
       {run && <RunStatus recipe={recipe} run={run} onAnswer={answer} />}
       {error && <p role="alert">{error}</p>}
       {!active && recipe.lastRun && <LastRun lastRun={recipe.lastRun} />}
     </article>
   )
+}
+
+// While a run is going the pipes are read-only and show where it is; otherwise each opens an editor.
+function CardPipeline({ recipe, run, active }: { recipe: Recipe; run?: RunView; active: boolean }) {
+  if (active) return <PipelineView pipeline={recipe.pipeline} current={run?.step} found={run?.found} />
+  return <PipelineEditor recipe={recipe} found={run?.found ?? recipe.lastRun?.found} />
 }
 
 function RunStatus({ recipe, run, onAnswer }: { recipe: Recipe; run: RunView; onAnswer: (allow: boolean) => void }) {
