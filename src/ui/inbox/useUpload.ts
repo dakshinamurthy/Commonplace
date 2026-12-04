@@ -17,6 +17,7 @@ export async function storeUpload(file: File): Promise<UploadOutcome> {
     selectDraft(result.draftId)
     notifyDraftsChanged()
     void result.ocrDone.then(notifyDraftsChanged)
+    void result.suggestDone.then(notifyDraftsChanged)
     return { ok: true }
   } catch (failure) {
     logFailure('Could not store the upload.', failure)

@@ -8,7 +8,7 @@ export type Note = {
   text: string
   tags: string[]
   urls: string[]
-  source: 'screenshot' | 'link'
+  source: 'screenshot' | 'link' | 'markdown'
   attachmentId?: string
   capturedAt: string
   updatedAt: string

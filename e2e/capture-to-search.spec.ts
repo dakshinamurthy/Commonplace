@@ -1,6 +1,6 @@
 import { expect, type Page, test } from './fixtures/test'
 import { guideAgent } from './fixtures/textImage'
-import { blankScreenshot, EMPTY_MESSAGE, upload } from './fixtures/upload'
+import { blankScreenshot, upload } from './fixtures/upload'
 
 // The real bundled OCR worker reads the image, so the first read in a page takes a few seconds.
 const OCR_WAIT = { timeout: 60_000 }
@@ -94,17 +94,17 @@ test('a search with no matches says "No notes match", not the first-use message'
   await page.getByRole('searchbox').fill('zebra')
 
   await expect(page.getByText('No notes match')).toBeVisible()
-  await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'All (0)' })).toHaveCount(0)
 })
 
 test('the Notes tab says "No notes yet" only while there are no notes', async ({ page }) => {
   await page.goto('/#/you')
-  await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'All (0)' })).toBeVisible()
 
   await keepTyped(page, { title: 'Agent guide' })
   await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
 
-  await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'All (0)' })).toHaveCount(0)
   await expect(results(page).getByRole('link', { name: 'Agent guide' })).toBeVisible()
 })
 
@@ -139,7 +139,7 @@ test('an edited note is found by its new words and no longer by its old ones', a
 
 test('a note kept after the Notes tab was first opened is found too', async ({ page }) => {
   await page.goto('/#/you')
-  await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'All (0)' })).toBeVisible()
 
   await keepTyped(page, { title: 'Late arrival' })
   await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()

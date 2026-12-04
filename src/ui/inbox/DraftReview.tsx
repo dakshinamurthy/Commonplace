@@ -94,6 +94,8 @@ function OcrStatus({ draft }: { draft: Draft }) {
 }
 
 function ocrMessage(draft: Draft): string | undefined {
+  if (draft.suggestStatus === 'pending') return 'Claude is suggesting a title and tags…'
+  if (draft.suggestStatus === 'failed') return 'Claude could not suggest a title and tags. You can type them in.'
   if (draft.ocrStatus === 'pending') return 'Reading text…'
   if (draft.ocrStatus === 'failed') return 'The text could not be read. You can type it in and still keep this.'
   return draft.ocrText === '' ? 'No text found' : undefined

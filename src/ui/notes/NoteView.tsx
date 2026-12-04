@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getNote, type Note, removeUrl, setNoteRead, sourceOf, type UpdateResult, updateNote } from '../../notes'
+import { getNote, type Note, removeUrl, setNoteRead, sourceLabel, type UpdateResult, updateNote } from '../../notes'
 import { logFailure } from '../logFailure'
 import { ReadToggle } from '../ReadToggle'
 import { NOTE_NOT_FOUND } from '../messages'
@@ -73,7 +73,7 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
         {imageUrl && <Thumbnail imageUrl={imageUrl} alt="Original screenshot" />}
         <div className="note-head-text">
           <h2>{note.title}</h2>
-          <p className="hint">{sourceOf(note) === 'link' ? 'Link' : 'Screenshot'}</p>
+          <p className="hint">{sourceLabel(note)}</p>
         </div>
         <ReadToggle read={note.read} onChange={(read) => changeRead(note, read, onSaved)} />
         <DeleteNote id={note.id} />

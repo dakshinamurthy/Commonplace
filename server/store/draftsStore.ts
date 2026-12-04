@@ -14,14 +14,15 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read: boolean
-  tags?: string[] // what the draft arrived with (instagram-import D-5); old rows have none
+  tags?: string[] // Claude's suggestions for a screenshot (suggest.ts), or what an imported item arrived with (instagram-import D-5)
+  suggestStatus?: 'pending' | 'done' | 'failed'
 }
-export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>>
+export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus' | 'tags' | 'suggestStatus'>>
 export type Attachment = { id: string; mime: string; data: Uint8Array }
 
 const DRAFT_MISSING = { ok: false as const, reason: 'missing' as const, message: 'This draft no longer exists.' }
 
-const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, read, tags,
+const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, read, tags, suggest_status,
   ${isoOf('captured_at')} AS captured_at FROM draft`
 
 function draftOf(row: Row): Draft {
@@ -36,7 +37,8 @@ function draftOf(row: Row): Draft {
     ocrStatus: row.ocr_status as Draft['ocrStatus'],
     capturedAt: String(row.captured_at),
     read: row.read === true,
-    tags: (row.tags as string[] | null) ?? [],
+    tags: (row.tags as string[] | null) ?? [], // NULL (an old or untagged draft) reads as no tags
+    ...(row.suggest_status !== null && row.suggest_status !== undefined && { suggestStatus: row.suggest_status as Draft['suggestStatus'] }),
   }
 }
 
@@ -45,11 +47,16 @@ async function readDraft(tx: Tx, id: string): Promise<Draft | undefined> {
   return row ? draftOf(row) : undefined
 }
 
+export function readDraftById(store: Store, id: string): Promise<Draft | undefined> {
+  return store.transaction((tx) => readDraft(tx, id))
+}
+
 export async function writeDraft(tx: Tx, draft: Draft): Promise<void> {
-  await tx.run(`INSERT OR REPLACE INTO draft (id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, captured_at, read, tags)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ, $10, from_json($11, '["VARCHAR"]'))`, [
+  await tx.run(`INSERT OR REPLACE INTO draft (id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, captured_at, read, tags, suggest_status)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ, $10, from_json($11, '["VARCHAR"]'), $12)`, [
     draft.id, draft.source, draft.attachmentId ?? null, draft.title ?? null, draft.fetchStatus ?? null,
-    draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt, draft.read, JSON.stringify(draft.tags ?? []),
+    draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt, draft.read,
+    draft.tags ? JSON.stringify(draft.tags) : null, draft.suggestStatus ?? null,
   ])
 }
 
