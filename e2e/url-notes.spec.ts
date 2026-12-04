@@ -210,7 +210,7 @@ test('E2E-008 the notice says notes stay on this computer and only link titles a
     await page.goto(screen)
     const notice = page.getByRole('note')
     await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
-    await expect(notice).toContainText('Commonplace only goes online to fetch the title of a link you add.')
+    await expect(notice).toContainText('Commonplace goes online only to fetch the title of a link you add, and to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags.')
   }
 })
 

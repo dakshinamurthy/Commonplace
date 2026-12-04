@@ -89,7 +89,7 @@ async function syncAndSay(chosen: ChosenFolder): Promise<Outcome> {
   const result = await syncFolder(chosen)
   await Promise.all(result.added.map((id) => reindexNote(id)))
   if (result.drafts.length > 0) notifyDraftsChanged()
-  for (const done of result.ocrDone) void done.then(notifyDraftsChanged)
+  for (const done of result.readings) void done.then(notifyDraftsChanged)
   return { kind: result.skipped.length > 0 ? 'alert' : 'status', text: summaryOf(result) }
 }
 

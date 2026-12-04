@@ -40,10 +40,16 @@ export async function discardDraft(id: string): Promise<void> {
 }
 
 // What a background job may write into a draft: the OCR result, or a link's fetched title.
-export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>
+export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus' | 'suggestStatus'>
 
 // Writes an OCR or fetch result into a draft only if the draft still exists (M-10). Without that,
 // a result arriving after Discard would bring the draft back.
 export async function updateDraftIfExists(id: string, fields: Partial<DraftOcrFields>): Promise<boolean> {
   return (await store<{ updated: boolean }>('PATCH', `/drafts${idPath(id)}`, { fields })).updated
+}
+
+// Asks the store to have Claude suggest the draft's title and tags from its OCR text; the store
+// writes them into the draft. Says whether it worked.
+export async function suggestTitleAndTags(id: string): Promise<'done' | 'failed' | 'missing'> {
+  return (await store<{ status: 'done' | 'failed' | 'missing' }>('POST', `/drafts${idPath(id)}/suggest`, {})).status
 }

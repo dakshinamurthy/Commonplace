@@ -2,6 +2,8 @@ import type { Store } from './database.ts'
 import { decodedId, RequestError } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
+import { claudeCli } from './claude.ts'
+import { suggestForDraft } from './suggest.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
 import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
@@ -23,6 +25,9 @@ function attachmentOf(wire: WireAttachment | undefined) {
 }
 
 // The store's JSON API. Every write the app makes goes through one of these, into DuckDB only.
+// One Claude for the whole server: the real CLI, or the stand-in COMMONPLACE_CLAUDE names.
+const claude = claudeCli()
+
 export const ROUTES: Route[] = [
   route('GET', '/notes', (store) => listNotes(store)),
   route('GET', '/notes/count', async (store) => ({ count: await countNotes(store) })),
@@ -39,6 +44,7 @@ export const ROUTES: Route[] = [
   route('POST', '/drafts', (store, _, body) => saveDraft(store, body.draft as Draft, attachmentOf(body.attachment as WireAttachment | undefined))),
   route('PATCH', '/drafts/:id', async (store, [id], body) => ({ updated: await updateDraftIfExists(store, id!, body.fields as never) })),
   route('POST', '/drafts/:id/read', async (store, [id], body) => ({ updated: await setDraftRead(store, id!, body.read === true) })),
+  route('POST', '/drafts/:id/suggest', (store, [id]) => suggestForDraft(store, id!, claude)),
   route('POST', '/drafts/:id/keep', (store, [id], body) => keepDraft(store, id!, body.fields as never)),
   route('DELETE', '/drafts/:id', (store, [id]) => discardDraft(store, id!)),
   route('POST', '/delete-all', (store) => deleteAll(store)),

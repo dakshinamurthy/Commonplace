@@ -31,6 +31,8 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read?: boolean // set by the store; a new draft is unread
+  tags?: string[] // a screenshot's tags as Claude suggested them
+  suggestStatus?: 'pending' | 'done' | 'failed' // screenshots only: Claude's title and tags
 }
 
 export type Note = {

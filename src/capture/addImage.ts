@@ -1,4 +1,4 @@
-import { saveDraft, type StorageFull, updateDraftIfExists } from '../notes'
+import { type DraftOcrFields, saveDraft, type StorageFull, suggestTitleAndTags, updateDraftIfExists } from '../notes'
 import { detectUrls } from './detectUrls'
 import { logFailure } from './logFailure'
 import type { OcrJob, OcrOutcome, OcrQueue } from './ocrQueue'
@@ -11,7 +11,7 @@ export const BUSY_MESSAGE = 'Too many screenshots are waiting to be read. Try ag
 // cancelled); it never rejects. The draft itself is usable straight away, as `pending`. When the
 // browser is full the image is not stored and no OCR runs (R-005).
 export type AddImageResult =
-  | { ok: true; draftId: string; ocrDone: Promise<void> }
+  | ({ ok: true; draftId: string } & ScreenshotReading)
   | { ok: false; message: string }
   | StorageFull
 
@@ -33,7 +33,7 @@ export async function addImage(file: File, queue: OcrQueue = sharedOcrQueue()): 
   const saved = await saveDraft({ id: draftId, source: 'screenshot', attachmentId, ocrText: '', urls: [], ocrStatus: 'pending', capturedAt }, image)
   if (!saved.ok) return saved
 
-  return { ok: true, draftId, ocrDone: readScreenshotText(draftId, image.data, queue) }
+  return { ok: true, draftId, ...readScreenshotText(draftId, image.data, queue) }
 }
 
 // Whether another screenshot can be read now; when not, Sync leaves the image for the next Sync.
@@ -41,25 +41,45 @@ export function canReadScreenshot(queue: OcrQueue = sharedOcrQueue()): boolean {
   return queue.hasRoom()
 }
 
-// Reads a saved screenshot draft's text into it. Upload and folder Sync both end here, so a
-// screenshot from either lands in the inbox the same way. Never rejects.
-export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue()): Promise<void> {
-  return finishOcr(draftId, queue.enqueue(draftId, image))
+// `ocrDone` settles once the text is in the draft; `suggestDone` once Claude's title and tags are
+// too, or it was not asked (no text) or failed. Neither rejects.
+export type ScreenshotReading = { ocrDone: Promise<void>; suggestDone: Promise<void> }
+
+// Reads a saved screenshot draft's text into it, then has Claude suggest its title and tags.
+// Upload and folder Sync both end here, so a screenshot from either lands in the inbox the same way.
+export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue()): ScreenshotReading {
+  const foundText = finishOcr(draftId, queue.enqueue(draftId, image))
+  const ocrDone = foundText.then(() => undefined)
+  return { ocrDone, suggestDone: foundText.then((found) => (found ? suggest(draftId) : undefined)) }
 }
 
-// Writes the outcome into the draft. Nothing is written for a job that was cancelled or is stale
-// (Discard, Delete all): the generation check is the second guard after `updateDraftIfExists` (M-10).
-async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<void> {
+// Writes the outcome into the draft, and says whether it found text to suggest from. Nothing is
+// written for a job that was cancelled or is stale (Discard, Delete all): the generation check is
+// the second guard after `updateDraftIfExists` (M-10).
+async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<boolean> {
   try {
     const outcome: OcrOutcome = job ? await job.result : { status: 'failed' }
-    if (outcome.status === 'cancelled' || job?.isStale()) return
-    await updateDraftIfExists(draftId, fieldsFor(outcome))
+    if (outcome.status === 'cancelled' || job?.isStale()) return false
+    const fields = fieldsFor(outcome)
+    return (await updateDraftIfExists(draftId, fields)) && fields.suggestStatus === 'pending'
   } catch (failure) {
     logFailure('Could not save the OCR result.', failure)
+    return false
   }
 }
 
-function fieldsFor(outcome: OcrOutcome) {
-  if (outcome.status !== 'done') return { ocrStatus: 'failed' as const }
-  return { ocrText: outcome.text, urls: detectUrls(outcome.text), ocrStatus: 'done' as const }
+function fieldsFor(outcome: OcrOutcome): Partial<DraftOcrFields> {
+  if (outcome.status !== 'done') return { ocrStatus: 'failed' }
+  const found = outcome.text.trim() !== ''
+  return { ocrText: outcome.text, urls: detectUrls(outcome.text), ocrStatus: 'done' as const, ...(found && { suggestStatus: 'pending' as const }) }
+}
+
+// A failed suggestion is logged and marked failed by the store; the reviewer types their own.
+async function suggest(draftId: string): Promise<void> {
+  try {
+    await suggestTitleAndTags(draftId)
+  } catch (failure) {
+    logFailure('Could not get a title and tags from Claude.', failure)
+    await updateDraftIfExists(draftId, { suggestStatus: 'failed' }).catch((error: unknown) => logFailure('Could not mark the suggestion failed.', error))
+  }
 }

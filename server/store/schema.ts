@@ -63,6 +63,9 @@ ALTER TABLE note ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
 -- Folder watch: every file already read from the user's folder, so a Sync never reads it twice.
 CREATE TABLE IF NOT EXISTS folder_file (path VARCHAR PRIMARY KEY, note_id VARCHAR NOT NULL, read_at TIMESTAMPTZ NOT NULL);
+-- Claude's suggestion for a screenshot draft: a title and 1 to 5 tags from its OCR text.
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS tags VARCHAR[];
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS suggest_status VARCHAR;
 `
 
 // Every data table, children first, for Delete all. `meta` and `folder_file` are left out on
