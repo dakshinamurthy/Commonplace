@@ -59,6 +59,7 @@ autonomy_log:
   - {gate: "thin-build open decisions", by: user, decision: approve, asked_at: 2026-12-04T01:37:34Z, answered_at: 2026-12-04, said: "Approved"}
   - {gate: "feature definition of done", by: user, decision: approve, at: 2026-12-04, said: "This looks fine"}
   - {gate: "spec", by: user, decision: approve, at: 2026-12-04, said: "Approve, start design"}
+  - {gate: "design (incl. D-19..D-22)", by: user, decision: approve, at: 2026-12-05, said: "Approve design"}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"
@@ -76,7 +77,9 @@ full_lane:
     score: 95/110
     golden_set: "6 cases, draft, awaiting your correction (FL-3)"
   design:
-    status: written   # awaiting the user's approval
+    status: approved
+    approved: {at: 2026-12-05, said: "Approve design"}
+    adrs: [docs/adr/0010-scheduled-recipes-run-from-launchd-and-pause-on-disk.md, docs/adr/0011-recipe-runs-are-gated-by-a-classifier-and-a-tool-allow-list.md]
     files: [technical-design.md, conversation-design.md]
     grill: {rounds: 2, said: ["yes to all", "Yes"], decisions: "D-1..D-18 settled; D-19..D-22 defaults for approval"}
     golden_set: "refined to schema v3: GD-006 locked (422), GD-007 and GD-008 added; still draft, awaiting your correction"

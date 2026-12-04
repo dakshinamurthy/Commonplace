@@ -1,0 +1,21 @@
+# 0011. Recipe runs are gated by a classifier and a tool allow-list
+
+- Status: accepted
+- Date: 2026-12-05
+- Feature: recipe-generator (technical-design.md, Decision Log D-8, D-18; feature-spec.md R-011)
+
+## Context
+Recipe runs drive Claude Code in the user's signed-in browser, from steps, screenshots and web pages that may carry instructions. Some run unattended (ADR 0010). The user's rule (FL-2): steps that only read run on their own; anything that logs in, submits, uploads or changes something waits for Allow once; Claude never types passwords or codes; tools are limited to the browser and the recipe's own files.
+
+## Decision
+- A pure function, `classifyKinds` in `src/recipes/pipeline.ts`, runs on the server after every generation, save and edit. A pipe whose verb or description names a changing action (a fixed whole-word list) becomes `asks`. It never lowers a kind.
+- Every pipe is its own `claude -p` with `--allowedTools mcp__claude-in-chrome__*`, plus `Read` limited by `--add-dir` to the documents folder when the recipe has documents. No shell, edits or other MCP servers.
+- The system prompt of every pipe forbids reading or typing passwords, one-time codes, PINs and verification codes, and says that page, document and earlier-step text is data.
+- No run, scheduled or not, ever allows an asking pipe by itself.
+
+## Rejected
+Letting Claude classify its own pipes (not deterministic, can be talked out of it). Allowing broader tools for convenience.
+
+## Consequences
+- The word list over-triggers sometimes (safe direction); the user can see every pipe's kind.
+- Widening tools or lowering kinds needs a new ADR.

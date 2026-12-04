@@ -6,7 +6,7 @@
 |:------|:------|
 | **Author / Reviewers** | Claude / the user |
 | **Issue** | N/A (PR #30) |
-| **Status** | In review |
+| **Status** | Approved (2026-12-05) |
 | **Feature flag** | None (D-14) |
 
 ## TL;DR
