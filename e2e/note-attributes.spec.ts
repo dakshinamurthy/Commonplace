@@ -1,9 +1,9 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankPng } from './fixtures/images'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 async function keepScreenshotNote(page: Page, title: string): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Tags', { exact: true }).fill('ai-coding')
@@ -51,9 +51,14 @@ test('E2E-002 title, text and tags edit in place beside their labels, and surviv
   await expect(page.getByRole('heading', { name: 'Edit note' })).toHaveCount(0)
   await expect(page.getByRole('textbox')).toHaveCount(0) // no form fields (search is a searchbox)
 
-  const label = await page.getByText('Title', { exact: true }).first().boundingBox()
-  const value = await page.getByRole('button', { name: 'Edit title' }).boundingBox()
-  expect(label && value && label.x + label.width <= value.x && Math.abs(label.y - value.y) < 12).toBe(true)
+  // Measured until the page settles: the note's thumbnail and attributes load after it opens, so
+  // one early measurement can catch them mid-layout (CI run 47123521104).
+  const besideItsLabel = async () => {
+    const label = await page.getByRole('article').getByText('Title', { exact: true }).boundingBox()
+    const value = await page.getByRole('button', { name: 'Edit title' }).boundingBox()
+    return Boolean(label && value && label.x + label.width <= value.x && Math.abs(label.y - value.y) < 12)
+  }
+  await expect.poll(besideItsLabel, { message: 'the title pencil sits beside its label' }).toBe(true)
 
   await editAttribute(page, 'Title', 'Attribute note v2')
   await editAttribute(page, 'Text', 'Body\nwith two lines')
@@ -80,7 +85,7 @@ test('E2E-002 title, text and tags edit in place beside their labels, and surviv
   await expect(page.locator('.note-text')).toHaveText('Saved by clicking away')
   await expect(page.getByRole('list', { name: 'Tags' }).getByRole('listitem')).toHaveText(['gpu', 'colab'])
   await page.getByRole('searchbox').fill('v2')
-  await expect(page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: 'Attribute note v2' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('link', { name: 'Attribute note v2' })).toBeVisible()
 })
 
 // E2E-003 (R-005): a link can still be added to a saved note, and a bad one is refused.
@@ -107,6 +112,11 @@ test('E2E-005 every action on the note page is an icon with a name and a tooltip
   await keepScreenshotNote(page, 'Iconic two') // shares the tag, so Related suggests the first
   await page.getByRole('region', { name: 'Related' }).getByRole('button', { name: 'Add link to Iconic one' }).click()
   await page.getByRole('button', { name: 'Edit link https://example.com/guide' }).click()
+  // Count only once the page has settled: the saved link replaces the Related suggestion, and a
+  // count taken before that points past the last button (CI run 47117820652).
+  await expect(page.getByRole('button', { name: 'Remove link to Iconic one' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add link to Iconic one' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Save link' })).toBeVisible()
 
   const buttons = page.locator('main article button:not(.thumb), header button[aria-label="Settings"]') // the thumbnail shows the image itself
   const count = await buttons.count()
@@ -150,15 +160,9 @@ test('E2E-006 Add link has Save and Cancel icons, and the capture time shows onc
 })
 
 test('E2E-006 Add link shows a failed save instead of staying silent', async ({ page }) => {
-  await page.addInitScript(() => {
-    const put = IDBObjectStore.prototype.put
-    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
-      if ((window as unknown as { __broken?: boolean }).__broken) throw new Error('disk gone')
-      return put.apply(this, args)
-    }
-  })
   await keepScreenshotNote(page, 'Broken note')
-  await page.evaluate(() => ((window as unknown as { __broken: boolean }).__broken = true))
+  // From here the store fails every note save, as if its disk were gone.
+  await page.route('**/api/store/notes/*', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, body: '{}' }) : route.fallback()))
   await page.getByRole('button', { name: 'Add link' }).click()
   await page.getByLabel('New link', { exact: true }).fill('https://example.com/lost')
   await page.getByLabel('New link', { exact: true }).press('Enter')
@@ -169,7 +173,7 @@ test('E2E-006 Add link shows a failed save instead of staying silent', async ({ 
 // never the full image stretched to the height of the form beside it; a click opens it full size.
 test('E2E-007 a large screenshot is a fixed-size thumbnail in the draft review, not stretched', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, { name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(blankPng(2400, 1600)) })
   const thumb = page.getByRole('button', { name: 'Open the uploaded screenshot' })
   const box = await thumb.boundingBox()

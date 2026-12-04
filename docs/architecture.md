@@ -2,28 +2,36 @@
 
 ## TL;DR
 
-Commonplace is a browser-only app (ADR 0001): it turns screenshots into searchable, linked notes. (Worth watching? and its `rules` module are out of this version; see ADR 0005.) Everything lives in IndexedDB in the user's browser (ADR 0003). There is no server.
+Commonplace is a browser app with a local store server (ADR 0001, 0008): it turns screenshots into searchable, linked notes. (Worth watching? and its `rules` module are out of this version; see ADR 0005.) Notes, links and images live in a local DuckDB file behind `server/store/`, reached at `/api/store` (ADR 0008). IndexedDB is only read once, to import older notes.
 
 ## Modules
 
 | Module | Path | Owns | ADRs |
 |--------|------|------|------|
-| ui | `src/ui/` | Screens (Inbox, Notes, Graph), routing, rendering as text | 0002, 0006 |
-| capture | `src/capture/` | Upload validation, drafts, URL detection | 0003 |
+| ui | `src/ui/` | Screens (You, Discover, Graph, Recipes), routing, rendering as text | 0002, 0006 |
+| capture | `src/capture/` | Upload validation, drafts, URL detection, Instagram export import | 0008, 0009 |
 | ocr | `src/ocr/` | The Tesseract worker | 0004 |
-| notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access | 0003 |
+| notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access, through `/api/store` | 0008 |
 | search | `src/search/` | Full-text index | — |
 | related | `src/related/` | Related-note and repeated-idea scoring | — |
+| folder | `src/folder/` | Folder watch: + → Folder chooses the folder; on Sync, images land in the inbox as screenshot drafts read by OCR (the upload's path), markdown becomes unread notes | 0008 |
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
+| recipes | `src/recipes/` | A recipe's pipeline (steps, inputs, runs) as data, and the calls to `/api/recipes` | — |
+| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta: turns steps or a screenshot into a pipeline and runs its steps through the local `claude` CLI; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store | — |
+| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; asks the local `claude` CLI for a screenshot's title and tags (`suggest.ts`) | 0008 |
 
 ## Allowed dependencies
 
 | From | May use |
 |------|---------|
-| ui | capture, notes, search, related |
+| ui | capture, folder, notes, search, related, recipes |
 | capture | ocr, notes, pagemeta |
+| folder | capture (URL finding, image checks, OCR), notes |
 | search, related | notes (types and read functions) |
-| notes, ocr, pagemeta | nothing in `src/` |
+| notes, ocr, pagemeta | nothing in `src/` (notes calls the store server over `/api/store`) |
+| store server | nothing in `src/` |
+| recipes | nothing in `src/` (calls the recipes server over `/api/recipes`) |
+| recipes server | `src/recipes/` (pipeline types and parsing only); nothing else in `src/`, and not the store server |
 
 Anything not listed is not allowed.
 
@@ -33,7 +41,7 @@ Anything not listed is not allowed.
 flowchart LR
     U[User] --> UI[ui]
     UI --> CAP[capture] --> OCR[ocr]
-    CAP --> N[notes] --> DB[(IndexedDB)]
+    CAP --> N[notes] --> ST[store server] --> DB[(DuckDB)]
     UI --> N
     UI --> S[search] --> N
     UI --> R[related] --> N
@@ -45,15 +53,25 @@ flowchart LR
 
 | Store | Holds | Written by |
 |-------|-------|------------|
-| IndexedDB `drafts` | Captures awaiting review | capture |
-| IndexedDB `notes` | Kept notes and their findings | notes |
-| IndexedDB `links` | Note-to-note links (backlinks derived) | notes |
-| IndexedDB `attachments` | Original images | capture, notes |
+| DuckDB `draft` | Captures awaiting review, with Claude's suggested title and tags, or the tags an imported item arrived with | store server, for capture |
+| DuckDB `note`, `note_url`, `note_tag`, `url`, `tag` | Kept notes, their URLs and tags | store server, for notes |
+| DuckDB `note_link` | Note-to-note links (backlinks derived) | store server, for notes |
+| DuckDB `attachment` | Original images | store server, for capture and notes |
+| DuckDB `meta` | When the browser import ran | store server |
+| DuckDB `folder_file` | Every folder file already read, with the draft or note it became, so Sync never reads it twice; kept by Delete all | store server, for folder |
+| IndexedDB `commonplace-folder` | The chosen folder's handle (a pointer, not note data) | folder |
+| IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
+| Files under `~/.commonplace` | Recipes, their runs and the documents given to them (a resume, say); not in DuckDB. Delete all removes them after emptying the store | recipes server |
 
 ## External boundaries
 
 | Boundary | Trust | Handling |
 |----------|-------|----------|
+| Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, with no tools; the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
+| Folder files | Untrusted | Images pass the upload checks; markdown is stored and rendered as text (ADR 0006) |
 | Uploaded files | Untrusted | Magic-byte type check, 10 MB cap |
+| Instagram export file | Untrusted | Read in the browser only; 50 MB cap, only `saved_posts.json` and `saved_collections.json` unpacked (20 MB each), 5,000 items, instagram.com post/reel links only, rendered as text (ADR 0009) |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
-| Network | The app's own `/api/page-meta` only | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |
+| Store server | Local only: Host must be localhost, writes must be JSON | 127.0.0.1 only (ADR 0008) |
+| Network | The app's own `/api/page-meta`, `/api/store` and `/api/recipes` | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |
+| Recipe runs | Untrusted: steps and screenshot-derived text drive Claude Code, which can act on the web | Thin build, not yet code- or security-reviewed (`.sdlc/recipe-generator/`) |

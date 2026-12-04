@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commonplace · You and Discover · Prototype v2</title>
+<style>
+:root{--ui-sans:"Inter","Source Sans 3",system-ui,sans-serif;--ui-space-1:.25rem;--ui-space-2:.5rem;--ui-space-3:.75rem;--ui-space-4:1rem;--ui-space-6:1.5rem;--ui-radius:8px;--ui-card-radius:14px;--ui-card-shadow:0 2px 6px rgb(17 17 17/7%);
+--ui-canvas:#f7f8f5;--ui-surface:#fff;--ui-card-border:#d7e0d8;--ui-card-header:#daeadf;--ui-text:#202923;--ui-muted:#526158;--ui-divider:#d7e0d8;--ui-outline:#748178;--ui-blue:#23624f;--ui-on-blue:#fff;--ui-blue-tint:#e5f2eb;--ui-selection:#e5f2eb;--ui-hover:#f0f5f0}
+@media (prefers-color-scheme:dark){:root{--ui-canvas:#0B0D10;--ui-surface:#171A20;--ui-text:#F4F6FA;--ui-muted:#B2BAC8;--ui-divider:#373737;--ui-card-border:#626A78;--ui-card-header:#222733;--ui-hover:#252b36;--ui-outline:#838383;--ui-blue:#8AABFF;--ui-on-blue:#0B0D10;--ui-blue-tint:#192b50;--ui-selection:#33264A}}
+*{box-sizing:border-box}body{margin:0;background:var(--ui-canvas);color:var(--ui-text);font:1rem/1.5 var(--ui-sans)}
+.proto{background:#202923;color:#fff;font-size:.8rem;padding:4px 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}.proto b{color:#9fe0bf}
+.proto button{min-height:auto;padding:2px 8px;font-size:.75rem}
+.page{max-width:64rem;margin:0 auto;padding:var(--ui-space-6) var(--ui-space-4)}
+.title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--ui-space-4)}h1{margin:0;font-size:1.75rem}
+nav{display:flex;gap:var(--ui-space-2);margin-bottom:var(--ui-space-6)}nav a{padding:.6rem 1rem;border-radius:var(--ui-radius);font-weight:600;color:var(--ui-text);text-decoration:none}nav a.on{background:var(--ui-selection);color:var(--ui-blue)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--ui-blue);border-color:var(--ui-blue);color:var(--ui-on-blue)}
+button.icon{width:32px;min-height:32px;padding:0;border-color:transparent;background:transparent}button.icon:hover{background:var(--ui-hover)}
+.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+a{color:var(--ui-blue)}
+.note{background:var(--ui-surface);border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);padding:var(--ui-space-4) var(--ui-space-6) var(--ui-space-6)}
+.note-head{display:flex;gap:var(--ui-space-4);align-items:flex-start}
+.thumb{flex:none;width:112px;height:84px;border-radius:var(--ui-radius);border:1px solid var(--ui-card-border);background:linear-gradient(#fff,#fff) padding-box;cursor:zoom-in;overflow:hidden;padding:6px;font:9px/1.3 Arial;color:#222;text-align:left}
+.thumb:hover{border-color:var(--ui-blue)}
+.head-text{flex:1;min-width:0}.head-text .title{font-size:1.4rem;font-weight:700;margin:0}
+.head-actions{display:flex;gap:2px}
+.meta{color:var(--ui-muted);font-size:.875rem}
+/* Attributes: label column beside the value */
+.attrs{display:grid;grid-template-columns:7rem 1fr;gap:0;margin-top:var(--ui-space-4);border-top:1px solid var(--ui-divider)}
+.attrs>.lab{padding:var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) 0;color:var(--ui-muted);font-weight:600;font-size:.875rem;border-bottom:1px solid var(--ui-divider)}
+.attrs>.val{padding:var(--ui-space-2) 0;border-bottom:1px solid var(--ui-divider);min-width:0}
+.val .show{display:flex;align-items:flex-start;gap:var(--ui-space-2);padding:var(--ui-space-1) var(--ui-space-2);border-radius:var(--ui-radius);cursor:text;min-height:36px}
+.val .show:hover{background:var(--ui-hover)}.val .show .pen{opacity:0;margin-left:auto}.val .show:hover .pen,.val .show:focus-within .pen{opacity:1}
+.val .show .v{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding-top:4px}
+.val .empty{color:var(--ui-muted);font-style:italic}
+.val input,.val textarea{width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--ui-blue);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit;outline:2px solid var(--ui-blue);outline-offset:1px}
+.val .hint{color:var(--ui-muted);font-size:.8rem;margin:4px 2px 0}.val .err{font-weight:600;font-size:.85rem;margin:4px 2px 0;border-left:3px solid var(--ui-text);padding-left:6px}
+.chip{display:inline-block;padding:1px 8px;margin:2px 4px 2px 0;border-radius:999px;background:var(--ui-blue-tint);font-size:.85rem}
+.lc{display:flex;align-items:center;gap:var(--ui-space-2);padding:6px 8px;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);margin:4px 0}
+.lc .site{width:28px;height:28px;border-radius:6px;background:var(--ui-card-header);display:grid;place-items:center;font-weight:700;color:var(--ui-blue);flex:none;font-size:.8rem}
+.lc .t{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.saved{color:var(--ui-blue);font-size:.8rem;margin-left:6px}
+dialog{border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);padding:var(--ui-space-4);background:var(--ui-surface);color:var(--ui-text)}dialog::backdrop{background:rgb(17 17 17/55%)}
+.full{width:min(720px,85vw);height:auto;aspect-ratio:4/3;padding:24px;background:#fff;color:#111;font:22px/1.4 Arial;border-radius:8px;overflow:auto}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:var(--ui-space-4);margin-top:var(--ui-space-4)}.panel{border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);overflow:hidden}.panel h3{margin:0;padding:8px 16px;background:var(--ui-card-header);font-size:1rem}.panel p{margin:0;padding:12px 16px;color:var(--ui-muted);font-size:.9rem}
+details.state{position:fixed;right:12px;bottom:12px;max-width:340px;background:#202923;color:#e8f0ea;border-radius:10px;padding:6px 10px;font:12px/1.4 ui-monospace,monospace}details.state pre{max-height:40vh;overflow:auto;margin:6px 0 0;white-space:pre-wrap}
+.navrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--ui-space-6)}.navrow nav{margin:0}
+.row{display:flex;align-items:center;gap:var(--ui-space-2);padding:8px 16px;border-top:1px solid var(--ui-divider)}.row:first-of-type{border-top:0}.row .t{flex:1;min-width:0}.row .why{color:var(--ui-muted);font-size:.8rem;display:block}
+.acts{display:flex;gap:2px;flex:none}.confirm{display:flex;gap:var(--ui-space-2);align-items:center;flex-wrap:wrap;margin-top:var(--ui-space-2);padding:var(--ui-space-2) var(--ui-space-3);border-left:4px solid var(--ui-text)}
+.lc input{flex:1;min-height:32px;padding:4px 8px;border:1px solid var(--ui-blue);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font:inherit}
+.box{margin-bottom:var(--ui-space-4);padding:var(--ui-space-3) var(--ui-space-4);border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);background:var(--ui-surface)}
+@media (max-width:600px){.attrs{grid-template-columns:1fr}.attrs>.lab{border-bottom:0;padding-bottom:0}.panels{grid-template-columns:1fr}}
+
+.layout{display:grid;grid-template-columns:15rem 1fr;gap:var(--ui-space-6);align-items:start}
+.list{background:var(--ui-surface);border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);overflow:hidden}
+.list h2{margin:0;padding:10px 16px;background:var(--ui-card-header);font-size:1.1rem;display:flex;align-items:baseline;gap:8px}.list h2 .count{font-size:.85rem;font-weight:600;color:var(--ui-blue)}
+.seg{display:flex;gap:4px;padding:8px 12px 0}.seg button{min-height:28px;padding:2px 10px;font-size:.8rem;border-color:var(--ui-card-border)}.seg button[aria-pressed=true]{background:var(--ui-selection);color:var(--ui-blue);border-color:var(--ui-blue)}
+.list ul{list-style:none;margin:0;padding:6px 8px 10px}.list li{border-top:1px solid var(--ui-divider)}.list li:first-child{border-top:0}
+.list a{display:flex;align-items:flex-start;gap:8px;padding:8px;border-radius:var(--ui-radius);color:var(--ui-blue);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.list a.sel{background:var(--ui-selection);font-weight:700}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--ui-blue);margin-top:.45em}.dot.off{background:transparent}
+.unread-b{font-weight:700;color:var(--ui-text)}
+.pill{flex:none;font-size:.7rem;font-weight:700;padding:0 6px;border-radius:999px;background:var(--ui-blue);color:var(--ui-on-blue);margin-top:.2em;text-decoration:none}
+.empty-list{padding:12px 16px;color:var(--ui-muted)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--ui-muted)}
+.variants{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.variants label{display:flex;gap:4px;align-items:center}.variants select{font:inherit;font-size:.75rem}
+.toggle{display:inline-flex;align-items:center;gap:8px}
+@media (max-width:700px){.layout{grid-template-columns:1fr}}
+
+.layout{grid-template-columns:22rem 1fr}
+.mail{list-style:none;margin:0;padding:0}.mail li{border-top:1px solid var(--ui-divider)}.mail li:first-child{border-top:0}
+.mail button.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:12px 1fr auto;gap:4px 8px;width:100%;padding:10px 14px;cursor:pointer}
+.mail button.row:hover{background:var(--ui-hover)}.mail button.row:focus-visible{outline:2px solid var(--ui-blue);outline-offset:-2px}.mail button.row.sel{background:var(--ui-selection)}
+.mail .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mail .unread .t{font-weight:800}
+.mail .when{color:var(--ui-muted);font-size:.8rem}.mail .unread .when{color:var(--ui-text);font-weight:700}
+.mail .snip{grid-column:2/4;color:var(--ui-muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail .kind{grid-column:2/4;display:flex;gap:6px;font-size:.75rem;color:var(--ui-muted)}
+.tag{padding:0 6px;border-radius:999px;border:1px solid var(--ui-card-border)}.tag.draft{background:#fff4d6;border-color:#e6c766;color:#5c4400}
+.formrow{display:grid;grid-template-columns:7rem 1fr;gap:8px;align-items:center;margin:8px 0}.formrow input,.formrow textarea{font:inherit;padding:6px 10px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius)}
+.actions{display:flex;gap:8px;margin-top:12px}
+.sketch{border:2px dashed var(--ui-card-border);border-radius:var(--ui-card-radius);padding:12px 16px;color:var(--ui-muted);margin-bottom:12px;font-size:.9rem}
+.feed{display:grid;gap:12px}.item{background:var(--ui-surface);border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);padding:12px 16px;box-shadow:var(--ui-card-shadow)}
+.item .src{font-size:.8rem;color:var(--ui-muted)}.item h3{margin:2px 0 4px;font-size:1.05rem}.item p{margin:0 0 8px;color:var(--ui-muted);font-size:.9rem}
+.item.gone{opacity:.45}
+</style>
+</head>
+<body>
+<div class="proto"><span><b>Prototype v2</b> · not the real app · fake data, nothing is saved</span><span>New in v2: You (drafts + notes, like an email inbox) and Discover replace Inbox and Notes</span>
+  <button type="button" onclick="arrive('draft')">Simulate a screenshot draft</button><button type="button" onclick="arrive('feed')">Simulate a feed item</button><button type="button" onclick="reset()">Reset</button></div>
+<div class="page">
+  <div class="title-row"><h1>Commonplace</h1><span style="display:flex;gap:4px"><button type="button" class="primary" aria-label="New" title="New">+</button><button type="button" class="icon" aria-label="Settings" title="Settings">⚙</button></span></div>
+  <nav id="tabs"></nav>
+  <div id="screen"></div>
+  <p class="meta" style="margin-top:2rem">Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes.</p>
+</div>
+<details class="state"><summary>State</summary><pre id="state"></pre></details>
+<script>
+const SEED = () => ({ tab: 'you', filter: 'all', open: null, n: 0, items: [
+  { id: 1, kind: 'draft', source: 'Screenshot', title: 'Untitled screenshot', text: 'Links from the video: the one-command Colab G4 launcher…', tags: [], read: false, when: '22:22' },
+  { id: 2, kind: 'note', source: 'Link', title: 'Agent loops explained', text: 'Fix, test, try again: and when to stop.', tags: ['ai-coding'], read: false, when: '18:05' },
+  { id: 3, kind: 'note', source: 'Screenshot', title: 'Colab G4 launcher', text: 'The one-command Colab G4 launcher and the Google AI plans.', tags: ['ai-coding', 'gpu'], read: false, when: '17:40' },
+  { id: 4, kind: 'note', source: 'Link', title: 'DuckDB as an embedded graph store', text: 'Nodes and edges as plain tables; traversal with recursive CTEs.', tags: ['duckdb', 'graphs'], read: true, when: '2 Dec' },
+  { id: 5, kind: 'note', source: 'Link', title: 'Recursive CTEs for graph walks', text: 'WITH RECURSIVE walks note_link to any depth.', tags: ['sql', 'graphs'], read: true, when: '2 Dec' },
+  { id: 6, kind: 'note', source: 'Link', title: 'Reading list: local-first software', text: 'Keep the data on the machine; sync is optional.', tags: ['local-first'], read: true, when: '1 Dec' } ],
+  feed: [
+  { id: 101, from: 'Newsletter · The Pragmatic Engineer', title: 'How teams review AI-written code', text: 'Three review habits that caught most agent mistakes.', state: 'new' },
+  { id: 102, from: 'Feed · DuckDB blog', title: 'DuckDB 2.0: what changed', text: 'Storage format, new list functions and faster joins.', state: 'new' },
+  { id: 103, from: 'Newsletter · Ink & Switch', title: 'Local-first, five years on', text: 'What held up, and what sync still gets wrong.', state: 'new' } ] })
+let s = SEED()
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const MAIL = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>'
+const OPEN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></svg>'
+const BIN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+const item = (id) => s.items.find((x) => x.id === id)
+const unread = () => s.items.filter((x) => !x.read).length
+function reset() { s = SEED(); render() }
+function arrive(kind) {
+  s.n++
+  if (kind === 'draft') s.items.unshift({ id: 200 + s.n, kind: 'draft', source: 'Screenshot', title: 'Untitled screenshot', text: 'Text read from the new screenshot…', tags: [], read: false, when: 'now' })
+  else s.feed.unshift({ id: 300 + s.n, from: 'Newsletter · Simulated', title: `Feed item ${s.n}`, text: 'Something new from a source you follow.', state: 'new' })
+  render()
+}
+function openItem(id) { s.open = id; item(id).read = true; render() }
+function setRead(read) { item(s.open).read = read; render() }
+function keep() { const it = item(s.open); it.kind = 'note'; it.title = document.getElementById('ft').value || 'Untitled'; render() }
+function discard() { s.items = s.items.filter((x) => x.id !== s.open); s.open = null; render() }
+function save(id) { const f = s.feed.find((x) => x.id === id); f.state = 'saved'; s.n++; s.items.unshift({ id: 400 + s.n, kind: 'draft', source: 'Discover', title: f.title, text: f.text, tags: [], read: false, when: 'now' }); render() }
+function dismiss(id) { s.feed.find((x) => x.id === id).state = 'dismissed'; render() }
+function tabs() {
+  const newFeed = s.feed.filter((f) => f.state === 'new').length
+  return `<a class="${s.tab === 'you' ? 'on' : ''}" href="#" onclick="s.tab='you';render();return false">You${unread() ? ` (${unread()})` : ''}</a><a class="${s.tab === 'discover' ? 'on' : ''}" href="#" onclick="s.tab='discover';render();return false">Discover${newFeed ? ` (${newFeed})` : ''}</a>`
+}
+function row(it) {
+  return `<li><button type="button" class="row ${it.read ? '' : 'unread'} ${it.id === s.open ? 'sel' : ''}" onclick="openItem(${it.id})" aria-label="${it.read ? '' : 'Unread: '}${esc(it.title)}">
+    <span class="dot ${it.read ? 'off' : ''}" aria-hidden="true"></span><span class="t">${esc(it.title)}</span><span class="when">${esc(it.when)}</span>
+    <span></span><span class="snip">${esc(it.text)}</span>
+    <span></span><span class="kind">${it.kind === 'draft' ? '<span class="tag draft">Draft · to review</span>' : ''}<span class="tag">${esc(it.source)}</span></span></button></li>`
+}
+function listHtml() {
+  const pick = { all: () => true, unread: (x) => !x.read || x.id === s.open, drafts: (x) => x.kind === 'draft' }[s.filter]
+  const shown = s.items.filter(pick)
+  const drafts = s.items.filter((x) => x.kind === 'draft').length
+  const b = (key, label) => `<button type="button" aria-pressed="${s.filter === key}" onclick="s.filter='${key}';render()">${label}</button>`
+  return `<div class="list"><h2>You <span class="count">${unread() ? unread() + ' unread' : ''}</span></h2>
+    <div class="seg" role="group" aria-label="Show">${b('all', 'All')}${b('unread', `Unread (${unread()})`)}${b('drafts', `Drafts (${drafts})`)}</div>
+    ${shown.length ? `<ul class="mail">${shown.map(row).join('')}</ul>` : '<p class="empty-list">Nothing here.</p>'}</div>`
+}
+function detailHtml() {
+  const it = item(s.open)
+  if (!it) return '<p class="meta">Choose an item. Opening it marks it read.</p>'
+  const toggle = it.read ? `<button type="button" class="icon" aria-label="Mark unread" title="Mark unread" onclick="setRead(false)">${MAIL}</button>` : `<button type="button" class="icon" aria-label="Mark read" title="Mark read" onclick="setRead(true)">${OPEN}</button>`
+  if (it.kind === 'draft') return `<div class="note"><div class="note-head"><div class="head-text"><p class="title">Review draft</p><span class="status">From ${esc(it.source)} · ${it.read ? 'Read' : 'Unread'}</span></div><div class="head-actions">${toggle}</div></div>
+    <div class="formrow"><label for="ft">Title</label><input id="ft" value="${esc(it.title === 'Untitled screenshot' ? '' : it.title)}" placeholder="Untitled"></div>
+    <div class="formrow"><label>Text</label><textarea rows="3">${esc(it.text)}</textarea></div>
+    <div class="actions"><button type="button" class="primary" onclick="keep()">Keep</button><button type="button" onclick="discard()">Discard</button></div></div>`
+  return `<div class="note"><div class="note-head"><div class="head-text"><p class="title">${esc(it.title)}</p><span class="status">${esc(it.source)} · ${it.read ? 'Read' : 'Unread'}</span></div><div class="head-actions">${toggle}<button type="button" class="icon" aria-label="Delete note" title="Delete note">${BIN}</button></div></div>
+    <div class="attrs"><div class="lab">Text</div><div class="val"><div class="show"><span class="v">${esc(it.text)}</span></div></div>
+    <div class="lab">Tags</div><div class="val"><div class="show"><span class="v">${it.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join('') || '<span class="empty">None</span>'}</span></div></div></div></div>`
+}
+function discoverHtml() {
+  const items = s.feed.filter((f) => f.state !== 'dismissed').map((f) => `<div class="item ${f.state === 'saved' ? 'gone' : ''}"><div class="src">${esc(f.from)}</div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p>
+    ${f.state === 'saved' ? '<span class="meta">Saved to You as a draft</span>' : `<div class="actions"><button type="button" class="primary" onclick="save(${f.id})">Save to You</button><button type="button" onclick="dismiss(${f.id})">Not for me</button></div>`}</div>`).join('')
+  return `<div class="sketch">Sketch only: Discover is built in the incoming-feed spike. Here it shows where feed items would land and how one moves into You.</div><div class="feed">${items || '<p class="meta">Nothing new.</p>'}</div>`
+}
+function render() {
+  document.getElementById('tabs').innerHTML = tabs()
+  document.getElementById('screen').innerHTML = s.tab === 'you' ? `<div class="layout"><div>${listHtml()}</div><div>${detailHtml()}</div></div>` : discoverHtml()
+  document.getElementById('state').textContent = JSON.stringify({ tab: s.tab, filter: s.filter, open: s.open, you: s.items.map((x) => `${x.read ? 'read  ' : 'UNREAD'} ${x.kind.padEnd(5)} ${x.title}`), discover: s.feed.map((f) => `${f.state.padEnd(9)} ${f.title}`) }, null, 1)
+}
+render()
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
 // TC-SEC-001 (F-1, F-15), served half: the production build loads under its CSP with no violation,
 // and an insecure context gets "Open over HTTPS or localhost" (M-15). The demo half is in
@@ -13,7 +13,7 @@ test.describe('TC-SEC-001 served build CSP', () => {
     })
 
     await page.goto('/')
-    await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+    await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
     await page.goto('/#/graph') // hidden from the tabs in this version, still served
 
     await expect(page.getByText('No notes yet — upload a screenshot')).toBeVisible()

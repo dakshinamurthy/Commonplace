@@ -1,7 +1,7 @@
-import { getDb } from './db'
+import { base64Of, idPath, store } from './api'
 import { orStorageFull, type StorageFull } from './errors'
 import { prepareNoteFields } from './noteFields'
-import { type Attachment, type Draft, type Note, type NoteEdits, sourceOf } from './types'
+import type { Attachment, Draft, NoteEdits } from './types'
 
 export type KeepResult =
   | { ok: true; noteId: string }
@@ -11,76 +11,54 @@ export type KeepResult =
 export type SaveResult = { ok: true } | StorageFull
 
 // Stores a new draft and its image together, so a draft never points at a missing image; a link
-// draft has no image. When the browser is full, nothing is stored and the result says so (R-005).
+// draft has no image.
 export async function saveDraft(draft: Draft, attachment?: Attachment): Promise<SaveResult> {
-  return orStorageFull(async () => {
-    const tx = (await getDb()).transaction(['drafts', 'attachments'], 'readwrite')
-    const writes = [tx.objectStore('drafts').put(draft), ...(attachment ? [tx.objectStore('attachments').put(attachment)] : [])]
-    await Promise.all([...writes, tx.done])
-    return { ok: true as const }
-  })
+  const image = attachment && { id: attachment.id, mime: attachment.mime, base64: await base64Of(attachment.data) }
+  return orStorageFull(() => store<SaveResult>('POST', '/drafts', { draft: { ...draft, source: draft.source ?? 'screenshot' }, attachment: image }))
+}
+
+export async function setDraftRead(id: string, read: boolean): Promise<void> {
+  await store('POST', `/drafts${idPath(id)}/read`, { read })
 }
 
 // Newest first, the order the Inbox lists them in.
-export async function listDrafts(): Promise<Draft[]> {
-  const drafts = await (await getDb()).getAll('drafts')
-  return drafts.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
+export function listDrafts(): Promise<Draft[]> {
+  return store<Draft[]>('GET', '/drafts')
 }
 
-// Keep: the draft becomes a note and stops being a draft in one transaction (M-10), so two tabs
-// pressing Keep produce one note, and a failure leaves the draft untouched. A full browser is
-// returned as `storage-full` (D-23); the draft stays for the user to keep after making room.
+// Keep: the draft becomes a note and stops being a draft in one store transaction (M-10), so two
+// tabs pressing Keep produce one note, and a failure leaves the draft untouched.
 export async function keepDraft(id: string, edits: NoteEdits): Promise<KeepResult> {
   const prepared = prepareNoteFields(edits)
   if (!prepared.ok) return { ok: false, reason: 'invalid', message: prepared.message }
-  return orStorageFull(() => keepPrepared(id, prepared.fields))
+  return orStorageFull(() => store<KeepResult>('POST', `/drafts${idPath(id)}/keep`, { fields: prepared.fields }))
 }
 
-async function keepPrepared(id: string, fields: NoteEdits): Promise<KeepResult> {
-  const tx = (await getDb()).transaction(['drafts', 'notes', 'attachments'], 'readwrite')
-  const draft = await tx.objectStore('drafts').get(id)
-  // A screenshot draft whose image is gone is as missing as the draft; a link draft has no image.
-  const imageMissing = draft?.attachmentId !== undefined && !(await tx.objectStore('attachments').get(draft.attachmentId))
-  if (!draft || imageMissing) {
-    await tx.done
-    return { ok: false, reason: 'missing', message: 'This draft no longer exists.' }
-  }
-
-  const note: Note = {
-    ...fields,
-    id: crypto.randomUUID(),
-    source: sourceOf(draft),
-    ...(draft.attachmentId !== undefined && { attachmentId: draft.attachmentId }),
-    capturedAt: draft.capturedAt,
-    updatedAt: new Date().toISOString(),
-  }
-  await Promise.all([tx.objectStore('notes').put(note), tx.objectStore('drafts').delete(id), tx.done])
-  return { ok: true, noteId: note.id }
-}
-
-// Discard: the draft and its image go together, in one transaction.
+// Discard: the draft and its image go together.
 export async function discardDraft(id: string): Promise<void> {
-  const tx = (await getDb()).transaction(['drafts', 'attachments'], 'readwrite')
-  const draft = await tx.objectStore('drafts').get(id)
-  if (draft) {
-    const image = draft.attachmentId === undefined ? [] : [tx.objectStore('attachments').delete(draft.attachmentId)]
-    await Promise.all([tx.objectStore('drafts').delete(id), ...image])
-  }
-  await tx.done
+  await store('DELETE', `/drafts${idPath(id)}`)
 }
 
 // What a background job may write into a draft: the OCR result, or a link's fetched title.
-export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>
+export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus' | 'suggestStatus'>
 
-// Writes an OCR or fetch result into a draft only if the draft still exists, reading and writing in one
-// transaction (M-10). Without that, a result arriving after Discard would bring the draft back.
+// Writes an OCR or fetch result into a draft only if the draft still exists (M-10). Without that,
+// a result arriving after Discard would bring the draft back.
 export async function updateDraftIfExists(id: string, fields: Partial<DraftOcrFields>): Promise<boolean> {
-  const tx = (await getDb()).transaction('drafts', 'readwrite')
-  const draft = await tx.store.get(id)
-  if (!draft) {
-    await tx.done
-    return false
-  }
-  await Promise.all([tx.store.put({ ...draft, ...fields }), tx.done])
-  return true
+  return (await store<{ updated: boolean }>('PATCH', `/drafts${idPath(id)}`, { fields })).updated
+}
+
+export type ImportDraftsResult = { ok: true; added: number; skipped: number } | StorageFull
+
+// Saves a batch of link drafts in one store transaction (instagram-import D-3). The store skips
+// links already in a draft or note, so the counts say what was new.
+export function importDrafts(drafts: Draft[]): Promise<ImportDraftsResult> {
+  return orStorageFull(() => store<ImportDraftsResult>('POST', '/drafts/import', { drafts }))
+}
+
+// Asks the store to have Claude suggest the draft's title and tags from its OCR text; the store
+// writes them into the draft. Says whether it worked.
+type SuggestStatus = 'done' | 'failed' | 'missing' | 'running' | 'skipped'
+export async function suggestTitleAndTags(id: string): Promise<SuggestStatus> {
+  return (await store<{ status: SuggestStatus }>('POST', `/drafts${idPath(id)}/suggest`, {})).status
 }

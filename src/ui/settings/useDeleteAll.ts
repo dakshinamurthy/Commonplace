@@ -11,7 +11,7 @@ export type DeleteAllState =
   | { step: 'blocked'; message: string }
   | { step: 'failed' }
 
-// The steps of Delete all data (D-24): ask, confirm, delete, then reload to the empty Inbox. A
+// The steps of Delete all data (D-24): ask, confirm, delete, then reload to the empty You screen. A
 // blocked delete or a failure leaves the data where it was and says why.
 export function useDeleteAll() {
   const [state, setState] = useState<DeleteAllState>({ step: 'idle' })
@@ -20,7 +20,7 @@ export function useDeleteAll() {
     setState({ step: 'deleting' })
     try {
       const result = await deleteEverything()
-      if (result.ok) return reloadToEmptyInbox()
+      if (result.ok) return reloadToEmptyYou()
       setState({ step: 'blocked', message: result.message })
     } catch (error) {
       logFailure('Could not delete the data.', error)
@@ -37,7 +37,7 @@ export function useDeleteAll() {
 }
 
 // The address is reset first, so the reload does not land on a note that no longer exists.
-function reloadToEmptyInbox(): void {
-  window.location.hash = routeHash({ screen: 'inbox' })
+function reloadToEmptyYou(): void {
+  window.location.hash = routeHash({ screen: 'you' })
   window.location.reload()
 }

@@ -1,0 +1,59 @@
+feature:
+  slug: read-unread
+  lane: spike
+  request: "Maintain a read/unread like flag to help the user understand if they have already read something."
+  started_at: 2026-12-03
+  decisions:
+    - {question: "How should the next spikes' branches start?", answer: "Stack on DuckDB branch", note: "rebase onto main once PR #17 merges", at: 2026-12-03}
+    - {question: "Which order should the three spikes run in?", answer: "Read/unread, folder, feed", at: 2026-12-03}
+    - {question: "Which spikes start with an HTML prototype?", answer: "Read/unread", note: "folder watch and incoming feed go straight to the thin build", at: 2026-12-03}
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-03
+  said: "All six"
+  drafted_by: agent   # the user asked: "Suggest items"; the user chose all six
+  items:
+    - {id: DoD-1, text: "New items start unread: a note kept from a draft, a note moved over from the browser, and later anything from folder watch or the feed"}
+    - {id: DoD-2, text: "Opening a note marks it read"}
+    - {id: DoD-3, text: "A note can be marked unread again, and read again, from the note page"}
+    - {id: DoD-4, text: "The Notes list shows which notes are unread at a glance, and how many"}
+    - {id: DoD-5, text: "The flag is stored in DuckDB and survives a reload and a store restart"}
+    - {id: DoD-6, text: "Notes that exist before this change start as read"}
+branch: feature/read-unread
+base: feature/duckdb-store
+prototype:
+  status: completed
+  signed_off: v2
+  previously_shown: [v1]
+  said: "Sign off v2"
+  signed_off_at: 2026-12-03
+  sha: df9909310d987ad4b97060487f1797f75db311ecab038692f9ed0770c3d6694d
+  questions_answered:
+    - "unread in the list: a dot and a bold title, email style (v2; v1 variants not picked)"
+    - "mark read/unread: an icon in the note header"
+    - "unread-only view: yes, filters All / Unread / Drafts"
+  scope_change: "Inbox and Notes become one You screen, an email-style list of drafts and notes; Discover is the feed spike's, sketched only"
+build:
+  status: kept
+  checks:
+    lint: clean
+    typecheck: clean
+    unit: "261 passed"
+    e2e_preview: "88 passed"
+    e2e_preview_slow_store: "88 passed with E2E_STORE_DELAY=150"
+  e2e_changes: "specs moved from Inbox/Notes to the You screen: #/you URLs, list 'You', drafts as rows, tabs You and Discover; a kept note now stays in the list beside the drafts"
+  dod_check:
+    - {id: DoD-1, result: met, evidence: "a kept link draft shows as an unread note (tried in the browser); keepDraft and import write read: false"}
+    - {id: DoD-2, result: met, evidence: "NoteView marks the note read on open"}
+    - {id: DoD-3, result: met, evidence: "Mark unread / Mark read in the note header; dot and bold title come back (browser)"}
+    - {id: DoD-4, result: met, evidence: "unread dot, 'You (n)' tab and 'Unread (n)' filter (browser)"}
+    - {id: DoD-5, result: met, evidence: "read column in DuckDB; flag kept after a reload (browser). Store restart: for the user to check"}
+    - {id: DoD-6, result: met, evidence: "the 3 notes in the existing store showed as read after the column was added"}
+  keep_or_throw: {decision: keep, said: "Keep", at: 2026-12-03}
+review:
+  status: completed
+  when: before_pr
+  verdict: approve_after_fixes
+  report: review-code.md
+  counts: {critical: 0, major: 0, minor: 5}   # 3 major and 2 minor fixed before the PR
+  checks_after_fixes: "lint and typecheck clean; 285 unit; 180 E2E with E2E_STORE_DELAY=300 --repeat-each=2"

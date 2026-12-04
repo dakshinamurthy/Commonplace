@@ -343,6 +343,24 @@ mark {
   position: relative;
 }
 
+/* Sync folder: the outcome sits to the left of the button, in small text. */
+.sync-folder {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.sync-outcome {
+  margin: 0;
+  max-width: 28rem;
+  font-size: var(--ui-type-small);
+  overflow-wrap: anywhere;
+}
+
+.sync-outcome:empty {
+  display: none;
+}
+
 .menu button {
   display: flex;
   align-items: center;
@@ -868,4 +886,124 @@ button.link {
 .document-saved {
   margin: 0;
   font-weight: 600;
+}
+
+/* You (read-unread prototype v2): drafts and notes in one email-style list. An unread row has a
+   dot and a bold title; a read row keeps the dot's space so titles line up. */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  margin-bottom: var(--ui-space-2);
+}
+
+.filters button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.9rem;
+}
+
+/* The rows are stacked, so the side gap every other button pair gets would misalign them. */
+.filters button + button {
+  margin-left: 0;
+}
+
+.filter-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.filters button[aria-pressed='true'] {
+  background: var(--ui-selection);
+  border-color: var(--ui-blue);
+  color: var(--ui-blue);
+}
+
+.you-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.you-list li {
+  display: flex;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) 0;
+  border-bottom: var(--ui-border) solid var(--ui-divider);
+}
+
+.you-list li:last-child {
+  border-bottom: 0;
+}
+
+.unread-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--ui-blue);
+}
+
+.unread-dot.read {
+  background: transparent;
+}
+
+.you-row {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.you-list li.unread .you-row > a,
+.you-list li.unread .you-draft {
+  font-weight: 800;
+}
+
+.you-row > a[aria-current='page'],
+.you-draft[aria-current='true'] {
+  background: var(--ui-selection);
+  border-radius: var(--ui-radius);
+}
+
+.you-draft {
+  all: unset;
+  cursor: pointer;
+  color: var(--ui-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.you-draft:focus-visible {
+  outline: 2px solid var(--ui-blue);
+  outline-offset: 2px;
+}
+
+.you-meta {
+  font-size: 0.8rem;
+}
+
+.you-snippet {
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.draft-tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  border: var(--ui-border) solid #e6c766;
+  background: #fff4d6;
+  color: #5c4400;
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ui-space-1);
 }

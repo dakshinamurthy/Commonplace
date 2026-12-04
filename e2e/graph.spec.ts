@@ -1,9 +1,9 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { blankScreenshot, upload } from './fixtures/upload'
 
 // Pre-condition of E2E-015 (E2E-003 steps 1-2): two notes made through the UI, then linked.
 async function keepNote(page: Page, title: string): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Text', { exact: true }).fill(`${title} body`)
@@ -13,8 +13,8 @@ async function keepNote(page: Page, title: string): Promise<void> {
 }
 
 async function linkAToB(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Notes', exact: true }).click()
-  await page.getByRole('list', { name: 'Notes' }).getByRole('link', { name: 'Note A', exact: true }).click()
+  await page.getByRole('link', { name: /^You/ }).click()
+  await page.getByRole('list', { name: 'You' }).getByRole('link', { name: 'Note A', exact: true }).click()
   await page.getByRole('region', { name: 'Related' }).getByRole('button', { name: 'Add link' }).click()
   await expect(page.getByRole('region', { name: 'Links and backlinks' }).getByText('Note B')).toBeVisible()
 }

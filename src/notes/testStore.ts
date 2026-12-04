@@ -1,0 +1,19 @@
+// Test helper: a fresh in-memory DuckDB store behind the real HTTP server, with `fetch` sending
+// the app's /api/store requests to it. Unit tests then run the app's storage code unchanged.
+import type { AddressInfo } from 'node:net'
+import { vi } from 'vitest'
+import { Store } from '../../server/store/database.ts'
+import { storeServer } from '../../server/store/server.ts'
+
+export async function startTestStore(): Promise<() => Promise<void>> {
+  const store = await Store.open(':memory:')
+  const server = storeServer(store)
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const origin = `http://localhost:${(server.address() as AddressInfo).port}`
+  const realFetch = globalThis.fetch
+  vi.stubGlobal('fetch', (input: string, init?: RequestInit) => realFetch(input.startsWith('/') ? `${origin}${input}` : input, init))
+  return async () => {
+    await new Promise((resolve) => server.close(resolve))
+    store.close()
+  }
+}

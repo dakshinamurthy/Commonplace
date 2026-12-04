@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 import { MB, padTo, pngHeader } from './fixtures/images'
 import { storedCounts, upload } from './fixtures/upload'
 
@@ -7,7 +7,7 @@ const TOO_LARGE = 'Image is too large: max 25 megapixels'
 
 // E2E-010 / TC-010: rejected uploads show the R-001 message and store nothing (D-18, M-5).
 test('E2E-010 rejected uploads show their message and store nothing', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   const alert = page.getByRole('alert')
 
   await upload(page, { name: 'not-image.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') })
@@ -26,7 +26,7 @@ test('E2E-010 rejected uploads show their message and store nothing', async ({ p
 })
 
 test('E2E-010 a text file named .png is refused by its bytes, not its name', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
 
   await upload(page, { name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('plain text inside') })
 

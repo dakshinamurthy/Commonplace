@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { type Note, updateNote } from '../../notes'
+import { type Note, categoryOf, keepCategory, updateNote, withoutCategory } from '../../notes'
 import { Icon } from '../Icon'
 import { LinkedText } from '../LinkedText'
 import { logFailure } from '../logFailure'
@@ -26,6 +26,12 @@ export function NoteAttributes({ note, onSaved, links }: { note: Note; onSaved: 
       <Attribute field="title" note={note} onSaved={onSaved} />
       <Attribute field="text" note={note} onSaved={onSaved} />
       <Attribute field="tags" note={note} onSaved={onSaved} />
+      {categoryOf(note.tags) && (
+        <>
+          <dt>Category</dt>
+          <dd className="attr-static">{categoryOf(note.tags)}</dd>
+        </>
+      )}
       <dt>Links</dt>
       <dd>{links}</dd>
       <dt>Captured</dt>
@@ -82,10 +88,11 @@ function usePencilFocus(editing: boolean) {
 function shown(field: Field, note: Note): ReactNode {
   if (field === 'title') return note.title
   if (field === 'text') return note.text ? <p className="note-text"><LinkedText text={note.text} /></p> : <span className="hint">No text</span>
-  if (note.tags.length === 0) return <span className="hint">No tags</span>
+  const tags = withoutCategory(note.tags)
+  if (tags.length === 0) return <span className="hint">No tags</span>
   return (
     <ul className="chips" aria-label="Tags">
-      {note.tags.map((tag) => (
+      {tags.map((tag) => (
         <li key={tag}>{tag}</li>
       ))}
     </ul>
@@ -93,7 +100,7 @@ function shown(field: Field, note: Note): ReactNode {
 }
 
 function initial(field: Field, note: Note): string {
-  return field === 'tags' ? note.tags.join(', ') : note[field]
+  return field === 'tags' ? withoutCategory(note.tags).join(', ') : note[field]
 }
 
 function AttributeEditor({ field, note, onDone }: { field: Field; note: Note; onDone: (saved?: Note) => void }) {
@@ -125,7 +132,7 @@ function AttributeEditor({ field, note, onDone }: { field: Field; note: Note; on
   )
 }
 
-// Saves one field into the whole note, so `updateNote` checks it exactly as before (M-12). An empty
+// Checks one field against the whole note, exactly as before (M-12), and saves only that field. An empty
 // title is refused here, since `notes` would otherwise save it as "Untitled".
 function useSaveAttribute(field: Field, note: Note, onDone: (saved?: Note) => void) {
   const [problem, setProblem] = useState<string>()
@@ -137,7 +144,7 @@ function useSaveAttribute(field: Field, note: Note, onDone: (saved?: Note) => vo
     busy.current = true
     try {
       const fields = { title: note.title, text: note.text, tags: note.tags, urls: note.urls }
-      const result = await updateNote(note.id, { ...fields, [field]: field === 'tags' ? value.split(',') : value })
+      const result = await updateNote(note.id, { ...fields, [field]: field === 'tags' ? keepCategory(note.tags, value.split(',')) : value }, [field])
       if (!result.ok) return setProblem(result.reason === 'storage-full' ? 'storage-full' : result.message)
       void reindexNote(note.id)
       onDone(result.note)

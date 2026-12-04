@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype v4 — Instagram import</title>
+<style>
+:root {
+  --ui-sans: "Inter", "Source Sans 3", system-ui, sans-serif;
+  --ui-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --ui-radius: 8px; --ui-card-radius: 14px;
+  --ui-card-shadow: 0 2px 6px rgb(17 17 17 / 7%);
+  --ui-canvas: #f7f8f5; --ui-surface: #fff; --ui-card-border: #d7e0d8;
+  --ui-card-header: #daeadf; --ui-text: #202923; --ui-muted: #526158;
+  --ui-divider: #d7e0d8; --ui-outline: #748178; --ui-blue: #23624f;
+  --ui-on-blue: #fff; --ui-blue-tint: #e5f2eb; --ui-hover: #f0f5f0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--ui-sans); background: var(--ui-canvas); color: var(--ui-text); }
+button { font: inherit; min-height: 36px; padding: 0 14px; border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-outline); background: var(--ui-surface); color: var(--ui-text); cursor: pointer; }
+button:hover { background: var(--ui-hover); }
+button.primary { background: var(--ui-blue); color: var(--ui-on-blue); border-color: var(--ui-blue); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ui-blue); outline-offset: 2px; }
+.banner { background: #fff4cc; border-bottom: 1px solid #e6d58a; padding: 6px 16px; font-size: .875rem;
+  display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.banner strong { margin-right: 8px; }
+.seg { display: inline-flex; gap: 4px; }
+.seg button { min-height: 28px; padding: 0 10px; font-size: .8rem; }
+.seg button[aria-pressed="true"] { background: var(--ui-blue); color: #fff; border-color: var(--ui-blue); }
+header { background: var(--ui-card-header); padding: 10px 24px; display: flex; align-items: center; gap: 16px; position: relative; }
+header h1 { font-size: 1.25rem; margin: 0 16px 0 0; }
+nav { display: flex; gap: 4px; flex: 1; }
+nav button { border-color: transparent; background: transparent; }
+nav button[aria-current="page"] { background: var(--ui-surface); border-color: var(--ui-card-border); font-weight: 600; }
+.menu { position: absolute; right: 24px; top: 54px; background: var(--ui-surface); border: 1px solid var(--ui-card-border);
+  border-radius: var(--ui-radius); box-shadow: var(--ui-card-shadow); display: flex; flex-direction: column; padding: 4px; z-index: 5; min-width: 200px; }
+button.icon { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.menu[hidden] { display: none; }
+.menu button { border: 0; text-align: left; }
+main { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+.card { background: var(--ui-surface); border: 1px solid var(--ui-card-border); border-radius: var(--ui-card-radius);
+  box-shadow: var(--ui-card-shadow); overflow: hidden; margin-bottom: 16px; }
+.card > h2 { margin: 0; background: var(--ui-card-header); font-size: 1rem; padding: 10px 16px; }
+.card .body { padding: 16px; }
+.muted { color: var(--ui-muted); font-size: .875rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.draft { border: 1px solid var(--ui-card-border); border-radius: var(--ui-card-radius); background: var(--ui-surface);
+  padding: 12px; text-align: left; min-height: 120px; display: flex; flex-direction: column; gap: 6px; }
+.draft.new { border-color: var(--ui-blue); box-shadow: 0 0 0 2px var(--ui-blue-tint); }
+.draft .kind { font-size: .75rem; color: var(--ui-muted); text-transform: uppercase; letter-spacing: .04em; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.chips li { background: var(--ui-blue-tint); border-radius: 999px; padding: 2px 8px; font-size: .75rem; }
+dialog { border: 1px solid var(--ui-card-border); border-radius: var(--ui-card-radius); padding: 0; width: min(640px, 92vw); }
+dialog::backdrop { background: rgb(0 0 0 / 30%); }
+dialog h2 { margin: 0; background: var(--ui-card-header); font-size: 1.1rem; padding: 12px 16px; }
+dialog .body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--ui-divider); }
+.files { display: flex; flex-direction: column; gap: 6px; }
+.files button { text-align: left; font-family: var(--ui-mono); font-size: .85rem; }
+.error { background: #fdecea; border: 1px solid #e2a9a2; border-radius: var(--ui-radius); padding: 10px; }
+.summary { display: flex; gap: 12px; }
+.summary div { flex: 1; border: 1px solid var(--ui-card-border); border-radius: var(--ui-radius); padding: 8px; text-align: center; }
+.summary b { display: block; font-size: 1.4rem; }
+.group { border: 1px solid var(--ui-card-border); border-radius: var(--ui-radius); }
+.group summary { padding: 8px 10px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+.group ul { list-style: none; margin: 0; padding: 0 10px 8px 34px; font-size: .875rem; max-height: 160px; overflow: auto; }
+.group li { padding: 2px 0; } .group li.dupe { color: var(--ui-muted); text-decoration: line-through; }
+.detail { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
+.field label { display: block; font-size: .8rem; color: var(--ui-muted); margin-bottom: 4px; }
+.field input, .field textarea { width: 100%; font: inherit; padding: 8px; border: 1px solid var(--ui-outline); border-radius: var(--ui-radius); }
+.thumb { aspect-ratio: 9/16; max-height: 320px; border-radius: var(--ui-radius); background: repeating-linear-gradient(45deg,#e5f2eb,#e5f2eb 10px,#f0f5f0 10px,#f0f5f0 20px);
+  display: grid; place-items: center; color: var(--ui-muted); font-size: .85rem; text-align: center; padding: 8px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ui-text); color: #fff;
+  padding: 10px 16px; border-radius: var(--ui-radius); }
+.state { position: fixed; right: 12px; bottom: 12px; width: 300px; font-size: .75rem; }
+.state pre { font-family: var(--ui-mono); background: var(--ui-surface); border: 1px solid var(--ui-card-border);
+  border-radius: var(--ui-radius); padding: 8px; max-height: 260px; overflow: auto; margin: 4px 0 0; }
+.state summary { cursor: pointer; text-align: right; }
+.feedrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ui-divider); }
+</style>
+</head>
+<body>
+<div class="banner" role="note">
+  <strong>Prototype v4: not the real app</strong>
+  <span>Q1 entry point <span class="seg" data-opt="entry"><button data-v="new">A · + New → Instagram Export</button><button data-v="feeds">B · Feeds screen</button></span></span>
+  <span>Q2 import style <span class="seg" data-opt="style"><button data-v="preview">Preview first</button><button data-v="direct">Straight to Inbox</button></span></span>
+  <button id="reset" style="min-height:28px;font-size:.8rem">Reset</button>
+</div>
+<header>
+  <h1>Commonplace</h1>
+  <nav id="nav"></nav>
+  <button class="primary" id="newBtn" aria-haspopup="menu">+ New</button>
+  <div class="menu" id="newMenu" role="menu" hidden></div>
+</header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<details class="state"><summary>State</summary><pre id="statePre"></pre></details>
+
+<script>
+// Fake data only. Nothing is fetched, stored or sent.
+const authors = ['@slowfoodsunday','@typeandgrid','@kids.math.lab','@runwithmaya','@tinyhomesdaily','@codecraft.ui','@ottolenghi_fan','@bookishbea'];
+const cols = ['Recipes','Design','Kids learning',null];
+function makeItems(n, seed) {
+  return Array.from({length: n}, (_, i) => {
+    const k = (i * 7 + seed) % authors.length;
+    const d = new Date(Date.UTC(2026, 1 + Math.floor(i / 4), 1 + (i * 3) % 27));
+    return { url: `https://www.instagram.com/${i % 3 ? 'reel' : 'p'}/Cx${(1000 + i).toString(36)}`,
+      kind: i % 3 ? 'reel' : 'post', author: authors[k], collection: cols[k % 4],
+      savedAt: d.toISOString().slice(0, 10) };
+  });
+}
+const marchItems = makeItems(14, 0);
+const FILES = {
+  'instagram-export-2026-03.zip': { items: marchItems },
+  'instagram-export-2026-06.zip': { items: [...marchItems, ...makeItems(20, 0).slice(14)] },
+  'holiday-photos.zip': { error: true },
+};
+const fresh = () => ({ entry: 'new', style: 'preview', screen: 'inbox', menu: false,
+  drafts: [{ id: 'd0', kind: 'link', title: 'How to read a recipe card', tags: ['cooking'], url: 'https://example.com/recipe' },
+           { id: 'd1', kind: 'screenshot', title: 'Screenshot · fractions worksheet', tags: [], url: null }],
+  imports: [], lastImport: null, dialog: null, openDraft: null, toast: null });
+let S = fresh();
+
+const fmt = iso => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const titleFor = it => `${it.author} · ${it.kind} · saved ${fmt(it.savedAt)}`;
+const known = () => new Set(S.drafts.map(d => d.url));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function set(patch) { Object.assign(S, patch); render(); }
+
+function render() {
+  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button')
+    .forEach(b => b.setAttribute('aria-pressed', S[seg.dataset.opt] === b.dataset.v)));
+  const tabs = [['inbox','Inbox'],['notes','Notes'],['graph','Graph']];
+  if (S.entry === 'feeds') tabs.push(['feeds','Feeds']);
+  if (S.screen === 'feeds' && S.entry !== 'feeds') S.screen = 'inbox';
+  nav.innerHTML = tabs.map(([k,l]) => `<button data-screen="${k}" ${S.screen===k?'aria-current="page"':''}>${l}</button>`).join('');
+  newMenu.hidden = !S.menu;
+  newMenu.innerHTML = `<button data-act="noop">⬆ Upload</button><button data-act="noop">🔗 URL</button>` +
+    (S.entry === 'new' ? `<button data-act="openImport">◎ Instagram Export</button>` : '');
+  main.innerHTML = S.openDraft ? draftView() : S.screen === 'feeds' ? feedsView() : S.screen === 'inbox' ? inboxView()
+    : `<div class="card"><h2>${S.screen === 'notes' ? 'Notes' : 'Graph'}</h2><div class="body muted">Not part of this prototype.</div></div>`;
+  renderDialog();
+  document.querySelector('.toast')?.remove();
+  if (S.toast) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = S.toast; document.body.append(t); }
+  statePre.textContent = JSON.stringify({ entry: S.entry, style: S.style, screen: S.screen, dialog: S.dialog,
+    drafts: S.drafts.length, instagramDrafts: S.drafts.filter(d => d.kind === 'instagram').length, imports: S.imports }, null, 2);
+}
+
+function inboxView() {
+  const ig = S.drafts.filter(d => d.kind === 'instagram').length;
+  return `<div class="card"><h2>Inbox · ${S.drafts.length} drafts</h2><div class="body">
+    ${ig ? `<p class="muted">${ig} from Instagram. Highlighted ones came in with the last import.</p>` : ''}
+    <div class="grid">${S.drafts.map(d => `<button class="draft ${S.lastImport?.includes(d.id) ? 'new' : ''}" data-open="${d.id}">
+      <span class="kind">${d.kind}</span><strong>${esc(d.title)}</strong>
+      <ul class="chips">${d.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul></button>`).join('')}</div></div></div>`;
+}
+
+function feedsView() {
+  const last = S.imports.at(-1);
+  return `<div class="card"><h2>Feeds</h2><div class="body">
+    <div class="feedrow"><div><strong>Instagram Export</strong>
+      <div class="muted">${last ? `Last import ${esc(last.file)}: ${last.added} added, ${last.skipped} already here. ${S.drafts.filter(d=>d.kind==='instagram').length} in Commonplace.` : 'Not imported yet.'}</div></div>
+      <button class="primary icon" data-act="openImport" aria-label="Upload Instagram export" title="Upload Instagram export"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></button></div>
+    <p class="muted">How to get the file: Instagram → Accounts Center → Your information and permissions → Download your information → Saved, JSON.</p>
+    <div class="feedrow"><div><strong>Other feeds</strong><div class="muted">Not part of this prototype.</div></div></div>
+  </div></div>`;
+}
+
+function draftView() {
+  const d = S.drafts.find(x => x.id === S.openDraft);
+  const ig = d.kind === 'instagram';
+  return `<p><button data-act="closeDraft">← Inbox</button></p><div class="card"><h2>Draft</h2><div class="body detail">
+    <div class="thumb">${ig ? 'No preview: Instagram doesn’t share images without a login' : 'Preview'}</div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="field"><label>Title</label><input value="${esc(d.title)}"></div>
+      <div class="field"><label>Notes (caption isn’t available, add your own)</label><textarea rows="4" placeholder="What was this about? Why did you save it?"></textarea></div>
+      ${d.url ? `<div class="field"><label>Link</label><span style="font-family:var(--ui-mono);font-size:.85rem">${esc(d.url)}</span></div>` : ''}
+      ${ig ? `<div class="field"><label>From Instagram</label><span class="muted">${esc(d.author)} · ${d.ikind} · saved ${fmt(d.savedAt)}${d.collection ? ' · in “' + esc(d.collection) + '”' : ''}</span></div>` : ''}
+      <ul class="chips">${d.tags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div style="display:flex;gap:8px"><button class="primary" data-act="keep">Keep as note</button><button data-act="discard">Discard</button></div>
+    </div></div></div>`;
+}
+
+function renderDialog() {
+  if (!S.dialog) { if (dlg.open) dlg.close(); return; }
+  const v = S.dialog;
+  let html = '';
+  if (v.step === 'pick') html = `<h2>Import an Instagram export</h2><div class="body">
+    <p class="muted">Choose the .zip (or saved_posts.json) from Instagram’s “Download your information”. It is read on this device and never uploaded.</p>
+    <p class="muted">Prototype: pick one of these fake files.</p>
+    <div class="files">${Object.keys(FILES).map(f => `<button data-file="${f}">📦 ${f}</button>`).join('')}</div></div>
+    <div class="actions"><button data-act="closeDlg">Cancel</button></div>`;
+  if (v.step === 'error') html = `<h2>Import an Instagram export</h2><div class="body">
+    <div class="error" role="alert"><strong>This isn’t an Instagram export.</strong> ${esc(v.file)} has no saved_posts.json.
+    Download your information from Instagram with “Saved” and format JSON, then try again.</div></div>
+    <div class="actions"><button data-act="closeDlg">Cancel</button><button class="primary" data-act="openImport">Choose another file</button></div>`;
+  if (v.step === 'preview') {
+    const k = known(); const items = FILES[v.file].items;
+    const groups = {}; items.forEach(it => (groups[it.collection || 'Not in a collection'] ??= []).push(it));
+    const dupes = items.filter(it => k.has(it.url)).length;
+    html = `<h2>Import from ${esc(v.file)}</h2><div class="body">
+      <div class="summary"><div><b>${items.length}</b>saved items</div><div><b>${dupes}</b>already here</div><div><b>${items.length - dupes}</b>new</div></div>
+      ${Object.entries(groups).map(([g, list]) => { const n = list.filter(i => !k.has(i.url)).length;
+        return `<details class="group"><summary><input type="checkbox" data-group="${esc(g)}" ${v.skip.includes(g) || !n ? '' : 'checked'} ${n ? '' : 'disabled'}>
+        <strong>${esc(g)}</strong><span class="muted">${n} new of ${list.length}</span></summary>
+        <ul>${list.map(i => `<li class="${k.has(i.url) ? 'dupe' : ''}">${esc(titleFor(i))}</li>`).join('')}</ul></details>`; }).join('')}
+      </div><div class="actions"><button data-act="closeDlg">Cancel</button>
+      <button class="primary" data-act="doImport" ${items.length - dupes ? '' : 'disabled'}>Add ${countSelected(v)} to Inbox</button></div>`;
+  }
+  dlg.innerHTML = html;
+  if (!dlg.open) dlg.showModal();
+}
+
+function countSelected(v) {
+  const k = known();
+  return FILES[v.file].items.filter(i => !k.has(i.url) && !v.skip.includes(i.collection || 'Not in a collection')).length;
+}
+
+function doImport(file, skip) {
+  const k = known(); const items = FILES[file].items;
+  const toAdd = items.filter(i => !k.has(i.url) && !skip.includes(i.collection || 'Not in a collection'));
+  const added = toAdd.map((i, n) => ({ id: `ig${S.drafts.length + n}`, kind: 'instagram', ikind: i.kind, title: titleFor(i),
+    url: i.url, author: i.author, collection: i.collection, savedAt: i.savedAt,
+    tags: ['instagram', i.author, ...(i.collection ? [i.collection.toLowerCase()] : [])] }));
+  const skipped = items.length - toAdd.length;
+  S.drafts = [...added, ...S.drafts];
+  S.imports.push({ file, added: added.length, skipped });
+  set({ dialog: null, screen: 'inbox', openDraft: null, lastImport: added.map(a => a.id),
+    toast: `Added ${added.length} Instagram items to the Inbox${skipped ? `, skipped ${skipped} already here` : ''}.` });
+  setTimeout(() => set({ toast: null }), 3500);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button, input[type=checkbox]'); if (!b) { if (S.menu && !e.target.closest('#newMenu')) set({ menu: false }); return; }
+  if (b.closest('.seg')) return set({ [b.closest('.seg').dataset.opt]: b.dataset.v, dialog: null, openDraft: null });
+  if (b.id === 'reset') { S = fresh(); return render(); }
+  if (b.id === 'newBtn') return set({ menu: !S.menu });
+  if (b.dataset.screen) return set({ screen: b.dataset.screen, openDraft: null });
+  if (b.dataset.open) return set({ openDraft: b.dataset.open });
+  if (b.dataset.group) { e.preventDefault(); const g = b.dataset.group, sk = S.dialog.skip;
+    S.dialog.skip = sk.includes(g) ? sk.filter(x => x !== g) : [...sk, g]; return render(); }
+  if (b.dataset.file) {
+    const f = b.dataset.file;
+    if (FILES[f].error) return set({ dialog: { step: 'error', file: f } });
+    if (S.style === 'direct') return doImport(f, []);
+    return set({ dialog: { step: 'preview', file: f, skip: [] } });
+  }
+  const act = b.dataset.act;
+  if (act === 'openImport') return set({ menu: false, dialog: { step: 'pick' } });
+  if (act === 'closeDlg') return set({ dialog: null });
+  if (act === 'doImport') return doImport(S.dialog.file, S.dialog.skip);
+  if (act === 'closeDraft') return set({ openDraft: null });
+  if (act === 'keep' || act === 'discard') {
+    S.drafts = S.drafts.filter(d => d.id !== S.openDraft);
+    set({ openDraft: null, toast: act === 'keep' ? 'Kept as a note (prototype: it leaves the Inbox).' : 'Draft discarded.' });
+    return setTimeout(() => set({ toast: null }), 2500);
+  }
+  if (act === 'noop') { set({ menu: false, toast: 'Upload and URL already exist; not part of this prototype.' }); setTimeout(() => set({ toast: null }), 2000); }
+});
+dlg.addEventListener('cancel', () => { S.dialog = null; });
+render();
+</script>
+</body>
+</html>

@@ -1,8 +1,6 @@
-import 'fake-indexeddb/auto'
-import { IDBFactory } from 'fake-indexeddb'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { type Attachment, getNote, keepDraft, type Note, type NoteEdits, saveDraft } from '../notes'
-import { closeDb } from '../notes/db'
+import { startTestStore } from '../notes/testStore'
 import { buildSearchIndex, highlightSegments } from './index'
 
 // A kept note, made the way the app makes one: a draft that Keep turns into a note.
@@ -18,9 +16,12 @@ async function titlesFound(query: string, index: Awaited<ReturnType<typeof build
   return index.search(query).map((hit) => hit.note.title)
 }
 
+let stopStore: () => Promise<void>
+
+afterEach(() => stopStore())
+
 beforeEach(async () => {
-  await closeDb()
-  globalThis.indexedDB = new IDBFactory()
+  stopStore = await startTestStore()
 })
 
 // TC-023 (R-006): "agent" in a title, the text, a tag and a URL are all found by `aGeNt`, ranked.

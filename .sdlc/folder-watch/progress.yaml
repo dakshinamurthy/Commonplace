@@ -1,0 +1,45 @@
+feature:
+  slug: folder-watch
+  lane: spike
+  request: "Let's also add a folder watch functionality to read images or markdown from the folder and add it to their notes section."
+  started_at: 2026-12-03
+  decisions:
+    - {question: "Prototype first?", answer: "No", note: "earlier decision: only read/unread gets a prototype", at: 2026-12-03}
+    - {question: "How does the app reach a folder?", answer: "The browser's File System Access API (showDirectoryPicker, queryPermission, requestPermission)", by: agent, reason: "matches the user's 'ask user for permission in case it doesn't exist'; keeps reading in the browser, as uploads do. Chromium browsers only.", at: 2026-12-03}
+    - {question: "Where does the folder handle live?", answer: "IndexedDB `commonplace-folder` (a browser object, not note data; ADR 0008 allows IndexedDB)", by: agent, at: 2026-12-03}
+    - {question: "How is a read file known?", answer: "By an id the app gives the chosen folder, plus the file's name", by: agent, reason: "the browser reveals only a folder's name, and two folders can share one (review finding 4)", note: "a renamed file is read again; an edited one is not", at: 2026-12-03}
+    - {question: "Do folder files become drafts or notes?", answer: "Notes, unread", by: agent, reason: "the request says 'add it to their notes section'; read/unread DoD-1 names folder watch as starting unread", at: 2026-12-03}
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-03
+  said: "For folder watch, we will start with making sure a folder access exists, ask user for permission in case it doesn't exist, read from the folder when the user clicks on sync on the UI, once a file from a folder is read, do not consume it again."
+  items:
+    - {id: DoD-1, text: "Make sure folder access exists"}
+    - {id: DoD-2, text: "Ask the user for permission when it doesn't exist"}
+    - {id: DoD-3, text: "Read from the folder when the user clicks Sync in the UI"}
+    - {id: DoD-4, text: "Once a file from the folder is read, it is not consumed again"}
+branch: feature/folder-watch
+base: main (c62804c)
+prototype: {status: skipped}
+build:
+  commits: [e3df232, d922465]
+  evidence:
+    - {check: lint + typecheck, result: clean}
+    - {check: unit tests, result: "304 passed"}
+    - {check: e2e, result: "98 passed"}
+    - {check: e2e slow store (E2E_STORE_DELAY, --repeat-each=2), result: "196 passed"}
+    - {check: in-app browser, result: "Sync button renders; this browser has no showDirectoryPicker, so Sync shows 'This browser cannot open folders. Use Chrome or Edge.' A real-folder run needs Chrome or Edge."}
+  review: .sdlc/folder-watch/review-code.md (findings fixed in d922465)
+dod_check:
+  - {id: DoD-1, met: true, evidence: "e2e: Sync asks for a folder once; stored handle reused after reload (picks 0)"}
+  - {id: DoD-2, met: true, evidence: "e2e: permission 'prompt' -> requestPermission asked; refusal reads nothing and says so"}
+  - {id: DoD-3, met: true, evidence: "e2e: Sync reads .md and images into unread notes"}
+  - {id: DoD-4, met: true, evidence: "e2e + server/store/folder.test.ts: same path never read twice, even after reload or Delete all"}
+outcome: pending  # keep or throw, the user's call
+changes_after_dod:
+  - {at: 2026-12-04, by: user, said: "Images via upload or via folder sync, i need it to land in inbox with the same flow.", change: "A folder image is now a pending screenshot draft and goes through the upload's OCR (readScreenshotText); markdown stays an unread note. Replaces the decision 'Do folder files become drafts or notes?'"}
+  - {at: 2026-12-04, by: user, change: "+ → Folder adds the folder; Sync is disabled until one is added"}
+  - {at: 2026-12-04, by: user, said: "While we are parsing the image, can we also check if claude can add a title and tags for it. Each note should have a minimum of 1 tag and a maximum of 5 tags. The maximum title length will be 200 chars.", decisions: {what_is_sent: "OCR text only, never the image (user)", how: "local claude CLI, -p with --json-schema and no tools (user)", limits: "title <= 200, tags 1..5, enforced on Claude's answer; the reviewer may still edit before Keep (agent)"}}
+  - {at: 2026-12-04, by: user, said: "I have a claude scheduled process that fetches a digest of my emails as a daily newsletter. Can we make that a source for commonplace inbox?", decisions: {hand_off: "the scheduled task writes a digest file into the watched folder (user)", shape: "one link draft per article (user)", folder: "~/Commonplace Inbox (agent)", format: "front matter 'commonplace: digest' + '- [title](url) — why' lines (agent; src/folder/digest.ts)"}}
+  - {at: 2026-12-04, by: user, said: "Instead of adding this to our feature, can we do this auto tagging in the batch script and push it to notion as well.", change: "The digest task reads each article (WebFetch) and writes its text and 1-5 tags to the Notion page and to the digest file ('  tags:' and '  text:' lines); Commonplace only reads them. The in-app article reading by the claude CLI was dropped before commit."}
+reviewed_sha: 6752e91

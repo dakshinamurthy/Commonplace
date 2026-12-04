@@ -8,16 +8,19 @@
     "ocr:update": "node scripts/copy-ocr-assets.mjs --update",
     "dev": "node scripts/copy-ocr-assets.mjs && vite",
     "build": "node scripts/copy-ocr-assets.mjs && vite build",
-    "build:demo": "vite build --config vite.demo.config.ts",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "store": "node --no-warnings server/store/main.ts",
+    "store:sample": "node --no-warnings server/store/sampleData.ts"
   },
   "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
     "@tesseract.js-data/eng": "1.0.0",
     "cytoscape": "3.35.0",
+    "fflate": "0.8.2",
     "idb": "8.0.4",
     "minisearch": "7.2.0",
     "react": "18.3.1",
@@ -42,6 +45,6 @@
     "vitest": "4.1.12"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.18.0"
   }
 }

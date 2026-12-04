@@ -1,17 +1,16 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
-const EMPTY_MESSAGE = 'No notes yet — upload a screenshot'
 
 // E2E-014 / TC-014: first-use empty states and the privacy notice (R-005, D-24).
 test.describe('E2E-014 first-use empty states', () => {
-  test('opening / redirects to the Inbox with its empty state and the notice', async ({ page }) => {
+  test('opening / redirects to You with its empty state and the notice', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page).toHaveURL(/#\/inbox$/)
-    await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+    await expect(page).toHaveURL(/#\/you$/)
+    await expect(page.getByRole('button', { name: 'All (0)' })).toBeVisible()
     const notice = page.getByRole('note')
-    await expect(notice).toContainText('Your notes, screenshots and tags stay in this browser')
-    await expect(notice).toContainText('anyone using this browser profile can read your notes')
+    await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
+    await expect(notice).toContainText('anyone who can open that file can read your notes')
   })
 
   for (const route of ['#/notes', '#/graph']) {
@@ -25,7 +24,9 @@ test.describe('E2E-014 first-use empty states', () => {
       await page.goto('/')
       await page.goto(`/${route}`)
 
-      await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+      // You's empty state is its All (0) row; Graph still says it in words.
+      const empty = route === '#/graph' ? page.getByText('No notes yet — upload a screenshot') : page.getByRole('button', { name: 'All (0)' })
+      await expect(empty).toBeVisible()
       expect(errors).toEqual([])
     })
   }
@@ -34,19 +35,19 @@ test.describe('E2E-014 first-use empty states', () => {
     await page.goto('/')
     const nav = page.getByRole('navigation')
 
-    await expect(nav.getByRole('link')).toHaveText(['Inbox', 'Notes', 'Recipes'])
-    await nav.getByRole('link', { name: 'Notes' }).click()
-    await expect(page).toHaveURL(/#\/notes$/)
+    await expect(nav.getByRole('link')).toHaveText([/^You/, 'Discover', 'Recipes'])
+    await nav.getByRole('link', { name: 'Discover' }).click()
+    await expect(page).toHaveURL(/#\/discover$/)
     await nav.getByRole('link', { name: 'Recipes' }).click()
     await expect(page).toHaveURL(/#\/recipes$/)
-    await nav.getByRole('link', { name: 'Inbox' }).click()
-    await expect(page).toHaveURL(/#\/inbox$/)
+    await nav.getByRole('link', { name: /^You/ }).click()
+    await expect(page).toHaveURL(/#\/you$/)
   })
 
   // A bad note address is "Note not found" instead (E2E-017, routes.spec.ts).
-  test('an unknown route falls back to the Inbox', async ({ page }) => {
+  test('an unknown route falls back to You', async ({ page }) => {
     await page.goto('/#/nowhere')
-    await expect(page).toHaveURL(/#\/inbox$/)
+    await expect(page).toHaveURL(/#\/you$/)
   })
 
   test('a well-formed note id that does not exist says so', async ({ page }) => {
@@ -64,5 +65,16 @@ test('an insecure context shows "Open over HTTPS or localhost" (M-15)', async ({
   await page.goto('/')
 
   await expect(page.getByText('Open over HTTPS or localhost')).toBeVisible()
-  await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'All (0)' })).toHaveCount(0)
+})
+
+// A failed move from the browser is never silent: the user sees why instead of an empty list.
+test('a failed import says so instead of opening an empty app', async ({ page }) => {
+  await page.route('**/api/store/import', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { imported: false } }) : route.fulfill({ status: 500, json: { error: 'The store could not do that.' } }),
+  )
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Your notes could not be moved' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText('The notes kept in this browser could not be moved to the store.')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })

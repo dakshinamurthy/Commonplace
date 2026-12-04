@@ -1,6 +1,6 @@
 # 0003. IndexedDB is the only data store
 
-- Status: accepted
+- Status: superseded by 0008 (2026-12-03)
 - Date: 2026-12-01
 - Feature: commonplace-prototype (technical-design.md, Decision Log D-3, D-10)
 

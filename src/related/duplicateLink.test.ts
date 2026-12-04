@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Note } from '../notes'
 import { findDuplicateLink } from './duplicateLink'
 
-const note = (id: string, urls: string[]): Note => ({ id, title: id, text: '', tags: [], urls, capturedAt: '2026-12-03T09:00:00.000Z', updatedAt: '2026-12-03T09:00:00.000Z' })
+const note = (id: string, urls: string[]): Note => ({ id, title: id, text: '', tags: [], urls, capturedAt: '2026-12-03T09:00:00.000Z', updatedAt: '2026-12-03T09:00:00.000Z', read: true })
 const NOTES = [note('Colab launcher', ['https://github.com/alesha-pro/tools']), note('Plans', ['https://one.google.com/about/google-ai-plans/'])]
 
 // TC-013 (URL notes R-011, D-7): a draft whose link a kept note already has is flagged.

@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test'
 
 // The app has its own icon (2026-12-03): a vault door whose dial is a clock, with a spark at the
 // centre. It is a file next to the page; a data: URL would break E2E-018's no-data:-links rule.
 test('E2E-ICON-001 the page has the Commonplace icon, and it loads', async ({ page }) => {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   const href = await page.locator('link[rel="icon"]').getAttribute('href')
   expect(href).toBe('./commonplace-icon.svg')
   const loaded = await page.evaluate(async (src) => {

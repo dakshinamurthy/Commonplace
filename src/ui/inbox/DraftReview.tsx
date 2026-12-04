@@ -1,4 +1,4 @@
-import { type Draft, safeHttpUrl, sourceOf } from '../../notes'
+import { type Draft, categoryOf, safeHttpUrl, sourceOf } from '../../notes'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { LinkCard } from '../LinkCard'
 import { SafeLink } from '../SafeLink'
@@ -25,6 +25,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
           <TextField label="Text" value={values.text} onChange={(value) => setField('text', value)} rows={6} />
           {!isLink && <OcrStatus draft={draft} />}
           <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
+          <Category tags={draft.tags} />
           {!isLink && (
             <>
               <TextField label="URLs" value={values.urls} onChange={(value) => setField('urls', value)} rows={2} hint="One per line, http or https" />
@@ -67,9 +68,22 @@ function LinkSource({ draft }: { draft: Draft }) {
       </p>
       {draft.fetchStatus === 'pending' && <p role="status">Getting the title and summary…</p>}
       {draft.fetchStatus === 'failed' && <p role="alert">Couldn't get this page's title. Type it yourself.</p>}
-      {draft.fetchStatus === 'done' && <p className="hint">Title and summary come from the page itself.</p>}
+      {draft.fetchStatus === 'done' && <p className="hint">{fromInstagram(url) ? CAPTION_MISSING : 'Title and summary come from the page itself.'}</p>}
     </div>
   )
+}
+
+// Imported Instagram items have no caption: the export doesn't carry it (instagram-import R-100).
+const CAPTION_MISSING = "The caption isn't available from Instagram; add your own notes."
+
+function fromInstagram(url: string): boolean {
+  return /^https:\/\/(www\.)?instagram\.com\//.test(url)
+}
+
+// A category is read-only (instagram-import D-8), so it is shown beside the tags, not in them.
+export function Category({ tags }: { tags: readonly string[] | undefined }) {
+  const category = categoryOf(tags)
+  return category ? <p className="hint">Category: {category}</p> : null
 }
 
 // What OCR is doing or found, in words (R-002, wireframe 1). It describes the reading, not the box:
@@ -80,6 +94,8 @@ function OcrStatus({ draft }: { draft: Draft }) {
 }
 
 function ocrMessage(draft: Draft): string | undefined {
+  if (draft.suggestStatus === 'pending') return 'Claude is suggesting a title and tags…'
+  if (draft.suggestStatus === 'failed') return 'Claude could not suggest a title and tags. You can type them in.'
   if (draft.ocrStatus === 'pending') return 'Reading text…'
   if (draft.ocrStatus === 'failed') return 'The text could not be read. You can type it in and still keep this.'
   return draft.ocrText === '' ? 'No text found' : undefined

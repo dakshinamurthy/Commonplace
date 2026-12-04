@@ -18,7 +18,7 @@ export function DeleteNote({ id }: { id: string }) {
       const result = await deleteNote(id)
       if (!result.ok) return setState({ step: 'failed', message: result.message })
       await unindexNote(id)
-      window.location.hash = routeHash({ screen: 'notes' })
+      window.location.hash = routeHash({ screen: 'you' })
     } catch (error: unknown) {
       logFailure('Could not delete the note.', error)
       setState({ step: 'failed', message: 'Could not delete the note.' })

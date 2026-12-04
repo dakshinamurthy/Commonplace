@@ -1,29 +1,31 @@
 import './tokens.css'
 import './app.css'
 import { DEMO_BANNER, isDemo } from './demoMode'
-import { Inbox } from './inbox/Inbox'
+import { Discover } from './Discover'
 import { useDrafts } from './inbox/useDrafts'
 import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
-import { Notes } from './notes/Notes'
 import { Recipes } from './recipes/Recipes'
+import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
+import { SyncFolder } from './SyncFolder'
 import { Settings } from './settings/Settings'
+import { You } from './you/You'
+import { unreadCount } from './you/youItems'
 
-// Graph is hidden from the tabs in this version, until + New, Inbox and Notes are signed off; the
-// screen still opens at #/graph so it stays tested.
+// Graph is hidden from the tabs in this version; the screen still opens at #/graph so it stays tested.
 const TABS = [
-  { label: 'Inbox', screen: 'inbox' },
-  { label: 'Notes', screen: 'notes' },
+  { label: 'You', screen: 'you' },
+  { label: 'Discover', screen: 'discover' },
   { label: 'Recipes', screen: 'recipes' },
 ] as const
 
-// D-24: shown on every screen, because anyone using this browser profile can read the notes. URL
-// notes R-009: it also says what goes online, so the promise stays true; recipes (2026-12-04) are on
-// disk and go online when run.
+// D-24: shown on every screen, because anyone who can open the store's file can read the notes. URL
+// notes R-009: it also says what goes online, so the promise stays true. Recipes (2026-12-04) are
+// files in ~/.commonplace and go online when run.
 const PRIVACY_NOTICE =
-  'Your notes, screenshots and tags stay in this browser — anyone using this browser profile can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace only goes online to fetch the title of a link you add, and when you run a recipe, which Claude Code carries out in your browser.'
+  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, and when you run a recipe, which Claude Code carries out in your browser.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.
@@ -41,8 +43,7 @@ function InsecureContext() {
 
 function Shell() {
   const route = useRoute()
-  const drafts = useDrafts()
-  const draftCount = drafts.status === 'ready' ? drafts.drafts.length : 0
+  const unread = useUnreadCount()
   return (
     <div className="page">
       <header>
@@ -60,7 +61,7 @@ function Shell() {
               aria-current={isActiveTab(route, tab.screen) ? 'page' : undefined}
             >
               {tab.label}
-              {tab.screen === 'inbox' && draftCount > 0 && ` (${draftCount})`}
+              {tab.screen === 'you' && unread > 0 && ` (${unread})`}
             </a>
           ))}
         </nav>
@@ -81,6 +82,7 @@ function TitleRow() {
     <div className="title-row">
       <h1>Commonplace</h1>
       <div className="header-actions">
+        <SyncFolder />
         <NewMenu />
         <Settings />
       </div>
@@ -88,17 +90,25 @@ function TitleRow() {
   )
 }
 
-// A single note is opened from the Notes tab, so that tab stays active on `#/notes/:id`.
+// The You tab's count is what is unread there, drafts and notes together.
+function useUnreadCount(): number {
+  const drafts = useDrafts()
+  const notes = useNoteSearch()
+  if (drafts.status !== 'ready' || notes.status !== 'ready') return 0
+  return unreadCount(drafts.drafts, notes.index.all())
+}
+
+// A note is opened from You, so that tab stays active on `#/notes/:id`.
 function isActiveTab(route: Route, screen: Route['screen']): boolean {
-  return route.screen === screen || (route.screen === 'note' && screen === 'notes')
+  return route.screen === screen || (route.screen === 'note' && screen === 'you')
 }
 
 function Screen({ route }: { route: Route }) {
-  if (route.screen === 'inbox') return <Inbox />
   if (route.screen === 'recipes') return <Recipes />
   // One component for both routes, so the search keeps its query while a note is opened beside it.
-  if (route.screen === 'notes') return <Notes selectedId={undefined} />
-  if (route.screen === 'note') return <Notes selectedId={route.id} />
+  if (route.screen === 'you') return <You selectedId={undefined} />
+  if (route.screen === 'note') return <You selectedId={route.id} />
+  if (route.screen === 'discover') return <Discover />
   // No lookup and no echo: the address is untrusted and carries no id (TC-SEC-015).
   if (route.screen === 'note-not-found') return <p role="alert">{NOTE_NOT_FOUND}</p>
   return <Graph />

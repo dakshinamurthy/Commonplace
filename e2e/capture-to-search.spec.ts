@@ -1,6 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures/test'
 import { guideAgent } from './fixtures/textImage'
-import { blankScreenshot, EMPTY_MESSAGE, upload } from './fixtures/upload'
+import { blankScreenshot, upload } from './fixtures/upload'
 
 // The real bundled OCR worker reads the image, so the first read in a page takes a few seconds.
 const OCR_WAIT = { timeout: 60_000 }
@@ -10,7 +10,7 @@ type Typed = { title: string; text?: string; tags?: string; urls?: string }
 
 // Uploads a blank screenshot, types the note's fields and Keeps it (the way a user makes a note).
 async function keepTyped(page: Page, note: Typed): Promise<void> {
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, blankScreenshot())
   await page.getByLabel('Title', { exact: true }).fill(note.title)
   await page.getByLabel('Text', { exact: true }).fill(note.text ?? '')
@@ -21,7 +21,7 @@ async function keepTyped(page: Page, note: Typed): Promise<void> {
 }
 
 function results(page: Page) {
-  return page.getByRole('list', { name: 'Notes', exact: true })
+  return page.getByRole('list', { name: 'You', exact: true })
 }
 
 // E2E-001 / TC-001 (R-001, R-002, R-003, R-005, R-006): upload, OCR, Keep, reload, search, open.
@@ -30,7 +30,7 @@ test('E2E-001 a kept screenshot is found by search after a reload and opens with
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
   page.on('pageerror', (error) => errors.push(error.message))
 
-  await page.goto('/#/inbox')
+  await page.goto('/#/you')
   await upload(page, await guideAgent(page))
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/Agent guide/, OCR_WAIT)
@@ -43,7 +43,7 @@ test('E2E-001 a kept screenshot is found by search after a reload and opens with
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
 
   await page.reload()
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
   await page.getByRole('searchbox').fill('AGENT')
 
   const found = results(page).getByRole('link', { name: 'Agent guide' })
@@ -63,7 +63,7 @@ test('search finds a note by its title, text, tag and link', async ({ page }) =>
   await keepTyped(page, { title: 'Links', urls: 'https://example.com/agent' })
   await keepTyped(page, { title: 'Groceries', text: 'milk and eggs' })
 
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
   await page.getByRole('searchbox').fill('aGeNt')
 
   await expect(results(page).getByRole('listitem')).toHaveCount(3)
@@ -76,7 +76,7 @@ test('search finds a note by its title, text, tag and link', async ({ page }) =>
 test('the matching part of a title is marked, and clearing the search lists every note again', async ({ page }) => {
   await keepTyped(page, { title: 'Agent guide' })
   await keepTyped(page, { title: 'Groceries' })
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
 
   await page.getByRole('searchbox').fill('agent')
   await expect(results(page).locator('mark')).toHaveText('Agent')
@@ -89,35 +89,35 @@ test('the matching part of a title is marked, and clearing the search lists ever
 
 test('a search with no matches says "No notes match", not the first-use message', async ({ page }) => {
   await keepTyped(page, { title: 'Agent guide' })
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
 
   await page.getByRole('searchbox').fill('zebra')
 
   await expect(page.getByText('No notes match')).toBeVisible()
-  await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'All (0)' })).toHaveCount(0)
 })
 
 test('the Notes tab says "No notes yet" only while there are no notes', async ({ page }) => {
-  await page.goto('/#/notes')
-  await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+  await page.goto('/#/you')
+  await expect(page.getByRole('button', { name: 'All (0)' })).toBeVisible()
 
   await keepTyped(page, { title: 'Agent guide' })
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
 
-  await expect(page.getByText(EMPTY_MESSAGE)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'All (0)' })).toHaveCount(0)
   await expect(results(page).getByRole('link', { name: 'Agent guide' })).toBeVisible()
 })
 
 test('choosing a result opens the note beside the search, which keeps its query', async ({ page }) => {
   await keepTyped(page, { title: 'Agent guide', text: 'Original body' })
   await keepTyped(page, { title: 'Groceries', text: 'milk' })
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
   await page.getByRole('searchbox').fill('agent')
 
   await results(page).getByRole('link', { name: 'Agent guide' }).click()
 
   await expect(page.getByRole('heading', { name: 'Agent guide' })).toBeVisible()
-  await expect(page.getByText('Original body')).toBeVisible()
+  await expect(page.getByRole('article').getByText('Original body')).toBeVisible()
   await expect(page.getByRole('searchbox')).toHaveValue('agent')
   await expect(results(page).getByRole('link', { name: 'Agent guide' })).toHaveAttribute('aria-current', 'page')
 })
@@ -129,7 +129,7 @@ test('an edited note is found by its new words and no longer by its old ones', a
   await page.getByLabel('Title', { exact: true }).fill('Prompt cookbook')
   await page.getByLabel('Title', { exact: true }).press('Enter')
   await expect(page.getByRole('heading', { name: 'Prompt cookbook' })).toBeVisible()
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
 
   await page.getByRole('searchbox').fill('cookbook')
   await expect(results(page).getByRole('link', { name: 'Prompt cookbook' })).toBeVisible()
@@ -138,11 +138,11 @@ test('an edited note is found by its new words and no longer by its old ones', a
 })
 
 test('a note kept after the Notes tab was first opened is found too', async ({ page }) => {
-  await page.goto('/#/notes')
-  await expect(page.getByText(EMPTY_MESSAGE)).toBeVisible()
+  await page.goto('/#/you')
+  await expect(page.getByRole('button', { name: 'All (0)' })).toBeVisible()
 
   await keepTyped(page, { title: 'Late arrival' })
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
   await page.getByRole('searchbox').fill('arrival')
 
   await expect(results(page).getByRole('link', { name: 'Late arrival' })).toBeVisible()
@@ -151,7 +151,7 @@ test('a note kept after the Notes tab was first opened is found too', async ({ p
 test('hostile text in a title is shown as text in the results, not run', async ({ page }) => {
   const hostile = '<img src=x onerror=alert(1)> agent'
   await keepTyped(page, { title: hostile })
-  await page.getByRole('navigation').getByRole('link', { name: 'Notes' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /^You/ }).click()
 
   await page.getByRole('searchbox').fill('agent')
 

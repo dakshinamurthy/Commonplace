@@ -5,54 +5,51 @@ import { defineConfig, devices } from '@playwright/test'
 
 const DEV_URL = 'http://localhost:5173'
 const PREVIEW_URL = 'http://localhost:4173'
-// The demo's files belong to the `demo` projects only; the other two projects must not pick them up.
+const STORE_URL = 'http://127.0.0.1:5181/api/store/counts'
 // Recipe runs start Claude Code; tests use a stand-in so they run offline and touch no real site,
 // and each server keeps its recipes in a fresh folder, never the user's ~/.commonplace.
 const recipeServer = () => ({
   COMMONPLACE_CLAUDE: new URL('./e2e/fixtures/fake-claude.mjs', import.meta.url).pathname,
   COMMONPLACE_HOME: mkdtempSync(join(tmpdir(), 'commonplace-e2e-')),
 })
-const DEMO_FILES = /demo\.(spec|setup)\.ts/
 
 // `dev` is the quick loop on the Vite dev server; `preview` runs the production build, the only
-// place CSP and header checks mean anything (security F-16, M-16); `demo` opens the standalone demo
-// from disk. CI runs `preview` and `demo`.
+// place CSP and header checks mean anything (security F-16, M-16). CI runs `preview`. Both talk to
+// one DuckDB store of their own (data/e2e.duckdb), which each test empties first, so the tests run
+// one at a time.
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? 'github' : 'list',
+  workers: 1,
   projects: [
     {
       name: 'dev',
-      testIgnore: [/headers\.spec\.ts/, /csp\.spec\.ts/, DEMO_FILES],
+      testIgnore: [/headers\.spec\.ts/, /csp\.spec\.ts/],
       use: { ...devices['Desktop Chrome'], baseURL: DEV_URL },
     },
     {
       name: 'preview',
-      testIgnore: DEMO_FILES,
       use: { ...devices['Desktop Chrome'], baseURL: PREVIEW_URL },
-    },
-    // E2E-009: the standalone demo opened from disk (`file://`), so it needs no baseURL. Its build
-    // runs first as its own project, so `--project=demo` always tests a fresh `npm run build:demo`.
-    { name: 'demo-build', testMatch: /demo\.setup\.ts/ },
-    {
-      name: 'demo',
-      testMatch: /demo\.spec\.ts/,
-      dependencies: ['demo-build'],
-      use: { ...devices['Desktop Chrome'] },
     },
   ],
   webServer: [
     {
+      command: 'npm run store',
+      url: STORE_URL,
+      env: { COMMONPLACE_CLAUDE: 'e2e/fixtures/fake-claude.mjs', COMMONPLACE_DB: 'data/e2e.duckdb', COMMONPLACE_STORE_PORT: '5181' },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
       command: 'npm run dev -- --port 5173',
+      env: { COMMONPLACE_STORE_PORT: '5181', ...recipeServer() },
       url: DEV_URL,
-      env: recipeServer(),
       reuseExistingServer: !process.env.CI,
     },
     {
       command: 'npm run build && npx vite preview --port 4173',
+      env: { COMMONPLACE_STORE_PORT: '5181', ...recipeServer() },
       url: PREVIEW_URL,
-      env: recipeServer(),
       reuseExistingServer: !process.env.CI,
     },
   ],

@@ -1,8 +1,7 @@
 import 'fake-indexeddb/auto'
-import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeDb, getDb } from '../../notes/db'
-import { keepDraft, saveDraft } from '../../notes'
+import { countNotes, keepDraft, listDrafts, saveDraft } from '../../notes'
+import { startTestStore } from '../../notes/testStore'
 import { cancelAllOcr } from '../../capture'
 import { loadSearchIndex } from '../notes/noteSearch'
 import { createBlobUrl, liveBlobUrlCount } from '../blobUrls'
@@ -25,15 +24,17 @@ async function aKeptNote(): Promise<string> {
   return kept.noteId
 }
 
+let stopStore: () => Promise<void>
+
 beforeEach(async () => {
-  await closeDb()
-  globalThis.indexedDB = new IDBFactory()
+  stopStore = await startTestStore()
   vi.stubGlobal('window', new EventTarget())
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:test/${Math.random()}`)
 })
 
-afterEach(() => {
+afterEach(async () => {
+  await stopStore()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.mocked(cancelAllOcr).mockClear()
@@ -41,44 +42,24 @@ afterEach(() => {
 
 // TC-SEC-011 (M-11, D-24): everything goes: OCR work, stored data, the search index, blob URLs.
 describe('deleteEverything', () => {
-  it('cancels OCR before it deletes, then empties the database, the search index and the blob URLs', async () => {
+  it('cancels OCR, then empties the store, the search index and the blob URLs', async () => {
     await aKeptNote()
+    await saveDraft({ id: 'd2', ocrText: '', urls: [], ocrStatus: 'pending', capturedAt: '2026-12-01T15:00:00.000Z' })
     const index = await loadSearchIndex()
     expect(index.search('prompting')).toHaveLength(1)
     createBlobUrl(new Blob(['x']))
-    const deleteDatabase = vi.spyOn(indexedDB, 'deleteDatabase')
 
     const result = await deleteEverything()
 
     expect(result).toEqual({ ok: true })
-    expect(vi.mocked(cancelAllOcr).mock.invocationCallOrder[0]).toBeLessThan(deleteDatabase.mock.invocationCallOrder[0] ?? -1)
-    expect((await indexedDB.databases()).map((database) => database.name)).toEqual([])
+    expect(cancelAllOcr).toHaveBeenCalledTimes(1)
+    expect(await countNotes()).toBe(0)
+    expect(await listDrafts()).toEqual([])
     expect(index.all()).toEqual([])
-    expect(index.search('prompting')).toEqual([])
     expect(liveBlobUrlCount()).toBe(0)
   })
 
-  it('keeps the search index and blob URLs when another tab blocks the delete', async () => {
-    const noteId = await aKeptNote()
-    const index = await loadSearchIndex()
-    const note = (await (await getDb()).get('notes', noteId))!
-    index.upsert(note)
-    createBlobUrl(new Blob(['x']))
-    const otherTab = await new Promise<IDBDatabase>((resolve) => {
-      const request = indexedDB.open('commonplace')
-      request.onsuccess = () => resolve(request.result)
-    })
-
-    const result = await deleteEverything()
-
-    expect(result).toMatchObject({ ok: false, reason: 'blocked' })
-    expect(vi.mocked(cancelAllOcr)).toHaveBeenCalledTimes(1)
-    expect(index.search('prompting')).toHaveLength(1)
-    expect(liveBlobUrlCount()).toBe(1)
-    otherTab.close()
-  })
-
-  it('removes the recipes on disk too, once the browser data is gone', async () => {
+  it('removes the recipes on disk too, once the store is empty', async () => {
     await aKeptNote()
     expect(await deleteEverything()).toEqual({ ok: true })
     expect(deleteAllRecipes).toHaveBeenCalled()

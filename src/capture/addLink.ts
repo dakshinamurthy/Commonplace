@@ -27,11 +27,17 @@ export async function addLink(raw: string, fetchMeta: (url: string) => Promise<P
 const inFlight = new Set<string>()
 
 // Writes only into a draft that still exists, so an answer after Discard changes nothing (M-10).
+// The draft stays in flight until its answer is saved: with the store a write is a request, and a
+// sweep in between would otherwise mark a fetched draft failed.
 async function fill(draftId: string, href: string, fetchMeta: (url: string) => Promise<PageMeta>): Promise<void> {
   inFlight.add(draftId)
-  const meta = await fetchMeta(href).finally(() => inFlight.delete(draftId))
-  const fields = meta.ok ? { title: meta.title, ocrText: meta.summary, fetchStatus: 'done' as const } : { fetchStatus: 'failed' as const }
-  await updateDraftIfExists(draftId, fields)
+  try {
+    const meta = await fetchMeta(href)
+    const fields = meta.ok ? { title: meta.title, ocrText: meta.summary, fetchStatus: 'done' as const } : { fetchStatus: 'failed' as const }
+    await updateDraftIfExists(draftId, fields)
+  } finally {
+    inFlight.delete(draftId)
+  }
 }
 
 // Marks link drafts left waiting by an earlier visit as failed; returns how many it changed.
