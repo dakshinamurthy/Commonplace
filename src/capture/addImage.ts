@@ -75,7 +75,7 @@ function fieldsFor(outcome: OcrOutcome): Partial<DraftOcrFields> {
 }
 
 // A failed suggestion is logged and marked failed by the store; the reviewer types their own.
-async function suggest(draftId: string): Promise<void> {
+export async function suggest(draftId: string): Promise<void> {
   try {
     await suggestTitleAndTags(draftId)
   } catch (failure) {

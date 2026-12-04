@@ -24,3 +24,22 @@
 
 ## Meta-review
 Findings 1–4 confirmed in the code before fixing. While fixing, two of my own test runs reused a still-running slow-store run's servers and stale build; the run was stopped and every check re-run alone.
+
+---
+
+# Delta review: d922465..fbe20c3 (+ → Folder, You filters, folder images as drafts, Claude suggestions, digest files)
+
+**TL;DR — Approve after fixes.** Sonnet reviewed the 40 changed files and found no Critical issues and four Major ones, all now fixed with tests. Five Minor items are open as follow-ups.
+
+| # | Severity | Where | Finding | Status |
+|---|----------|-------|---------|--------|
+| D1 | Major | failInterruptedOcr, DraftReview | A reload between OCR and the suggestion left "Claude is suggesting…" for good. | Fixed: on load, drafts still waiting are asked again; the store runs each once |
+| D2 | Major | folder/digest.ts | The front-matter regex backtracked quadratically (4 s at 12,000 lines). | Fixed: line-by-line scan of the first 40 lines; timing test on 50,000 lines |
+| D3 | Major | suggest.ts, claude.ts | Only `--tools ""` hardened the run; MCP servers, skills, project settings and session history still applied. | Fixed: `--strict-mcp-config --disable-slash-commands --no-session-persistence`, run from the temp dir, output capped at 1 MB, stderr in the error; checked against the real CLI |
+| D4 | Major | routes `/drafts/:id/suggest` | Any draft could be suggested again or many times at once, so each call started a paid run. | Fixed: only `pending` drafts run, one at a time per draft (`skipped`/`running` otherwise); tests for both |
+| D5 | Minor | routes PATCH `/drafts/:id` | `tags` and `suggestStatus` are not checked on PATCH. | Open |
+| D6 | Minor | suggest.ts | A late result after Keep or Discard is dropped without a message. A second client's edits can be overwritten. | Open |
+| D7 | Minor | folderStore | Digest links are not checked against existing notes. A repeated URL makes a second draft. | Open |
+| D8 | Minor | tests | No migration test for the new columns. No E2E test for the failed-suggestion message. | Open |
+
+Meta-review: I confirmed each Major in the code before fixing it. The resolved earlier findings still hold.

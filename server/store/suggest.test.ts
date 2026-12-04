@@ -11,7 +11,7 @@ const answer = (structured: unknown) => JSON.stringify({ type: 'result', structu
 
 async function storeWithDraft(ocrText: string, source: 'screenshot' | 'link' = 'screenshot'): Promise<Store> {
   const store = await Store.open(':memory:')
-  await saveDraft(store, { id: 'd1', source, ocrText, urls: [], ocrStatus: 'done', capturedAt: NOW })
+  await saveDraft(store, { id: 'd1', source, ocrText, urls: [], ocrStatus: 'done', suggestStatus: 'pending', capturedAt: NOW })
   return store
 }
 
@@ -28,7 +28,7 @@ test('Claude gets the text on stdin and no tools', async () => {
   const claude = vi.fn<Claude>(async () => answer({ title: 'T', tags: ['t'] }))
   await suggestForDraft(store, 'd1', claude)
   expect(claude).toHaveBeenCalledWith(SUGGEST_ARGS, 'some text')
-  expect(SUGGEST_ARGS).toEqual(expect.arrayContaining(['--tools', '']))
+  expect(SUGGEST_ARGS).toEqual(expect.arrayContaining(['--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence']))
   store.close()
 })
 
@@ -75,5 +75,27 @@ test('no text, or a link draft, is not sent to Claude', async () => {
 test('a draft that is gone is missing', async () => {
   const store = await Store.open(':memory:')
   expect(await suggestForDraft(store, 'nope', vi.fn<Claude>())).toEqual({ status: 'missing' })
+  store.close()
+})
+
+test('a draft already suggested is not run again', async () => {
+  const store = await storeWithDraft('text')
+  const claude = vi.fn<Claude>(async () => answer({ title: 'T', tags: ['t'] }))
+  await suggestForDraft(store, 'd1', claude)
+  expect(await suggestForDraft(store, 'd1', claude)).toEqual({ status: 'skipped' })
+  expect(claude).toHaveBeenCalledTimes(1)
+  store.close()
+})
+
+test('a second call while Claude is running starts no second run', async () => {
+  const store = await storeWithDraft('text')
+  let finish: (printed: string) => void = () => undefined
+  const claude = vi.fn<Claude>(() => new Promise((resolve) => (finish = resolve)))
+  const first = suggestForDraft(store, 'd1', claude)
+  await vi.waitFor(() => expect(claude).toHaveBeenCalled())
+  expect(await suggestForDraft(store, 'd1', claude)).toEqual({ status: 'running' })
+  finish(answer({ title: 'T', tags: ['t'] }))
+  expect(await first).toEqual({ status: 'done' })
+  expect(claude).toHaveBeenCalledTimes(1)
   store.close()
 })

@@ -20,11 +20,26 @@ export const MAX_DIGEST_LINKS = 50
 export const MAX_DIGEST_TAGS = 5
 const MAX_SUMMARY = 4000
 const DETAIL = /^\s+(tags|text):\s*(.*)$/
-const MARKER = /^---\r?\n(?:.*\r?\n)*?commonplace:\s*digest\s*\r?\n(?:.*\r?\n)*?---\r?\n/
+const FRONT_MATTER_LINES = 40
+const MARKER = /^commonplace:\s*digest\s*$/
 const ARTICLE = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)\s*(?:[—–:-]\s*(.*))?$/
 
 export function isDigest(text: string): boolean {
-  return MARKER.test(text)
+  return bodyStart(text.split(/\r?\n/)) !== undefined
+}
+
+// The line after the front matter's closing `---` when the front matter marks a digest. Read line
+// by line, within the first lines only, so a large or malformed file costs a linear scan (review
+// F2: a backtracking regex took seconds on a 12,000-line file).
+function bodyStart(lines: string[]): number | undefined {
+  if (lines[0]?.trim() !== '---') return undefined
+  let marked = false
+  for (let index = 1; index < Math.min(lines.length, FRONT_MATTER_LINES); index++) {
+    const line = lines[index]!.trim()
+    if (line === '---') return marked ? index + 1 : undefined
+    marked ||= MARKER.test(line)
+  }
+  return undefined
 }
 
 // The digest's articles, once each by address, in file order; at most MAX_DIGEST_LINKS. An
@@ -34,7 +49,8 @@ export function digestLinks(text: string): DigestLink[] {
   type Read = DigestLink & { why: string; body: string }
   const links: Read[] = []
   let current: Read | undefined
-  for (const line of text.replace(MARKER, '').split(/\r?\n/)) {
+  const lines = text.split(/\r?\n/)
+  for (const line of lines.slice(bodyStart(lines) ?? 0)) {
     const detail = DETAIL.exec(line)
     if (detail && current) addDetail(current, detail[1]!, detail[2]!)
     if (detail) continue

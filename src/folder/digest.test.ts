@@ -44,3 +44,10 @@ test('at most 5 tags are taken from an article', () => {
   const [link] = digestLinks('---\ncommonplace: digest\n---\n- [A](https://a.org/x)\n  tags: a, b, c, d, e, f, g')
   expect(link?.tags).toEqual(['a', 'b', 'c', 'd', 'e'])
 })
+
+test('a large file with unclosed front matter is read in linear time and is no digest', () => {
+  const text = '---\n' + 'commonplace: digest\n'.repeat(50_000)
+  const started = performance.now()
+  expect(isDigest(text)).toBe(false)
+  expect(performance.now() - started).toBeLessThan(200)
+})

@@ -50,6 +50,7 @@ export async function updateDraftIfExists(id: string, fields: Partial<DraftOcrFi
 
 // Asks the store to have Claude suggest the draft's title and tags from its OCR text; the store
 // writes them into the draft. Says whether it worked.
-export async function suggestTitleAndTags(id: string): Promise<'done' | 'failed' | 'missing'> {
-  return (await store<{ status: 'done' | 'failed' | 'missing' }>('POST', `/drafts${idPath(id)}/suggest`, {})).status
+type SuggestStatus = 'done' | 'failed' | 'missing' | 'running' | 'skipped'
+export async function suggestTitleAndTags(id: string): Promise<SuggestStatus> {
+  return (await store<{ status: SuggestStatus }>('POST', `/drafts${idPath(id)}/suggest`, {})).status
 }
