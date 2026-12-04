@@ -1,12 +1,16 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { Step } from '../../recipes/pipeline'
-import { PipeButton, PipeForm, type PipeFormProps } from './PipelineEditor'
+import type { Pipeline, Step } from '../../recipes/pipeline'
+import type { Recipe } from '../../recipes/recipe'
+import { PipeButton, PipeForm, type PipeFormProps, PipelineEditor, UndoBar } from './PipelineEditor'
 
 const noop = () => undefined
 const listJobs: Step = { verb: 'list saved jobs', does: 'Open my saved jobs on Naukri and list them.', kind: 'automatic', repeats: false, passes: 'saved jobs' }
 const apply: Step = { verb: 'apply', does: 'Submit an application to each saved job.', kind: 'asks', repeats: true, passes: '', raisedBy: 'submit' }
-const form = (props: Partial<PipeFormProps>) => renderToStaticMarkup(<PipeForm draft={listJobs} saving={false} onChange={noop} onSubmit={noop} onCancel={noop} {...props} />)
+const allowed = { earlier: true, later: true, remove: true }
+const form = (props: Partial<PipeFormProps>) =>
+  renderToStaticMarkup(<PipeForm draft={listJobs} saving={false} allowed={allowed} onChange={noop} onSubmit={noop} onCancel={noop} onMove={noop} onRemove={noop} {...props} />)
+const recipeOf = (steps: Step[]): Recipe => ({ id: 'r', inputs: {}, createdAt: '', pipeline: { title: 'T', summary: '', schedule: '', inputs: [], steps } as Pipeline })
 
 // The editor's markup (R-006; prototype F26, F29). Arrows, Enter, Escape and focus are E2E-003's.
 describe('PipeButton', () => {
@@ -54,5 +58,33 @@ describe('PipeForm', () => {
 
   it('locks Done while saving', () => {
     expect(form({ saving: true })).toContain('<button type="submit" class="primary" disabled="">Done</button>')
+  })
+})
+
+// TC-007, markup half (R-007; prototype F26, F27): where insert, move, remove and Undo sit. The keys,
+// saving and focus are E2E-004's.
+describe('insert, move, remove and Undo', () => {
+  it('has a + after every pipe, named for the pipe it follows, and none at 12 pipes', () => {
+    const three = renderToStaticMarkup(<PipelineEditor recipe={recipeOf([listJobs, apply, { ...listJobs, verb: 'summarise' }])} />)
+    expect([...three.matchAll(/class="pipe-insert" aria-label="([^"]+)">\+<\/button>/g)].map((m) => m[1])).toEqual([
+      'Insert a pipe after list saved jobs',
+      'Insert a pipe after apply',
+      'Insert a pipe after summarise',
+    ])
+    const twelve = renderToStaticMarkup(<PipelineEditor recipe={recipeOf(Array.from({ length: 12 }, () => listJobs))} />)
+    expect(twelve).not.toContain('pipe-insert')
+  })
+
+  it('offers ← Earlier, Later → and Remove in the editor, each disabled where it is not allowed', () => {
+    expect(form({})).toContain('<button type="button">← Earlier</button><button type="button">Later →</button><button type="button">Remove</button>')
+    expect(form({ allowed: { earlier: false, later: true, remove: false } })).toContain(
+      '<button type="button" disabled="">← Earlier</button><button type="button">Later →</button><button type="button" disabled="">Remove</button>',
+    )
+  })
+
+  it('shows Undo with the removed pipe named', () => {
+    expect(renderToStaticMarkup(<UndoBar verb="list saved jobs" onUndo={noop} />)).toBe(
+      '<p class="recipe-undo" role="status">Removed “list saved jobs”. <button type="button">Undo</button></p>',
+    )
   })
 })

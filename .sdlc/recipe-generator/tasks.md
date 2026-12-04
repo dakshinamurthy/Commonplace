@@ -177,16 +177,18 @@ flowchart LR
 
 ### T-009: The user can insert, remove (Undo) and reorder pipes
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: + on a joint inserts an empty pipe (dropped if left empty). Remove or Delete takes a pipe out with Undo. Alt+↑/↓ and ← Earlier / Later → move it. Each change saves.
 - **Acceptance criteria**:
-  - [ ] Remove disabled at 1 pipe; + hidden at 12
-  - [ ] One-level Undo, shown until the next change
-  - [ ] Focus follows the moved pipe; labels "Step 2 of 7: …"
-  - [ ] No drag and drop (D-15)
+  - [x] Remove disabled at 1 pipe; + hidden at 12
+  - [x] One-level Undo, shown until the next change
+  - [x] Focus follows the moved pipe; labels "Step 2 of 7: …"
+  - [x] No drag and drop (D-15)
 - **Stacks**: frontend · **Complexity**: M
 - **Requirements**: R-007 · **Test cases**: TC-007, E2E-004
 - **Likely files**: `src/ui/recipes/PipelineEditor.tsx`, `src/ui/app.css`
+- **Files changed**: `src/recipes/pipelineEdits.ts` (new: `insertStep`, `removeStep`, `moveStep`, `isEmptyStep`), `src/recipes/pipelineEdits.test.ts` (new), `src/recipes/pipeline.ts` (`MAX_STEPS` exported), `src/ui/recipes/usePipeEditor.ts` (insert, move, remove, Undo, keys; focus targets), `src/ui/recipes/PipelineEditor.tsx` (+ after each pipe, ← Earlier / Later →, Remove, `UndoBar`), `src/ui/recipes/PipelineEditor.test.tsx`, `src/ui/app.css`, `e2e/recipes.spec.ts` (E2E-004)
+- **Notes**: seams and choices agreed with the user 2026-12-05 ("Use"): + after every pipe including the last; an empty new pipe is never saved (Escape, or Done with label and sentence blank, drops it); Alt+←/→ move as well as Alt+↑/↓; each change saves after the helper answers. TC-007 is split: pipeline results in `pipelineEdits.test.ts`, markup in `PipelineEditor.test.tsx`, keys and focus in E2E-004 (no jsdom). E2E-004 found a real flaw: Escape while a move was saving closed the editor at the pipe's old place and left focus on a disabled button; Escape now waits for the save, and focus on a disabled editor button goes to Pipe label. A mutation check (Alt+arrow moves off) turned E2E-004 red. Delete and Backspace both remove a focused pipe.
 
 ### T-010: Deleting a recipe, or everything, removes its scheduled job
 

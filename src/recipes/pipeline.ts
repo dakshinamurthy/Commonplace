@@ -35,7 +35,7 @@ export interface Pipeline {
   steps: Step[]
 }
 
-const MAX_STEPS = 12
+export const MAX_STEPS = 12
 const MAX_INPUTS = 8
 const MAX_TEXT = 300
 

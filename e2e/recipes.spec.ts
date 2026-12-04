@@ -152,6 +152,64 @@ test('an emptied field is refused by name and the edit stays open', async ({ pag
   await expect(card.getByRole('button', { name: 'Step 1 of 3: open Naukri.' })).toBeFocused()
 })
 
+// E2E-004 (UF-004, TC-007; R-007): keyboard first. An empty new pipe is dropped; Delete has Undo;
+// Alt+arrow and Later → move a pipe and focus follows it; every change survives a reload.
+test('pipes are inserted, removed with Undo and reordered, and focus follows', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('menuitem', { name: /Recipe/ }).click()
+  await page.getByRole('textbox', { name: 'Steps' }).fill('Open my saved jobs on Naukri, list them and summarise them.')
+  await page.getByRole('button', { name: 'Make pipeline' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Save as widget' }).click()
+  await expect(page).toHaveURL(/#\/recipes$/)
+
+  const card = page.getByRole('article', { name: 'Saved jobs' }).first() // newest first
+  const pipes = card.getByRole('list', { name: 'Steps' }).getByRole('button', { name: /^Step \d+ of \d+:/ })
+  const order = () => pipes.evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')?.match(/: (.+?)\./)?.[1]))
+  const pipe = (verb: string) => card.getByRole('button', { name: new RegExp(`^Step \\d+ of \\d+: ${verb}\\.`) })
+
+  await card.getByRole('button', { name: 'Insert a pipe after open Naukri' }).click()
+  await expect(card.getByRole('textbox', { name: 'Pipe label' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect.poll(order).toEqual(['open Naukri', 'list saved jobs', 'summarise'])
+  await expect(pipe('open Naukri')).toBeFocused()
+
+  await pipe('list saved jobs').focus()
+  await page.keyboard.press('Delete')
+  await expect(pipes).toHaveCount(2)
+  await expect.poll(order).toEqual(['open Naukri', 'summarise'])
+  await card.getByRole('button', { name: 'Undo' }).click()
+  await expect(pipes).toHaveCount(3)
+  await expect.poll(order).toEqual(['open Naukri', 'list saved jobs', 'summarise'])
+  await expect(card.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+
+  await pipe('open Naukri').focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect(pipe('open Naukri')).toHaveAccessibleName('Step 2 of 3: open Naukri.')
+  await expect(pipe('open Naukri')).toBeFocused()
+  await page.reload()
+  await expect.poll(order).toEqual(['list saved jobs', 'open Naukri', 'summarise'])
+
+  await pipe('open Naukri').focus()
+  await page.keyboard.press('Enter')
+  await card.getByRole('button', { name: 'Later →' }).click()
+  await expect(card.getByRole('button', { name: '← Earlier' })).toBeEnabled() // saved; still open
+  await expect(card.getByRole('button', { name: 'Later →' })).toBeDisabled() // now last
+  await expect(card.getByRole('textbox', { name: 'Pipe label' })).toBeFocused() // not left on a disabled button
+  await page.keyboard.press('Escape')
+  await expect(pipe('open Naukri')).toHaveAccessibleName('Step 3 of 3: open Naukri.')
+  await expect(pipe('open Naukri')).toBeFocused()
+
+  await card.getByRole('button', { name: 'Insert a pipe after summarise' }).click()
+  await card.getByRole('textbox', { name: 'Pipe label' }).fill('save note')
+  await card.getByRole('textbox', { name: 'What it does' }).fill('Save the list as a note.')
+  await page.keyboard.press('Enter')
+  await expect(pipe('save note')).toHaveAccessibleName('Step 3 of 4: save note.')
+  await expect(pipe('save note')).toBeFocused()
+  await page.reload()
+  await expect.poll(order).toEqual(['list saved jobs', 'summarise', 'save note', 'open Naukri'])
+})
+
 // E2E-005 (UF-005, TC-009; R-008): the Schedule row prefilled from "Every Monday", turned on and
 // off; the job goes to the stand-in LaunchAgents folder and launchctl.
 test('a schedule turns on as one launchd job and off again', async ({ page, baseURL }) => {

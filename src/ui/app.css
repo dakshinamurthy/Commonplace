@@ -910,6 +910,26 @@ button.link {
   outline: 2px solid currentColor;
 }
 
+.pipe-insert {
+  align-self: center;
+  min-width: 1.75rem;
+  padding: 0 var(--ui-space-1);
+  font: inherit;
+  line-height: 1.6;
+}
+
+.pipe-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+}
+
+.recipe-undo {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
 /* The Schedule row (D-16): weekday chips, a time, Turn on / Turn off. */
 .recipe-schedule {
   display: flex;
