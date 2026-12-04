@@ -57,11 +57,21 @@ describe('Runs', () => {
 
 describe('stepArgs', () => {
   it('sends the never-handle-codes rule and the browser only, with every step', () => {
-    const args = stepArgs(pipeline(step('verify phone', 'you')), 0, { 'Target role': 'Data Analyst' }, [])
+    const args = stepArgs(pipeline(step('verify phone', 'you')), 0, { inputs: { 'Target role': 'Data Analyst' }, earlier: [] })
     expect(args).toEqual(expect.arrayContaining(['--chrome', '--append-system-prompt', RULES, '--allowedTools', 'mcp__claude-in-chrome__*']))
     expect(RULES).toMatch(/never read, type, paste or submit a password, one-time code/i)
     expect(args[1]).toContain('Target role: Data Analyst')
     expect(args[1]).toContain('only check its state')
+  })
+})
+
+describe('stepArgs with a document', () => {
+  it('names the file by its input and opens only its folder to Read', () => {
+    const files = { folder: '/tmp/run-1', paths: { Resume: '/tmp/run-1/Resume.pdf' } }
+    const args = stepArgs(pipeline(step('split resume')), 0, { inputs: { Resume: 'cv.pdf' }, earlier: [], files })
+    expect(args[1]).toContain("The user's Resume is the file at /tmp/run-1/Resume.pdf")
+    expect(args[1]).not.toContain('Resume: cv.pdf')
+    expect(args.slice(-4)).toEqual(['mcp__claude-in-chrome__*', 'Read', '--add-dir', '/tmp/run-1'])
   })
 })
 

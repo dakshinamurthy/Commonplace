@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { makePipeline, type Source } from '../../recipes/api'
 import type { Pipeline } from '../../recipes/pipeline'
+import { readAsDataUrl } from '../../recipes/documents'
 import { saveRecipe } from '../../recipes/recipe'
+import { DocumentField } from './DocumentField'
 import { routeHash } from '../routes'
 import { PipelineView } from './PipelineView'
 import { notifyRecipesChanged } from './useRecipes'
@@ -50,7 +52,7 @@ function Describe({ onPipeline, onClose }: { onPipeline: (p: Pipeline) => void; 
       </div>
       <div className="field">
         <label htmlFor="recipe-image">Picture of the steps</label>
-        <input id="recipe-image" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => void readImage(event.target.files?.[0]).then((image) => (image ? make({ image }) : undefined))} />
+        <input id="recipe-image" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => void readImage(event.target.files?.[0], make)} />
       </div>
       {busy && <p role="status">Claude Code is reading the steps…</p>}
       {error && <p role="alert">{error}</p>}
@@ -79,12 +81,17 @@ function Review({ pipeline, onClose }: { pipeline: Pipeline; onClose: () => void
       <p>{pipeline.summary}</p>
       {pipeline.schedule && <p className="hint">{pipeline.schedule} — runs when you press Run.</p>}
       <PipelineView pipeline={pipeline} />
-      {pipeline.inputs.map((input, index) => (
-        <div className="field" key={input.name}>
-          <label htmlFor={`recipe-input-${index}`}>{input.question}</label>
-          <input id={`recipe-input-${index}`} value={inputs[input.name] ?? ''} onChange={(event) => setInputs({ ...inputs, [input.name]: event.target.value })} />
-        </div>
-      ))}
+      {pipeline.inputs.map((input, index) => {
+        const id = `recipe-input-${index}`
+        const set = (value: string) => setInputs((now) => ({ ...now, [input.name]: value }))
+        if (input.kind === 'file') return <DocumentField key={input.name} id={id} input={input} onReady={set} />
+        return (
+          <div className="field" key={input.name}>
+            <label htmlFor={id}>{input.question}</label>
+            <input id={id} value={inputs[input.name] ?? ''} onChange={(event) => set(event.target.value)} />
+          </div>
+        )
+      })}
       <div className="dialog-actions">
         <button type="button" onClick={onClose}>Cancel</button>
         <button type="button" className="primary" disabled={!answered} onClick={() => void save()}>Save as widget</button>
@@ -93,12 +100,6 @@ function Review({ pipeline, onClose }: { pipeline: Pipeline; onClose: () => void
   )
 }
 
-function readImage(file: File | undefined): Promise<string | undefined> {
-  if (!file) return Promise.resolve(undefined)
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
+async function readImage(file: File | undefined, make: (source: Source) => Promise<void>) {
+  if (file) await make({ image: await readAsDataUrl(file) })
 }

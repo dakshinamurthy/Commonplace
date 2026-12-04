@@ -13,8 +13,9 @@ export async function makePipeline(source: Source): Promise<Pipeline> {
   return pipeline
 }
 
-export async function startRun(pipeline: Pipeline, inputs: Record<string, string>): Promise<RunView> {
-  return run(await call('/api/recipes/runs', { pipeline, inputs }))
+// `files`: the run's documents as data: URLs, by input name (documentsFor).
+export async function startRun(pipeline: Pipeline, inputs: Record<string, string>, files: Record<string, string>): Promise<RunView> {
+  return run(await call('/api/recipes/runs', { pipeline, inputs, files }))
 }
 
 export async function getRun(id: string): Promise<RunView> {

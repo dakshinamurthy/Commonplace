@@ -15,9 +15,15 @@ export interface Step {
   passes: string // what flows to the next pipe, e.g. "top 10 skills"; empty on the last
 }
 
+// text: a typed answer. file: a document the user uploads once (a resume), kept in this browser and
+// handed to the steps as a file; whatever the steps can read from it is never asked for.
+export const INPUT_KINDS = ['text', 'file'] as const
+export type InputKind = (typeof INPUT_KINDS)[number]
+
 export interface RecipeInput {
-  name: string // e.g. "Target role"
+  name: string // e.g. "Target role", or "Resume" for a file
   question: string // asked once when the recipe can't fill it in (D5)
+  kind: InputKind
 }
 
 export interface Pipeline {
@@ -40,7 +46,7 @@ export const PIPELINE_SCHEMA = {
     title: { type: 'string' },
     summary: { type: 'string' },
     schedule: { type: 'string' },
-    inputs: { type: 'array', items: { type: 'object', required: ['name', 'question'], properties: { name: { type: 'string' }, question: { type: 'string' } } } },
+    inputs: { type: 'array', items: { type: 'object', required: ['name', 'question', 'kind'], properties: { name: { type: 'string' }, question: { type: 'string' }, kind: { enum: [...INPUT_KINDS] } } } },
     steps: {
       type: 'array',
       items: {
@@ -70,7 +76,10 @@ function isList(value: unknown, min: number, max: number): value is unknown[] {
 
 function parseInput(value: unknown): RecipeInput | undefined {
   if (!isRecord(value) || !isText(value.name) || !isText(value.question)) return undefined
-  return { name: value.name, question: value.question }
+  // Recipes saved before file inputs existed have no kind; they were all typed answers.
+  const kind = value.kind ?? 'text'
+  if (!INPUT_KINDS.includes(kind as InputKind)) return undefined
+  return { name: value.name, question: value.question, kind: kind as InputKind }
 }
 
 function parseStep(value: unknown): Step | undefined {

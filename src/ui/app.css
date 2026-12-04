@@ -864,3 +864,8 @@ button.link {
   margin: var(--ui-space-1) 0 0;
   white-space: pre-wrap;
 }
+
+.document-saved {
+  margin: 0;
+  font-weight: 600;
+}

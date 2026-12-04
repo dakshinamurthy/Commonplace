@@ -1,4 +1,5 @@
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
+import type { SavedDocument } from '../recipes/documents'
 import type { Recipe } from '../recipes/recipe'
 import type { Attachment, Draft, Note } from './types'
 
@@ -15,12 +16,14 @@ interface CommonplaceDb extends DBSchema {
   attachments: { key: string; value: Attachment }
   // Recipe generator: saved recipes live here too, so Delete all removes them with everything else.
   recipes: { key: string; value: Recipe }
+  // A document a recipe asked for (a resume), kept once and offered again to every recipe (D5).
+  documents: { key: string; value: SavedDocument }
 }
 
 export type Db = IDBPDatabase<CommonplaceDb>
 
 const DB_NAME = 'commonplace'
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 let opened: Promise<Db> | undefined
 
@@ -49,10 +52,12 @@ export async function closeDb(): Promise<void> {
   db?.close()
 }
 
-// Version 1 made the first four stores; version 2 adds recipes, keeping every note in place.
+// Version 1 made the first four stores; version 2 adds recipes and 3 their documents, keeping every
+// note in place.
 function createStores(db: Db, oldVersion: number): void {
   if (oldVersion < 1) createFirstStores(db)
   if (oldVersion < 2) db.createObjectStore('recipes', { keyPath: 'id' })
+  if (oldVersion < 3) db.createObjectStore('documents', { keyPath: 'key' })
 }
 
 function createFirstStores(db: Db): void {

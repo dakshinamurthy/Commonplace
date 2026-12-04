@@ -6,7 +6,10 @@ const pipeline = {
   title: 'Naukri skills',
   summary: 'Keep my Naukri skills in line with Data Analyst ads.',
   schedule: 'Every Monday',
-  inputs: [{ name: 'Target role', question: 'Which role are you aiming for?' }],
+  inputs: [
+    { name: 'Target role', question: 'Which role are you aiming for?', kind: 'text' },
+    { name: 'Resume', question: 'Upload your current resume', kind: 'file' },
+  ],
   steps: [
     { verb: 'read ads', does: 'Read new ads for the role.', kind: 'automatic', repeats: true, passes: '15 ads' },
     { verb: 'rank skills', does: 'Rank the skills the ads ask for.', kind: 'automatic', repeats: false, passes: 'top skills' },
@@ -15,5 +18,5 @@ const pipeline = {
 }
 const prompt = args[args.indexOf('-p') + 1] ?? ''
 const step = prompt.match(/Now do step \d+, "([^"]+)"/)?.[1]
-const answer = args.includes('--json-schema') ? { structured_output: pipeline } : { result: `Did ${step}.` }
+const answer = args.includes('--json-schema') ? { structured_output: pipeline } : { result: `Did ${step}.${/Resume is the file at \S+document-1\.txt/.test(prompt) ? ' Used your resume.' : ''}` }
 process.stdout.write(JSON.stringify(answer))

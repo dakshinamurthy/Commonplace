@@ -5,12 +5,15 @@ import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { parsePipeline } from '../../src/recipes/pipeline.ts'
 import { type Claude, claudeCli, readAnswer } from './claude.ts'
-import { pipelineArgs } from './prompts.ts'
+import { pipelineArgs, type RunFiles } from './prompts.ts'
 import { Runs } from './runs.ts'
 
 const ROUTE = '/api/recipes'
 const MAX_BODY = 8 * 1024 * 1024 // a phone screenshot as base64, with room to spare
 const IMAGE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/
+// Documents a recipe may take (D5): what Claude Code's Read tool can open.
+const DOCUMENT = /^data:(application\/pdf|text\/plain|text\/markdown);base64,([A-Za-z0-9+/=]+)$/
+const EXTENSION: Record<string, string> = { 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md' }
 
 // The local helper (D1): starts Claude Code on this machine for the app's own page only. Mounted in
 // `vite` and `vite preview` like page-meta, so it exists only where Commonplace runs locally; the
@@ -71,10 +74,33 @@ async function ask(claude: Claude, args: string[]): Promise<Answer> {
   return pipeline ? [200, pipeline] : [502, { error: 'Claude Code did not return a pipeline' }]
 }
 
-function startRun(body: Record<string, unknown>, runs: Runs): Answer {
+async function startRun(body: Record<string, unknown>, runs: Runs): Promise<Answer> {
   const pipeline = parsePipeline(body.pipeline)
   if (!pipeline) return [400, { error: 'pipeline' }]
-  return [201, runs.start(pipeline, readInputs(body.inputs))]
+  const fileInputs = pipeline.inputs.filter((input) => input.kind === 'file').map((input) => input.name)
+  const files = await writeFiles(body.files, fileInputs)
+  if (files === 'bad') return [400, { error: 'files' }]
+  return [201, runs.start(pipeline, readInputs(body.inputs), files)]
+}
+
+// Writes the run's documents to a folder of their own, named after the pipeline's file inputs only.
+// The folder is removed when the run ends (Runs).
+async function writeFiles(value: unknown, names: string[]): Promise<RunFiles | undefined | 'bad'> {
+  if (typeof value !== 'object' || value === null) return undefined
+  const given = names.flatMap((name) => {
+    const match = (value as Record<string, unknown>)[name]
+    const [, type, data] = (typeof match === 'string' && match.match(DOCUMENT)) || []
+    return type && data ? [{ name, type, data }] : []
+  })
+  if (given.length === 0) return Object.keys(value).length > 0 ? 'bad' : undefined
+  const folder = await mkdtemp(join(tmpdir(), 'commonplace-run-'))
+  const paths: Record<string, string> = {}
+  for (const [index, file] of given.entries()) {
+    const path = join(folder, `document-${index + 1}.${EXTENSION[file.type]}`)
+    paths[file.name] = path
+    await writeFile(path, Buffer.from(file.data, 'base64'))
+  }
+  return { folder, paths }
 }
 
 function readInputs(value: unknown): Record<string, string> {

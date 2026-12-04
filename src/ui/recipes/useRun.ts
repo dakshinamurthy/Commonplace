@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { answerRun, getRun, startRun } from '../../recipes/api'
+import { documentsFor } from '../../recipes/documents'
 import { type Recipe, recordRun } from '../../recipes/recipe'
 import type { RunView } from '../../recipes/run'
 import { notifyRecipesChanged } from './useRecipes'
@@ -32,7 +33,9 @@ export function useRun(recipe: Recipe) {
 
   const start = () => {
     setError(undefined)
-    startRun(recipe.pipeline, recipe.inputs).then(setRun, fail)
+    documentsFor(recipe.pipeline)
+      .then((files) => startRun(recipe.pipeline, recipe.inputs, files))
+      .then(setRun, fail)
   }
   const answer = (allow: boolean) => {
     if (!run) return

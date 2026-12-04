@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto'
 import type { Pipeline } from '../../src/recipes/pipeline.ts'
 import type { RunView } from '../../src/recipes/run.ts'
 import { type Claude, readAnswer } from './claude.ts'
-import { stepArgs } from './prompts.ts'
+import { rm } from 'node:fs/promises'
+import { type RunFiles, stepArgs } from './prompts.ts'
 
 interface Run extends RunView {
   pipeline: Pipeline
   inputs: Record<string, string>
+  files?: RunFiles
   answer?: (allow: boolean) => void
 }
 
@@ -17,8 +19,9 @@ export class Runs {
 
   constructor(private claude: Claude) {}
 
-  start(pipeline: Pipeline, inputs: Record<string, string>): RunView {
-    const run: Run = { id: randomUUID(), status: 'running', step: 0, found: [], pipeline, inputs }
+  // `files` is removed from disk when the run ends, whatever the outcome.
+  start(pipeline: Pipeline, inputs: Record<string, string>, files?: RunFiles): RunView {
+    const run: Run = { id: randomUUID(), status: 'running', step: 0, found: [], pipeline, inputs, files }
     this.runs.set(run.id, run)
     void this.go(run)
     return view(run)
@@ -50,6 +53,8 @@ export class Runs {
     } catch (error) {
       console.error('Recipe run failed.', error instanceof Error ? error.name : '')
       run.status = 'failed'
+    } finally {
+      if (run.files) await rm(run.files.folder, { recursive: true, force: true })
     }
   }
 
@@ -65,7 +70,7 @@ export class Runs {
   }
 
   private async doStep(run: Run): Promise<string> {
-    const printed = await this.claude(stepArgs(run.pipeline, run.step, run.inputs, run.found))
+    const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files: run.files }))
     return readAnswer(printed)?.text.slice(0, 4000) ?? 'No answer from this step.'
   }
 }
