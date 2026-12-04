@@ -14,7 +14,7 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read: boolean
-  tags?: string[] // suggested by Claude (suggest.ts)
+  tags?: string[] // Claude's suggestions for a screenshot (suggest.ts), or what an imported item arrived with (instagram-import D-5)
   suggestStatus?: 'pending' | 'done' | 'failed'
 }
 export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus' | 'tags' | 'suggestStatus'>>
@@ -37,7 +37,7 @@ function draftOf(row: Row): Draft {
     ocrStatus: row.ocr_status as Draft['ocrStatus'],
     capturedAt: String(row.captured_at),
     read: row.read === true,
-    ...(row.tags !== null && row.tags !== undefined && { tags: row.tags as string[] }),
+    tags: (row.tags as string[] | null) ?? [], // NULL (an old or untagged draft) reads as no tags
     ...(row.suggest_status !== null && row.suggest_status !== undefined && { suggestStatus: row.suggest_status as Draft['suggestStatus'] }),
   }
 }

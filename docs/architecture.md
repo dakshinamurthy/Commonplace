@@ -9,7 +9,7 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | Module | Path | Owns | ADRs |
 |--------|------|------|------|
 | ui | `src/ui/` | Screens (Inbox, Notes, Graph), routing, rendering as text | 0002, 0006 |
-| capture | `src/capture/` | Upload validation, drafts, URL detection | 0008 |
+| capture | `src/capture/` | Upload validation, drafts, URL detection, Instagram export import | 0008, 0009 |
 | ocr | `src/ocr/` | The Tesseract worker | 0004 |
 | notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access, through `/api/store` | 0008 |
 | search | `src/search/` | Full-text index | — |
@@ -49,7 +49,7 @@ flowchart LR
 
 | Store | Holds | Written by |
 |-------|-------|------------|
-| DuckDB `draft` | Captures awaiting review, with Claude's suggested title and tags | store server, for capture |
+| DuckDB `draft` | Captures awaiting review, with Claude's suggested title and tags, or the tags an imported item arrived with | store server, for capture |
 | DuckDB `note`, `note_url`, `note_tag`, `url`, `tag` | Kept notes, their URLs and tags | store server, for notes |
 | DuckDB `note_link` | Note-to-note links (backlinks derived) | store server, for notes |
 | DuckDB `attachment` | Original images | store server, for capture and notes |
@@ -65,6 +65,7 @@ flowchart LR
 | Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, with no tools; the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
 | Folder files | Untrusted | Images pass the upload checks; markdown is stored and rendered as text (ADR 0006) |
 | Uploaded files | Untrusted | Magic-byte type check, 10 MB cap |
+| Instagram export file | Untrusted | Read in the browser only; 50 MB cap, only `saved_posts.json` and `saved_collections.json` unpacked (20 MB each), 5,000 items, instagram.com post/reel links only, rendered as text (ADR 0009) |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
 | Store server | Local only: Host must be localhost, writes must be JSON | 127.0.0.1 only (ADR 0008) |
 | Network | The app's own `/api/page-meta` only and `/api/store` | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |

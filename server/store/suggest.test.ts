@@ -99,3 +99,10 @@ test('a second call while Claude is running starts no second run', async () => {
   expect(claude).toHaveBeenCalledTimes(1)
   store.close()
 })
+
+// The `category:` prefix is reserved for imported items' categories (instagram-import D-8), so a
+// suggested tag can't become one: OCR text is untrusted and could steer Claude into it.
+test('a suggested tag cannot claim the category: prefix', () => {
+  const suggestion = readSuggestion(answer({ title: 'T', tags: ['category:evil', ' Category:Food ', 'cooking'] }))
+  expect(suggestion?.tags).toEqual(['evil', 'food', 'cooking'])
+})

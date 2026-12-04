@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 import { discardDraft } from '../../capture'
-import { type Draft, keepDraft } from '../../notes'
+import { type Draft, keepCategory, keepDraft, withoutCategory } from '../../notes'
 import { logFailure } from '../logFailure'
 import { reindexNote } from '../notes/noteSearch'
 import { routeHash } from '../routes'
@@ -21,7 +21,8 @@ export function useDraftForm(draft: Draft) {
   async function keep(): Promise<void> {
     setError(undefined)
     setStorageFull(false)
-    const edits = { ...values, tags: values.tags.split(','), urls: values.urls.split('\n') }
+    // A category tag is read-only (instagram-import D-8): what was typed, plus the draft's own.
+    const edits = { ...values, tags: keepCategory(draft.tags, values.tags.split(',')), urls: values.urls.split('\n') }
     try {
       const result = await keepDraft(draft.id, edits)
       if (result.ok) {
@@ -60,7 +61,7 @@ export function openKeptNote(noteId: string): void {
 
 // Claude's suggested tags arrive with its title (suggestStatus), after OCR.
 function ocrValues(draft: Draft): DraftValues {
-  return { title: draft.title ?? '', text: draft.ocrText, tags: (draft.tags ?? []).join(', '), urls: draft.urls.join('\n') }
+  return { title: draft.title ?? '', text: draft.ocrText, tags: withoutCategory(draft.tags).join(', '), urls: draft.urls.join('\n') }
 }
 
 // OCR or a link's fetch may finish while the reviewer is already typing. This returns the field

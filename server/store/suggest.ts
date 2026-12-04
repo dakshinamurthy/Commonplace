@@ -41,8 +41,12 @@ export function readSuggestion(printed: string): Suggestion | undefined {
   return title && tags.length >= MIN_TAGS ? { title, tags } : undefined
 }
 
+// `category:` is reserved for an imported item's category (instagram-import D-8), so a suggested
+// tag loses that prefix rather than becoming the item's category.
 function cleanTags(raw: unknown[]): string[] {
-  const words = raw.filter((tag): tag is string => typeof tag === 'string').map((tag) => tag.trim().replace(/^#+/, '').toLowerCase().slice(0, MAX_TAG))
+  const words = raw
+    .filter((tag): tag is string => typeof tag === 'string')
+    .map((tag) => tag.trim().replace(/^#+/, '').toLowerCase().replace(/^(category:\s*)+/, '').slice(0, MAX_TAG))
   return [...new Set(words.filter(Boolean))].slice(0, MAX_TAGS)
 }
 

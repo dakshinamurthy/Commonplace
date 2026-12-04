@@ -31,7 +31,7 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read?: boolean // set by the store; a new draft is unread
-  tags?: string[] // a screenshot's tags as Claude suggested them
+  tags?: string[] // a screenshot's tags as Claude suggested them, or an imported item's (instagram-import D-5)
   suggestStatus?: 'pending' | 'done' | 'failed' // screenshots only: Claude's title and tags
 }
 
