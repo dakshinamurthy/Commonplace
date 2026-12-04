@@ -2,11 +2,13 @@
 
 ## TL;DR
 
-- **Verdict: Request Changes.** Two High findings, both about what a pipe can actually do. `--allowedTools` only pre-approves tools; it doesn't remove the others (F-1). And an `automatic` pipe gets the full Claude in Chrome tool set, so it can click, fill and run JavaScript without Allow once (F-2).
+- **Verdict: Approve after amendment** (first Request Changes). Two High findings, both about what a pipe can actually do. `--allowedTools` only pre-approves tools; it doesn't remove the others (F-1). And an `automatic` pipe gets the full Claude in Chrome tool set, so it can click, fill and run JavaScript without Allow once (F-2).
 - **Counts**: 0 Critical, 2 High, 3 Medium, 3 Low, 1 Info.
 - **Before plan**: add design decisions D-23 (lock the CLI down), D-24 (tool set by pipe kind) and D-25 (Allow once shows what will happen), and apply the prompt edits below. With those in, the verdict becomes Approve.
 
-## Verdict: Request Changes
+## Verdict: Approve (after amendment)
+
+First verdict, 2026-12-05: Request Changes (F-1, F-2 High). The user approved D-23..D-25 and the prompt edits into the design on 2026-12-05 ("Approve the fixes"). With them, no High or Critical finding remains open.
 
 ## Executive Summary
 

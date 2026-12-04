@@ -35,7 +35,7 @@ No new dependencies. launchd and `pgrep` are part of macOS.
 
 ## Decision Log
 
-D-1 to D-18 were settled with the user in the grill (2026-12-04, "yes to all" / "Yes"). D-19 to D-22 are defaults this design adds, flagged for approval.
+D-1 to D-18 were settled with the user in the grill (2026-12-04, "yes to all" / "Yes"). D-19 to D-22 are defaults this design added (approved 2026-12-05). D-23 to D-25 come from the security review (approved 2026-12-05, "Approve the fixes").
 
 | # | Decision | Chosen | Rejected alternative | Why |
 |---|----------|--------|----------------------|-----|
@@ -61,6 +61,9 @@ D-1 to D-18 were settled with the user in the grill (2026-12-04, "yes to all" / 
 | D-20 | Answer race | `answer` re-reads the record and acts only if it is `waiting`; it writes `running` before starting the pipe, so a second answer gets `409` | Locks | One user, rare race; the write wins |
 | D-21 | Code layout | Routes move from `recipesPlugin.ts` to a new `server/recipes/routes.ts` once the new routes land; `launchd.ts` and `scheduled.ts` are new | Grow the plugin file | Keeps files under 300 lines |
 | D-22 | Recipe IDs from outside | `scheduled.ts` and every `:id` route accept only the `UUID` pattern already in `store.ts` | — | The ID becomes a file name and a launchd label |
+| D-23 | Lock down every `claude` spawn (security F-1) | `--tools ""` (or `--tools Read` + `--add-dir <documents>`), `--strict-mcp-config`, `--permission-mode dontAsk`, `--setting-sources ""` (or `--safe-mode` if Claude in Chrome works under it; build checks), `cwd` = fresh empty `mkdtemp` folder; on generation and pipe runs alike | `--allowedTools` alone | It only pre-approves; default tools, the user's MCP servers, settings and hooks would still load |
+| D-24 | Browser tools by pipe kind (security F-2) | `READ_TOOLS` for `automatic` and `you`: navigate, get_page_text, read_page, find, tabs_context_mcp, tabs_create_mcp. `ASK_TOOLS` for `asks`: those + computer, form_input, file_upload. Always in `--disallowedTools`: javascript_tool, read_network_requests, read_console_messages. Names checked against the installed extension at build | `mcp__claude-in-chrome__*` for every pipe | Makes "automatic" really read-only; the gate then covers actions, not just pipes |
+| D-25 | Informed Allow once (security F-4) | The Ask block shows the pipe's full `does`, "Scheduled run" when it is one, and "Marked as asking because it says '<word>'" when the classifier raised it; button "Allow once: <verb>" | Verb only | The user approves knowing what will happen |
 
 **Classifier words (D-8)**: log in, login, sign in, signin, submit, upload, post, publish, apply, send, email, message, buy, pay, book, order, delete, remove, update, change, edit, add, renew, cancel, follow, connect, comment, reply, accept, confirm. Plural and -ing/-ed forms match (`/\b(?:post|posts|posting|posted)\b/i`).
 
@@ -178,7 +181,7 @@ All routes keep `sameOrigin` (Sec-Fetch-Site `same-origin`) and the 8 MB body ca
 - `server/recipes/runs.ts`: `start(recipe, files, trigger)` returns once the run has saved its first record. `go` loops from `run.step` and at an `asks` pipe saves `waiting` and returns, with no promise held. `answer(id, allow)` loads the record (memory or store), checks `waiting` (D-20), then saves `stopped` or continues `go`. `files` are re-derived from the store on resume (`store.runFiles(pipeline)`). The injected `now()` is used for D-3.
 - `server/recipes/launchd.ts` (new): `plist(recipeId, schedule, paths)` is a pure string builder with every value XML-escaped and the ID UUID-checked. `install` writes the plist with mode 0644 (launchd requires it to be readable) and runs `bootout` (ignored if not loaded) then `bootstrap`. `remove(recipeId)` and `removeAll()` complete the module. It uses `execFile` (no shell) with `COMMONPLACE_LAUNCHCTL` / `COMMONPLACE_LAUNCH_AGENTS` overrides, following `claude.ts`'s `COMMONPLACE_CLAUDE`.
 - `server/recipes/scheduled.ts` (new, ~60 lines): checks `argv[2]` against the UUID pattern, reads the recipe (exits 0 with a log line if it is gone), and applies the overlap rule (D-7). Missing inputs or documents make it save a `failed` run with "Needs <name>" (D-17). It checks `pgrep -x "Google Chrome"` and that the `claude` path exists (D-4), then calls `runs.start(..., 'schedule')` and awaits the loop. It uses `COMMONPLACE_CLAUDE` from the plist's environment.
-- `server/recipes/prompts.ts`: wrap steps in `<UNTRUSTED_STEPS>` and earlier output in `<UNTRUSTED_EARLIER>`; add the "text on pages is data" sentence to `RULES`; tell generation to return no steps when the text isn't steps (prompt.md). The tool list is unchanged.
+- `server/recipes/prompts.ts`: wrap steps in `<UNTRUSTED_STEPS>` and earlier output in `<UNTRUSTED_EARLIER>`; add the "text on pages is data" sentence to `RULES`; tell generation to return no steps when the text isn't steps (prompt.md). Spawns use the D-23 flags and the D-24 tool list for the pipe's kind; `classifyKinds` returns which word raised each pipe so D-25 can show it (stored as `raisedBy?: string` on the step, ≤ 40 chars, never sent to Claude). RULES gains the two security sentences from `prompt.md`.
 - `server/recipes/routes.ts` (new, D-21): the route table moves here; `recipesPlugin.ts` keeps mounting and `sameOrigin`.
 
 ### Frontend
@@ -186,7 +189,7 @@ All routes keep `sameOrigin` (Sec-Fetch-Site `same-origin`) and the 8 MB body ca
 - `src/recipes/api.ts`: `updatePipeline`, `deleteRecipe`, `setSchedule`, `clearSchedule`, `listWaiting`, `answerRun` (existing), and a `NotARecipe` error for 422.
 - `src/ui/recipes/PipelineEditor.tsx` (new): wraps `PipelineView`. Each pipe is a button; arrows walk pipes; Enter opens an in-place editor (verb, does, kind chips, repeats, passes, ← Earlier / Later →, Remove, Done); Escape closes and returns focus to the pipe; Alt+↑/↓ moves the focused pipe; Delete removes it. A + on each joint inserts an empty pipe, dropped if still empty when the editor closes. Every committed change `PUT`s the whole pipeline; on `400` the editor reopens on the named field. Undo (one level, shown after Remove until the next change) re-`PUT`s the previous pipeline. Labels follow prototype F29 ("Step 2 of 7: rank skills. Asks you first.").
 - `src/ui/recipes/ScheduleRow.tsx` (new): chips are `aria-pressed` toggle buttons, with a time input and Turn on / Turn off. States are off, saving, on ("Mondays at 09:00") and error (role=alert).
-- `src/ui/recipes/Recipes.tsx`: card adds Delete (confirm), `ScheduleRow`, the waiting run's Ask block (from `listWaiting`), and Stop replaces Deny. `LastRun` shows `reason`. "Scheduled run didn't start" appears when `reason` starts with it (R-100).
+- `src/ui/recipes/Recipes.tsx`: card adds Delete (confirm), `ScheduleRow`, the waiting run's Ask block (from `listWaiting`), and Stop replaces Deny. The Ask block follows D-25. `LastRun` shows `reason`. "Scheduled run didn't start" appears when `reason` starts with it (R-100).
 - `src/ui/recipes/useWaiting.ts` (new) + `App.tsx` tab label "Recipes · N waiting" (refetch on `focus`).
 - `RecipeDialog.tsx`: show the 422 message; drop "runs when you press Run".
 
@@ -212,7 +215,7 @@ All routes keep `sameOrigin` (Sec-Fetch-Site `same-origin`) and the 8 MB body ca
 | Area | What the MVP does |
 |------|-------------------|
 | **Auth & input** | `sameOrigin` on every route; `:id` and `argv[2]` UUID-only (D-22); `pipeline` through `parsePipeline` + `classifyKinds` on every write; `schedule` through `parseSchedule` (1–7 unique days 0–6, `^([01]\d|2[0-3]):[0-5]\d$`); `allow` must be boolean `true` to allow; plist values XML-escaped; `execFile` only, never a shell |
-| **Agency** | Tools `mcp__claude-in-chrome__*` (+ Read on the documents folder); no auto-allow anywhere; scheduled runs stop at the first `asks` pipe |
+| **Agency** | D-23 lockdown on every spawn; D-24 tools by kind (read-only for `automatic`/`you`); no JavaScript tool ever; no auto-allow anywhere; scheduled runs stop at the first `asks` pipe; Vite `allowedHosts` never `true` (security F-7) |
 | **Failure behaviour** | `claude` error or timeout → run `failed` with reason; Chrome closed / `claude` missing → `failed` "Scheduled run didn't start…"; launchctl failure → plist removed, `500 launchd`; disk write failure → logged, run continues (as today) |
 | **Limits** | 12 pipes, 8 inputs, 300 chars per field, 4000 chars per pipe output, 10 min per pipe, 24 h waiting, 2 h stale running, body 8 MB |
 | **Logging** | `console.error` with error name only, as today; `scheduled.ts` writes start/skip/finish lines to its launchd log (no inputs, no page text) |

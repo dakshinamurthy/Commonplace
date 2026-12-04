@@ -60,6 +60,7 @@ autonomy_log:
   - {gate: "feature definition of done", by: user, decision: approve, at: 2026-12-04, said: "This looks fine"}
   - {gate: "spec", by: user, decision: approve, at: 2026-12-04, said: "Approve, start design"}
   - {gate: "design (incl. D-19..D-22)", by: user, decision: approve, at: 2026-12-05, said: "Approve design"}
+  - {gate: "security fixes D-23..D-25", by: user, decision: approve, at: 2026-12-05, said: "Approve the fixes"}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"
@@ -85,7 +86,8 @@ full_lane:
     golden_set: "refined to schema v3: GD-006 locked (422), GD-007 and GD-008 added; still draft, awaiting your correction"
     adrs_planned: ["0010 scheduled recipes run from launchd and pause on disk", "0011 recipe runs gated by a classifier and a tool allow-list"]
   security:
-    status: request_changes   # awaiting the user's approval of D-23..D-25
+    status: approved   # first verdict request_changes; fixes approved
+    approved: {at: 2026-12-05, said: "Approve the fixes"}
     file: security-review.md
     findings: {critical: 0, high: 2, medium: 3, low: 3, info: 1}
     proposed_design_amendments: [D-23 CLI lockdown, D-24 tools by pipe kind, D-25 informed Allow once]
