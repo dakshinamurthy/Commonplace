@@ -58,6 +58,7 @@ autonomy_log:
   - {gate: "prototype sign-off (v5)", by: user, decision: approve, at: 2026-12-04T01:37:34Z, said: "V5 looks good"}
   - {gate: "thin-build open decisions", by: user, decision: approve, asked_at: 2026-12-04T01:37:34Z, answered_at: 2026-12-04, said: "Approved"}
   - {gate: "feature definition of done", by: user, decision: approve, at: 2026-12-04, said: "This looks fine"}
+  - {gate: "spec", by: user, decision: approve, at: 2026-12-04, said: "Approve, start design"}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"
@@ -68,11 +69,18 @@ full_lane:
     - {id: FL-4, topic: "scheduler", choice: "OS schedule (launchd): runs start even when Commonplace is closed (supersedes D4 run-on-demand)"}
     - {id: FL-5, topic: "asking step while away", choice: "wait for the user: the run pauses at that pipe, Recipes shows how many runs are waiting, Allow once or Stop; stopped after 24 h if nobody answers"}
   spec:
-    status: written   # awaiting the user's approval
+    status: approved
+    approved: {at: 2026-12-04, said: "Approve, start design"}
     outline_approved: {at: 2026-12-04, said: "Yes, write them"}
     files: [feature-spec.md, prompt.md, golden-data.md, golden-data.json]
     score: 95/110
     golden_set: "6 cases, draft, awaiting your correction (FL-3)"
+  design:
+    status: written   # awaiting the user's approval
+    files: [technical-design.md, conversation-design.md]
+    grill: {rounds: 2, said: ["yes to all", "Yes"], decisions: "D-1..D-18 settled; D-19..D-22 defaults for approval"}
+    golden_set: "refined to schema v3: GD-006 locked (422), GD-007 and GD-008 added; still draft, awaiting your correction"
+    adrs_planned: ["0010 scheduled recipes run from launchd and pause on disk", "0011 recipe runs gated by a classifier and a tool allow-list"]
   definition_of_done:
     set_by: user
     said: "Same, plus a real run"

@@ -150,10 +150,14 @@ The asking pipe is the approval. Scheduled runs keep it: they wait, not skip (FL
 
 | Endpoint | Change Type | Backward Compatible? | Consumers Affected |
 |----------|------------|:--------------------:|-------------------|
-| `/api/recipes/saved/:id/steps` (edit, insert, remove, order) | New | Yes | Recipes UI |
-| `/api/recipes/saved/:id/schedule` | New | Yes | Recipes UI |
-| `/api/recipes/runs?waiting` | New | Yes | Recipes tab count |
-| `/api/recipes/saved` DELETE | Modified: also removes launchd jobs | Yes | Settings › Delete all |
+| `PUT /api/recipes/saved/:id` (whole pipeline; edit, insert, remove, reorder) | New | Yes | Recipes UI |
+| `DELETE /api/recipes/saved/:id` | New | Yes | Recipes UI |
+| `PUT` / `DELETE /api/recipes/saved/:id/schedule` | New | Yes | Recipes UI |
+| `GET /api/recipes/runs?status=waiting` | New | Yes | Recipes tab count |
+| `POST /api/recipes/pipeline` | Modified: 422 not-a-recipe | Yes | New recipe dialog |
+| `DELETE /api/recipes/saved` | Modified: also removes launchd jobs | Yes | Settings › Delete all |
+
+Design D-9 (2026-12-04) replaced the per-step routes with one whole-pipeline `PUT`.
 
 ### 7f. Shared / Synced Copies Impact
 
