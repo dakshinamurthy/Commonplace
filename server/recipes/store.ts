@@ -38,6 +38,14 @@ export class RecipeStore {
     await rm(this.home, { recursive: true, force: true })
   }
 
+  // Removes one recipe and its runs. False when there was no such recipe.
+  async deleteRecipe(id: string): Promise<boolean> {
+    if (!(await this.getRecipe(id))) return false
+    await rm(join(this.home, 'runs', id), { recursive: true, force: true })
+    await rm(join(this.home, 'recipes', `${id}.json`), { force: true })
+    return true
+  }
+
   async listRecipes(): Promise<Recipe[]> {
     const names = await list(join(this.home, 'recipes'))
     const recipes = await Promise.all(names.filter((n) => n.endsWith('.json')).map((n) => this.getRecipe(n.slice(0, -5))))

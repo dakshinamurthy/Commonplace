@@ -192,15 +192,17 @@ flowchart LR
 
 ### T-010: Deleting a recipe, or everything, removes its scheduled job
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: Delete on a card (with a confirm) and Settings › Delete all also boot out and remove launchd jobs. The privacy text mentions scheduled runs (F-8).
 - **Acceptance criteria**:
-  - [ ] `DELETE /saved/:id`: job, plist, recipe, runs; 404 for unknown
-  - [ ] `DELETE /saved`: `removeAll()` before removing `~/.commonplace`
-  - [ ] Privacy text in `App.tsx` adds "including scheduled runs"
+  - [x] `DELETE /saved/:id`: job, plist, recipe, runs; 404 for unknown
+  - [x] `DELETE /saved`: `removeAll()` before removing `~/.commonplace`
+  - [x] Privacy text in `App.tsx` adds "including scheduled runs"
 - **Stacks**: frontend · **Complexity**: S
 - **Requirements**: R-008 · **Test cases**: TC-012, E2E-007
 - **Likely files**: `server/recipes/routes.ts`, `server/recipes/store.ts`, `src/recipes/api.ts`, `src/ui/recipes/Recipes.tsx`, `src/ui/App.tsx`
+- **Files changed**: `server/recipes/routes.ts` (`DELETE /saved/:id`; `DELETE /saved` removes jobs first), `server/recipes/routes.test.ts`, `server/recipes/store.ts` (`deleteRecipe`), `src/recipes/api.ts` (`deleteRecipe`), `src/ui/recipes/DeleteRecipe.tsx` (new), `src/ui/recipes/Recipes.tsx` (Delete in the card header), `src/ui/App.tsx` (privacy text: "including scheduled runs"), `src/ui/settings/Settings.tsx` (Delete all text: "turns off every recipe schedule"), `src/ui/app.css`, `e2e/recipes.spec.ts` (E2E-007 replaces the Delete-all test), `docs/architecture.md` (LaunchAgents row)
+- **Notes**: seams and choices agreed with the user 2026-12-05 ("Use"): confirm inside the card ("Delete this recipe and its schedule?", focus on Cancel), Delete disabled while a run is going, 404 removes the card anyway. Delete all removes every `com.commonplace.recipe.*` job, including one whose recipe is gone, and leaves the files if that fails (500). Settings' Delete all wording now says it turns off schedules (not in the task; one line, matches R-008). E2E-007 was written after the code; removing `removeAll` from `DELETE /saved` turned it red.
 
 ### T-011: Docs, full suite, verify and the watched real run
 

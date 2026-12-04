@@ -64,6 +64,15 @@ export async function clearSchedule(recipeId: string): Promise<Recipe> {
   return recipeAnswer(await fetchJson(`/api/recipes/saved/${recipeId}/schedule`, {}, 'DELETE'), "Couldn't turn off the schedule.")
 }
 
+// Delete on a card (UF-007): the helper removes its launchd job, then the recipe and its runs. A
+// recipe already gone (the helper's own 404) counts as deleted.
+export async function deleteRecipe(recipeId: string): Promise<void> {
+  const response = await fetchJson(`/api/recipes/saved/${recipeId}`, {}, 'DELETE')
+  if (response.status === 404 && response.headers.get('Content-Type')?.includes('json')) return
+  if (response.status >= 500) throw new Error("Couldn't delete the recipe.")
+  await answered(response)
+}
+
 export const RECIPE_DELETED = 'This recipe was deleted.'
 
 // A changed recipe, or the message the card shows (technical-design.md, API contracts): the helper's

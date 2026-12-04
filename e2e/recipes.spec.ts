@@ -242,13 +242,40 @@ test('a schedule turns on as one launchd job and off again', async ({ page, base
   expect(log().at(-1)).toMatch(/^bootout gui\/\d+\/com\.commonplace\.recipe\./)
 })
 
-test('Delete all data removes the recipes on disk too', async ({ page }) => {
+// E2E-007 (UF-007, TC-012; R-008, F-8): Delete on a card, and Delete all, remove the launchd jobs
+// as well as the recipes on disk.
+test('deleting a recipe, or all data, removes its schedule job too', async ({ page, baseURL }) => {
+  const agents = launchAgentsFolder(new URL(baseURL ?? '').port)
+  const jobs = () => readdirSync(agents).filter((name) => /^com\.commonplace\.recipe\..+\.plist$/.test(name))
   await page.goto('/#/recipes')
+  const linkedIn = page.getByRole('article', { name: 'Weekly LinkedIn post' })
+  const before = jobs()
+  await linkedIn.getByRole('group', { name: 'Schedule' }).getByRole('button', { name: 'Turn on' }).click()
+  await expect(linkedIn.getByText('Fridays at 09:00')).toBeVisible()
+  const job = jobs().find((name) => !before.includes(name))
+  expect(job).toBeDefined()
+
+  await linkedIn.getByRole('button', { name: 'Delete', exact: true }).click()
+  const confirm = linkedIn.getByRole('group', { name: 'Delete this recipe?' })
+  await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await confirm.getByRole('button', { name: 'Yes, delete' }).click()
+  await expect(linkedIn).toHaveCount(0)
+  expect(jobs()).not.toContain(job)
+  await page.reload()
   await expect(page.getByRole('article').first()).toBeVisible()
+  await expect(linkedIn).toHaveCount(0) // the recipe file is gone too
+
+  const naukri = page.getByRole('article', { name: 'Naukri skills' }).first()
+  await naukri.getByRole('group', { name: 'Schedule' }).getByRole('button', { name: 'Turn on' }).click()
+  await expect(naukri.getByText('Mondays at 09:00')).toBeVisible()
+  expect(jobs().length).toBeGreaterThan(0)
+
   await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByText(/when you run a recipe, including scheduled runs/)).toBeVisible()
   await page.getByRole('button', { name: 'Delete all data' }).click()
   await page.getByRole('button', { name: 'Yes, delete everything' }).click()
   await expect(page).toHaveURL(/#\/you$/) // Delete all reloads to the empty You screen when done
+  expect(jobs()).toEqual([])
   await page.getByRole('navigation').getByRole('link', { name: 'Recipes' }).click()
   await expect(page.getByText('No recipes yet. Add one from + New › Recipe.')).toBeVisible()
 })

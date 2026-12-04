@@ -791,6 +791,18 @@ button.link {
   gap: var(--ui-space-2);
 }
 
+.recipe-card-actions,
+.recipe-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.recipe-confirm p {
+  margin: 0;
+}
+
 .recipe-card-head h2 {
   margin: 0;
 }

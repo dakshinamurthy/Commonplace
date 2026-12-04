@@ -1,6 +1,7 @@
 import type { Recipe } from '../../recipes/recipe'
 import type { RunView } from '../../recipes/run'
 import { Icon } from '../Icon'
+import { DeleteRecipe } from './DeleteRecipe'
 import { PipelineEditor } from './PipelineEditor'
 import { PipelineView } from './PipelineView'
 import { ScheduleRow } from './ScheduleRow'
@@ -31,9 +32,12 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
     <article className="recipe-card" aria-label={pipeline.title}>
       <header className="recipe-card-head">
         <h2>{pipeline.title}</h2>
-        <button type="button" className="primary" disabled={active} onClick={start}>
-          <Icon name="play" /> Run
-        </button>
+        <div className="recipe-card-actions">
+          <DeleteRecipe recipeId={recipe.id} disabled={active} />
+          <button type="button" className="primary" disabled={active} onClick={start}>
+            <Icon name="play" /> Run
+          </button>
+        </div>
       </header>
       <p>{pipeline.summary}</p>
       <CardPipeline recipe={recipe} run={run} active={active} />

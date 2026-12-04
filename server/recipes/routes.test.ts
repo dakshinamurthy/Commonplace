@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -211,5 +211,79 @@ describe('PUT /saved/:id', () => {
     const { helper } = await saved()
     expect((await route(request('PUT', { pipeline: savedJobs }), '/saved/0f8fad5b-d9cb-469f-a165-70867728950e', helper))[0]).toBe(404)
     expect((await route(request('PUT', { pipeline: savedJobs }), '/saved/..%2f..%2fx', helper))[0]).toBe(404)
+  })
+})
+
+// TC-012 (R-008, UF-007, D-14): deleting a recipe, or everything, removes its launchd job too, jobs
+// before files, so no job is left pointing at a recipe that is gone.
+describe('delete routes', () => {
+  const fixtures = new URL('../../e2e/fixtures/', import.meta.url).pathname
+  const saved = { ...process.env }
+  let agents: string
+  const jobs = async () => (await readdir(agents)).filter((name) => name.endsWith('.plist'))
+  const log = async () => (await readFile(join(agents, 'launchctl.log'), 'utf8')).trim().split('\n')
+  const exists = (path: string) => stat(path).then(() => true, () => false)
+
+  beforeEach(async () => {
+    agents = await mkdtemp(join(tmpdir(), 'commonplace-agents-'))
+    Object.assign(process.env, { COMMONPLACE_LAUNCHCTL: `${fixtures}fake-launchctl.mjs`, COMMONPLACE_LAUNCH_AGENTS: agents, COMMONPLACE_CLAUDE: `${fixtures}fake-claude.mjs` })
+  })
+  afterEach(async () => {
+    process.env = { ...saved }
+    await rm(agents, { recursive: true, force: true })
+  })
+
+  async function scheduled(helper: Helper) {
+    const recipe = await helper.store.saveRecipe(linkedIn as Pipeline, {})
+    await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${recipe.id}/schedule`, helper)
+    await helper.store.saveRun({ id: '11111111-2222-4333-8444-555555555555', recipeId: recipe.id, at: '2026-12-05T00:00:00Z', status: 'done', step: 0, found: ['x'] } as never)
+    return recipe.id
+  }
+
+  it('DELETE /saved/:id boots out and removes its job, then its recipe and runs; others stay', async () => {
+    const helper = helperAnswering(linkedIn)
+    const id = await scheduled(helper)
+    const other = await scheduled(helper)
+
+    expect(await route(request('DELETE', {}), `/saved/${id}`, helper)).toEqual([200, {}])
+    expect(await jobs()).toEqual([`com.commonplace.recipe.${other}.plist`])
+    expect((await log()).at(-1)).toBe(`bootout gui/${process.getuid?.()}/com.commonplace.recipe.${id}`)
+    expect(await exists(join(home, 'recipes', `${id}.json`))).toBe(false)
+    expect(await exists(join(home, 'runs', id))).toBe(false)
+    expect((await helper.store.listRecipes()).map((r) => r.id)).toEqual([other])
+  })
+
+  it('DELETE /saved/:id answers 404 for a recipe that is not there', async () => {
+    const helper = helperAnswering(linkedIn)
+    expect((await route(request('DELETE', {}), '/saved/0f8fad5b-d9cb-469f-a165-70867728950e', helper))[0]).toBe(404)
+  })
+
+  it('DELETE /saved removes every job, even one whose recipe is gone, before the files', async () => {
+    const helper = helperAnswering(linkedIn)
+    await scheduled(helper)
+    await scheduled(helper)
+    await writeFile(join(agents, 'com.commonplace.recipe.0f8fad5b-d9cb-469f-a165-70867728950e.plist'), 'stale')
+    await writeFile(join(agents, 'com.other.app.plist'), 'not ours')
+    const homeExisted: boolean[] = []
+    const removeAll = helper.launchd.removeAll
+    helper.launchd.removeAll = async () => {
+      homeExisted.push(await exists(home))
+      await removeAll()
+    }
+
+    expect(await route(request('DELETE', {}), '/saved', helper)).toEqual([200, {}])
+    expect(homeExisted).toEqual([true])
+    expect(await jobs()).toEqual(['com.other.app.plist'])
+    expect(await exists(home)).toBe(false)
+  })
+
+  it('DELETE /saved keeps the files when the jobs could not be removed', async () => {
+    const helper = helperAnswering(linkedIn)
+    await scheduled(helper)
+    helper.launchd.removeAll = async () => {
+      throw new Error('agents folder unreadable')
+    }
+    await expect(route(request('DELETE', {}), '/saved', helper)).rejects.toThrow('agents folder unreadable')
+    expect(await helper.store.listRecipes()).toHaveLength(1)
   })
 })

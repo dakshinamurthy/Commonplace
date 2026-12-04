@@ -24,16 +24,21 @@ export type Helper = { claude: Claude; runs: Runs; store: RecipeStore; launchd: 
 export async function route(req: IncomingMessage, path: string, helper: Helper): Promise<Answer> {
   const { claude, runs, store } = helper
   if (req.method === 'POST' && path === '/pipeline') return makePipeline(await readJson(req), claude)
-  if (path === '/saved') return savedRoute(req, store)
+  if (path === '/saved') return savedRoute(req, helper)
   if (path.startsWith('/saved/')) return recipeRoute(req, path, helper)
   if (path.startsWith('/documents/')) return documentRoute(req, decodeURIComponent(path.slice('/documents/'.length)), store)
   if (req.method === 'POST' && path === '/runs') return startRun(await readJson(req), runs, store)
   return runRoute(req, path, runs)
 }
 
-async function savedRoute(req: IncomingMessage, store: RecipeStore): Promise<Answer> {
+async function savedRoute(req: IncomingMessage, { store, launchd }: Helper): Promise<Answer> {
   if (req.method === 'GET') return [200, await store.listRecipes()]
-  if (req.method === 'DELETE') return store.deleteAll().then(() => [200, {}])
+  if (req.method === 'DELETE') {
+    // Jobs first (D-14): a job left behind would run a recipe whose files are gone.
+    await launchd.removeAll()
+    await store.deleteAll()
+    return [200, {}]
+  }
   if (req.method !== 'POST') return [405, { error: 'method' }]
   const body = await readJson(req)
   const pipeline = parsePipeline(body.pipeline)
@@ -44,7 +49,16 @@ async function savedRoute(req: IncomingMessage, store: RecipeStore): Promise<Ans
 function recipeRoute(req: IncomingMessage, path: string, helper: Helper): Promise<Answer> {
   const [, id, schedule] = path.match(/^\/saved\/([0-9a-f-]{36})(\/schedule)?$/) ?? []
   if (!id) return Promise.resolve([404, { error: 'not found' }])
-  return schedule ? scheduleRoute(req, id, helper) : editRoute(req, id, helper.store)
+  if (schedule) return scheduleRoute(req, id, helper)
+  return req.method === 'DELETE' ? deleteRoute(id, helper) : editRoute(req, id, helper.store)
+}
+
+// Delete on a card (UF-007): its job goes first, then the recipe and its runs.
+async function deleteRoute(id: string, { store, launchd }: Helper): Promise<Answer> {
+  if (!(await store.getRecipe(id))) return [404, { error: 'not found' }]
+  await launchd.remove(id)
+  await store.deleteRecipe(id)
+  return [200, {}]
 }
 
 // An edit sends the whole pipeline (D-9). It is checked like Claude Code's own and classified, so
