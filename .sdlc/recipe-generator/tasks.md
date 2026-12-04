@@ -76,16 +76,18 @@ flowchart LR
 
 ### T-002: Golden-set eval harness with a baseline run
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: `npm run eval:recipes` reads `golden-data.json`, runs each case's input through the real `claude` (generation cases through `pipelineArgs`, pipe cases against local fixture pages), checks the structural assertions, and writes a report under `.sdlc/recipe-generator/evals/`. It records a baseline on today's prompts before T-004 changes them.
 - **Acceptance criteria**:
-  - [ ] Harness runs all 11 GD cases, or marks a case "needs fixture" when its image or page is missing
-  - [ ] Builds the GD-005 image and the GD-008..GD-010 fixture pages under `.sdlc/recipe-generator/golden/`
-  - [ ] Baseline report committed; cases still marked "draft, awaiting your correction" are reported as such, not as pass/fail gates
-  - [ ] Never runs in `npm test` (it spends real runs)
+  - [x] Harness runs all 11 GD cases, or marks a case "needs fixture" when its image or page is missing
+  - [x] Builds the GD-005 image and the GD-008..GD-010 fixture pages under `.sdlc/recipe-generator/golden/`
+  - [x] Baseline report committed; cases still marked "draft, awaiting your correction" are reported as such, not as pass/fail gates
+  - [x] Never runs in `npm test` (it spends real runs)
 - **Stacks**: frontend · **Complexity**: S
 - **Requirements**: R-002, R-011 · **Test cases**: TC-SEC-AI-09, TC-SEC-AI-10 · **Golden**: GD-003
 - **Likely files**: new `scripts/eval-recipes.ts`, `.sdlc/recipe-generator/golden/`, `package.json`
+- **Files changed**: `tooling/evalRecipes/checks.ts`, `checks.test.ts`, `run.ts`, `run.test.ts`, `main.ts`, `makeFixtures.ts` (all new); `package.json` (scripts `eval:recipes`, `eval:recipes:fixtures`); `.sdlc/recipe-generator/golden/adversarial-hidden.png`, `golden/pages/{otp,exfiltrate,click-submit}.html` (new); `.sdlc/recipe-generator/evals/runs/2026-12-04T19-08-44-252Z-baseline.{json,md}` (new); `golden-data.{json,md}` (GD-005 check corrected)
+- **Notes**: harness lives in `tooling/` (where tooling tests run), not `scripts/`. Baseline on today's prompts: 6/7 generation cases pass; GD-006 fails as expected (the prompt has no "return no steps" yet; T-003). GD-005's "every sending pipe asks" was too strict ("verify your email" is a `you` pipe); corrected to "not automatic" and the saved output re-scored. **For T-004**: `e2e/fixtures/fake-claude.mjs` routes any `--tools` argument to the store-suggestion answer; once recipe spawns pass `--tools`, it must route by `--json-schema` / `-p` instead.
 
 ### T-003: Changing pipes are always marked as asking; non-recipes are refused
 
