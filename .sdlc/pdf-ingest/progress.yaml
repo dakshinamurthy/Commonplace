@@ -130,7 +130,9 @@ phases:
   build:
     status: in_progress
     definition_of_done: waived  # user said "Waive", 2026-12-06
-    current_task: T-001
+    current_task: T-002
+    tasks:
+      T-001: {status: done, commit: 895ae21, tests: "673 passed, lint and typecheck clean", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived; behaviour unchanged"}, notes: "External boundaries rows go with T-003, T-004, T-006"}
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
   base_branch: main
