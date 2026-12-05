@@ -81,6 +81,6 @@ flowchart LR
 | Uploaded files | Untrusted | Images: magic bytes, 10 MB cap. PDFs: `%PDF-`, no size limit, streamed to a temp file |
 | Instagram export file | Untrusted | Read in the browser only; 50 MB cap, only `saved_posts.json` and `saved_collections.json` unpacked (20 MB each), 5,000 items, instagram.com post/reel links only, rendered as text (ADR 0009) |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
-| Store server | Local only: Host must be localhost, writes must be JSON | 127.0.0.1 only (ADR 0008) |
+| Store server | Local only: Host must be localhost; Origin, when sent, must match Host; Sec-Fetch-Site not cross-site or same-site; writes are JSON, or `application/pdf` with `x-file-name` on `/pdfs`; Vite `cors: false` in dev and preview | 127.0.0.1 only (ADR 0008) |
 | Network | The app's own `/api/page-meta`, `/api/store` and `/api/recipes` | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |
 | Recipe runs | Untrusted: steps, screenshots, pages and earlier output drive Claude Code in the user's signed-in browser | Tools: Claude in Chrome by pipe kind + Read on the recipe's own document files only (no `--add-dir`), every offered tool checked as the step runs; changing pipes forced to `asks` by the classifier and wait for an informed Allow once, also when scheduled (a scheduled run never answers); never passwords or codes (ADR 0011). Code-reviewed and security-reviewed (`.sdlc/recipe-generator/`) |

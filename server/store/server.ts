@@ -13,15 +13,37 @@ const PDFS = '/api/store/pdfs'
 const docling = doclingCli()
 
 // Local only: it listens on 127.0.0.1 and answers only Host headers naming this machine, so a web
-// page cannot reach it through DNS rebinding. Writes need a JSON body (a PDF upload, a PDF body),
-// which a cross-site page can send only after a CORS preflight that this server never approves.
+// page cannot reach it through DNS rebinding. Origin, when sent, must match Host, and Sec-Fetch-Site
+// must not be cross-site or same-site, so another local page (another dev server, a preview) is
+// refused (F-6, D-19). Writes are JSON, or on /pdfs `application/pdf` with `x-file-name` (D-10):
+// either needs a CORS preflight that this server never approves.
 function refused(request: IncomingMessage, path: string): string | undefined {
   const host = (request.headers.host ?? '').replace(/:\d+$/, '')
   if (host !== 'localhost' && host !== '127.0.0.1') return 'Unknown host.'
+  if (fromAnotherPage(request)) return 'Not from this app.'
   const writes = request.method !== 'GET' && request.method !== 'DELETE'
-  const type = path === PDFS ? 'application/pdf' : 'application/json'
-  if (writes && !request.headers['content-type']?.startsWith(type)) return path === PDFS ? 'Send a PDF.' : 'Send JSON.'
-  return undefined
+  return writes ? badWriteShape(request, path) : undefined
+}
+
+function badWriteShape(request: IncomingMessage, path: string): string | undefined {
+  const type = request.headers['content-type'] ?? ''
+  if (path !== PDFS) return type.startsWith('application/json') ? undefined : 'Send JSON.'
+  return type.startsWith('application/pdf') && request.headers['x-file-name'] ? undefined : 'Send a PDF.'
+}
+
+// A request with neither header (curl, Node) is answered: only browsers send them, and a browser
+// page is what this guards against (plan OQ-P6). `Origin: null` is a sandboxed or file page.
+function fromAnotherPage(request: IncomingMessage): boolean {
+  const site = request.headers['sec-fetch-site']
+  if (site === 'cross-site' || site === 'same-site') return true
+  const origin = request.headers.origin
+  if (origin === undefined) return false
+  return origin === 'null' || hostOf(origin) !== hostOf(`http://${request.headers.host ?? ''}`)
+}
+
+// host:port with the default port dropped; a value that is not a URL matches nothing.
+function hostOf(value: string): string | undefined {
+  return URL.canParse(value) ? new URL(value).host : undefined
 }
 
 function parseJson(text: string): Body {

@@ -28,8 +28,9 @@ beforeEach(async () => {
 
 afterEach(() => stop())
 
-function post(body: Buffer, contentType = 'application/pdf'): Promise<{ status: number; body: { noteId?: string; error?: string } }> {
-  const headers = { host: `localhost:${port}`, 'content-type': contentType, 'x-file-name': 'survey.pdf' }
+function post(body: Buffer, contentType = 'application/pdf', fileName: string | null = 'survey.pdf'): Promise<{ status: number; body: { noteId?: string; error?: string } }> {
+  const headers: Record<string, string> = { host: `localhost:${port}`, 'content-type': contentType }
+  if (fileName !== null) headers['x-file-name'] = fileName
   return new Promise((resolve, reject) => {
     const sent = httpRequest({ host: '127.0.0.1', port, method: 'POST', path: '/api/store/pdfs', headers }, (response) => {
       const chunks: Buffer[] = []
@@ -52,5 +53,20 @@ test('a PDF becomes a converting note that fills in', async () => {
 
 test('bytes that are not a PDF, or not sent as one, are refused', async () => {
   expect(await post(Buffer.from('hello'))).toEqual({ status: 400, body: { error: 'This file is not a PDF.' } })
-  expect((await post(readFileSync('e2e/fixtures/survey.pdf'), 'application/json')).status).toBe(403)
+})
+
+// TC-SEC-001 (D-10): a write needs both the PDF type and a file name, two properties a cross-site
+// page can send only after a preflight the store never approves. All 8 combinations.
+test.each([
+  ['text/plain', 'survey.pdf', 403],
+  ['multipart/form-data', 'survey.pdf', 403],
+  ['application/json', 'survey.pdf', 403],
+  ['application/pdf', 'survey.pdf', 200],
+  ['text/plain', null, 403],
+  ['multipart/form-data', null, 403],
+  ['application/json', null, 403],
+  ['application/pdf', null, 403],
+  ['application/pdf', '', 403],
+])('%s with file name %j is answered %i', async (contentType, fileName, status) => {
+  expect((await post(readFileSync('e2e/fixtures/survey.pdf'), contentType, fileName)).status).toBe(status)
 })

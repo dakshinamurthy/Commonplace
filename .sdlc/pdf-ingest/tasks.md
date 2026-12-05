@@ -41,7 +41,7 @@ graph LR
 | T-001 | `pdf` reaches `notes` through its index; the architecture map names the PDF modules (prefactor) | None | S | frontend | done |
 | T-002 | Ask sends nothing when no part matches, ignores stop words, and says how many parts it sent | None | M | frontend | done |
 | T-003 | Parts reach Claude escaped, through one locked-down runner, one Ask at a time | T-002 | M | frontend | done |
-| T-004 | Only the app's own page can use the store | None | S | frontend | pending |
+| T-004 | Only the app's own page can use the store | None | S | frontend | done |
 | T-005 | A failed or interrupted conversion says so and leaves nothing behind; the queue is bounded | None | M | frontend | pending |
 | T-006 | Docling runs offline from a pinned, audited `.venv` made by `npm run pdf:setup`; before setup nothing is recorded | T-005 | M | frontend | pending |
 | T-007 | The notes list carries a short PDF preview; search and Related still read all of it; a PDF's text can't be overwritten | None | M | frontend | pending |
@@ -180,7 +180,7 @@ A PDF that tries to instruct Claude, or to forge extra parts, gets nowhere: part
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None (can start immediately) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks** | frontend |
 | **Test Cases** | TC-SEC-001, TC-SEC-002, TC-SEC-003 |
@@ -191,13 +191,13 @@ A PDF that tries to instruct Claude, or to forge extra parts, gets nowhere: part
 A page from another local origin (another dev server, a local preview) can no longer upload, ask, read or delete through the app's server. Closes F-6 (binding), pre-existing for every store route.
 
 **Acceptance Criteria:**
-- [ ] `vite.config.ts`: `server.cors: false` and `preview.cors: false` (D-19).
-- [ ] `server/store/server.ts` `refused()`: writes to `/api/store/pdfs` need `content-type: application/pdf` **and** a non-empty `x-file-name`, else 403 (D-10; TC-SEC-001, all 8 combinations).
-- [ ] The store refuses (403) any request whose `Origin` is present and its `host:port` differs from the `Host` header, or is `null`, and any request with `Sec-Fetch-Site: cross-site` or `same-site`; a request with neither header (Node tests, `curl`) is still answered (OQ-P6). Same rule as `server/recipes/recipesPlugin.ts:43`.
-- [ ] Foreign `Host` gets 403 on `/pdfs`, `/notes/pdf-text`, `/notes/:id/pdf`, `/notes/:id/ask` (TC-SEC-003).
-- [ ] `e2e/pdf-origin.spec.ts` (E2E-012) passes in dev and preview; the whole e2e suite still passes (the app's own fetches through the Vite proxy keep `Origin` = `Host`).
-- [ ] `docs/architecture.md` Store server row: "Host must be localhost; Origin, when sent, must match Host; Sec-Fetch-Site not cross-site or same-site; writes are JSON, or `application/pdf` with `x-file-name` on `/pdfs`"; the comment at `server.ts:15-17` says the same.
-- [ ] Readable-code limits: the origin rule is its own small function, so `refused()` stays at complexity ≤ 10.
+- [x] `vite.config.ts`: `server.cors: false` and `preview.cors: false` (D-19).
+- [x] `server/store/server.ts` `refused()`: writes to `/api/store/pdfs` need `content-type: application/pdf` **and** a non-empty `x-file-name`, else 403 (D-10; TC-SEC-001, all 8 combinations).
+- [x] The store refuses (403) any request whose `Origin` is present and its `host:port` differs from the `Host` header, or is `null`, and any request with `Sec-Fetch-Site: cross-site` or `same-site`; a request with neither header (Node tests, `curl`) is still answered (OQ-P6). Same rule as `server/recipes/recipesPlugin.ts:43`.
+- [x] Foreign `Host` gets 403 on `/pdfs`, `/notes/pdf-text`, `/notes/:id/pdf`, `/notes/:id/ask` (TC-SEC-003).
+- [x] `e2e/pdf-origin.spec.ts` (E2E-012) passes in dev and preview; the whole e2e suite still passes (the app's own fetches through the Vite proxy keep `Origin` = `Host`).
+- [x] `docs/architecture.md` Store server row: "Host must be localhost; Origin, when sent, must match Host; Sec-Fetch-Site not cross-site or same-site; writes are JSON, or `application/pdf` with `x-file-name` on `/pdfs`"; the comment at `server.ts:15-17` says the same.
+- [x] Readable-code limits: the origin rule is its own small function, so `refused()` stays at complexity ≤ 10.
 
 **Likely files:**
 - `vite.config.ts`, `server/store/server.ts`
@@ -205,7 +205,13 @@ A page from another local origin (another dev server, a local preview) can no lo
 - `e2e/pdf-origin.spec.ts` (new)
 - `docs/architecture.md`
 
-**Files changed:** *(filled in by the implement phase)*
+**Files changed:**
+- `vite.config.ts` (modified)
+- `server/store/server.ts` (modified)
+- `server/store/server.test.ts` (modified)
+- `server/pdf/upload.test.ts` (modified)
+- `e2e/pdf-origin.spec.ts` (new)
+- `docs/architecture.md` (modified)
 
 ---
 
