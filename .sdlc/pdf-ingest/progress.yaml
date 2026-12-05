@@ -64,4 +64,36 @@ promotion:
   decision: accepted
   said: "Promote it"
   phases: [spec, design, plan, security, review]  # against the code that exists (spike.md §5); build only for gaps
-  definition_of_done: pending  # each phase's DoD is the user's; none collected yet
+  definition_of_done:
+    waived_by: user
+    said: "Waive DoD"
+    at: 2026-12-05
+    phases: [spec, design, plan, security, review]
+phases:
+  spec:
+    status: completed
+    skill: bob-spec
+    model: thinking (sandbox)
+    definition_of_done: waived  # promotion.definition_of_done
+    artifacts: [feature-spec.md, prompt.md, golden-data.md, golden-data.json]
+    sha256_16:
+    feature-spec.md: 7b390e893365698f
+    prompt.md: 017e41b5651bc9e3
+    golden-data.md: f0c6245ddd34bf8b
+    golden-data.json: 6d531aa1880e63b9
+    ai_driven: true  # Ask Claude about this PDF (RAG over parts, claude -p, no tools)
+    decisions:
+      - {id: OQ-1, answer: "Keep as is: a failed folder PDF is not retried", by: user}
+      - {id: OQ-2, answer: "Keep the cap: PDF notes over 100,000 characters cannot be edited", by: user}
+      - {id: OQ-3, answer: "Send nothing when no part matches", by: user}
+      - {id: OQ-4/5/6, answer: "Architecture map, Python/Docling ADR, ADR 0006 amendment, pinned requirements + setup: in design", by: user}
+      - {id: OQ-7/8/10/11, answer: "sandbox recommendations taken", by: agent, mode: moderate}
+      - {id: OQ-9, answer: "lists/figure-caption fixture goes to plan", by: agent, mode: moderate}
+      - {id: GD-002, answer: "reference cites Section 2.2 (user corrected 2.3)", by: user}
+    gaps_for_build: [R-009a no match sends nothing, R-009b ignore stop words, R-010 pinned .venv setup, "tests: R-004 lists/captions, R-007 failed conversion, R-011 queue + temp cleanup"]
+    approval: {by: user, decision: approve, said: "Approve", at: 2026-12-05}
+    back_propagation: {decision: no_impact, by: agent, mode: moderate, reason: "spec describes the built code; the signed-off prototype and spike records stay as they are"}
+  design:
+    status: pending
+    definition_of_done: waived
+    runs: main (grill with the user)
