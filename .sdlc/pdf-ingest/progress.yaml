@@ -128,7 +128,9 @@ phases:
     status: deferred
     deferred: {by: user, said: "Defer", at: 2026-12-05, until: "before review; T-002 stub golden harness and T-003 real-CLI run stand in (OQ-P5)"}
   build:
-    status: pending
+    status: in_progress
+    definition_of_done: waived  # user said "Waive", 2026-12-06
+    current_task: T-001
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
   base_branch: main
