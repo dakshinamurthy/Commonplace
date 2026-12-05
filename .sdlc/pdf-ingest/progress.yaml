@@ -130,10 +130,11 @@ phases:
   build:
     status: in_progress
     definition_of_done: waived  # user said "Waive", 2026-12-06
-    current_task: T-003
+    current_task: T-004
     tasks:
       T-001: {status: done, commit: 895ae21, tests: "673 passed, lint and typecheck clean", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived; behaviour unchanged"}, notes: "External boundaries rows go with T-003, T-004, T-006"}
       T-002: {status: done, commit: 62632fa, tests: "vitest 713 passed + 4 expected failures (T-003 cases); playwright 245 passed", eval_baseline: "golden 2/21 before, 17/21 after", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived"}, pending_upstream: "golden-data inputs.question for GD-017/018/019 (user's call)"}
+      T-003: {status: in_progress, commit: c478008, tests: "vitest 723 passed; playwright 249 passed; golden 21/21 (stand-in)", open: "TC-SEC-AI-016 real-CLI run blocked by sandbox network; awaiting the user"}
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
   base_branch: main
