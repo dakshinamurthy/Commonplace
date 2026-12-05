@@ -4,7 +4,7 @@
 
 - **Approve.** The first pass asked for changes (5 Major). All five are fixed, and the re-review on the review model found no open Major. The finding that mattered most was R-2: a pipe with documents could read any file on the computer, not only the documents folder.
 - **Counts.** First pass: 0 Critical, 5 Major, 14 Minor, 2 Info; the re-review added 4 Minor. Now: 0 Critical, 0 Major open. Fixed: R-1..R-5, R-7..R-19, R-21 and RR-1..RR-4. Partly fixed: R-6. Open: 1 Info (R-20, accepted by D-20).
-- **Still to do:** rerun the Chrome eval cases (GD-008..010) once the Claude in Chrome extension is connected, since steps now stream their output and Read is scoped per file.
+- **Chrome evals rerun** at 64e2ccc after the fixes: GD-008..010 pass 3/3 (see `evals/eval-report.md`).
 
 ## Verdict: Approve
 
