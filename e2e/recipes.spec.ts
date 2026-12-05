@@ -10,20 +10,32 @@ import { jobCommand, launchAgentsFolder } from './fixtures/launchAgents'
 test.describe.configure({ mode: 'serial' })
 
 // The feature's one flow: steps → pipeline → widget → Run → Allow once → result on the card.
-test('turns steps into a recipe widget, runs it, and asks before the step that changes things', async ({ page }) => {
-  await page.goto('/')
+async function makeNaukriPipeline(page: Page) {
   await page.getByRole('button', { name: 'New' }).click()
   await page.getByRole('menuitem', { name: /Recipe/ }).click()
   await page.getByRole('textbox', { name: 'Steps' }).fill('Every Monday, read Data Analyst ads on Naukri, rank the skills and update my profile.')
   await page.getByRole('button', { name: 'Make pipeline' }).click()
+}
 
-  const dialog = page.getByRole('dialog')
+test('turns steps into a recipe widget, runs it, and asks before the step that changes things', async ({ page }) => {
+  await page.goto('/')
+  await makeNaukriPipeline(page)
+  // Without the resume the recipe can't go on: the only ways out are an upload or Cancel recipe.
+  await page.getByRole('dialog', { name: 'This recipe needs your resume' }).getByRole('button', { name: 'Cancel recipe' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await makeNaukriPipeline(page)
+  // No resume on this computer yet: a modal asks for it before anything else in the recipe can be done.
+  const needs = page.getByRole('dialog', { name: 'This recipe needs your resume' })
+  await expect(needs).toBeVisible()
+  await needs.getByLabel('Upload your current resume').setInputFiles({ name: 'resume.txt', mimeType: 'text/plain', buffer: Buffer.from('SQL, Python, Tableau') })
+  await expect(needs).toBeHidden()
+
+  const dialog = page.getByRole('dialog', { name: 'New recipe' })
   await expect(dialog.getByRole('heading', { name: 'Naukri skills' })).toBeVisible()
   await expect(dialog.getByRole('list', { name: 'Steps' }).getByRole('listitem')).toHaveCount(3)
-  await dialog.getByLabel('Which role are you aiming for?').fill('Data Analyst')
-  await expect(dialog.getByRole('button', { name: 'Save as widget' })).toBeDisabled() // the resume is still missing
-  await dialog.getByLabel('Upload your current resume').setInputFiles({ name: 'resume.txt', mimeType: 'text/plain', buffer: Buffer.from('SQL, Python, Tableau') })
   await expect(dialog.getByText('Saved resume.txt.')).toBeVisible()
+  await dialog.getByLabel('Which role are you aiming for?').fill('Data Analyst')
   await dialog.getByRole('button', { name: 'Save as widget' }).click()
 
   await expect(page).toHaveURL(/#\/recipes$/)
@@ -46,7 +58,8 @@ test('a no at the asking step stops the run', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Steps' }).fill('Rank Naukri skills.')
   await page.getByRole('button', { name: 'Make pipeline' }).click()
   // The resume from the first test is already on disk: said so, and not asked again.
-  await expect(page.getByRole('dialog').getByText('Already have your resume: resume.txt. The recipe will use it.')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'New recipe' }).getByText('Already have your resume: resume.txt. The recipe will use it.')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'This recipe needs your resume' })).toHaveCount(0)
   await page.getByLabel('Which role are you aiming for?').fill('Data Analyst')
   await page.getByRole('button', { name: 'Save as widget' }).click()
 

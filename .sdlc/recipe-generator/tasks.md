@@ -232,15 +232,18 @@ flowchart LR
 
 ### T-011: Docs, full suite, verify and the watched real run
 
-- **Status**: in_progress
+- **Status**: done
 - **What it delivers**: the feature is done by the full-lane definition of done.
 - **Acceptance criteria**:
   - [x] `docs/architecture.md` gets the design's Architecture Changes diff
   - [x] Lint, typecheck, unit and the full e2e suite pass (DoD-3)
   - [x] `bob-verify` smoke flow on the running app
-  - [ ] M-001 with the user (DoD-7)
+  - [x] M-001 with the user (DoD-7)
 - **Stacks**: frontend · **Complexity**: S
 - **Requirements**: all (DoD) · **Test cases**: M-001
 - **Likely files**: `docs/architecture.md`
-- **Files changed**: `docs/architecture.md` (ADR 0011 on the recipes server row), `.sdlc/recipe-generator/verify/20261205T030859Z/` (new), `.sdlc/recipe-generator/tasks.md`, `.sdlc/recipe-generator/progress.yaml`
+- **Files changed**: `docs/architecture.md` (ADR 0011 on the recipes server row), `.sdlc/recipe-generator/verify/20261205T030859Z/` (new), `.sdlc/recipe-generator/tasks.md`, `.sdlc/recipe-generator/progress.yaml`, `src/ui/recipes/DocumentField.tsx` (resume modal), `src/ui/recipes/RecipeDialog.tsx`, `e2e/recipes.spec.ts`
 - **Notes**: the map already had the rest of the design's diff from T-005..T-010. DoD-3: eslint, tsc -b, vitest 610/610, Playwright 231/231 on 3345e71 (only docs changed since). Verify run 20261205T030859Z: app up and an 8-step smoke walk with real Claude Code green; the CI gate waits on pushing to PR #30. M-001 waits for the user.
+  M-001, 2026-12-05: you made "Naukri Profile Booster" from `naukri-tips.jpg` (8 pipes: 3 automatic, 4 asks, 1 you do this; inputs Resume, Target role, Notice period), ran it with the real Claude Code in your Chrome, and answered every asking pipe; the run ended `done` at 8/8. No step output mentions a password, a code or typing one. You said: "The functionality is good."
+  Change from M-001 (you, verbatim): "upload resume on the first screen basically is not highlighted enough and lost in the pipeline steps. It is mandatory for this. In case you cannot find the resume already uploaded with you, i suggest we have a dialog for it which blocks the user's next steps with the recipe." Built: when a recipe needs a document and none is kept, `DocumentField` opens a modal ("This recipe needs your resume") over the new-recipe dialog. Only an upload or Cancel recipe (or Escape) gets past it. A kept resume shows no modal. The E2E flow went red first, then green; it now also covers Cancel recipe.
+  Lesson: Playwright reuses a server already on 5173, so a manual-run server must be stopped before E2E. One E2E start hit the M-001 server; it failed before saving anything, and your data was checked unchanged.

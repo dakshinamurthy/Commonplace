@@ -83,7 +83,7 @@ function Review({ pipeline, onClose }: { pipeline: Pipeline; onClose: () => void
       {pipeline.inputs.map((input, index) => {
         const id = `recipe-input-${index}`
         const set = (value: string) => setInputs((now) => ({ ...now, [input.name]: value }))
-        if (input.kind === 'file') return <DocumentField key={input.name} id={id} input={input} onReady={set} />
+        if (input.kind === 'file') return <DocumentField key={input.name} id={id} input={input} onReady={set} onCancel={onClose} />
         return (
           <div className="field" key={input.name}>
             <label htmlFor={id}>{input.question}</label>
