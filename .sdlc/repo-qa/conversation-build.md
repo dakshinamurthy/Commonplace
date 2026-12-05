@@ -37,3 +37,16 @@ T-001 is done. No questions were put to the user. The run was headless.
   - Twice, the judge answered with the criterion name instead of its id. A fix to judge-prompt.md needs the user's approval.
   - The CLI has no temperature flag.
   - The user's blind calibration of the 13 cases is still to do.
+
+---
+
+## 2026-12-05T18:15:00Z · Subagent (build) · subagent_summary
+
+- **Task:** T-002, the tracer bullet: follow → index into `index.duckdb` (fts) → Ask from the top 8 BM25 chunks with `--tools ""`.
+- **Produced:** `server/repos/indexDb.ts`, `files.ts`, `chunker.ts` (line chunks), `indexer.ts`, `retrieve.ts`; rewritten `ask.ts` (prompt.md verbatim) and `reply.ts` (pure, citations vs chunks); routes answer 202 indexing and 409 not-ready; card shows Indexing…/ready/failed and polls; eval harness asks once indexed; architecture.md updated. Commit 52fc87a.
+- **Key decisions:**
+  - Q-2: no CI step; fts installs on first open (httpfs from the core repo first, since DuckDB needs it for https).
+  - `withoutTag` exported from `server/recipes/prompts.ts` (prompt.md / D-14 name it; D-17 had said no recipe file changes).
+  - No 422 no-match yet (T-005): with no matching chunk Claude still runs on an empty block.
+- **Checks:** lint, typecheck, `vitest run` (778 tests), `npm audit --audit-level=high`, Playwright `--project=preview` (125) all pass locally; `npm run dev` serves `/api/repos`.
+- **Open items:** the dev-split eval could not run (Claude usage limit, 429); T-002 stays `in_progress` until it does. E2E-001 step 4 (privacy notice mentions chunks) belongs to T-005.

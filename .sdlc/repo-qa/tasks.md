@@ -100,22 +100,28 @@ graph LR
 - **Ask:** Ask sends the top 8 chunks, inside `<UNTRUSTED_REPO>`, to `claude -p --tools ""`. Citations count only when they fall inside those chunks.
 
 **Acceptance Criteria:**
-- [ ] **Database:** `indexDb.ts` opens the file lazily, inside the server hooks only, with the `repo`, `chunk` and `chunk_call` tables. It runs `INSTALL`/`LOAD fts` with the F-6 settings: an https extension repo, unsigned and community extensions off, then external access off and the configuration locked. A repo's chunks are written in one transaction, then the FTS index is rebuilt.
-- [ ] **Files (F-8):** `files.ts` applies D-12, accepts regular files only (`lstat`), and opens them with `O_NOFOLLOW`.
-- [ ] **Follow and list:** follow returns 202 with *indexing*, and the list comes from `repo`. The spike's `commonplace-pulled.json` is no longer read.
-- [ ] **Ask:**
+- [x] **Database:** `indexDb.ts` opens the file lazily, inside the server hooks only, with the `repo`, `chunk` and `chunk_call` tables. It runs `INSTALL`/`LOAD fts` with the F-6 settings: an https extension repo, unsigned and community extensions off, then external access off and the configuration locked. A repo's chunks are written in one transaction, then the FTS index is rebuilt.
+- [x] **Files (F-8):** `files.ts` applies D-12, accepts regular files only (`lstat`), and opens them with `O_NOFOLLOW`.
+- [x] **Follow and list:** follow returns 202 with *indexing*, and the list comes from `repo`. The spike's `commonplace-pulled.json` is no longer read.
+- [x] **Ask:**
   - Retrieval is the top 8 by BM25 for this repo, with every value bound as a SQL parameter.
   - The prompt follows `prompt.md` and starts `Question: `.
   - Args: `--tools ""`, no `--add-dir`, ADR 0011's lockdown.
   - The session's tools must be exactly `['StructuredOutput']`.
-- [ ] **Citations (F-7):** `reply.ts` is pure. It has no `fs` import, matches citations against the given chunks with integer line overlap, takes code from the chunk, and caps the summary at 2,000 characters.
-- [ ] **UI:** the card shows *Indexing…* with Ask disabled, then ready with its chunk count.
-- [ ] **Docs and CI:** `docs/architecture.md` gets the design's Architecture Changes diff. CI can install `fts`, or this task settles how it does (Q-2).
+- [x] **Citations (F-7):** `reply.ts` is pure. It has no `fs` import, matches citations against the given chunks with integer line overlap, takes code from the chunk, and caps the summary at 2,000 characters.
+- [x] **UI:** the card shows *Indexing…* with Ask disabled, then ready with its chunk count.
+- [x] **Docs and CI:** `docs/architecture.md` gets the design's Architecture Changes diff. CI can install `fts`, or this task settles how it does (Q-2).
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below T-001's baseline.
 
 **Likely files:**
 - New: `server/repos/indexDb.ts`, `files.ts`, `indexer.ts`, `retrieve.ts`.
 - Changed: `server/repos/store.ts`, `ask.ts`, `reply.ts`, `routes.ts`, `src/repos/api.ts`, `src/ui/repos/Repos.tsx`, `e2e/fixtures/*`, `e2e/repos.spec.ts`, `docs/architecture.md`.
+
+**Files changed:** `server/repos/indexDb.ts`, `files.ts`, `chunker.ts`, `indexer.ts`, `retrieve.ts` (new), with tests `indexDb.test.ts`, `files.test.ts`, `routes.test.ts` (new); `server/repos/store.ts`, `ask.ts`, `reply.ts`, `routes.ts`, `reposPlugin.ts`, `reply.test.ts`; `server/recipes/prompts.ts` (`withoutTag` exported, D-14); `src/repos/api.ts`; `src/ui/repos/Repos.tsx`, `useRepos.ts`, `Repos.test.tsx` (new); `e2e/repos.spec.ts`, `e2e/fixtures/fake-git.mjs`, `fake-claude.mjs`; `tooling/evalRepoQa/ask.ts`, `run.ts`, `ask.test.ts`, `run.test.ts`, `checks.test.ts`; `docs/architecture.md`; `.github/workflows/ci.yml` (Q-2 note).
+
+**Notes (build, 2026-12-05):**
+- Q-2 settled: no extra CI step. The first open of the index runs `INSTALL httpfs` (core repo, signed) then `INSTALL fts` from `https://extensions.duckdb.org`; GitHub-hosted runners have the network. DuckDB fetches https only through httpfs, so httpfs is bootstrapped from the core repository first.
+- Eval not run: the live dev run (2026-12-05 18:07Z) hit the Claude usage limit on the first question (HTTP 429, every answer 502), so it was stopped and its run file removed. Re-run `npm run eval:repo-qa -- --split dev --baseline 2026-12-05T17-32Z-e0eecc` after the limit resets. Status stays `in_progress` until then.
 
 ### T-003: Code is chunked by function and class, docs by heading, safely
 
