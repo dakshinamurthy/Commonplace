@@ -91,7 +91,7 @@ phases:
       T-008: {status: done, commit: 11f6767}
       T-009: {status: done, commit: aeaae12}
       T-010: {status: done, commit: c890b49}
-      T-011: {status: done, commit: pending}
+      T-011: {status: done, commit: 707d7ce}
 definition_of_done:   # the whole feature (spike lane: one DoD, for keep or throw)
   set_by: user
   set_at: 2026-12-04
@@ -118,7 +118,7 @@ autonomy_log:
   - {gate: "approve T-005", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["5/5 criteria met (tasks.md T-005)", "lint, types, 598 unit, full E2E green", "D-25 built as approved; no security control changed beyond the design"], commit: 3501f97}
   - {gate: "approve T-007", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["5/5 criteria met (tasks.md T-007)", "lint, types, 610 unit, full E2E 231 green", "one real launchd fire 2026-12-05 08:35 IST: run done, trigger schedule, log ids and status only"], commit: 3345e71}
   - {gate: "M-001 watched real run (DoD-7)", by: user, decision: approve, at: 2026-12-05, said: "The functionality is good.", change_requested: "blocking dialog for a missing resume (built in T-011)"}
-  - {gate: "approve T-011", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["4/4 criteria met (tasks.md T-011)", "lint, types, 610 unit, full E2E 231 green after the resume modal", "verify: app up and 8-step real smoke green; CI gate waits on pushing to PR #30"], commit: pending}
+  - {gate: "approve T-011", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["4/4 criteria met (tasks.md T-011)", "lint, types, 610 unit, full E2E 231 green after the resume modal", "verify: app up and 8-step real smoke green; CI gate waits on pushing to PR #30"], commit: 707d7ce}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"
