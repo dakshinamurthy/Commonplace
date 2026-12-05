@@ -38,7 +38,7 @@ D-1 to D-4 were the user's answers to design's first questions; D-5 to D-14 came
 | D-6 | AST parser | `web-tree-sitter` with the official grammar `.wasm` files for JavaScript, TypeScript, TSX, Python, Go, Rust, Java | TypeScript compiler API (JS/TS only) | User wants many languages; wasm parsers run no repo code and need no native build |
 | D-7 | Chunks per question | Top 8 by BM25, then chunks defining names those 8 call (same repo), up to 24 chunks or 60,000 characters | Top 12 only | Lets a trace follow calls; the budget also caps tokens (SC-005) |
 | D-8 | When indexing runs | In the background after clone and after Refresh; Ask needs *ready* | Inside the follow request | User's choice; the follow dialog still waits for the clone, so refusals show there |
-| D-9 | Size check | After cloning, as built (≤ 200 MB) | Stop git past 200 MB | User kept it; SC-002 accepted as a risk |
+| D-9 | Size check | While git runs: the scratch folder is watched every ~1 s (disk blocks and file count, ≤ 200 MB and ~100k files) and git is killed past either; a refused Refresh resets to the old commit | After cloning only (the spike) | Security F-2: a small pack can expand to many GB before an after-clone check; the user adopted F-2 on 2026-12-05, superseding their earlier "keep the check after cloning" |
 | D-10 | No matching chunk | Answer "Nothing in this repo matches those words. Try other words." without running Claude | Run Claude with no chunks | No tokens spent on nothing (GD-003) |
 | D-11 | Citation check | File and lines must overlap a chunk in this question's prompt; code shown comes from that chunk | Any file in the copy (as built) | The answer can only be about what Claude was shown |
 | D-12 | Files indexed | Text ≤ 1 MB; skip `.git`, `node_modules`, `vendor`, `dist`, `build`, `out`, `target`, `coverage`, lockfiles, `*.min.js`, any file with a NUL byte | Docs and six languages only | Config, scripts and other languages still answerable by lines |
@@ -186,7 +186,7 @@ Card messages for *failed*: `fts-unavailable` → "Search isn't available: Commo
 | **Auth & input** | Same-origin on every route; `parseRepoName` before any path or URL; question 1–2,000 chars; body ≤ 16 KB; citations re-checked against given chunks. |
 | **Never running repo code (DoD-2)** | Clone with `core.hooksPath=/dev/null`, `core.symlinks=false`, no user git config; no `npm`/build/script in any path; the indexer only `readFile`s; tree-sitter parses text in wasm; Claude gets no tools, so it cannot run anything either. |
 | **Failure behaviour** | git fails → follow refused as built. `fts` won't load → repo *failed* `fts-unavailable`. Indexer throws → *failed*. Helper stops mid-index → *failed* `interrupted` at next start. Claude fails or lists another tool → 502. Index file locked → 503. |
-| **Limits** | Repo ≤ 200 MB (after clone, D-9); file ≤ 1 MB; chunk ≤ 6,000 chars / 150 lines; prompt ≤ 24 chunks and 60,000 chars; question ≤ 2,000 chars; one question per repo at a time; `claudeCli` 10-minute limit. |
+| **Limits** | Repo ≤ 200 MB and ~100k files, checked while git runs (D-9); file ≤ 1 MB; chunk ≤ 6,000 chars / 150 lines; prompt ≤ 24 chunks and 60,000 chars; question ≤ 2,000 chars; one question per repo at a time; `claudeCli` 10-minute limit. |
 | **Logging** | `console.error` with a static message and the error's name only (M-14). |
 | **Performance** | Indexing a 200 MB repo is bounded by the 1 MB file limit and skip list; it runs off the request. Search is one BM25 query plus one join. |
 

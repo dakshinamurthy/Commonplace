@@ -259,7 +259,7 @@ None.
 
 ### Non-blocking (can resolve during implementation)
 
-- [ ] SC-002: check the size before cloning?
+- [x] SC-002: resolved in security review: size and file count watched while git runs (F-2, design D-9).
 - [x] SC-005: closed by the chunk budget (design D-7).
 
 ---

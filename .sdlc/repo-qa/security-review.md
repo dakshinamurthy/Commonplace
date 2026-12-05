@@ -11,7 +11,7 @@
 
 - **Verdict: Approve.** No Critical or High findings. Design D-1 removes every file tool from Claude and the clone runs no repo code, so the worst outcomes (reading outside the repo, running repo code) are impossible by construction.
 - **Counts:** Critical 0 · High 0 · Medium 8 · Low 4 · Info 2.
-- **Before build:** the eight Medium mitigations are build constraints (Mitigation Plan); `plan` turns each into a task acceptance criterion and a `TC-SEC` case. F-2 (stopping a clone at 200 MB while it runs) reopens the user's D-9 and needs the user's word.
+- **Before build:** the eight Medium mitigations are build constraints (Mitigation Plan); `plan` turns each into a task acceptance criterion and a `TC-SEC` case. The user adopted F-2: design D-9 now stops git at 200 MB while it runs.
 
 ## Verdict: Approve
 
@@ -80,7 +80,7 @@ flowchart LR
 | # | Severity | Category | Reference | Location | Finding | Mitigation |
 |---|----------|----------|-----------|----------|---------|------------|
 | F-1 | Medium | CSRF / rebinding | CWE-346, CWE-350, CWE-352 | `server/recipes/recipesPlugin.ts:43`, `server/repos/reposPlugin.ts`, `vite.config.ts` | `sameOrigin` compares Origin with Host, both attacker-chosen under DNS rebinding; only Vite 8.4's default `allowedHosts` check stops it, and nothing in the repo asserts that default | Repos guard before `route`: Host hostname is `localhost`, `127.0.0.1`, `[::1]` or `*.localhost`, and the peer address is loopback. Test: forged Host with matching Origin → 403; non-loopback peer → 403; a config test fails if `server.host` or `allowedHosts: true` is set |
-| F-2 | Medium | Resource exhaustion | CWE-400, CWE-409 | `server/repos/store.ts` clone and refresh; D-9; SC-002 | Size is checked after clone: a small pack can expand to many GB, or millions of tiny files, before the check; a refused Refresh keeps the oversized tree | Watch the scratch folder during clone and fetch (blocks × 512 and file count, cap ~100k files) and kill git past 200 MB; on a refused Refresh reset to the old HEAD. Tests: slow 300 MB fake clone killed and removed; 200k empty files refused; refused Refresh keeps old files. **Reopens D-9: the user's call** |
+| F-2 | Medium | Resource exhaustion | CWE-400, CWE-409 | `server/repos/store.ts` clone and refresh; D-9; SC-002 | Size is checked after clone: a small pack can expand to many GB, or millions of tiny files, before the check; a refused Refresh keeps the oversized tree | Watch the scratch folder during clone and fetch (blocks × 512 and file count, cap ~100k files) and kill git past 200 MB; on a refused Refresh reset to the old HEAD. Tests: slow 300 MB fake clone killed and removed; 200k empty files refused; refused Refresh keeps old files. **Adopted by the user; design D-9 updated** |
 | F-3 | Medium | Parser safety, DoS | CWE-674, CWE-400, CWE-770 | design `chunker.ts`, `indexer.ts`; D-6, D-12 | Deeply nested input overflows a recursive tree walk; parsing runs on the Vite server's main thread; total files, bytes and chunks are unbounded; a 1 MB single line can't be split by lines | Iterative cursor walk with a depth cap; parse in a `worker_threads` Worker with `resourceLimits` and a ~5 s per-file timeout (failure skips the file); caps per repo ~20k files, ~50 MB text, ~100k chunks; write per file; hard-split chunks over 6,000 chars. Tests: `'['.repeat(900000)` skipped without crash; 1 MB single line → chunks ≤ 6,000; app stays responsive while indexing |
 | F-4 | Medium | Indirect prompt injection | LLM01, CWE-74 | D-14; `prompt.md` template | Header fields (`file`, `symbol`) are repo-controlled and not named for stripping; per-chunk stripping can be defeated once chunks are joined; a forged `--- file:lines` line can mislead the model. No tools, so impact is a steered answer | Strip control characters and newlines from `file` and `symbol`, cap length, run `withoutTag` on header fields and once more on the whole assembled block; strip tags from the question too; prompt always starts `Question: `. Tests: GD-015, GD-020 |
 | F-5 | Medium | Races | CWE-362, CWE-367 | `server/repos/store.ts`; D-8, D-13, D-16 | Parallel follows of one name; Unfollow or Refresh while indexing leaves orphan rows or half-reset files; the FTS rebuild blocks other repos' asks; opening the DB eagerly would run under `vitest`/`vite build` and touch the real index; no global limit on clones, index jobs or `claude` runs | Claim the repo with an atomic insert (status `indexing` and a job generation) before cloning; Unfollow and Refresh abort the job and wait; the final write checks the row and generation; at most 1 index job and 2 clone or `claude` runs; open the DB lazily inside `configureServer`/`configurePreviewServer` and close it on server close. Tests: parallel follows → one 202, one 409; Unfollow mid-index leaves no rows; Refresh while indexing → 409 with no git call; `vitest` never creates `index.duckdb` |
@@ -99,7 +99,7 @@ flowchart LR
 | Spec Callout | Category | Severity Hint (spec) | Resolution | Linked Finding | Rationale |
 |---------------|----------|-----------------------|:----------:|:--------------:|-----------|
 | SC-001 | Input validation (repo name) | Low | Resolved | F-9 | Anchored regex verified; `--` and protocol limits added as defence in depth |
-| SC-002 | Resource exhaustion (size after clone) | Med | Carried Forward | F-2 | Mitigation specified; adopting it reopens the user's D-9, decided at the `plan` checkpoint |
+| SC-002 | Resource exhaustion (size after clone) | Med | Resolved | F-2 | The user adopted F-2 (2026-12-05); design D-9 now checks size and file count while git runs |
 | SC-003 | LLM08 excessive agency | Low (after design) | Resolved | F-11 | D-1 removes file tools; the check extends to MCP servers |
 | SC-004 | LLM01 indirect injection | Low | Resolved | F-4, F-12 | Header and whole-block stripping; AI-generated notice; GD-015, GD-019, GD-020 |
 | SC-005 | LLM04 token cap | Low | Resolved | F-13 | D-7 budget; F-5 global limit |
@@ -123,7 +123,7 @@ flowchart LR
 ## Mitigation Plan
 
 1. **F-1** `server/repos/reposPlugin.ts`: loopback host and peer guard; config test. → `TC-SEC-001`
-2. **F-2** `server/repos/store.ts`: in-flight size and file-count watch for clone and fetch; reset on refused Refresh (if the user reopens D-9). → `TC-SEC-002`
+2. **F-2** `server/repos/store.ts`: in-flight size and file-count watch for clone and fetch; reset on refused Refresh (adopted; design D-9). → `TC-SEC-002`
 3. **F-3** `server/repos/chunker.ts`, `indexer.ts`: iterative walk, Worker with limits and timeout, per-repo caps, hard split. → `TC-SEC-003`
 4. **F-4** `server/repos/ask.ts`, `prompt.md`: header sanitising, whole-block and question tag stripping, fixed `Question:` start. → GD-015, GD-020
 5. **F-5** `server/repos/store.ts`, `indexDb.ts`, `reposPlugin.ts`: atomic claim with generation, abort on Unfollow/Refresh, global limits, lazy open and close. → `TC-SEC-004`

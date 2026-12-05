@@ -132,7 +132,8 @@ phases:
       note: "spec diffs approved with the design; spec stays approved"
     adrs: [docs/adr/0012-followed-repos-are-indexed-into-their-own-duckdb-file.md, docs/adr/0013-repo-questions-are-answered-from-retrieved-chunks-with-no-tools.md]
   security:
-    status: in_progress
+    status: completed
+    completed_at: 2026-12-05
     started_at: 2026-12-05
     definition_of_done:
       set_by: user
@@ -147,10 +148,14 @@ phases:
       report: .sdlc/repo-qa/security-review.md
       verdict: approve
       counts: {critical: 0, high: 0, medium: 8, low: 4, info: 2}
-      callouts: {SC-001: resolved, SC-002: carried_forward (F-2 reopens D-9, user's call at plan), SC-003: resolved, SC-004: resolved, SC-005: resolved}
+      callouts: {SC-001: resolved, SC-002: resolved (F-2 adopted), SC-003: resolved, SC-004: resolved, SC-005: resolved}
       golden_data: {augmented: [GD-008, GD-015], added: [GD-019, GD-020, GD-021]}
       design_corrections: ["six grammar packages, not seven (technical-design.md Rollout, ADR 0012)"]
     dod_check:
       - {id: DoD-1, result: met, evidence: "every 4a-4l and LLM01-LLM10 item assessed with evidence; none Critical or High"}
       - {id: DoD-2, result: met, evidence: "no Critical or High to remedy; 8 Medium carried as build constraints with tests"}
-    approval: pending
+    approval: {by: user, at: 2026-12-05, said: "Approve, adopt F-2"}
+    back_propagation:
+      applied: ["technical-design.md D-9: size and file count watched while git runs (F-2), replacing the after-clone check", "feature-spec.md SC-002 resolved"]
+      stale: []
+      note: "D-9 change is the user's own decision at this gate"
