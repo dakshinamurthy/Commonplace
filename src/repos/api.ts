@@ -1,0 +1,81 @@
+import { isRepoAnswer, type RepoAnswer } from './answer'
+
+// Calls to the local repos helper (server/repos). Like recipes, it exists only where Commonplace runs
+// on this computer; anywhere else every call fails with HELPER_MISSING.
+export const HELPER_MISSING = 'Repos need Commonplace running on this computer, with git and Claude Code installed.'
+
+export interface Repo {
+  id: string // owner/name
+  pulledAt: string
+  sizeBytes: number
+}
+
+// What the helper's refusals mean, in the words the follow dialog and the card show.
+const FOLLOW_REFUSED: Record<string, string> = {
+  name: 'Enter owner/name, like octo-labs/httpkit, or a github.com URL.',
+  already: 'You already follow this repo.',
+  'not-found': 'Not found, or private. Only public repos can be followed.',
+  offline: "Couldn't reach GitHub. Check your connection and try again.",
+}
+
+export async function listRepos(): Promise<Repo[]> {
+  const value = await answered(await fetch('/api/repos'))
+  if (!Array.isArray(value)) throw new Error('The repos helper answered in the wrong shape.')
+  return value.filter(isRepo)
+}
+
+export async function followRepo(repo: string): Promise<Repo> {
+  return readRepo(await send('/api/repos', { repo }))
+}
+
+export async function refreshRepo(id: string): Promise<Repo> {
+  return readRepo(await send(`/api/repos/${id}/refresh`, {}))
+}
+
+export async function unfollowRepo(id: string): Promise<void> {
+  await answered(await send(`/api/repos/${id}`, {}, 'DELETE'))
+}
+
+export async function askRepo(id: string, question: string): Promise<RepoAnswer> {
+  const response = await send(`/api/repos/${id}/ask`, { question })
+  if (response.status === 409) throw new Error('A question to this repo is already going.')
+  if (response.status === 502) throw new Error("Claude Code couldn't answer this. Try again, or ask it another way.")
+  const value = await answered(response)
+  if (!isRepoAnswer(value)) throw new Error('The repos helper answered in the wrong shape.')
+  return value
+}
+
+async function readRepo(response: Response): Promise<Repo> {
+  if (!response.ok && response.headers.get('Content-Type')?.includes('json')) throw new Error(await refusal(response))
+  const value = await answered(response)
+  if (!isRepo(value)) throw new Error('The repos helper answered in the wrong shape.')
+  return value
+}
+
+async function refusal(response: Response): Promise<string> {
+  const { error, sizeBytes } = (await response.json().catch(() => ({}))) as { error?: string; sizeBytes?: number }
+  if (error === 'too-big') return `This repo is ${megabytes(sizeBytes ?? 0)}, over the 200 MB limit. Not followed.`
+  return FOLLOW_REFUSED[error ?? ''] ?? `The repos helper answered ${response.status}.`
+}
+
+export function megabytes(bytes: number): string {
+  const mb = bytes / (1024 * 1024)
+  return mb < 1 ? 'under 1 MB' : `${Math.round(mb)} MB`
+}
+
+function send(path: string, body: object, method = 'POST'): Promise<Response> {
+  return fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+}
+
+// A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo).
+async function answered(response: Response): Promise<unknown> {
+  if (response.status === 404 && !response.headers.get('Content-Type')?.includes('json')) throw new Error(HELPER_MISSING)
+  if (!response.ok) throw new Error(`The repos helper answered ${response.status}.`)
+  return response.json()
+}
+
+function isRepo(value: unknown): value is Repo {
+  if (typeof value !== 'object' || value === null) return false
+  const repo = value as Record<string, unknown>
+  return typeof repo.id === 'string' && typeof repo.pulledAt === 'string' && typeof repo.sizeBytes === 'number'
+}

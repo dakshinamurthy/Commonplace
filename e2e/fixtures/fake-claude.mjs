@@ -6,11 +6,33 @@
 //   FAKE_CLAUDE_FAIL exits non-zero, so tests can see a failed suggestion;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
 //   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found.
+// - repo questions (server/repos/), whose system prompt says "Commonplace repo question": a call
+//   trace of the fake-git repo, or for a question about the license, its sources.
 // Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
 const args = process.argv.slice(2)
 
-if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
+if (args.some((arg) => arg.includes('Commonplace repo question'))) answerRepoQuestion()
+else if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
 else answerSuggestion()
+
+function answerRepoQuestion() {
+  const prompt = args[args.indexOf('-p') + 1] ?? ''
+  const step = (module, fn, [file, lines], [what, next, loops = 0]) => ({ module, function: fn, file, lines, what, next, loops_back_to: loops })
+  const answer = /license/i.test(prompt)
+    ? { summary: 'MIT.', steps: [], sources: [{ file: 'LICENSE', lines: '1-3' }] }
+    : {
+        summary: 'Requests go through one retry wrapper that tries up to 3 times.',
+        steps: [
+          step('client', 'createClient()', ['src/client.ts', '1-3'], ['Makes a client whose request() you call.', 'calls request(url)']),
+          step('client', 'request()', ['src/client.ts', '5-7'], ['Hands the fetch to the retry wrapper.', 'calls withRetry(send)']),
+          step('retry', 'withRetry()', ['src/retry.ts', '1-6'], ['Tries send() until it works or 3 tries are used.', 'back to step 3 until 3 tries are used', 3]),
+          step('retry', 'made-up step', ['src/nowhere.ts', '1'], ['A file that is not in the repo.', '']),
+        ],
+        sources: [],
+      }
+  const events = [{ type: 'system', subtype: 'init', tools: ['Glob', 'Grep', 'Read', 'StructuredOutput'] }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }]
+  process.stdout.write(events.map((event) => JSON.stringify(event)).join('\n'))
+}
 
 function answerSuggestion() {
   let input = ''

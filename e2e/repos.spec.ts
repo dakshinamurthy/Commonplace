@@ -1,0 +1,86 @@
+import { expect, type Page, test } from '@playwright/test'
+
+// Followed repos (issue #33), one smoke test per flow of prototype v5. The clone is the stand-in
+// git's tiny repo (fixtures/fake-git.mjs) and answers come from the stand-in claude. Repos live on
+// the server's disk, so these run in order: the later flows use the repo the first one followed.
+test.describe.configure({ mode: 'serial' })
+
+async function openFollowDialog(page: Page) {
+  await page.getByRole('button', { name: 'New' }).click()
+  await page.getByRole('menuitem', { name: /Repo/ }).click()
+  return page.getByRole('dialog', { name: 'Follow a repo' })
+}
+
+async function tryFollow(page: Page, repo: string) {
+  const dialog = page.getByRole('dialog', { name: 'Follow a repo' })
+  await dialog.getByLabel('owner/name or GitHub URL').fill(repo)
+  await dialog.getByRole('button', { name: 'Follow' }).click()
+}
+
+test('follows a public repo from + New › Repo, and says why one is refused', async ({ page }) => {
+  await page.goto('/')
+  const dialog = await openFollowDialog(page)
+
+  await tryFollow(page, 'not a repo')
+  await expect(dialog.getByRole('alert')).toHaveText('Enter owner/name, like octo-labs/httpkit, or a github.com URL.')
+  await tryFollow(page, 'octo-labs/private-thing')
+  await expect(dialog.getByRole('alert')).toHaveText('Not found, or private. Only public repos can be followed.')
+  await tryFollow(page, 'octo-labs/huge')
+  await expect(dialog.getByRole('alert')).toHaveText('This repo is 210 MB, over the 200 MB limit. Not followed.')
+
+  await tryFollow(page, 'https://github.com/octo-labs/httpkit')
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(/#\/repos$/)
+  const card = page.getByRole('article', { name: 'octo-labs/httpkit' })
+  await expect(card).toContainText('Pulled just now')
+
+  await openFollowDialog(page)
+  await tryFollow(page, 'octo-labs/httpkit')
+  await expect(dialog.getByRole('alert')).toHaveText('You already follow this repo.')
+})
+
+test('asks a repo how something runs and shows the call trace, every step open', async ({ page }) => {
+  await page.goto('/#/repos')
+  const card = page.getByRole('article', { name: 'octo-labs/httpkit' })
+  await card.getByLabel('Ask this repo').fill('How does this repo handle retries?')
+  await card.getByRole('button', { name: 'Ask' }).click()
+
+  const trace = card.getByRole('region', { name: 'How control flows' })
+  await expect(trace.getByRole('heading')).toHaveText('How control flows · 4 steps')
+  const steps = trace.locator('.repo-step')
+  await expect(steps).toHaveCount(4)
+  for (const step of await steps.all()) await expect(step).toHaveAttribute('open', '') // F4: all open at first
+  await expect(steps.first()).toContainText('createClient()')
+  await expect(steps.first()).toContainText('src/client.ts:1-3')
+  await expect(trace).toContainText('↓ calls withRetry(send)')
+  await expect(trace).toContainText('↺ back to step 3 until 3 tries are used')
+  // The helper checks each cited file: a made-up one says so instead of passing as real.
+  await expect(steps.nth(3)).toContainText('src/nowhere.ts:1 (not in repo)')
+
+  // The cited lines come from the clone itself.
+  await steps.nth(2).getByRole('button', { name: 'Show code' }).click()
+  await expect(steps.nth(2).locator('pre')).toContainText('export async function withRetry(send')
+
+  await trace.getByRole('button', { name: 'Collapse all' }).click()
+  for (const step of await steps.all()) await expect(step).not.toHaveAttribute('open', '')
+  await trace.getByRole('button', { name: 'Expand all' }).click()
+  await expect(steps.first()).toHaveAttribute('open', '')
+
+  // A question with no control flow gets its sources instead.
+  await card.getByLabel('Ask this repo').fill('What license is it under?')
+  await card.getByRole('button', { name: 'Ask' }).click()
+  await expect(card.getByRole('region', { name: 'Sources' })).toContainText('LICENSE:1-3')
+  await expect(card.getByRole('region', { name: 'How control flows' })).toHaveCount(0)
+})
+
+test('refreshes a followed repo, then unfollows it', async ({ page }) => {
+  await page.goto('/#/repos')
+  const card = page.getByRole('article', { name: 'octo-labs/httpkit' })
+  await card.getByRole('button', { name: 'Refresh' }).click()
+  await expect(card).toContainText('Pulled just now')
+  await expect(card.getByRole('alert')).toHaveCount(0)
+
+  await card.getByRole('button', { name: 'Unfollow' }).click()
+  await expect(card).toHaveCount(0)
+  await expect(page.getByText('No repos yet. Follow a public GitHub repo from + New › Repo.')).toBeVisible()
+})

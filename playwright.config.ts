@@ -9,7 +9,8 @@ const PREVIEW_URL = 'http://localhost:4173'
 const STORE_URL = 'http://127.0.0.1:5181/api/store/counts'
 // Recipe runs start Claude Code; tests use a stand-in so they run offline and touch no real site,
 // and each server keeps its recipes in a fresh folder, never the user's ~/.commonplace. Schedules
-// go to a stand-in launchctl and LaunchAgents folder, never the user's launchd.
+// go to a stand-in launchctl and LaunchAgents folder, never the user's launchd. Followed repos are
+// cloned by a stand-in git, never from GitHub.
 // The LaunchAgents folder exists before the tests list it, as ~/Library/LaunchAgents does on a Mac;
 // a clean CI runner has none until the first schedule is installed.
 const launchAgents = (port: number) => {
@@ -21,6 +22,7 @@ const recipeServer = (port: number) => ({
   COMMONPLACE_CLAUDE: new URL('./e2e/fixtures/fake-claude.mjs', import.meta.url).pathname,
   COMMONPLACE_HOME: mkdtempSync(join(tmpdir(), 'commonplace-e2e-')),
   COMMONPLACE_LAUNCHCTL: new URL('./e2e/fixtures/fake-launchctl.mjs', import.meta.url).pathname,
+  COMMONPLACE_GIT: new URL('./e2e/fixtures/fake-git.mjs', import.meta.url).pathname,
   COMMONPLACE_LAUNCH_AGENTS: launchAgents(port),
 })
 

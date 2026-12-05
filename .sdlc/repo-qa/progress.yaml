@@ -1,0 +1,60 @@
+feature:
+  slug: repo-qa
+  issue: https://github.com/dakshinamurthy/Commonplace/issues/33
+  request: |
+    GitHub repos: follow a repo and ask questions answered from it.
+    Add GitHub repositories the user follows to Commonplace, and ask a question that is answered from
+    a chosen repo, e.g. "How does this repo handle retries?" asked of a repo the user added.
+  started_at: 2026-12-05
+lane: spike
+branch: claude/repo-qa-spike-ade708
+stacks: [frontend]
+exposure: shared   # config.yaml leaves it unset; the user, 2026-12-05: "Leave as shared default"
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-05
+  said: "Use the draft as is"
+  items:
+    - {id: DoD-1, text: "A followed public repo is added"}
+    - {id: DoD-2, text: "A real question about it gets an answer that cites real files"}
+    - {id: DoD-3, text: "Nothing outside that repo's folder is read"}
+decisions:   # the issue's "Questions for the spike", answered by the user 2026-12-05
+  repos: public only
+  freshness: Refresh button only; the card shows when it was last pulled
+  scope: code and docs only, no GitHub API
+  size: shallow clone, refuse over ~200 MB, ignore node_modules/vendor/dist/binaries
+  answers: not saved in the spike
+  multi_repo_and_recipes: one repo per question; no recipe step
+prototype:
+  status: completed
+  signed_off:
+    version: v5
+    by: user
+    at: "2026-12-05"
+    said: "Sign off v5"
+    sha: e5e637864fd56eb9388162a4c5bae50ddf3e511fdccd2550cbd29cae1a750d47
+  questions_answered:
+    - "placement: a new Repos tab"
+    - "citations: neither A nor B; the answer is a call trace of numbered steps joined by the call that leads on (F1), each step collapsible (F3), all open by default (F4)"
+  open_questions:
+    - "a question with no control flow (the license) gets a plain answer with sources; shown in v2-v5, never commented on"
+  current_version: v5   # F1 call trace, F2 long traces, F3 back to v2 with collapsible steps, F4 steps start open; recorded 2026-12-05
+  versions: [v1, v2, v3, v4, v5]
+  fourth_round: "the user asked for v4 after round 3: 'Can we try v2 with collapsable lists'"
+thin_build:
+  status: in_progress
+  started_at: 2026-12-05
+  what: |
+    + New › Repo follows a public repo (owner/name or github.com URL): depth-1 clone into
+    ~/.commonplace/repos/<owner>/<name>, with none of the user's git config (no credentials, no
+    prompt), core.symlinks=false, no hooks; refused over 200 MB. Repos tab: a card per repo with
+    Refresh (fetch + reset), Unfollow and Ask. Ask runs `claude -p` with ADR 0011's locked-down
+    flags, --tools Glob,Grep,Read and --add-dir <repo> only, from an empty folder; the session's tool
+    list is checked as it streams (Glob, Grep, Read, StructuredOutput only). The answer is v5's call
+    trace (or sources), every cited file looked up and its lines read by the helper inside the repo;
+    a made-up path shows as "(not in repo)". Answers are not saved.
+  tests: "e2e/repos.spec.ts (3 smoke tests, one per flow: follow + refusals, ask → trace/sources, refresh + unfollow); unit: src/repos/repoName.test.ts, server/repos/reply.test.ts"
+  real_runs:   # Claude Code 2.1.331, git outside the sandbox, 2026-12-05
+    - "lockdown probe: from an empty folder with --add-dir <repo>, Read of a file outside, Read of a symlink in the repo pointing outside, and Grep of the parent folder were all refused; reads inside answered"
+    - "sindresorhus/ky followed through RepoStore (1.9 MB); 'How does this repo handle retries?' → 13-step trace, every cited file found in the repo; 8 tool calls (4 Read, 3 Grep, StructuredOutput), none naming a path outside the repo folder, none refused"
+    - "first real run was stopped by the tool-list guard: --json-schema adds a StructuredOutput tool; allowed by name in the check only"
