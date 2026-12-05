@@ -21,6 +21,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # Tests that open the repo chunk index, and the preview server's repos helper, download DuckDB's
+      # fts extension (and httpfs, to fetch it over https) from extensions.duckdb.org on first open;
+      # GitHub-hosted runners have the network for it (repo-qa design Q-2, settled in T-002).
       - run: npm test
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium

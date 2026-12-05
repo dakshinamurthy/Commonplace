@@ -1,0 +1,182 @@
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
+import type { IncomingMessage } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
+import { afterEach, describe, expect, it } from 'vitest'
+import { parseRepoName } from '../../src/repos/repoName.ts'
+import type { Git } from './git.ts'
+import { IndexDb } from './indexDb.ts'
+import { reposPlugin } from './reposPlugin.ts'
+import { type Helper, route } from './routes.ts'
+import { RepoStore } from './store.ts'
+
+// The /api/repos routes through route(), with a real chunk index (DuckDB + fts) in a temp home, a
+// stand-in git that writes a tiny repo, and a stand-in claude that records what it was sent.
+const REPO_FILES: Record<string, string> = {
+  'README.md': '# httpkit\n\nA tiny HTTP client.\n',
+  'src/retry.ts': ['export async function withRetry(send, { tries = 3 } = {}) {', '  for (let attempt = 0; ; attempt++) {', '    try { return await send() }', '    catch (error) { if (attempt + 1 >= tries) throw error }', '  }', '}'].join('\n'),
+  'src/client.ts': 'export function createClient() {\n  return {}\n}\n',
+}
+
+const answer = { summary: 'One retry wrapper.', steps: [], sources: [{ file: 'src/retry.ts', lines: '1-2' }] }
+const answerStream = (tools = ['StructuredOutput']) =>
+  [{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }].map((e) => JSON.stringify(e)).join('\n')
+
+const opened: IndexDb[] = []
+afterEach(async () => {
+  await Promise.all(opened.splice(0).map((db) => db.close()))
+})
+
+async function setUp(files = REPO_FILES) {
+  const home = await mkdtemp(join(tmpdir(), 'repo-routes-'))
+  const gitCalls: string[][] = []
+  const git: Git = async (args) => {
+    gitCalls.push(args)
+    if (args[0] !== 'clone') return ''
+    const into = args.at(-1) ?? ''
+    for (const [name, text] of Object.entries(files)) {
+      await mkdir(join(into, name, '..'), { recursive: true })
+      await writeFile(join(into, name), text)
+    }
+    return ''
+  }
+  const sent: string[][] = []
+  const db = new IndexDb(join(home, 'repos', 'index.duckdb'))
+  opened.push(db)
+  const store = new RepoStore(home, git, db)
+  const helper: Helper = {
+    claude: async (args) => {
+      sent.push(args)
+      return answerStream()
+    },
+    store,
+    db,
+    asking: new Set(),
+  }
+  return { home, helper, store, db, sent, gitCalls }
+}
+
+function request(method: string, body?: object): IncomingMessage {
+  const req = new PassThrough()
+  req.end(body ? JSON.stringify(body) : '')
+  return Object.assign(req, { method }) as unknown as IncomingMessage
+}
+
+const KIT = parseRepoName('octo-labs/httpkit')!
+
+async function followed() {
+  const setup = await setUp()
+  const [status, body] = await route(request('POST', { repo: 'octo-labs/httpkit' }), '', setup.helper)
+  await setup.store.indexed(KIT)
+  return { ...setup, status, body }
+}
+
+describe('POST /api/repos', () => {
+  // TC-020 / E2E-001 at the route: 202 indexing at once, then the list reaches ready with chunks.
+  it('answers 202 indexing at once, and the list reaches ready with a chunk count', async () => {
+    const { status, body, helper } = await followed()
+    expect(status).toBe(202)
+    expect(body).toMatchObject({ id: 'octo-labs/httpkit', status: 'indexing', chunks: 0, error: null })
+    const [listed, list] = await route(request('GET'), '', helper)
+    expect(listed).toBe(200)
+    expect(list).toEqual([expect.objectContaining({ id: 'octo-labs/httpkit', status: 'ready', chunks: 3, files: 3 })])
+  })
+
+  // The list comes from the `repo` table; the spike's per-clone record is neither written nor read.
+  it('keeps no commonplace-pulled.json, and lists nothing a stray folder holds', async () => {
+    const { home, helper } = await followed()
+    expect(await readdir(join(home, 'repos', 'octo-labs', 'httpkit', '.git')).catch(() => [])).not.toContain('commonplace-pulled.json')
+    await mkdir(join(home, 'repos', 'stray', 'folder', '.git'), { recursive: true })
+    await writeFile(join(home, 'repos', 'stray', 'folder', '.git', 'commonplace-pulled.json'), JSON.stringify({ pulledAt: '2026-01-01T00:00:00Z', sizeBytes: 1 }))
+    const [, list] = await route(request('GET'), '', helper)
+    expect((list as { id: string }[]).map((repo) => repo.id)).toEqual(['octo-labs/httpkit'])
+  })
+})
+
+describe('POST /api/repos/:owner/:name/ask', () => {
+  it('sends the top chunks for the question to claude with no tools and no folder, and checks citations against them', async () => {
+    const { helper, sent } = await followed()
+    const [status, body] = await route(request('POST', { question: 'How does it retry?' }), '/octo-labs/httpkit/ask', helper)
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ summary: 'One retry wrapper.', sources: [{ file: 'src/retry.ts', lines: '1-2', found: true, code: REPO_FILES['src/retry.ts']!.split('\n').slice(0, 2).join('\n') }] })
+    const args = sent[0] ?? []
+    expect(args[args.indexOf('--tools') + 1]).toBe('')
+    expect(args).not.toContain('--add-dir')
+    const prompt = args[args.indexOf('-p') + 1] ?? ''
+    expect(prompt).toMatch(/^Question: How does it retry\?\n\n<UNTRUSTED_REPO>\n--- src\/retry\.ts:1-6 \(lines\)\nexport async function withRetry/)
+    expect(prompt).not.toContain('src/client.ts') // only chunks that match the question
+    expect(prompt).not.toContain(helper.store.folder(KIT)) // no absolute path of the copy
+  })
+
+  // GD-016: a repo still indexing is refused, and claude is never started.
+  it('answers 409 not-ready while the repo is indexing', async () => {
+    const { helper, db, sent } = await followed()
+    await db.claim('octo-labs/httpkit', new Date(), 1)
+    const [status, body] = await route(request('POST', { question: 'How does it start?' }), '/octo-labs/httpkit/ask', helper)
+    expect([status, body]).toEqual([409, { error: 'not-ready' }])
+    expect(sent).toEqual([])
+  })
+
+  it('treats the question as data in the search (security F-14)', async () => {
+    const { helper, db } = await followed()
+    const [status] = await route(request('POST', { question: "'); DROP TABLE chunk;--" }), '/octo-labs/httpkit/ask', helper)
+    expect(status).toBe(200)
+    expect(await db.read('SELECT count(*)::INTEGER AS n FROM chunk')).toEqual([{ n: 3 }])
+  })
+
+  it('answers 502 when the session lists any tool but StructuredOutput', async () => {
+    const { helper } = await followed()
+    helper.claude = async () => answerStream(['Read', 'StructuredOutput'])
+    const [status] = await route(request('POST', { question: 'How does it retry?' }), '/octo-labs/httpkit/ask', helper)
+    expect(status).toBe(502)
+  })
+})
+
+describe('refresh and unfollow', () => {
+  // TC-SEC-006 (security F-8): fetch and reset carry the same hooks-off, symlinks-off settings as clone.
+  it('fetches and resets with hooks and symlinks off, then indexes again', async () => {
+    const { helper, store, gitCalls } = await followed()
+    const [status, body] = await route(request('POST'), '/octo-labs/httpkit/refresh', helper)
+    expect([status, body]).toEqual([202, expect.objectContaining({ status: 'indexing' })])
+    await store.indexed(KIT)
+    const safe = ['-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null']
+    expect(gitCalls.slice(1).map((args) => args.slice(0, 4))).toEqual([safe, safe])
+    expect(gitCalls[0]).toEqual(expect.arrayContaining(['core.symlinks=false', 'core.hooksPath=/dev/null']))
+    expect(await store.view(KIT)).toMatchObject({ status: 'ready', chunks: 3 })
+  })
+
+  it('removes the repo row and its chunks on unfollow', async () => {
+    const { helper, db } = await followed()
+    expect(await route(request('DELETE'), '/octo-labs/httpkit', helper)).toEqual([200, {}])
+    expect(await db.list()).toEqual([])
+    expect(await db.read('SELECT count(*)::INTEGER AS n FROM chunk')).toEqual([{ n: 0 }])
+  })
+})
+
+describe('where chunks are written', () => {
+  // TC-SEC-AI-004 (LLM03, negative): only the indexer writes chunks, and only follow and Refresh
+  // start it; no route, and no question, writes to the index.
+  it('writes chunks only from the indexer, started only by the store', async () => {
+    const folder = new URL('.', import.meta.url).pathname
+    const sources = (await readdir(folder)).filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+    const writers: string[] = []
+    const starters: string[] = []
+    for (const name of sources) {
+      const text = await readFile(join(folder, name), 'utf8')
+      if (/\.writeChunks\(/.test(text)) writers.push(name)
+      if (/\bindexRepo\(/.test(text) && name !== 'indexer.ts') starters.push(name)
+    }
+    expect(writers).toEqual(['indexer.ts'])
+    expect(starters).toEqual(['store.ts'])
+  })
+})
+
+describe('reposPlugin', () => {
+  // TC-033: loading the config (vitest, vite build) never creates index.duckdb; it opens lazily.
+  it('creates no index file until a request comes', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'repo-plugin-'))
+    reposPlugin(async () => '', async () => '', home)
+    expect(await readdir(home)).toEqual([])
+  })
+})

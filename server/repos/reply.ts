@@ -1,64 +1,70 @@
-import { readFile, realpath } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
 import type { Citation, RepoAnswer, TraceStep } from '../../src/repos/answer.ts'
 import { readStepAnswer } from '../recipes/claude.ts'
 import { SESSION_TOOLS } from './ask.ts'
+import type { Chunk } from './indexDb.ts'
 
+const MAX_SUMMARY = 2000
 const MAX_CODE_LINES = 60
 const MAX_LINE = 240
 
-// What Claude Code answered, checked: the session had only Read, Grep and Glob (else readStepAnswer
-// throws), the answer has the asked-for shape, and every cited file is looked up in the repo by
-// the helper itself, which also reads the cited lines. A citation of a file that isn't there is
-// kept but marked, so a made-up path shows as one.
-export async function readRepoReply(printed: string, folder: string): Promise<RepoAnswer> {
+// What Claude Code answered, checked against the chunks it was given (design D-11, security F-7).
+// This module is pure: it reads no file, so no path an answer names can make the helper open one.
+// The session must have had no tool but StructuredOutput (else readStepAnswer throws), the answer
+// must have the asked-for shape, and a citation counts as found only when its file is exactly a
+// given chunk's file and its lines overlap that chunk; the code shown comes from the chunk itself.
+export function readRepoReply(printed: string, chunks: Chunk[]): RepoAnswer {
   const answered = readStepAnswer(printed, SESSION_TOOLS)
   const body = parseObject(structuredOutput(printed) ?? answered)
-  const summary = typeof body.summary === 'string' ? body.summary.trim() : ''
+  const summary = typeof body.summary === 'string' ? body.summary.trim().slice(0, MAX_SUMMARY) : ''
   if (!summary || !Array.isArray(body.steps) || !Array.isArray(body.sources)) throw new Error('Claude Code answered in the wrong shape')
-  const root = await realpath(folder)
-  const steps = await Promise.all(body.steps.slice(0, 40).map((step) => readStep(step, root)))
-  const sources = await Promise.all(body.sources.slice(0, 20).map((source) => cite(parseObject(source), root)))
+  const steps = body.steps.slice(0, 40).map((step) => readStep(parseObject(step), chunks))
+  const sources = body.sources.slice(0, 20).map((source) => cite(parseObject(source), chunks))
   return { summary, steps, sources }
 }
 
-async function readStep(value: unknown, root: string): Promise<TraceStep> {
-  const step = parseObject(value)
+function readStep(step: Record<string, unknown>, chunks: Chunk[]): TraceStep {
   return {
     module: text(step.module),
     function: text(step.function),
     what: text(step.what),
     next: text(step.next),
     loopsBackTo: Number.isInteger(step.loops_back_to) ? Number(step.loops_back_to) : 0,
-    cite: await cite(step, root),
+    cite: cite(step, chunks),
   }
 }
 
-async function cite(value: Record<string, unknown>, root: string): Promise<Citation> {
-  const file = text(value.file).replace(/^\.?\//, '')
+function cite(value: Record<string, unknown>, chunks: Chunk[]): Citation {
+  const file = text(value.file).replace(/^\.\//, '')
   const lines = text(value.lines)
-  const path = await insideRepo(root, file)
-  if (!path) return { file, lines, found: false, code: '' }
-  const code = await readFile(path, 'utf8').then((content) => citedLines(content, lines), () => '')
-  return { file, lines, found: true, code }
+  const range = lineRange(lines)
+  const chunk = range && chunks.find((given) => given.file === file && given.startLine <= range.to && range.from <= given.endLine)
+  if (!range || !chunk) return { file, lines, found: false, code: '' }
+  return { file, lines, found: true, code: citedCode(chunk, range) }
 }
 
-// The real path of a cited file, only when it is inside the repo: an answer can't make the helper
-// read anything else, whatever path it names.
-async function insideRepo(root: string, file: string): Promise<string | undefined> {
-  if (!file || isAbsolute(file)) return undefined
-  const path = await realpath(resolve(root, file)).catch(() => undefined)
-  if (!path) return undefined
-  const rel = relative(root, path)
-  return rel && !rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel) && !rel.startsWith(`.git${sep}`) ? path : undefined
+interface LineRange {
+  from: number
+  to: number
 }
 
-function citedLines(content: string, lines: string): string {
-  const [from = Number.NaN, to = Number.NaN] = lines.split('-').map((n) => Number.parseInt(n, 10))
-  const all = content.split('\n')
-  const start = Number.isFinite(from) ? Math.max(1, from) : 1
-  const end = Math.min(all.length, Number.isFinite(to) ? to : start, start + MAX_CODE_LINES - 1)
-  return all.slice(start - 1, end).map((line) => line.slice(0, MAX_LINE)).join('\n')
+// "12" or "12-20", whole numbers with from ≤ to; anything else ("abc", "5-1") cites nothing.
+function lineRange(lines: string): LineRange | undefined {
+  const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(lines)
+  if (!match) return undefined
+  const from = Number(match[1])
+  const to = match[2] === undefined ? from : Number(match[2])
+  return from >= 1 && from <= to ? { from, to } : undefined
+}
+
+// The cited lines that fall inside the chunk, taken from the chunk's own text.
+function citedCode(chunk: Chunk, { from, to }: LineRange): string {
+  const first = Math.max(from, chunk.startLine)
+  const last = Math.min(to, chunk.endLine, first + MAX_CODE_LINES - 1)
+  return chunk.text
+    .split('\n')
+    .slice(first - chunk.startLine, last - chunk.startLine + 1)
+    .map((line) => line.slice(0, MAX_LINE))
+    .join('\n')
 }
 
 // With --json-schema the answer is in the result event's structured_output; `result` holds the
@@ -77,7 +83,7 @@ function safeParse(value: string): unknown {
   try {
     return JSON.parse(value)
   } catch {
-    return undefined
+    return undefined // not JSON: read as no value
   }
 }
 

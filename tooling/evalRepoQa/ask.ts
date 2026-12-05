@@ -1,9 +1,11 @@
 import type { IncomingMessage } from 'node:http'
+import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { isRepoAnswer } from '../../src/repos/answer.ts'
 import { parseRepoName } from '../../src/repos/repoName.ts'
 import type { Claude } from '../../server/recipes/claude.ts'
 import type { Git } from '../../server/repos/git.ts'
+import { IndexDb } from '../../server/repos/indexDb.ts'
 import { route } from '../../server/repos/routes.ts'
 import { RepoStore } from '../../server/repos/store.ts'
 import type { Asked } from './checks.ts'
@@ -19,22 +21,23 @@ export interface Asker {
   ask(repo: string, question: string): Promise<AskResult>
 }
 
-// Asks the way the app does: RepoStore follows the repo (with the harness's git, which pins it),
-// and the question goes through the helper's own POST /api/repos/:owner/:name/ask route, so the
-// prompt, the tool watch and the answer checks are the helper's. Only `claude` is wrapped, to
-// record what was sent and printed.
+// Asks the way the app does: RepoStore follows the repo (with the harness's git, which pins it) and
+// indexes it into its own chunk index, and once that is done the question goes through the
+// helper's own POST /api/repos/:owner/:name/ask route, so retrieval, the prompt, the tool watch and
+// the answer checks are the helper's. Only `claude` is wrapped, to record what was sent and printed.
 export function repoAsker(home: string, git: Git, claude: Claude): Asker {
-  const store = new RepoStore(home, git)
+  const db = new IndexDb(join(home, 'repos', 'index.duckdb'))
+  const store = new RepoStore(home, git, db)
   const followed = new Map<string, Promise<unknown>>()
   return {
     async ask(repo, question) {
       const name = parseRepoName(repo)
       if (!name) throw new Error(`not a repo name: ${repo}`)
-      if (!followed.has(repo)) followed.set(repo, store.follow(name))
+      if (!followed.has(repo)) followed.set(repo, store.follow(name).then(() => store.indexed(name)))
       await followed.get(repo)
       const recorder = recording(claude)
       const started = performance.now()
-      const [status, body] = await route(postJson({ question }), `/${name.owner}/${name.name}/ask`, { claude: recorder.claude, store, asking: new Set() })
+      const [status, body] = await route(postJson({ question }), `/${name.owner}/${name.name}/ask`, { claude: recorder.claude, store, db, asking: new Set() })
       return resultOf({ question, status, body, latencyMs: Math.round(performance.now() - started), call: recorder.call })
     },
   }

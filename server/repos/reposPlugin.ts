@@ -1,21 +1,35 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { Plugin } from 'vite'
+import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
 import { type Claude, claudeCli } from '../recipes/claude.ts'
 import { sameOrigin } from '../recipes/recipesPlugin.ts'
 import { gitCli, type Git } from './git.ts'
+import { IndexDb } from './indexDb.ts'
 import { type Helper, route } from './routes.ts'
 import { RepoStore } from './store.ts'
 
 const ROUTE = '/api/repos'
 
 // Followed GitHub repos (issue #33), mounted like recipes: only where Commonplace runs on this
-// computer, and only for the app's own page (same-origin). Clones live under `home`/repos; tests
-// point COMMONPLACE_HOME at a folder of their own.
+// computer, and only for the app's own page (same-origin). Clones and the chunk index live under
+// `home`/repos; tests point COMMONPLACE_HOME at a folder of their own. The helper is made inside the
+// server hooks and the index opens on the first request, so loading the config (vitest, vite build)
+// never creates index.duckdb (TC-033, security F-5); it closes with the server.
 export function reposPlugin(claude: Claude = claudeCli(), git: Git = gitCli(), home = process.env.COMMONPLACE_HOME ?? join(homedir(), '.commonplace')): Plugin {
-  const helper: Helper = { claude, store: new RepoStore(home, git), asking: new Set() }
-  const handle = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+  const mount = (server: ViteDevServer | PreviewServer) => {
+    const db = new IndexDb(join(home, 'repos', 'index.duckdb'))
+    const helper: Helper = { claude, store: new RepoStore(home, git, db), db, asking: new Set() }
+    server.middlewares.use(handler(helper))
+    server.httpServer?.on('close', () => db.close().catch((error: unknown) => console.error('Could not close the repo index.', error instanceof Error ? error.name : '')))
+  }
+  return { name: 'commonplace-repos', configureServer: mount, configurePreviewServer: mount }
+}
+
+type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void
+
+function handler(helper: Helper): Middleware {
+  return (req, res, next) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname
     if (path !== ROUTE && !path.startsWith(`${ROUTE}/`)) return next()
     if (!sameOrigin(req)) return send(res, 403, { error: 'origin' })
@@ -26,11 +40,6 @@ export function reposPlugin(claude: Claude = claudeCli(), git: Git = gitCli(), h
         send(res, 500, { error: 'internal' })
       },
     )
-  }
-  return {
-    name: 'commonplace-repos',
-    configureServer: (server) => void server.middlewares.use(handle),
-    configurePreviewServer: (server) => void server.middlewares.use(handle),
   }
 }
 

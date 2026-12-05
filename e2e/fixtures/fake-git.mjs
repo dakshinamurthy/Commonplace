@@ -4,12 +4,14 @@
 // - a name with "private" or "missing" fails as git does for a repo it can't read without a login;
 // - "offline" fails as git does without a network;
 // - "huge" clones a sparse 210 MB file, so the size limit is tested without using the disk.
+// - "slow" adds many files, so indexing takes long enough for the card to show it (E2E-001, E2E-009).
 // fetch and reset (Refresh) succeed and change nothing.
 import { closeSync, mkdirSync, openSync, ftruncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+const SLOW_FILES = 3000
 const args = process.argv.slice(2)
-if (args[0] === '-C') process.exit(0)
+if (args.includes('fetch') || args.includes('reset')) process.exit(0)
 if (args[0] !== 'clone') process.exit(2)
 
 const [url, into] = args.slice(-2)
@@ -22,6 +24,11 @@ writeFileSync(join(into, 'README.md'), '# httpkit\n\nA tiny HTTP client.\n')
 writeFileSync(join(into, 'LICENSE'), 'MIT License\n\nCopyright (c) 2024 octo-labs\n')
 writeFileSync(join(into, 'src', 'client.ts'), ['export function createClient(options) {', '  return { request: (url) => request(url, options) }', '}', '', 'async function request(url, options) {', '  return withRetry(() => fetch(url), options)', '}'].join('\n'))
 writeFileSync(join(into, 'src', 'retry.ts'), ['export async function withRetry(send, { tries = 3 } = {}) {', '  for (let attempt = 0; ; attempt++) {', '    try { return await send() }', '    catch (error) { if (attempt + 1 >= tries) throw error }', '  }', '}'].join('\n'))
+if (/slow/.test(url)) {
+  mkdirSync(join(into, 'notes'))
+  const page = Array.from({ length: 60 }, (_, line) => `Line ${line} of a long note about retries and timeouts.`).join('\n')
+  for (let n = 0; n < SLOW_FILES; n++) writeFileSync(join(into, 'notes', `note-${n}.md`), page)
+}
 if (/huge/.test(url)) {
   const file = openSync(join(into, 'big.bin'), 'w')
   ftruncateSync(file, 210 * 1024 * 1024)

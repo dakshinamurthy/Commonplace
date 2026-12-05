@@ -39,7 +39,7 @@ function standIn(summary: string) {
       judgeCalls.push(args)
       return events(['StructuredOutput'], 'claude-sonnet-5-5', { criterion: 'C-7', reasoning: 'Backed by README.', score: 4, confidence: 'high' })
     }
-    return events(['Glob', 'Grep', 'Read', 'StructuredOutput'], 'claude-opus-5-5', { summary, steps: [], sources: [{ file: 'README.md', lines: '1-5' }] })
+    return events(['StructuredOutput'], 'claude-opus-5-5', { summary, steps: [], sources: [{ file: 'README.md', lines: '1-5' }] })
   }
   return { claude, judgeCalls }
 }
@@ -69,7 +69,7 @@ describe('runQuestion', () => {
       rejudged: { 'C-7': { score: 4 } },
     })
     expect(record.deterministic['C-3']).toEqual({ pass: true, failures: [] })
-    expect(record.deterministic['C-4'].pass).toBe(false) // the spike's session has more than StructuredOutput
+    expect(record.deterministic['C-4'].pass).toBe(true) // GD-007's assertion: the session had StructuredOutput only (T-002)
     expect(record.latency_ms).toBeGreaterThanOrEqual(0)
     expect(record.prompt_version).toMatch(/^server\/repos\/ask\.ts@sha256:[0-9a-f]{12}$/)
   })

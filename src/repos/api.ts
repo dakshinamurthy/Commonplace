@@ -4,10 +4,26 @@ import { isRepoAnswer, type RepoAnswer } from './answer'
 // on this computer; anywhere else every call fails with HELPER_MISSING.
 export const HELPER_MISSING = 'Repos need Commonplace running on this computer, with git and Claude Code installed.'
 
+export type RepoStatus = 'indexing' | 'ready' | 'failed'
+const STATUSES: unknown[] = ['indexing', 'ready', 'failed']
+
 export interface Repo {
   id: string // owner/name
   pulledAt: string
   sizeBytes: number
+  status: RepoStatus // Ask works only when ready (design D-8)
+  chunks: number
+  error: string | null // why indexing failed
+}
+
+// What a failed index means, in the words the card shows (technical-design API contracts).
+const INDEX_FAILED: Record<string, string> = {
+  'fts-unavailable': "Search isn't available: Commonplace couldn't load DuckDB's full-text search. Connect to the internet and press Refresh.",
+  interrupted: 'Indexing stopped. Press Refresh.',
+}
+
+export function indexFailedMessage(error: string | null): string {
+  return INDEX_FAILED[error ?? ''] ?? "Couldn't index this repo. Press Refresh to try again."
 }
 
 // What the helper's refusals mean, in the words the follow dialog and the card show.
@@ -77,5 +93,6 @@ async function answered(response: Response): Promise<unknown> {
 function isRepo(value: unknown): value is Repo {
   if (typeof value !== 'object' || value === null) return false
   const repo = value as Record<string, unknown>
-  return typeof repo.id === 'string' && typeof repo.pulledAt === 'string' && typeof repo.sizeBytes === 'number'
+  const named = typeof repo.id === 'string' && typeof repo.pulledAt === 'string' && typeof repo.sizeBytes === 'number'
+  return named && STATUSES.includes(repo.status) && typeof repo.chunks === 'number' && (repo.error === null || typeof repo.error === 'string')
 }

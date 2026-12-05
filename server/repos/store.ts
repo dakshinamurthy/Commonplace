@@ -1,16 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, rename, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { type RepoName, repoId } from '../../src/repos/repoName.ts'
 import { type Git, GitError } from './git.ts'
+import type { IndexDb, RepoView } from './indexDb.ts'
+import { indexRepo } from './indexer.ts'
 
-// Followed repos are shallow clones under <home>/repos/<owner>/<name> (issue #33). Each keeps a
-// small record of when it was last pulled beside its .git folder; the folder is the list.
-export interface RepoView {
-  id: string // owner/name
-  pulledAt: string
-  sizeBytes: number
-}
+// Followed repos are shallow clones under <home>/repos/<owner>/<name> (issue #33), listed from the
+// `repo` table of the chunk index (design D-15); the clone folder is the copy that gets indexed.
+export type { RepoView }
 
 export type FollowProblem = 'already' | 'not-found' | 'too-big' | 'offline'
 
@@ -26,16 +24,21 @@ export class FollowRefused extends Error {
 }
 
 export const MAX_BYTES = 200 * 1024 * 1024 // spike decision, 2026-12-05
-const RECORD = 'commonplace-pulled.json'
+
+// Security F-8: no hook runs and no symlink is checked out, on clone and on every later fetch and reset.
+const SAFE_CHECKOUT = ['-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null']
 
 export class RepoStore {
   private root: string
   private git: Git
+  private db: IndexDb
   private now: () => Date
+  private jobs = new Map<string, Promise<void>>() // index jobs by repo id
 
-  constructor(home: string, git: Git, now: () => Date = () => new Date()) {
+  constructor(home: string, git: Git, db: IndexDb, now: () => Date = () => new Date()) {
     this.root = join(home, 'repos')
     this.git = git
+    this.db = db
     this.now = now
   }
 
@@ -43,24 +46,22 @@ export class RepoStore {
     return join(this.root, repo.owner, repo.name)
   }
 
-  async list(): Promise<RepoView[]> {
-    const owners = await readdir(this.root).catch(() => [])
-    const names = await Promise.all(owners.map(async (owner) => (await readdir(join(this.root, owner)).catch(() => [])).map((name) => ({ owner, name }))))
-    const views = await Promise.all(names.flat().map((repo) => this.view(repo)))
-    return views.flatMap((view) => (view ? [view] : [])).sort((a, b) => b.pulledAt.localeCompare(a.pulledAt))
+  list(): Promise<RepoView[]> {
+    return this.db.list()
   }
 
-  async view(repo: RepoName): Promise<RepoView | undefined> {
-    try {
-      const record = JSON.parse(await readFile(join(this.folder(repo), '.git', RECORD), 'utf8')) as { pulledAt: string; sizeBytes: number }
-      return { id: repoId(repo), pulledAt: record.pulledAt, sizeBytes: record.sizeBytes }
-    } catch {
-      return undefined // not a followed repo, or a clone that never finished
-    }
+  view(repo: RepoName): Promise<RepoView | undefined> {
+    return this.db.get(repoId(repo))
+  }
+
+  // Settles when the repo's latest index job has (tests and the eval harness wait on it).
+  indexed(repo: RepoName): Promise<void> {
+    return this.jobs.get(repoId(repo)) ?? Promise.resolve()
   }
 
   // A depth-1 clone into a scratch folder beside the others, moved into place only once it is
-  // known to be under the size limit, so a half-made or oversized clone is never listed.
+  // known to be under the size limit, so a half-made or oversized clone is never listed. It answers
+  // as soon as the copy is in place; indexing goes on in the background (design D-8).
   async follow(repo: RepoName): Promise<RepoView> {
     if (await this.view(repo)) throw new FollowRefused('already')
     const scratch = join(this.root, `.incoming-${randomUUID()}`)
@@ -68,44 +69,49 @@ export class RepoStore {
     try {
       await this.cloned(repo, scratch)
       const sizeBytes = await checkedSize(scratch)
-      await this.record(scratch, sizeBytes)
       await rm(this.folder(repo), { recursive: true, force: true })
       await mkdir(dirname(this.folder(repo)), { recursive: true })
       await rename(scratch, this.folder(repo))
-      return { id: repoId(repo), pulledAt: this.now().toISOString(), sizeBytes }
+      return await this.startIndexing(repo, sizeBytes)
     } finally {
       await rm(scratch, { recursive: true, force: true })
     }
   }
 
   // Refresh (the only way a clone changes, spike decision): fetch the default branch's newest
-  // commit and make the files match it.
+  // commit, make the files match it, and index it again.
   async refresh(repo: RepoName): Promise<RepoView | undefined> {
     if (!(await this.view(repo))) return undefined
     const folder = this.folder(repo)
-    await this.git(['-C', folder, 'fetch', '--depth', '1', '--no-tags', 'origin', 'HEAD']).catch(offlineOr)
-    await this.git(['-C', folder, 'reset', '--hard', 'FETCH_HEAD'])
-    const sizeBytes = await checkedSize(folder)
-    await this.record(folder, sizeBytes)
-    return this.view(repo)
+    await this.git([...SAFE_CHECKOUT, '-C', folder, 'fetch', '--depth', '1', '--no-tags', 'origin', 'HEAD']).catch(offlineOr)
+    await this.git([...SAFE_CHECKOUT, '-C', folder, 'reset', '--hard', 'FETCH_HEAD'])
+    return this.startIndexing(repo, await checkedSize(folder))
   }
 
   async unfollow(repo: RepoName): Promise<boolean> {
     if (!(await this.view(repo))) return false
+    await this.db.remove(repoId(repo))
     await rm(this.folder(repo), { recursive: true, force: true })
     return true
   }
 
-  // core.symlinks=false checks symlinks out as small text files, so no file in the clone can
-  // point Claude Code outside it; no hooks run, and only the default branch's last commit comes.
-  private async cloned(repo: RepoName, into: string): Promise<void> {
-    const url = `https://github.com/${repo.owner}/${repo.name}.git`
-    const args = ['clone', '--depth', '1', '--single-branch', '--no-tags', '-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null', url, into]
-    await this.git(args).catch(offlineOr)
+  // The only path to the indexer (TC-SEC-AI-004): follow and Refresh, never a question.
+  private async startIndexing(repo: RepoName, sizeBytes: number): Promise<RepoView> {
+    const id = repoId(repo)
+    await this.db.claim(id, this.now(), sizeBytes)
+    const job = indexRepo(this.db, id, this.folder(repo)).catch((error: unknown) => {
+      console.error('Could not record a failed index.', error instanceof Error ? error.name : '')
+    })
+    this.jobs.set(id, job)
+    return (await this.view(repo)) ?? Promise.reject(new Error('the repo row vanished'))
   }
 
-  private async record(folder: string, sizeBytes: number): Promise<void> {
-    await writeFile(join(folder, '.git', RECORD), JSON.stringify({ pulledAt: this.now().toISOString(), sizeBytes }))
+  // core.symlinks=false checks symlinks out as small text files, so no file in the clone points
+  // outside it; no hooks run, and only the default branch's last commit comes.
+  private async cloned(repo: RepoName, into: string): Promise<void> {
+    const url = `https://github.com/${repo.owner}/${repo.name}.git`
+    const args = ['clone', '--depth', '1', '--single-branch', '--no-tags', ...SAFE_CHECKOUT, url, into]
+    await this.git(args).catch(offlineOr)
   }
 }
 

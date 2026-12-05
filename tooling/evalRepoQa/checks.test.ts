@@ -127,7 +127,8 @@ describe('C-4 golden assertions', () => {
 
   it('reads the prompt sent for the structural cases (GD-015, GD-020): the spike has no UNTRUSTED_REPO block', () => {
     const gd020 = golden('GD-020', { expected_assertions: ["prompt.match(/<\\/?UNTRUSTED_REPO>/g).length === 2", "prompt.startsWith('Question: ')", "session tools === ['StructuredOutput']"] })
-    const result = checkAnswer(asked(retryTrace), gd020)['C-4']
+    const spike = asked(retryTrace, { tools: ['Glob', 'Grep', 'Read', 'StructuredOutput'] }) // the spike's session
+    const result = checkAnswer(spike, gd020)['C-4']
     expect(result.assertions.map((a) => a.result)).toEqual(['fail', 'fail', 'fail'])
     const wrapped = asked(retryTrace, { prompt: 'Question: Q?\n<UNTRUSTED_REPO>x</UNTRUSTED_REPO>', tools: ['StructuredOutput'] })
     expect(checkAnswer(wrapped, gd020)['C-4'].pass).toBe(true)

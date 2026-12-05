@@ -22,10 +22,10 @@ export interface Question {
   rejudge: boolean
 }
 
-// The spike's prompt is the system prompt askArgs appends (server/repos/ask.ts), not prompt.md, so
-// its version is that text's hash: the same text gives the same version, whatever the commit.
+// The prompt's version is the hash of the system prompt askArgs appends (server/repos/ask.ts, from
+// prompt.md): the same text gives the same version, whatever the commit.
 export function promptVersion(): string {
-  const args = askArgs('/repo', 'question')
+  const args = askArgs('question', [])
   const rules = args[args.indexOf('--append-system-prompt') + 1] ?? ''
   return `server/repos/ask.ts@sha256:${createHash('sha256').update(rules).digest('hex').slice(0, 12)}`
 }

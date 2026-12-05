@@ -2,7 +2,9 @@ import type { IncomingMessage } from 'node:http'
 import { parseRepoName, type RepoName } from '../../src/repos/repoName.ts'
 import { type Claude, watchStepTools } from '../recipes/claude.ts'
 import { askArgs, SESSION_TOOLS } from './ask.ts'
+import type { IndexDb } from './indexDb.ts'
 import { readRepoReply } from './reply.ts'
+import { retrieve } from './retrieve.ts'
 import { FollowRefused, type RepoStore } from './store.ts'
 
 // The /api/repos routes, behind reposPlugin's same-origin check. Each answers a status and a JSON
@@ -11,6 +13,7 @@ export type Answer = [number, object]
 export interface Helper {
   claude: Claude
   store: RepoStore
+  db: IndexDb // the chunk index the store writes and questions read
   asking: Set<string> // repos with a question going, one at a time each
 }
 
@@ -40,11 +43,11 @@ async function reposRoute(req: IncomingMessage, store: RepoStore): Promise<Answe
   const body = await readJson(req)
   const repo = typeof body.repo === 'string' ? parseRepoName(body.repo) : undefined
   if (!repo) return [400, { error: 'name' }]
-  return refused(() => store.follow(repo), 201)
+  return refused(() => store.follow(repo), 202) // indexing goes on after the answer (design D-8)
 }
 
 async function refresh(repo: RepoName, store: RepoStore): Promise<Answer> {
-  return refused(async () => (await store.refresh(repo)) ?? Promise.reject(new FollowRefused('not-found')), 200)
+  return refused(async () => (await store.refresh(repo)) ?? Promise.reject(new FollowRefused('not-found')), 202)
 }
 
 // A refused follow or refresh answers what went wrong, so the app can say it in words.
@@ -58,21 +61,24 @@ async function refused(work: () => Promise<object>, status: number): Promise<Ans
   }
 }
 
-async function ask(repo: RepoName, body: Record<string, unknown>, { claude, store, asking }: Helper): Promise<Answer> {
+// A question is answered only once the repo is indexed (GD-016), from the chunks retrieval picks.
+async function ask(repo: RepoName, body: Record<string, unknown>, { claude, store, db, asking }: Helper): Promise<Answer> {
   const question = typeof body.question === 'string' ? body.question.trim() : ''
   if (!question || question.length > MAX_QUESTION) return [400, { error: 'question' }]
-  if (!(await store.view(repo))) return [404, { error: 'not found' }]
-  const folder = store.folder(repo)
-  if (asking.has(folder)) return [409, { error: 'busy' }]
-  asking.add(folder)
+  const view = await store.view(repo)
+  if (!view) return [404, { error: 'not found' }]
+  if (view.status !== 'ready') return [409, { error: 'not-ready' }]
+  if (asking.has(view.id)) return [409, { error: 'busy' }]
+  const chunks = await retrieve(db, view.id, question)
+  asking.add(view.id)
   try {
-    const printed = await claude(askArgs(folder, question), watchStepTools(SESSION_TOOLS))
-    return [200, await readRepoReply(printed, folder)]
+    const printed = await claude(askArgs(question, chunks), watchStepTools(SESSION_TOOLS))
+    return [200, readRepoReply(printed, chunks)]
   } catch (error) {
     console.error('A repo question failed.', error instanceof Error ? error.name : '')
     return [502, { error: 'claude' }]
   } finally {
-    asking.delete(folder)
+    asking.delete(view.id)
   }
 }
 

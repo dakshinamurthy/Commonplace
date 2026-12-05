@@ -1,7 +1,7 @@
 import './repos.css'
 import { useState } from 'react'
 import type { RepoAnswer } from '../../repos/answer'
-import { askRepo, megabytes, type Repo, refreshRepo, unfollowRepo } from '../../repos/api'
+import { askRepo, indexFailedMessage, megabytes, type Repo, refreshRepo, unfollowRepo } from '../../repos/api'
 import { Icon } from '../Icon'
 import { logFailure } from '../logFailure'
 import { RepoAnswerView } from './RepoAnswerView'
@@ -23,14 +23,14 @@ export function Repos() {
   )
 }
 
-function RepoCard({ repo }: { repo: Repo }) {
+export function RepoCard({ repo }: { repo: Repo }) {
   const { busy, error, refresh, unfollow } = useRepoActions(repo)
   return (
     <article className="recipe-card repo-card" aria-label={repo.id}>
       <header className="recipe-card-head">
         <div>
           <h2 className="repo-name">{repo.id}</h2>
-          <p className="hint">{busy === 'refresh' ? 'Pulling…' : `Pulled ${pulledAgo(repo.pulledAt)} · ${megabytes(repo.sizeBytes)}`}</p>
+          <p className="hint">{busy === 'refresh' ? 'Pulling…' : cardHint(repo)}</p>
         </div>
         <div className="recipe-card-actions">
           <button type="button" disabled={busy !== undefined} onClick={() => void refresh()}>
@@ -42,6 +42,7 @@ function RepoCard({ repo }: { repo: Repo }) {
         </div>
       </header>
       {error && <p role="alert">{error}</p>}
+      {repo.status === 'failed' && <p role="alert">{indexFailedMessage(repo.error)}</p>}
       <AskBox repo={repo} />
     </article>
   )
@@ -81,8 +82,8 @@ function AskBox({ repo }: { repo: Repo }) {
         <label htmlFor={id}>Ask this repo</label>
         <textarea id={id} value={question} placeholder="How does this repo handle retries?" onChange={(event) => setQuestion(event.target.value)} />
       </div>
-      <button type="button" className="primary" disabled={asking || !question.trim()} onClick={() => void ask(question.trim())}>
-        {asking ? 'Claude is reading the repo…' : 'Ask'}
+      <button type="button" className="primary" disabled={asking || !question.trim() || repo.status !== 'ready'} onClick={() => void ask(question.trim())}>
+        {askLabel(repo, asking)}
       </button>
       <p className="hint">Claude reads only this repo's files. Answers are not saved.</p>
       {error && <p role="alert">{error}</p>}
@@ -109,6 +110,19 @@ function useAsk(repo: Repo) {
     }
   }
   return { asking, asked, error, ask }
+}
+
+function cardHint(repo: Repo): string {
+  if (repo.status === 'indexing') return 'Indexing…'
+  const pulled = `Pulled ${pulledAgo(repo.pulledAt)} · ${megabytes(repo.sizeBytes)}`
+  return repo.status === 'ready' ? `${pulled} · ${repo.chunks} chunks` : pulled
+}
+
+// A disabled Ask says why in its own name (E2E-009).
+function askLabel(repo: Repo, asking: boolean): string {
+  if (asking) return 'Claude is reading the repo…'
+  if (repo.status === 'indexing') return 'Ask (after indexing)'
+  return repo.status === 'failed' ? 'Ask (after Refresh)' : 'Ask'
 }
 
 function pulledAgo(iso: string): string {

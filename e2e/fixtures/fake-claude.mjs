@@ -30,7 +30,8 @@ function answerRepoQuestion() {
         ],
         sources: [],
       }
-  const events = [{ type: 'system', subtype: 'init', tools: ['Glob', 'Grep', 'Read', 'StructuredOutput'] }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }]
+  // Like the real CLI with --tools "" and --json-schema, the session lists StructuredOutput only.
+  const events = [{ type: 'system', subtype: 'init', tools: ['StructuredOutput'] }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }]
   process.stdout.write(events.map((event) => JSON.stringify(event)).join('\n'))
 }
 

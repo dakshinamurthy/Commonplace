@@ -32,11 +32,31 @@ test('follows a public repo from + New › Repo, and says why one is refused', a
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/#\/repos$/)
   const card = page.getByRole('article', { name: 'octo-labs/httpkit' })
-  await expect(card).toContainText('Pulled just now')
+  await expect(card).toContainText(/Pulled just now · under 1 MB · \d+ chunks/)
 
   await openFollowDialog(page)
   await tryFollow(page, 'octo-labs/httpkit')
   await expect(dialog.getByRole('alert')).toHaveText('You already follow this repo.')
+})
+
+// E2E-001 and E2E-009: follow answers at once; the card shows Indexing… with Ask disabled (its name
+// says why), then ready with its chunk count. fake-git's "slow" repo has thousands of files, so
+// indexing lasts long enough to see.
+test('follows a repo and watches it index, with Ask disabled until it is ready', async ({ page }) => {
+  await page.goto('/')
+  await openFollowDialog(page)
+  await tryFollow(page, 'octo-labs/slow-notes')
+
+  const card = page.getByRole('article', { name: 'octo-labs/slow-notes' })
+  await expect(card).toContainText('Indexing…')
+  await card.getByLabel('Ask this repo').fill('How are retries noted?')
+  await expect(card.getByRole('button', { name: 'Ask (after indexing)' })).toBeDisabled()
+
+  await expect(card).toContainText(/Pulled just now · \d+ MB · \d+ chunks/, { timeout: 30_000 })
+  await expect(card.getByRole('button', { name: 'Ask', exact: true })).toBeEnabled()
+
+  await card.getByRole('button', { name: 'Unfollow' }).click() // the later flows expect httpkit alone
+  await expect(card).toHaveCount(0)
 })
 
 test('asks a repo how something runs and shows the call trace, every step open', async ({ page }) => {
