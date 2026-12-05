@@ -56,4 +56,12 @@ outcome:
   by: user
   said: "Keep it"
   at: 2026-12-05
-  merge: pending  # push, PR and merge each need the user's OK
+  pushed: {by_ok_of: user, said: "Push and open PR", at: 2026-12-05}
+  pr: https://github.com/dakshinamurthy/Commonplace/pull/37
+  merge: pending  # the user's call
+promotion:
+  offered_at: 2026-12-05
+  decision: accepted
+  said: "Promote it"
+  phases: [spec, design, plan, security, review]  # against the code that exists (spike.md §5); build only for gaps
+  definition_of_done: pending  # each phase's DoD is the user's; none collected yet
