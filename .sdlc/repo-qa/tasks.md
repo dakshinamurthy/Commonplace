@@ -45,7 +45,7 @@ graph LR
 
 | ID | Title | Blocked by | Complexity | Stacks | Status |
 |----|-------|-----------|-----------|--------|--------|
-| T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | in_progress |
+| T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | done |
 | T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | pending |
 | T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | pending |
 | T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | pending |
@@ -64,7 +64,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None |
-| **Status** | in_progress |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks** | frontend |
 | **Test Cases** | TC-060, TC-061, TC-062, TC-063 |
@@ -74,11 +74,13 @@ graph LR
 **What it delivers:** a command that follows ky and vite at pinned commits, asks the golden questions through the real helper and real `claude`, and scores the answers against `eval-plan`'s criteria. Its first run records the spike's baseline.
 
 **Acceptance Criteria:**
-- [ ] The harness from `bob-eval/references/harness.md` runs GD-001 to GD-004 against the helper with commits pinned.
-- [ ] The baseline on the dev split is recorded in `evals/` before any prompt change.
-- [ ] The harness never runs in CI. It needs the real `claude` and the network, and a script or README line says so.
+- [x] The harness from `bob-eval/references/harness.md` runs GD-001 to GD-004 against the helper with commits pinned.
+- [x] The baseline on the dev split is recorded in `evals/` before any prompt change.
+- [x] The harness never runs in CI. It needs the real `claude` and the network, and a script or README line says so.
 
 **Likely files:** `evals/repo-qa/` (harness, pinned commits), `package.json` script.
+
+**Files changed:** `tooling/evalRepoQa/main.ts`, `ask.ts`, `assertions.ts`, `cases.ts`, `checks.ts`, `judge.ts`, `repos.ts` (pinned commits), `report.ts`, `run.ts`, `summary.ts` (all new), with their tests `ask.test.ts`, `cases.test.ts`, `checks.test.ts`, `judge.test.ts`, `report.test.ts`, `run.test.ts`, `summary.test.ts` (new); `package.json` (`eval:repo-qa` script); `.sdlc/repo-qa/evals/runs/2026-12-05T17-32Z-e0eecc.jsonl` (baseline, new); `.sdlc/repo-qa/evals/eval-report.md` (new).
 
 ### T-002: Follow indexes the repo, and Ask answers from its chunks with no tools
 
