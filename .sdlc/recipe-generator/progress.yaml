@@ -45,6 +45,52 @@ phases:
       - {id: D3, topic: "output (Q9-Q11)", choice: "widget output only"}
       - {id: D4, topic: "repeats (Q6, Q10)", choice: "save the schedule but run only on demand"}
       - {id: D5, topic: "inputs (Q4)", choice: "ask inputs once and keep them on this computer only"}
+  spec:
+    status: completed
+    completed_at: 2026-12-04
+    approved: {at: 2026-12-04, said: "Approve, start design"}
+    outline_approved: {at: 2026-12-04, said: "Yes, write them"}
+    files: [feature-spec.md, prompt.md, golden-data.md, golden-data.json]
+    score: 95/110
+    golden_set: "6 cases, draft, awaiting your correction (FL-3)"
+  design:
+    status: completed
+    completed_at: 2026-12-05
+    approved: {at: 2026-12-05, said: "Approve design"}
+    adrs: [docs/adr/0010-scheduled-recipes-run-from-launchd-and-pause-on-disk.md, docs/adr/0011-recipe-runs-are-gated-by-a-classifier-and-a-tool-allow-list.md]
+    files: [technical-design.md, conversation-design.md]
+    grill: {rounds: 2, said: ["yes to all", "Yes"], decisions: "D-1..D-18 settled; D-19..D-22 defaults for approval"}
+    golden_set: "refined to schema v3: GD-006 locked (422), GD-007 and GD-008 added; still draft, awaiting your correction"
+    adrs_planned: ["0010 scheduled recipes run from launchd and pause on disk", "0011 recipe runs gated by a classifier and a tool allow-list"]
+  security:
+    status: completed   # first verdict request_changes; fixes approved
+    completed_at: 2026-12-05
+    approved: {at: 2026-12-05, said: "Approve the fixes"}
+    file: security-review.md
+    findings: {critical: 0, high: 2, medium: 3, low: 3, info: 1}
+    proposed_design_amendments: [D-23 CLI lockdown, D-24 tools by pipe kind, D-25 informed Allow once]
+    golden_set: "GD-009..GD-011 added (11 cases, all draft)"
+  plan:
+    status: completed
+    completed_at: 2026-12-05
+    approved: {at: 2026-12-05, said: "Approve, start build"}
+    files: [user-flows.md, test-plan.md, tasks.md]
+    counts: {flows: 14, test_cases: 58, p0: 39, tasks: 11}
+  build:
+    status: in_progress
+    started_at: 2026-12-05
+    tasks:   # tasks.md holds each task's criteria, files and notes
+      T-001: {status: done, commit: fd98364}
+      T-002: {status: done, commit: d120711}
+      T-003: {status: done, commit: 6198a67}
+      T-004: {status: done, commit: ff97856}
+      T-005: {status: done, commit: 3501f97}
+      T-006: {status: done, commit: 319a534}
+      T-007: {status: pending}
+      T-008: {status: done, commit: 11f6767}
+      T-009: {status: done, commit: aeaae12}
+      T-010: {status: done, commit: c890b49}
+      T-011: {status: pending}
 definition_of_done:   # the whole feature (spike lane: one DoD, for keep or throw)
   set_by: user
   set_at: 2026-12-04
@@ -74,36 +120,6 @@ full_lane:
     - {id: FL-3, topic: "pipeline quality", choice: "small golden set: Claude drafts 6 fake examples and reference pipelines, the user corrects them before they count"}
     - {id: FL-4, topic: "scheduler", choice: "OS schedule (launchd): runs start even when Commonplace is closed (supersedes D4 run-on-demand)"}
     - {id: FL-5, topic: "asking step while away", choice: "wait for the user: the run pauses at that pipe, Recipes shows how many runs are waiting, Allow once or Stop; stopped after 24 h if nobody answers"}
-  spec:
-    status: approved
-    approved: {at: 2026-12-04, said: "Approve, start design"}
-    outline_approved: {at: 2026-12-04, said: "Yes, write them"}
-    files: [feature-spec.md, prompt.md, golden-data.md, golden-data.json]
-    score: 95/110
-    golden_set: "6 cases, draft, awaiting your correction (FL-3)"
-  design:
-    status: approved
-    approved: {at: 2026-12-05, said: "Approve design"}
-    adrs: [docs/adr/0010-scheduled-recipes-run-from-launchd-and-pause-on-disk.md, docs/adr/0011-recipe-runs-are-gated-by-a-classifier-and-a-tool-allow-list.md]
-    files: [technical-design.md, conversation-design.md]
-    grill: {rounds: 2, said: ["yes to all", "Yes"], decisions: "D-1..D-18 settled; D-19..D-22 defaults for approval"}
-    golden_set: "refined to schema v3: GD-006 locked (422), GD-007 and GD-008 added; still draft, awaiting your correction"
-    adrs_planned: ["0010 scheduled recipes run from launchd and pause on disk", "0011 recipe runs gated by a classifier and a tool allow-list"]
-  security:
-    status: approved   # first verdict request_changes; fixes approved
-    approved: {at: 2026-12-05, said: "Approve the fixes"}
-    file: security-review.md
-    findings: {critical: 0, high: 2, medium: 3, low: 3, info: 1}
-    proposed_design_amendments: [D-23 CLI lockdown, D-24 tools by pipe kind, D-25 informed Allow once]
-    golden_set: "GD-009..GD-011 added (11 cases, all draft)"
-  plan:
-    status: approved
-    approved: {at: 2026-12-05, said: "Approve, start build"}
-    files: [user-flows.md, test-plan.md, tasks.md]
-    counts: {flows: 14, test_cases: 58, p0: 39, tasks: 11}
-  build:
-    status: in_progress
-    done: [T-001 fd98364, T-002 d120711, T-003 6198a67, T-006 319a534, T-008 11f6767, T-009 aeaae12, T-010 c890b49, T-004 ff97856, T-005 3501f97]
   definition_of_done:
     set_by: user
     said: "Same, plus a real run"
