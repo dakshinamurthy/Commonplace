@@ -42,7 +42,7 @@ prototype:
   versions: [v1, v2, v3, v4, v5]
   fourth_round: "the user asked for v4 after round 3: 'Can we try v2 with collapsable lists'"
 thin_build:
-  status: built   # waiting for the user to try it and call keep or throw
+  status: kept
   commit: d67a2bc
   checks: "lint and typecheck clean; vitest 684/684; playwright 241/241 on dev and preview (CI=1, outside the sandbox: it blocks local ports)"
   evidence: "DoD-1 met: sindresorhus/ky followed by a real clone (1.9 MB), smoke test follows octo-labs/httpkit; DoD-2 met: real question got a 13-step trace, every cited file found in the repo and its lines read by the helper; DoD-3 met: the real run's 8 tool calls named no path outside the repo folder, and the lockdown probe saw reads outside (and a symlink out) refused; all three for the user to check by trying it"
@@ -62,3 +62,9 @@ thin_build:
     - "lockdown probe: from an empty folder with --add-dir <repo>, Read of a file outside, Read of a symlink in the repo pointing outside, and Grep of the parent folder were all refused; reads inside answered"
     - "sindresorhus/ky followed through RepoStore (1.9 MB); 'How does this repo handle retries?' → 13-step trace, every cited file found in the repo; 8 tool calls (4 Read, 3 Grep, StructuredOutput), none naming a path outside the repo folder, none refused"
     - "first real run was stopped by the tool-list guard: --json-schema adds a StructuredOutput tool; allowed by name in the check only"
+decision:
+  call: kept
+  by: user
+  at: 2026-12-05
+  said: "Keep it"
+  next: "push, PR and merge only with the user's OK; promotion to the full pipeline offered once"
