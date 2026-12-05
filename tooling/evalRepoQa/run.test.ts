@@ -64,7 +64,7 @@ describe('runQuestion', () => {
       prompt_version: promptVersion(),
       code_commit: 'c0ffee',
       model: 'claude-opus-5-5',
-      judge: 'claude-sonnet-5-5@judge-prompt-v1',
+      judge: 'claude-sonnet-5-5@judge-prompt-v2',
       judged: { 'C-7': { score: 4 } },
       rejudged: { 'C-7': { score: 4 } },
     })

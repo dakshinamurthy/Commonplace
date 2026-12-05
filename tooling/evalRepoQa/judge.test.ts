@@ -31,7 +31,7 @@ const stream = (tools: string[], structured: unknown) =>
 describe('parseJudgePrompt', () => {
   it('reads the version and the System and User sections of judge-prompt.md', () => {
     const prompt = parseJudgePrompt(markdown)
-    expect(prompt.version).toBe('judge-prompt-v1')
+    expect(prompt.version).toBe('judge-prompt-v2')
     expect(prompt.system).toMatch(/^You are evaluating one answer/)
     expect(prompt.system).not.toContain('## User')
     expect(prompt.user).toMatch(/^\*\*Criterion:\*\* \{\{criterion.name\}\}/)
