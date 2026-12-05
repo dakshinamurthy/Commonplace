@@ -42,7 +42,11 @@ prototype:
   versions: [v1, v2, v3, v4, v5]
   fourth_round: "the user asked for v4 after round 3: 'Can we try v2 with collapsable lists'"
 thin_build:
-  status: in_progress
+  status: built   # waiting for the user to try it and call keep or throw
+  commit: d67a2bc
+  checks: "lint and typecheck clean; vitest 684/684; playwright 241/241 on dev and preview (CI=1, outside the sandbox: it blocks local ports)"
+  evidence: "DoD-1 met: sindresorhus/ky followed by a real clone (1.9 MB), smoke test follows octo-labs/httpkit; DoD-2 met: real question got a 13-step trace, every cited file found in the repo and its lines read by the helper; DoD-3 met: the real run's 8 tool calls named no path outside the repo folder, and the lockdown probe saw reads outside (and a symlink out) refused; all three for the user to check by trying it"
+  security: "exposure shared (default): no separate security phase run in the spike; guards are ADR 0011's lockdown, the streamed tool-list check, repo name validation, credential-free git, symlinks off, render-as-text"
   started_at: 2026-12-05
   what: |
     + New › Repo follows a public repo (owner/name or github.com URL): depth-1 clone into
