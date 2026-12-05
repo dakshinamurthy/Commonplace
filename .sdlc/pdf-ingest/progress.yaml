@@ -94,6 +94,23 @@ phases:
     approval: {by: user, decision: approve, said: "Approve", at: 2026-12-05}
     back_propagation: {decision: no_impact, by: agent, mode: moderate, reason: "spec describes the built code; the signed-off prototype and spike records stay as they are"}
   design:
+    status: completed
+    skill: bob-design
+    runs: main (grill with the user)
+    definition_of_done: waived
+    artifacts: [technical-design.md, golden-data.md, golden-data.json]
+    sha256_16: {technical-design.md: c6f77ae3aa41bfed}
+    grill: {rounds: 2, user_questions: 3, delegated: "module boundaries, upload guard, part wrapping, stop words, no-match contract, ADRs (moderate, cited code/spec)"}
+    approval: {by: user, decision: approve, said: "Approve", at: 2026-12-05}
+    adrs: [docs/adr/0012-pdfs-are-converted-by-local-docling-in-a-python-child-process.md, "docs/adr/0006 amended"]
+    back_propagation: {decision: no_impact, by: agent, mode: moderate, reason: "design adds no requirement; the spec's gaps are its inputs"}
+  security:
     status: pending
     definition_of_done: waived
-    runs: main (grill with the user)
+source_control:
+  proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
+  base_branch: main
+  repositories: [{name: commonplace, path: ., reason: "store server, app and e2e: one repo"}]
+stacks_in_scope: [frontend]
+stacks:
+  - {name: frontend, language: typescript, framework: react, test_framework: vitest, source_dirs: [src/], test_dir: src/}

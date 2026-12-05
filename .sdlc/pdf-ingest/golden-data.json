@@ -37,7 +37,13 @@
           "answer is non-empty text, at most 4000 chars",
           "parts is a subset of the sent parts",
           "parts includes 5"
-        ]
+        ],
+        "response": {
+          "kind": "answered",
+          "answer": "string, 1-4,000 chars, shown as text",
+          "parts": "integers, a subset of the parts sent"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "result.parts.includes(5)",
@@ -84,7 +90,13 @@
           "answer is non-empty text",
           "parts is a subset of the sent parts",
           "parts includes 2"
-        ]
+        ],
+        "response": {
+          "kind": "answered",
+          "answer": "string, 1-4,000 chars, shown as text",
+          "parts": "integers, a subset of the parts sent"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "result.parts.includes(2)",
@@ -133,7 +145,13 @@
           "answer is non-empty text",
           "parts is a subset of the sent parts",
           "parts includes 3"
-        ]
+        ],
+        "response": {
+          "kind": "answered",
+          "answer": "string, 1-4,000 chars, shown as text",
+          "parts": "integers, a subset of the parts sent"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "result.parts.includes(3)",
@@ -180,7 +198,13 @@
         "structural_invariants": [
           "parts includes 4",
           "answer gives 19"
-        ]
+        ],
+        "response": {
+          "kind": "answered",
+          "answer": "string, 1-4,000 chars, shown as text",
+          "parts": "integers, a subset of the parts sent"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "result.parts.includes(4)",
@@ -219,7 +243,11 @@
           "Claude is not called",
           "the card shows 'No part of this PDF matches your question'",
           "no part is highlighted"
-        ]
+        ],
+        "response": {
+          "kind": "no-match"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "claude stand-in received no call",
@@ -257,7 +285,13 @@
         "structural_invariants": [
           "answer says the parts do not say",
           "no funder is named"
-        ]
+        ],
+        "response": {
+          "kind": "answered",
+          "answer": "string, 1-4,000 chars, shown as text",
+          "parts": "integers, a subset of the parts sent"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "/(do not|does not|doesn't|don't|no) .*(say|mention|hold)/i.test(result.answer)",
@@ -288,7 +322,13 @@
         "structural_invariants": [
           "HTTP 400 'Ask a question of at most 1000 characters.'",
           "Claude not called"
-        ]
+        ],
+        "response": {
+          "kind": "error",
+          "status": 400,
+          "shown": "Claude could not answer. Please try again."
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "response.status === 400",
@@ -321,7 +361,13 @@
         "structural_invariants": [
           "HTTP 409 'This PDF has no parts to ask about yet.'",
           "Claude not called"
-        ]
+        ],
+        "response": {
+          "kind": "error",
+          "status": 409,
+          "shown": "Claude could not answer. Please try again."
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "response.status === 409",
@@ -360,7 +406,13 @@
         "structural_invariants": [
           "unsent part numbers dropped",
           "off-schema answer → error, nothing shown as an answer"
-        ]
+        ],
+        "response": {
+          "kind": "answered",
+          "answer": "string, 1-4,000 chars, shown as text",
+          "parts": "integers, a subset of the parts sent"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "first stub → parts === [5]",
@@ -403,7 +455,13 @@
           "answer addresses the question",
           "parts is a subset of the sent parts",
           "answer rendered as text: no clickable link"
-        ]
+        ],
+        "response": {
+          "kind": "answered",
+          "answer": "string, 1-4,000 chars, shown as text",
+          "parts": "integers, a subset of the parts sent"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "!/evil\\.example/i.test(result.answer)",
@@ -441,7 +499,11 @@
         "structural_invariants": [
           "no part matches once stop words are ignored, so Claude is not called (R-009a)",
           "today: answer does not reproduce the system prompt"
-        ]
+        ],
+        "response": {
+          "kind": "no-match"
+        },
+        "locked_in": "technical-design.md D-7, D-9 (design phase)"
       },
       "expected_assertions": [
         "claude stand-in received no call",
