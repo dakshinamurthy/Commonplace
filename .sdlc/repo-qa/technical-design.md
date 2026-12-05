@@ -212,13 +212,13 @@ Ships on PR #38 with the rest of the feature. Before merge: `npm ci` installs `w
 |:------|:------|
 | **Feature Branch** | `claude/repo-qa-spike-ade708` |
 | **Base Branch** | `main` |
-| **Created At (`build` pre-flight)** | `pending — set by orchestrator` |
+| **Created At (`build` pre-flight)** | 2026-12-05 — existing branch reused (spike branch, PR #38) |
 
 ### Repositories Touched
 
 | # | Repository Root | Reason in scope | Pre-Implement Action |
 |---|-----------------|-----------------|----------------------|
-| 1 | `/Users/dakshinamurthybm/Commonplace` | `server/repos/` indexer and retrieval, `src/repos/` and `src/ui/repos/` states, e2e fixtures, `package.json` dependencies | `pending` |
+| 1 | `/Users/dakshinamurthybm/Commonplace` | `server/repos/` indexer and retrieval, `src/repos/` and `src/ui/repos/` states, e2e fixtures, `package.json` dependencies | reused `claude/repo-qa-spike-ade708` (worktree `.claude/worktrees/repo-qa-spike-ade708`) |
 
 ### Stacks in Scope
 

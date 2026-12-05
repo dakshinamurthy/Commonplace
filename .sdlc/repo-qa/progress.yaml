@@ -188,3 +188,19 @@ phases:
       references_gd022_026: {said: "GD-022 trace / GD-023 trace / GD-024 plain answer with code, no trace / GD-025 plain answer with source / GD-026 plain answer with code and source", r009_clash: "Reword the two questions (Recommended)"}
     approval: {by: user, at: 2026-12-05, said: "Approve"}
     back_propagation: {applied: ["golden-data GD-022..GD-026 added, GD-024/GD-026 reworded"], stale: [], note: "no spec change; R-009 kept"}
+  build:
+    status: in_progress
+    started_at: 2026-12-05
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-05
+      waived: false
+      said: "Be able to get CI green, start the server and verify with one relevant e2e test"
+      applies_to: every task
+      items:
+        - {id: DoD-1, text: "CI is green on the pushed commit", check: agent}
+        - {id: DoD-2, text: "The server starts", check: agent}
+        - {id: DoD-3, text: "One e2e test relevant to the task passes against the running server", check: agent}
+    source_control: {branch: claude/repo-qa-spike-ade708, base: main, action: reused, behind_main: 0, pr: 38}
+    conversation_capture_gap: "conversation-*.md were not written for prototype..eval-plan in this run; build onward is captured"
+    current_task: T-001
