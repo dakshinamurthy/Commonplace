@@ -67,4 +67,5 @@ decision:
   by: user
   at: 2026-12-05
   said: "Keep it"
-  next: "push, PR and merge only with the user's OK; promotion to the full pipeline offered once"
+  pr: https://github.com/dakshinamurthy/Commonplace/pull/38   # pushed and opened with the user's OK ("Push and open PR"); not merged
+  promotion: offered 2026-12-05, not answered yet
