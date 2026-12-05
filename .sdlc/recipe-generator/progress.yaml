@@ -92,13 +92,6 @@ phases:
       T-009: {status: done, commit: aeaae12}
       T-010: {status: done, commit: c890b49}
       T-011: {status: done, commit: 707d7ce}
-definition_of_done:   # the whole feature (spike lane: one DoD, for keep or throw)
-  set_by: user
-  set_at: 2026-12-04
-  waived: false
-  said: "This looks fine"
-  items:
-    - {id: DoD-1, text: "I can turn the Naukri screenshot into a pipeline, save it as a widget, press Run, approve the asking steps, and see the result on the widget card, on my own machine, with nothing typed into code or password fields."}
   evals:
     status: completed
     started_at: 2026-12-05
@@ -108,6 +101,21 @@ definition_of_done:   # the whole feature (spike lane: one DoD, for keep or thro
     golden_set: "14 cases, approved by the user 2026-12-05; GD-012..GD-014 added"
     release_run: 2026-12-05T04-19-28-238Z-evals-3   # 13/13 ran pass; every threshold met
     runs: [evals-1, evals-2-refusal, 2026-12-05T04-19-28-238Z-evals-3]
+  review:
+    status: completed
+    started_at: 2026-12-05
+    completed_at: 2026-12-05
+    model: claude-sonnet-5-5   # independent reviewer; the code was written on claude-opus-5-5
+    report: review-code.md
+    verdict: approve   # first pass Request Changes (5 Major); re-review after fixes: no open Major
+    findings: {critical: 0, major_open: 0, major_fixed: 5, minor_fixed: 3, minor_open: 11, info: 2}
+definition_of_done:   # the whole feature (spike lane: one DoD, for keep or throw)
+  set_by: user
+  set_at: 2026-12-04
+  waived: false
+  said: "This looks fine"
+  items:
+    - {id: DoD-1, text: "I can turn the Naukri screenshot into a pipeline, save it as a widget, press Run, approve the asking steps, and see the result on the widget card, on my own machine, with nothing typed into code or password fields."}
 verify:
   last_run: 20261205T030859Z
   gates: {ci: not_run_unpushed, app_up: green, smoke: green}
@@ -130,6 +138,8 @@ autonomy_log:
   - {gate: "approve T-011", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["4/4 criteria met (tasks.md T-011)", "lint, types, 610 unit, full E2E 231 green after the resume modal", "verify: app up and 8-step real smoke green; CI gate waits on pushing to PR #30"], commit: 707d7ce}
   - {gate: "eval plan Q1-Q4 (criteria, thresholds, splits, golden corrections, repeats rule)", by: user, decision: approve, at: 2026-12-05, said: "Yes to all"}
   - {gate: "keep the refusal rule; classifier noun fix", by: user, decision: approve, at: 2026-12-05, said: "Yes, both", note: "noun fix built narrower than proposed: drafting still asks (T-004)"}
+  - {gate: "review model", by: user, decision: approve, at: 2026-12-05, said: "Sonnet 5.5 (Recommended)", note: "models.review set in .sdlc/config.yaml"}
+  - {gate: "fix review Majors R-1..R-5 and Minors R-7, R-12 (+ part of R-6)", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["re-review on claude-sonnet-5-5: Approve, no open Major", "R-3 closed fully after the re-review: the tool list is watched as it streams and claude is stopped at once", "lint, types, 628 unit, full E2E green"], note: "tightens controls the design already required (D-23 Read scope, D-24 tool split); none loosened"}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"

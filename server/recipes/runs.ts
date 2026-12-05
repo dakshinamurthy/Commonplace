@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { Recipe } from '../../src/recipes/recipe.ts'
 import type { RunTrigger, RunView } from '../../src/recipes/run.ts'
-import { type Claude, readAnswer } from './claude.ts'
-import { stepArgs } from './prompts.ts'
+import { type Claude, readStepAnswer, watchStepTools } from './claude.ts'
+import { chromeToolsFor, stepArgs } from './prompts.ts'
 import { notWaiting, REASON, type RunRecord, runView } from './runRecord.ts'
 import type { RecipeStore } from './store.ts'
 
@@ -95,8 +95,10 @@ export class Runs {
       for (; run.step < run.pipeline.steps.length; run.step++) {
         if (run.pipeline.steps[run.step]?.kind === 'asks' && !approved) return await this.pause(run)
         approved = false
-        const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files }))
-        run.found.push(readAnswer(printed)?.text.slice(0, 4000) ?? 'No answer from this step.')
+        const pipe = run.pipeline.steps[run.step]
+        const allowed = chromeToolsFor(pipe?.kind ?? 'automatic')
+        const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files }), watchStepTools(allowed))
+        run.found.push(readStepAnswer(printed, allowed).slice(0, 4000))
         await this.saved(run)
       }
       await this.saved({ ...run, status: 'done' })

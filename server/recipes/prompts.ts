@@ -38,6 +38,30 @@ function browserTools(kind: Step['kind']): { browser: string[]; refused: string[
   if (kind === 'asks') return { browser: ASK_TOOLS, refused: NEVER_TOOLS }
   return { browser: READ_TOOLS, refused: [...NEVER_TOOLS, ...ACT_TOOLS] }
 }
+// The Chrome tools a pipe of this kind may be given; the run checks the session got no others (R-3).
+export function chromeToolsFor(kind: Step['kind']): string[] {
+  return browserTools(kind).browser
+}
+
+// Removes a wrapper tag from untrusted text until none is left: one pass let a nested tag
+// ("</UNTRUSTED_</UNTRUSTED_STEPS>STEPS>") rebuild itself (review R-1), and spaces inside the tag
+// ("< /UNTRUSTED_STEPS >") still read as the tag to the model (re-review).
+function withoutTag(text: string, tag: string): string {
+  const pattern = new RegExp(`<\\s*/?\\s*${tag}\\s*>`, 'gi')
+  let previous
+  do {
+    previous = text
+    text = text.replace(pattern, '')
+  } while (text !== previous)
+  return text
+}
+
+// Read on one folder only. An unscoped "Read" rule read any file under dontAsk (review R-2, checked
+// with a real run); `//` makes the path absolute. Callers pass the folder's real path.
+function readOnly(folder: string): string {
+  return `Read(/${folder}/**)`
+}
+
 const READ_ONLY = 'This step only reads. If it needs a click, a form or an upload, stop and say so.'
 
 const PIPELINE_PROMPT =
@@ -57,11 +81,11 @@ export type Source = { text: string } | { imagePath: string; folder: string }
 
 export function pipelineArgs(source: Source): string[] {
   // prompt.md, Prompt 1: the steps (or where the image is) sit inside the untrusted block.
-  const from = 'text' in source ? source.text.replace(/<\/?UNTRUSTED_STEPS>/gi, '') : `The steps are in the image at ${source.imagePath}; read it with the Read tool.`
+  const from = 'text' in source ? withoutTag(source.text, 'UNTRUSTED_STEPS') : `The steps are in the image at ${source.imagePath}; read it with the Read tool.`
   const args = ['-p', `${PIPELINE_PROMPT}\n\n<UNTRUSTED_STEPS>\n${from}\n</UNTRUSTED_STEPS>`, '--output-format', 'json', '--json-schema', JSON.stringify(PIPELINE_SCHEMA), ...LOCKED_DOWN]
   // Typed steps need no tools at all; a screenshot needs Read, on its own folder only. Never the browser.
   if ('text' in source) return [...args, '--tools', '']
-  return [...args, '--tools', 'Read', '--allowedTools', 'Read', '--add-dir', source.folder]
+  return [...args, '--tools', 'Read', '--allowedTools', readOnly(source.folder), '--add-dir', source.folder]
 }
 
 // The user's uploaded documents for one run: written to a folder of their own, by input name.
@@ -87,14 +111,15 @@ export function stepArgs(pipeline: Pipeline, index: number, { inputs, earlier, f
     `Recipe: ${pipeline.title}. ${pipeline.summary}`,
     known && `The user's inputs: ${known}.`,
     ...documents,
-    earlier.length > 0 && `Earlier steps found: <UNTRUSTED_EARLIER>${earlier.join(' | ').replace(/<\/?UNTRUSTED_EARLIER>/gi, '')}</UNTRUSTED_EARLIER>`,
+    earlier.length > 0 && `Earlier steps found: <UNTRUSTED_EARLIER>${withoutTag(earlier.join(' | '), 'UNTRUSTED_EARLIER')}</UNTRUSTED_EARLIER>`,
     `Now do step ${index + 1}, "${step.verb}": ${step.does}`,
     step.kind === 'you' && 'This is a step only the user can do: only check its state and say what they need to do.',
     step.kind !== 'asks' && READ_ONLY,
   ].filter(Boolean).join('\n')
   const { browser, refused } = browserTools(step.kind)
-  const args = ['-p', prompt, '--chrome', '--output-format', 'json', '--append-system-prompt', RULES, ...LOCKED_DOWN, '--disallowedTools', refused.join(',')]
+  // stream-json: its first event lists the tools the session was given (readStepAnswer, R-3).
+  const args = ['-p', prompt, '--chrome', '--output-format', 'stream-json', '--verbose', '--append-system-prompt', RULES, ...LOCKED_DOWN, '--disallowedTools', refused.join(',')]
   // Read opens only the run's own folder of uploaded documents; files elsewhere stay closed.
   if (!files) return [...args, '--tools', '', '--allowedTools', browser.join(',')]
-  return [...args, '--tools', 'Read', '--allowedTools', [...browser, 'Read'].join(','), '--add-dir', files.folder]
+  return [...args, '--tools', 'Read', '--allowedTools', [...browser, readOnly(files.folder)].join(','), '--add-dir', files.folder]
 }

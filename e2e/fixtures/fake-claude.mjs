@@ -39,8 +39,11 @@ function answerRecipe() {
   }
   const prompt = args[args.indexOf('-p') + 1] ?? ''
   const step = prompt.match(/Now do step \d+, "([^"]+)"/)?.[1]
-  const answer = args.includes('--json-schema') ? { structured_output: pipelineFor(prompt, pipeline) } : { result: `Did ${step}.${/Resume is the file at \S+resume\.txt/.test(prompt) ? ' Used your resume.' : ''}` }
-  process.stdout.write(JSON.stringify(answer))
+  if (args.includes('--json-schema')) return process.stdout.write(JSON.stringify({ structured_output: pipelineFor(prompt, pipeline) }))
+  // A step streams (stream-json): first the tools the session was given, then the result.
+  const result = `Did ${step}.${/Resume is the file at \S+resume\.txt/.test(prompt) ? ' Used your resume.' : ''}`
+  const tools = ['navigate', 'get_page_text', 'read_page', 'find', 'tabs_context_mcp', 'tabs_create_mcp'].map((tool) => `mcp__claude-in-chrome__${tool}`)
+  process.stdout.write([{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result }].map((event) => JSON.stringify(event)).join('\n'))
 }
 
 // The steps the test typed pick the answer: GD-002's LinkedIn recipe, with the posting pipe marked

@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { access, constants, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
 import { UUID } from './store.ts'
@@ -13,7 +14,8 @@ import { UUID } from './store.ts'
 const run = promisify(execFile)
 const PREFIX = 'com.commonplace.recipe.'
 const JOB_FILE = new RegExp(`^${PREFIX.replace(/\./g, '\\.')}([0-9a-f-]{36})\\.plist$`)
-const SCRIPT = new URL('./scheduled.ts', import.meta.url).pathname
+// fileURLToPath, not .pathname: a folder with a space would stay "%20" and the job couldn't start (review R-12).
+const SCRIPT = fileURLToPath(new URL('./scheduled.ts', import.meta.url))
 const LAUNCHCTL_TIMEOUT = 30_000
 
 export interface JobPaths {

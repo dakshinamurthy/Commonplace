@@ -2,7 +2,7 @@ import { chmod, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { claudeCli } from './claude'
+import { claudeCli, readStepAnswer, watchStepTools } from './claude'
 
 // TC-025 and TC-SEC-AI-06 (D-23, security F-1): Claude Code starts in a fresh, empty folder of its
 // own, so no project's CLAUDE.md, settings or files are near it, and the folder is gone afterwards.
@@ -49,5 +49,52 @@ if (args.includes('fail')) process.exit(3)
   it('removes the folder when Claude Code fails too', async () => {
     const claude = claudeCli()
     await expect(claude(['fail'])).rejects.toThrow('claude exited with 3')
+  })
+
+  // Review R-3 (re-review): the tool list is checked as it streams, so a session offered a Chrome
+  // tool it isn't allowed is stopped before it can use one, not after it ends.
+  it('stops Claude Code the moment its tool list holds a tool the step is not allowed', async () => {
+    const slow = join(folder, 'slow.mjs')
+    await writeFile(
+      slow,
+      `#!/usr/bin/env node
+console.log(JSON.stringify({ type: 'system', subtype: 'init', tools: ['mcp__claude-in-chrome__navigate', 'mcp__claude-in-chrome__fill_page'] }))
+setTimeout(() => console.log(JSON.stringify({ type: 'result', result: 'Done.' })), 30000)
+`,
+    )
+    await chmod(slow, 0o755)
+    process.env.COMMONPLACE_CLAUDE = slow
+    try {
+      const started = Date.now()
+      await expect(claudeCli()([], watchStepTools(['mcp__claude-in-chrome__navigate']))).rejects.toThrow(/fill_page/)
+      expect(Date.now() - started).toBeLessThan(5000)
+    } finally {
+      process.env.COMMONPLACE_CLAUDE = join(folder, 'record.mjs')
+    }
+  })
+})
+
+// Review R-3 and R-7: a step's stream says which tools the session was given; the run fails closed
+// on a Chrome tool the pipe's kind doesn't allow, on no tool list at all, and on no answer.
+describe('readStepAnswer', () => {
+  const CHROME = 'mcp__claude-in-chrome__'
+  const allowed = [`${CHROME}navigate`, `${CHROME}get_page_text`]
+  const init = (tools: string[]) => JSON.stringify({ type: 'system', subtype: 'init', tools })
+  const result = (text: string, isError = false) => JSON.stringify({ type: 'result', is_error: isError, result: text })
+  const stream = (...lines: string[]) => lines.join('\n')
+
+  it('returns the answer when the session had only allowed Chrome tools', () => {
+    expect(readStepAnswer(stream(init(['Read', ...allowed]), result('Found 3 ads.')), allowed)).toBe('Found 3 ads.')
+  })
+
+  it('fails on a Chrome tool the kind does not allow, naming it', () => {
+    expect(() => readStepAnswer(stream(init([...allowed, `${CHROME}fill_page`]), result('Done.')), allowed)).toThrow(/fill_page/)
+  })
+
+  it('fails closed with no tool list, or with no answer', () => {
+    expect(() => readStepAnswer(result('Done.'), allowed)).toThrow(/browser tools/)
+    expect(() => readStepAnswer(stream(init(allowed), result('  ')), allowed)).toThrow(/no answer/)
+    expect(() => readStepAnswer(stream(init(allowed), result('Rate limited', true)), allowed)).toThrow(/no answer/)
+    expect(() => readStepAnswer(stream(init(allowed)), allowed)).toThrow(/no answer/)
   })
 })

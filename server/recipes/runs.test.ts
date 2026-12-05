@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,7 +14,10 @@ const CHROME = 'mcp__claude-in-chrome__'
 const HOUR = 60 * 60 * 1000
 const step = (verb: string, kind: Step['kind'] = 'automatic', raisedBy?: string): Step => ({ verb, does: `${verb}.`, kind, repeats: false, passes: '', ...(raisedBy && { raisedBy }) })
 const pipeline = (...steps: Step[]): Pipeline => ({ title: 'T', summary: 'S', schedule: '', inputs: [], steps })
-const answer = (text: string) => JSON.stringify({ result: text })
+// What `claude -p --output-format stream-json --verbose` prints: the session's tools, then the result.
+const streamed = (text: string, tools: string[] = READ_TOOLS) =>
+  [JSON.stringify({ type: 'system', subtype: 'init', tools: ['Read', ...tools] }), JSON.stringify({ type: 'result', is_error: false, result: text })].join('\n')
+const answer = (text: string) => streamed(text)
 const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
 
 // Runs live on disk (D-2): every test gets its own ~/.commonplace and a clock it moves by hand.
@@ -72,8 +75,10 @@ describe('Runs', () => {
     expect(await later.answer(id, true)).toBe(true)
     expect((await settle(later, id, 'done'))?.found).toEqual(['Did post it.'])
     const args = claude.mock.calls[0]?.[0] as string[]
-    expect(flag(args, '--allowedTools')).toBe([...ASK_TOOLS, 'Read'].join(','))
-    expect(flag(args, '--add-dir')).toBe(join(home, 'documents')) // files re-derived on resume
+    // The folder's real path: a symlinked one (/var → /private/var) may not match Read's rule (R-2).
+    const documents = await realpath(join(home, 'documents'))
+    expect(flag(args, '--allowedTools')).toBe([...ASK_TOOLS, `Read(/${documents}/**)`].join(','))
+    expect(flag(args, '--add-dir')).toBe(documents) // files re-derived on resume
   })
 
   it('TC-014 Stop ends the run, the pipe never runs, and the card can say why', async () => {
@@ -127,6 +132,47 @@ describe('Runs', () => {
     const runs = runsWith(vi.fn().mockRejectedValue(new Error('claude exited with 1')))
     const { id } = await runs.start(await saved(pipeline(step('read ads'))))
     expect(await settle(runs, id, 'failed')).toMatchObject({ reason: 'A step failed: claude exited with 1' })
+  })
+
+  // Review R-3: a session offering a Chrome tool the pipe's kind doesn't allow stops the run.
+  it('fails the run when Claude in Chrome offers an unknown tool to a reading pipe', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const runs = runsWith(vi.fn().mockResolvedValue(streamed('Read it.', [...READ_TOOLS, `${CHROME}fill_page`])))
+    const { id } = await runs.start(await saved(pipeline(step('read ads'))))
+    expect(await settle(runs, id, 'failed')).toMatchObject({ reason: "A step failed: Claude in Chrome offers tools this step isn't allowed: fill_page" })
+  })
+
+  // Re-review of R-3: the step's tool list is watched while it runs, with the pipe kind's tools.
+  it('hands Claude Code a watch that stops a reading pipe offered an acting tool', async () => {
+    const claude = vi.fn().mockResolvedValue(answer('Read it.'))
+    const runs = runsWith(claude)
+    const { id } = await runs.start(await saved(pipeline(step('read ads'))))
+    await settle(runs, id, 'done')
+    const watch = claude.mock.calls[0]?.[1] as (line: string) => void
+    expect(() => watch(JSON.stringify({ type: 'system', subtype: 'init', tools: READ_TOOLS }))).not.toThrow()
+    expect(() => watch(JSON.stringify({ type: 'system', subtype: 'init', tools: [...READ_TOOLS, `${CHROME}computer`] }))).toThrow(/computer/)
+  })
+
+  // Review R-7: an empty answer is not a finished step.
+  it('fails the run when a step gives no answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const runs = runsWith(vi.fn().mockResolvedValue(streamed('')))
+    const { id } = await runs.start(await saved(pipeline(step('read ads'), step('rank skills'))))
+    expect(await settle(runs, id, 'failed')).toMatchObject({ reason: 'A step failed: no answer from this step', step: 0 })
+  })
+
+  // Review R-5: a waiting file with a missing or broken waitingSince still expires, by its other times.
+  it('stops a waiting run whose waitingSince is missing or broken, by its last update', async () => {
+    const { id: recipeId } = await saved(pipeline(step('post it', 'asks')))
+    const p = pipeline(step('post it', 'asks'))
+    const waiting = (id: string, times: Record<string, string>) => store.saveRun({ id, recipeId, at: 'x', status: 'waiting', step: 0, found: [], pipeline: p, inputs: {}, trigger: 'app', ...times } as never)
+    const old = new Date(now.getTime() - 25 * HOUR).toISOString()
+    await waiting('0f8fad5b-d9cb-469f-a165-70867728950e', { updatedAt: old })
+    await waiting('7c9e6679-7425-40de-944b-e07fc1f90ae7', { waitingSince: 'not a time', updatedAt: 'nor this' })
+    const runs = runsWith(vi.fn())
+    for (const id of ['0f8fad5b-d9cb-469f-a165-70867728950e', '7c9e6679-7425-40de-944b-e07fc1f90ae7']) {
+      expect(await runs.get(id)).toMatchObject({ status: 'stopped', reason: 'No answer in 24 hours' })
+    }
   })
 
   // TC-022: a run file from before runs were resumable is finished, never resumed.
@@ -214,7 +260,7 @@ describe('stepArgs with a document', () => {
     const args = stepArgs(pipeline(step('split resume')), 0, { inputs: { Resume: 'cv.pdf' }, earlier: [], files })
     expect(args[1]).toContain("The user's Resume is the file at /tmp/run-1/Resume.pdf")
     expect(args[1]).not.toContain('Resume: cv.pdf')
-    expect(args.slice(-6)).toEqual(['--tools', 'Read', '--allowedTools', [...READ_TOOLS, 'Read'].join(','), '--add-dir', '/tmp/run-1'])
+    expect(args.slice(-6)).toEqual(['--tools', 'Read', '--allowedTools', [...READ_TOOLS, 'Read(//tmp/run-1/**)'].join(','), '--add-dir', '/tmp/run-1'])
   })
 })
 

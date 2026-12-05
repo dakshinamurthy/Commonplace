@@ -59,10 +59,16 @@ function isRunFile(saved: Record<string, unknown>): saved is RunFile {
 function settled(record: RunRecord, resumable: boolean, now: Date): RunRecord {
   const unfinished = record.status === 'running' || record.status === 'waiting'
   if (unfinished && !resumable) return ended(record, 'failed', REASON.interrupted)
-  const since = (time: string | undefined) => now.getTime() - Date.parse(time ?? '')
-  if (record.status === 'waiting' && since(record.waitingSince) > NO_ANSWER_MS) return ended(record, 'stopped', REASON.noAnswer)
-  if (record.status === 'running' && since(record.updatedAt) > QUIET_MS) return ended(record, 'failed', REASON.interrupted)
+  if (record.status === 'waiting' && age(now, record.waitingSince, record.updatedAt, record.at) > NO_ANSWER_MS) return ended(record, 'stopped', REASON.noAnswer)
+  if (record.status === 'running' && age(now, record.updatedAt, record.at) > QUIET_MS) return ended(record, 'failed', REASON.interrupted)
   return record
+}
+
+// Time since the first of these that is a real time. None at all counts as too old: a broken time
+// once gave NaN, and a waiting run never expired (review R-5).
+function age(now: Date, ...times: (string | undefined)[]): number {
+  const known = times.map((time) => Date.parse(time ?? '')).find((time) => Number.isFinite(time))
+  return known === undefined ? Number.POSITIVE_INFINITY : now.getTime() - known
 }
 
 function ended(record: RunRecord, status: 'stopped' | 'failed', reason: string): RunRecord {

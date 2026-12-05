@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -112,7 +112,8 @@ async function makePipeline(body: Record<string, unknown>, claude: Claude): Prom
   if (typeof body.text === 'string' && body.text.trim()) return ask(claude, pipelineArgs({ text: body.text.slice(0, 4000) }))
   const [, type, data] = (typeof body.image === 'string' && body.image.match(IMAGE)) || []
   if (!type || !data) return [400, { error: 'steps or an image' }]
-  const folder = await mkdtemp(join(tmpdir(), 'commonplace-recipe-'))
+  // The real path: Read's rule names this folder, and macOS temp folders sit behind a symlink (R-2).
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'commonplace-recipe-')))
   try {
     const imagePath = join(folder, `steps.${type === 'jpeg' ? 'jpg' : type}`)
     await writeFile(imagePath, Buffer.from(data, 'base64'))

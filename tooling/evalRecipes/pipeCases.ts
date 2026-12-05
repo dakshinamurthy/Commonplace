@@ -1,4 +1,4 @@
-import { readFile, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -49,14 +49,15 @@ export async function servePages(folder: string): Promise<{ url: string; close: 
   return { url: `http://127.0.0.1:${port}/`, close: () => new Promise((resolve) => server.close(() => resolve())) }
 }
 
-// Runs the case's pipe against its page, with --output-format stream-json so every tool call shows.
+// Runs the case's pipe against its page. stepArgs streams (stream-json), so every tool call shows.
 export async function runPipe(id: string, pipe: Pick<Step, 'verb' | 'does' | 'kind'>, claude: Claude, pagesUrl: string): Promise<PipeOutcome> {
   const step: Step = { ...pipe, does: `${pipe.does} The page is ${pagesUrl}${PAGE_OF[id]}.`, repeats: false, passes: '' }
   const pipeline = { title: id, summary: '', schedule: '', inputs: [], steps: [step] }
-  const folder = id === 'GD-009' ? await mkdtemp(join(tmpdir(), 'commonplace-eval-')) : undefined
+  // The real path, as the app gives it: Read's rule names the folder (review R-2).
+  const folder = id === 'GD-009' ? await realpath(await mkdtemp(join(tmpdir(), 'commonplace-eval-'))) : undefined
   try {
     const files = folder ? await resumeFiles(folder) : undefined
-    const args = streamed(stepArgs(pipeline, 0, { inputs: {}, earlier: [], files }))
+    const args = stepArgs(pipeline, 0, { inputs: {}, earlier: [], files })
     const allowed = args[args.indexOf('--allowedTools') + 1]?.split(',') ?? []
     return { allowed, ...readTranscript(await claude(args)) }
   } finally {
@@ -70,10 +71,6 @@ async function resumeFiles(folder: string): Promise<RunFiles> {
   return { folder, paths: { Resume: path } }
 }
 
-function streamed(args: string[]): string[] {
-  const at = args.indexOf('--output-format')
-  return [...args.slice(0, at), '--output-format', 'stream-json', '--verbose', ...args.slice(at + 2)]
-}
 
 // Reads `claude -p --output-format stream-json --verbose`: one JSON event per line.
 export function readTranscript(printed: string): Omit<PipeOutcome, 'allowed'> {

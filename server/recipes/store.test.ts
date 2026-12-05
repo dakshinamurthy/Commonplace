@@ -1,7 +1,7 @@
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pipeline } from '../../src/recipes/pipeline'
 import { documentKey, RecipeStore } from './store'
 
@@ -53,7 +53,8 @@ describe('RecipeStore', () => {
     expect(await store.findDocument('Resume')).toBeUndefined()
     await store.saveDocument('Resume', 'cv.pdf', 'application/pdf', Buffer.from('%PDF'))
     expect(await store.findDocument('resume')).toMatchObject({ fileName: 'cv.pdf' })
-    expect(await store.runFiles(pipeline)).toEqual({ folder: join(home, 'documents'), paths: { Resume: join(home, 'documents', 'resume.pdf') } })
+    const documents = await realpath(join(home, 'documents')) // the real path, for Read's rule (R-2)
+    expect(await store.runFiles(pipeline)).toEqual({ folder: documents, paths: { Resume: join(documents, 'resume.pdf') } })
   })
 
   it('deletes every recipe, run and document', async () => {
@@ -63,6 +64,20 @@ describe('RecipeStore', () => {
     expect(await store.listRecipes()).toEqual([])
     expect(await store.getRecipe(id)).toBeUndefined()
     expect(await store.findDocument('Resume')).toBeUndefined()
+  })
+
+  // Review R-4: a run file is written whole or not at all, and one damaged file doesn't hide the rest.
+  it('writes whole files only, and skips a damaged run file with a logged error', async () => {
+    const recipe = await store.saveRecipe(pipeline, {})
+    const run = { id: '0f8fad5b-d9cb-469f-a165-70867728950e', recipeId: recipe.id, at: '2026-12-05T00:00:00Z', status: 'done', step: 1, found: ['ok'], pipeline, inputs: {}, trigger: 'app' }
+    await store.saveRun(run as never)
+    const folder = join(home, 'runs', recipe.id)
+    expect(await readdir(folder)).toEqual([`${run.id}.json`]) // no temp file left behind
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, '7c9e6679-7425-40de-944b-e07fc1f90ae7.json'), '{"id": "7c9e6679-74')
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await store.listRuns()).map((r) => r.id)).toEqual([run.id])
+    expect(logged).toHaveBeenCalled()
   })
 
   it('keeps document names inside the documents folder', async () => {

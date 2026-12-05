@@ -15,6 +15,9 @@ const CHANGING: Record<string, string[]> = {
   email: ['email', 'emails', 'emailing', 'emailed'],
   message: ['message', 'messages', 'messaging', 'messaged'],
   buy: ['buy', 'buys', 'buying', 'bought'],
+  purchase: ['purchase', 'purchases', 'purchasing', 'purchased'],
+  'sign up': ['sign up', 'signs up', 'signing up', 'signed up', 'signup'],
+  register: ['register', 'registers', 'registering', 'registered'],
   pay: ['pay', 'pays', 'paying', 'paid'],
   book: ['book', 'books', 'booking', 'booked'],
   order: ['order', 'orders', 'ordering', 'ordered'],
@@ -72,7 +75,9 @@ export function changingWord(step: Pick<Step, 'verb' | 'does'>): string | undefi
 
 function isNoun(word: string, before: string, after: string): boolean {
   if (NAMED_THING.test(after)) return true
-  if (NOUN_CAPABLE.has(word) && !GOES_SOMEWHERE.test(after) && (COUNTED_BEFORE.test(before) || OWNING_AFTER.test(after))) return true
+  // An object after it makes it the verb: "every morning email the team" (review R-6).
+  const counted = COUNTED_BEFORE.test(before) && !OBJECT_WORDS.test(after)
+  if (NOUN_CAPABLE.has(word) && !GOES_SOMEWHERE.test(after) && (counted || OWNING_AFTER.test(after))) return true
   return NOUN_PLURALS.has(word) && !OBJECT_WORDS.test(after)
 }
 

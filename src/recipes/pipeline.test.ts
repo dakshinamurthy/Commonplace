@@ -91,6 +91,14 @@ describe('TC-003 classifyKinds', () => {
     expect(kinds(withSteps(pipe('share', 'Each week the bot will post the summary.')))).toEqual([['asks', 'post']])
     expect(kinds(withSteps(pipe('mail', 'Then email the title to me.')))).toEqual([['asks', 'email']])
     expect(kinds(withSteps(pipe('reply', 'Reply to each comment and its author.')))).toEqual([['asks', 'reply']])
+    // Review R-6: "every morning" counts the morning, not the email.
+    expect(kinds(withSteps(pipe('mail', 'Every morning email the team the report.')))).toEqual([['asks', 'email']])
+  })
+
+  it('asks for buying, signing up and registering', () => {
+    expect(kinds(withSteps(pipe('tickets', 'Purchases the cheapest ticket.')))).toEqual([['asks', 'purchases']])
+    expect(kinds(withSteps(pipe('newsletter', 'Sign up for the newsletter.')))).toEqual([['asks', 'sign up']])
+    expect(kinds(withSteps(pipe('webinar', 'Registers for the webinar.')))).toEqual([['asks', 'registers']])
   })
 
   it('still asks when the word is the action, or the thing being written somewhere', () => {

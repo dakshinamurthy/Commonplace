@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import { type Pipeline, parsePipeline } from '../../src/recipes/pipeline.ts'
 import type { LastRun, Recipe } from '../../src/recipes/recipe.ts'
 import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
@@ -115,7 +115,8 @@ export class RecipeStore {
 
   private async recipeRuns(recipeId: string): Promise<RunRecord[]> {
     const folder = join(this.home, 'runs', recipeId)
-    const saved = await Promise.all((await list(folder)).map((name) => readJson(join(folder, name))))
+    const names = (await list(folder)).filter((name) => name.endsWith('.json'))
+    const saved = await Promise.all(names.map((name) => readJson(join(folder, name))))
     const runs = saved.map((run) => run && readRunRecord(run, this.now())).filter((run): run is RunRecord => run !== undefined)
     return runs.sort((a, b) => b.at.localeCompare(a.at))
   }
@@ -142,13 +143,19 @@ export class RecipeStore {
       const saved = await this.findDocument(input.name)
       if (saved) paths[input.name] = join(folder, `${documentKey(input.name)}.${EXTENSION[saved.type] ?? 'bin'}`)
     }
-    return Object.keys(paths).length > 0 ? { folder, paths } : undefined
+    if (Object.keys(paths).length === 0) return undefined
+    // Read's rule names this folder, so give its real path: /var/folders is /private/var underneath (R-2).
+    const real = await realpath(folder)
+    return { folder: real, paths: Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, join(real, basename(path))])) }
   }
 
   private async write(folders: string[], name: string, content: string | Buffer): Promise<void> {
     const folder = join(this.home, ...folders)
     await mkdir(folder, PRIVATE_DIR)
-    await writeFile(join(folder, name), content, PRIVATE_FILE)
+    // Whole or not at all: the app reads run files while a scheduled run writes them (review R-4).
+    const temp = join(folder, `.${name}.${randomUUID()}.tmp`)
+    await writeFile(temp, content, PRIVATE_FILE)
+    await rename(temp, join(folder, name))
   }
 }
 
@@ -180,6 +187,12 @@ async function readJson(path: string): Promise<Record<string, unknown> | undefin
     return JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    // A damaged file (cut short, edited by hand) is skipped with a log line, so one bad file can't
+    // fail every list and poll (review R-4). Only its name is logged, never its content (F-9).
+    if (error instanceof SyntaxError) {
+      console.error('Skipped a damaged recipe file.', basename(path))
+      return undefined
+    }
     throw error
   }
 }

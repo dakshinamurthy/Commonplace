@@ -28,3 +28,6 @@ e2e:
 
 autonomy:
   mode: moderate
+
+models:
+  review: claude-sonnet-5-5   # the user, 2026-12-05: reviews run on a different model from the author (Opus 5.5)
