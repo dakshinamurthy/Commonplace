@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pipeline } from '../../src/recipes/pipeline'
-import { documentKey, RecipeStore } from './store'
+import { documentKey, RecipeStore, UUID } from './store'
 
 const pipeline: Pipeline = {
   title: 'Naukri',
@@ -78,6 +78,30 @@ describe('RecipeStore', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect((await store.listRuns()).map((r) => r.id)).toEqual([run.id])
     expect(logged).toHaveBeenCalled()
+  })
+
+  // Re-review RR-3: two changes to one recipe sent together both land, and a failed write leaves no
+  // temp file behind.
+  it('keeps both of two changes made to one recipe at once', async () => {
+    const recipe = await store.saveRecipe(pipeline, {})
+    const edited = { ...pipeline, title: 'Edited' }
+    await Promise.all([store.updatePipeline(recipe.id, edited), store.setSchedule(recipe.id, { days: [1], time: '09:00' })])
+    const saved = await store.getRecipe(recipe.id)
+    expect([saved?.pipeline.title, saved?.schedule]).toEqual(['Edited', { days: [1], time: '09:00' }])
+  })
+
+  it('removes the temp file when a write fails', async () => {
+    const recipe = await store.saveRecipe(pipeline, {})
+    const runId = '0f8fad5b-d9cb-469f-a165-70867728950e'
+    const folder = join(home, 'runs', recipe.id)
+    await mkdir(join(folder, `${runId}.json`, 'blocker'), { recursive: true }) // rename can't replace a full folder
+    await expect(store.saveRun({ id: runId, recipeId: recipe.id } as never)).rejects.toThrow()
+    expect(await readdir(folder)).toEqual([`${runId}.json`])
+  })
+
+  it('accepts only a lowercase UUID as an id (review R-11)', () => {
+    expect(UUID.test('0f8fad5b-d9cb-469f-a165-70867728950e')).toBe(true)
+    for (const id of ['-'.repeat(36), 'a'.repeat(36), '0F8FAD5B-D9CB-469F-A165-70867728950E', '0f8fad5b-d9cb-469f-a165-70867728950']) expect([id, UUID.test(id)]).toEqual([id, false])
   })
 
   it('keeps document names inside the documents folder', async () => {

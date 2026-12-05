@@ -91,6 +91,29 @@ setTimeout(() => console.log(JSON.stringify({ type: 'result', result: 'Done.' })
       process.env.COMMONPLACE_CLAUDE = join(folder, 'record.mjs')
     }
   })
+
+  // Re-review RR-2: a chatty step can't fill the helper's memory, and its answer is still read.
+  it('keeps no more than 4 MB of a long stream, but always the tool list and the result', async () => {
+    const chatty = join(folder, 'chatty.mjs')
+    await writeFile(
+      chatty,
+      `#!/usr/bin/env node
+console.log(JSON.stringify({ type: 'system', subtype: 'init', tools: [] }))
+const line = JSON.stringify({ type: 'assistant', text: 'x'.repeat(1000) })
+for (let i = 0; i < 6000; i++) console.log(line)
+console.log(JSON.stringify({ type: 'result', result: 'Done.' }))
+`,
+    )
+    await chmod(chatty, 0o755)
+    process.env.COMMONPLACE_CLAUDE = chatty
+    try {
+      const printed = await claudeCli()([])
+      expect(printed.length).toBeLessThan(4 * 1024 * 1024 + 1000)
+      expect(readStepAnswer(printed, [])).toBe('Done.')
+    } finally {
+      process.env.COMMONPLACE_CLAUDE = join(folder, 'record.mjs')
+    }
+  })
 })
 
 // Review R-3 and R-7: a step's stream says which tools the session was given; the run fails closed

@@ -15,8 +15,10 @@ import { type RunRecord, readRunRecord, runView } from './runRecord.ts'
 // Files are readable by this user only; the folder sits outside the code, so git never sees it.
 const PRIVATE_FILE = { mode: 0o600 }
 const PRIVATE_DIR = { recursive: true, mode: 0o700 }
-// Recipe ids are file names and launchd labels, so nothing else is accepted (D-22).
-export const UUID = /^[0-9a-f-]{36}$/
+// Recipe and run ids are file names and launchd labels, so nothing but a lowercase UUID is
+// accepted (D-22). One pattern, used by every route and job file that names an id (review R-11).
+export const UUID_PATTERN = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+export const UUID = new RegExp(`^${UUID_PATTERN}$`)
 const EXTENSION: Record<string, string> = { 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md' }
 
 export interface SavedDocument {
@@ -29,6 +31,9 @@ export class RecipeStore {
   // `now` is injected so the 24 h and 2 h run limits can be tested (D-3, D-19).
   private home: string
   private now: () => Date
+  // Rewrites of one recipe go one after another, so an edit and a schedule change sent together
+  // can't each read the old file and lose the other's change (re-review RR-3).
+  private rewriting = new Map<string, Promise<unknown>>()
 
   constructor(home: string, now: () => Date = () => new Date()) {
     this.home = home
@@ -85,7 +90,16 @@ export class RecipeStore {
     return this.rewrite(id, { schedule }) // undefined drops the key
   }
 
-  private async rewrite(id: string, changes: Record<string, unknown>): Promise<Recipe | undefined> {
+  private rewrite(id: string, changes: Record<string, unknown>): Promise<Recipe | undefined> {
+    const previous = this.rewriting.get(id) ?? Promise.resolve()
+    const next = previous.catch(() => undefined).then(() => this.rewriteNow(id, changes))
+    this.rewriting.set(id, next)
+    // The last rewrite in line removes its entry, so the map holds only recipes being written.
+    void next.finally(() => this.rewriting.get(id) === next && this.rewriting.delete(id)).catch(() => undefined)
+    return next
+  }
+
+  private async rewriteNow(id: string, changes: Record<string, unknown>): Promise<Recipe | undefined> {
     if (!UUID.test(id)) return undefined
     const saved = await readJson(join(this.home, 'recipes', `${id}.json`))
     if (!saved) return undefined
@@ -154,8 +168,14 @@ export class RecipeStore {
     await mkdir(folder, PRIVATE_DIR)
     // Whole or not at all: the app reads run files while a scheduled run writes them (review R-4).
     const temp = join(folder, `.${name}.${randomUUID()}.tmp`)
-    await writeFile(temp, content, PRIVATE_FILE)
-    await rename(temp, join(folder, name))
+    try {
+      await writeFile(temp, content, PRIVATE_FILE)
+      await rename(temp, join(folder, name))
+    } catch (error) {
+      // A failed write leaves no stray temp file behind (RR-3); the failure itself still surfaces.
+      await rm(temp, { force: true })
+      throw error
+    }
   }
 }
 

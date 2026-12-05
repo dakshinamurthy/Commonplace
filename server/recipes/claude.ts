@@ -39,19 +39,18 @@ function run(command: string, args: string[], { cwd, watch, timeout }: RunOption
   return new Promise((resolve, reject) => {
     // stderr is not read, so it is not piped: a full pipe would stall Claude Code (review R-10).
     const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] })
-    let out = ''
+    const printed = printedLines(watch)
     let stopped: unknown
     const stop = (error: Error) => {
       stopped ??= error
       child.kill('SIGKILL')
     }
     const timer = setTimeout(() => stop(new Error('claude took longer than the time limit')), timeout)
-    child.stdout.on('data', (chunk: Buffer) => {
-      const lineStart = out.lastIndexOf('\n') + 1 // complete lines before it were already watched
-      out += chunk.toString()
-      if (!watch || stopped) return
+    child.stdout.setEncoding('utf8') // a character split across two chunks stays whole
+    child.stdout.on('data', (chunk: string) => {
+      if (stopped) return
       try {
-        for (const line of out.slice(lineStart, out.lastIndexOf('\n') + 1).split('\n')) if (line) watch(line)
+        printed.add(chunk)
       } catch (error) {
         stop(error instanceof Error ? error : new Error(String(error)))
       }
@@ -63,10 +62,38 @@ function run(command: string, args: string[], { cwd, watch, timeout }: RunOption
     child.on('close', (code) => {
       clearTimeout(timer)
       if (stopped) reject(stopped)
-      else if (code === 0) resolve(out)
+      else if (code === 0) resolve(printed.text())
       else reject(new Error(`claude exited with ${code}`))
     })
   })
+}
+
+const MAX_PRINTED = 4 * 1024 * 1024
+
+// What Claude Code printed, line by line. `watch` sees each complete line. Past MAX_PRINTED only the
+// lines an answer is read from (the tool list and the result) are kept, so a long, chatty step
+// can't fill the helper's memory (re-review RR-2); one line longer than that stops the call.
+function printedLines(watch?: Watch) {
+  let kept = ''
+  let pending = ''
+  return {
+    add(chunk: string): void {
+      pending += chunk
+      const end = pending.lastIndexOf('\n') + 1
+      const lines = pending.slice(0, end).split('\n').filter(Boolean)
+      pending = pending.slice(end)
+      if (pending.length > MAX_PRINTED) throw new Error('claude printed more than the helper reads')
+      for (const line of lines) {
+        watch?.(line)
+        if (kept.length + line.length < MAX_PRINTED || isAnswerLine(line)) kept += `${line}\n`
+      }
+    },
+    text: () => kept + pending,
+  }
+}
+
+function isAnswerLine(line: string): boolean {
+  return parseEvent(line).some((event) => isInit(event) || event.type === 'result')
 }
 
 // `claude -p --output-format json` prints one object; with --json-schema the answer is in

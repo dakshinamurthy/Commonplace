@@ -140,6 +140,29 @@ describe('schedule routes', () => {
     expect((await helper.store.getRecipe(id))?.schedule).toBeUndefined()
   })
 
+  // Review R-18: changing a schedule that was on takes the old job down first, so a failed change
+  // turns the schedule off rather than leaving the card "On" with no job.
+  it('turns the schedule off when changing it fails, leaving no job', async () => {
+    const { helper, id } = await savedRecipe()
+    await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${id}/schedule`, helper)
+    process.env.COMMONPLACE_LAUNCHCTL_FAIL = 'bootstrap'
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(await route(request('PUT', { days: [2], time: '10:00' }), `/saved/${id}/schedule`, helper)).toEqual([500, { error: 'launchd' }])
+    expect((await helper.store.getRecipe(id))?.schedule).toBeUndefined()
+    expect(await jobs()).toEqual([])
+  })
+
+  // Review R-21: only "not loaded" is ignored from bootout; any other failure answers 500 launchd.
+  it('ignores bootout for a job that is not loaded, and reports any other bootout failure', async () => {
+    const { helper, id } = await savedRecipe()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    process.env.COMMONPLACE_LAUNCHCTL_FAIL = 'bootout:3'
+    expect((await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${id}/schedule`, helper))[0]).toBe(200)
+    process.env.COMMONPLACE_LAUNCHCTL_FAIL = 'bootout:5'
+    expect(await route(request('DELETE', {}), `/saved/${id}/schedule`, helper)).toEqual([500, { error: 'launchd' }])
+  })
+
   it('answers 400 for a bad schedule and 404 for an unknown recipe, and touches launchd for neither', async () => {
     const { helper, id } = await savedRecipe()
     expect((await route(request('PUT', { days: [], time: '09:00' }), `/saved/${id}/schedule`, helper))[0]).toBe(400)
@@ -147,6 +170,9 @@ describe('schedule routes', () => {
     expect((await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${unknown}/schedule`, helper))[0]).toBe(404)
     expect((await route(request('DELETE', {}), `/saved/${unknown}/schedule`, helper))[0]).toBe(404)
     expect((await route(request('PUT', { days: [1], time: '09:00' }), '/saved/../x/schedule', helper))[0]).toBe(404)
+    // Review R-11: 36 characters of hex and dashes is not an id unless it is a UUID.
+    expect((await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${'-'.repeat(36)}/schedule`, helper))[0]).toBe(404)
+    expect((await route(request('GET', {}), `/runs/${'a'.repeat(36)}`, helper))[0]).toBe(404)
     expect(await jobs()).toEqual([])
   })
 })
@@ -332,5 +358,20 @@ describe('runs', () => {
     expect((await route(request('POST', { allow: 'true' }), `/runs/${id}/answer`, helper))[0]).toBe(200)
     expect(await helper.runs.get(id)).toMatchObject({ status: 'stopped', reason: 'Stopped at your no' })
     expect(spawned).toBe(0)
+  })
+})
+
+// Review R-13 and R-19: a document must be what it says it is, and a bad name is the caller's error.
+describe('documents', () => {
+  const pdf = (text: string) => `data:application/pdf;base64,${Buffer.from(text).toString('base64')}`
+
+  it('saves a PDF that starts like one and refuses one that does not', async () => {
+    const helper = helperAnswering(linkedIn)
+    expect((await route(request('PUT', { data: pdf('%PDF-1.7 ...'), fileName: 'cv.pdf' }), '/documents/Resume', helper))[0]).toBe(200)
+    expect(await route(request('PUT', { data: pdf('MZ not a pdf'), fileName: 'cv.pdf' }), '/documents/Resume', helper)).toEqual([400, { error: 'a PDF, text or Markdown file' }])
+  })
+
+  it('answers 400 for a name with a malformed % escape', async () => {
+    expect(await route(request('GET', {}), '/documents/%E0%A4%A', helperAnswering(linkedIn))).toEqual([400, { error: 'name' }])
   })
 })

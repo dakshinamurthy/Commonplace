@@ -5,7 +5,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
-import { UUID } from './store.ts'
+import { UUID, UUID_PATTERN } from './store.ts'
 
 // One LaunchAgent per scheduled recipe (technical-design.md D-5, ADR 0010). launchd starts
 // scheduled.ts at each chosen weekday and time, also while Commonplace is closed. Tests point
@@ -13,7 +13,7 @@ import { UUID } from './store.ts'
 // way COMMONPLACE_CLAUDE stands in for claude.
 const run = promisify(execFile)
 const PREFIX = 'com.commonplace.recipe.'
-const JOB_FILE = new RegExp(`^${PREFIX.replace(/\./g, '\\.')}([0-9a-f-]{36})\\.plist$`)
+const JOB_FILE = new RegExp(`^${PREFIX.replace(/\./g, '\\.')}(${UUID_PATTERN})\\.plist$`)
 // fileURLToPath, not .pathname: a folder with a space would stay "%20" and the job couldn't start (review R-12).
 const SCRIPT = fileURLToPath(new URL('./scheduled.ts', import.meta.url))
 const LAUNCHCTL_TIMEOUT = 30_000
@@ -78,8 +78,9 @@ export function launchd(home: string): Launchd {
   const domain = `gui/${process.getuid?.() ?? 0}`
   const launch = (args: string[]) => run(launchctl, args, { timeout: LAUNCHCTL_TIMEOUT })
   // bootout fails when the job isn't loaded, which is the normal case before a first install or
-  // after a reboot; the plist file is what decides whether a job exists.
-  const bootout = (recipeId: string) => launch(['bootout', `${domain}/${PREFIX}${recipeId}`]).catch(() => undefined)
+  // after a reboot; the plist file is what decides whether a job exists. Only that failure is
+  // ignored: any other one surfaces (review R-21).
+  const bootout = (recipeId: string) => launch(['bootout', `${domain}/${PREFIX}${recipeId}`]).catch(ignoreNotLoaded)
   const file = (recipeId: string) => join(agents, `${PREFIX}${recipeId}.plist`)
   const remove = async (recipeId: string) => {
     if (!UUID.test(recipeId)) throw new LaunchdError('Not a recipe id.')
@@ -125,4 +126,14 @@ async function findClaude(): Promise<string | undefined> {
 
 function xml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+// launchctl exits 3 ("No such process") or 113 ("Could not find specified service") for a job
+// that isn't loaded, as checked on macOS 27.
+const NOT_LOADED = [3, 113]
+
+function ignoreNotLoaded(error: unknown): void {
+  const code = (error as { code?: unknown }).code
+  if (typeof code === 'number' && NOT_LOADED.includes(code)) return
+  throw error instanceof Error ? new LaunchdError(`launchctl bootout failed: ${error.message}`) : error
 }

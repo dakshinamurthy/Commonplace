@@ -4,17 +4,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyKinds } from '../../src/recipes/classify.ts'
 import { parsePipeline, pipelineProblem } from '../../src/recipes/pipeline.ts'
-import { parseSchedule } from '../../src/recipes/schedule.ts'
+import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
 import { type Claude, readAnswer } from './claude.ts'
 import { type Launchd, LaunchdError } from './launchd.ts'
 import { pipelineArgs } from './prompts.ts'
 import type { Runs } from './runs.ts'
-import type { RecipeStore } from './store.ts'
+import { type RecipeStore, UUID_PATTERN } from './store.ts'
 
 const MAX_BODY = 8 * 1024 * 1024 // a phone screenshot as base64, with room to spare
 const IMAGE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/
 // Documents a recipe may take (D5): what Claude Code's Read tool can open.
 const DOCUMENT = /^data:(application\/pdf|text\/plain|text\/markdown);base64,([A-Za-z0-9+/=]+)$/
+const PDF_START = Buffer.from('%PDF-')
+const RECIPE_PATH = new RegExp(`^/saved/(${UUID_PATTERN})(/schedule)?$`)
+const RUN_PATH = new RegExp(`^/runs/(${UUID_PATTERN})(/answer)?$`)
 
 // The /api/recipes routes, behind recipesPlugin's same-origin check (technical-design.md D-21).
 // Each answers a status and a JSON body; the plugin sends it.
@@ -26,7 +29,7 @@ export async function route(req: IncomingMessage, path: string, helper: Helper):
   if (req.method === 'POST' && path === '/pipeline') return makePipeline(await readJson(req), claude)
   if (path === '/saved') return savedRoute(req, helper)
   if (path.startsWith('/saved/')) return recipeRoute(req, path, helper)
-  if (path.startsWith('/documents/')) return documentRoute(req, decodeURIComponent(path.slice('/documents/'.length)), store)
+  if (path.startsWith('/documents/')) return documentRoute(req, path.slice('/documents/'.length), store)
   if (req.method === 'POST' && path === '/runs') return startRun(await readJson(req), runs, store)
   if (req.method === 'GET' && path === '/runs') return waitingRuns(req, runs)
   return runRoute(req, path, runs)
@@ -48,7 +51,7 @@ async function savedRoute(req: IncomingMessage, { store, launchd }: Helper): Pro
 
 // /saved/:id (an edit) and /saved/:id/schedule; any other id is not found (D-22).
 function recipeRoute(req: IncomingMessage, path: string, helper: Helper): Promise<Answer> {
-  const [, id, schedule] = path.match(/^\/saved\/([0-9a-f-]{36})(\/schedule)?$/) ?? []
+  const [, id, schedule] = path.match(RECIPE_PATH) ?? []
   if (!id) return Promise.resolve([404, { error: 'not found' }])
   if (schedule) return scheduleRoute(req, id, helper)
   return req.method === 'DELETE' ? deleteRoute(id, helper) : editRoute(req, id, helper.store)
@@ -80,27 +83,64 @@ async function scheduleRoute(req: IncomingMessage, id: string, { store, launchd 
   if (!(await store.getRecipe(id))) return [404, { error: 'not found' }]
   const schedule = req.method === 'PUT' ? parseSchedule(await readJson(req)) : undefined
   if (req.method === 'PUT' && !schedule) return [400, { error: 'schedule' }]
-  try {
-    await (schedule ? launchd.install(id, schedule) : launchd.remove(id))
-  } catch (error) {
-    if (!(error instanceof LaunchdError)) throw error
-    console.error('Recipe schedule failed.', error.message)
+  if (!(await changedJob(id, schedule, launchd))) {
+    if (schedule) await turnedOff(id, { store, launchd })
     return [500, { error: 'launchd' }]
   }
   return found(await store.setSchedule(id, schedule))
 }
 
-async function documentRoute(req: IncomingMessage, name: string, store: RecipeStore): Promise<Answer> {
+// Installs or removes the recipe's job; false when launchd refused, which is logged.
+async function changedJob(id: string, schedule: Schedule | undefined, launchd: Launchd): Promise<boolean> {
+  try {
+    await (schedule ? launchd.install(id, schedule) : launchd.remove(id))
+    return true
+  } catch (error) {
+    if (!(error instanceof LaunchdError)) throw error
+    console.error('Recipe schedule failed.', error.message)
+    return false
+  }
+}
+
+// A failed change to a schedule that was on has already taken the old job down, so the card must
+// not stay "On" with no job (review R-18): what is left of the job goes, and so does the schedule.
+async function turnedOff(id: string, { store, launchd }: Pick<Helper, 'store' | 'launchd'>): Promise<void> {
+  await launchd.remove(id).catch((error: unknown) => console.error('Recipe schedule failed.', error instanceof Error ? error.message : ''))
+  await store.setSchedule(id, undefined)
+}
+
+async function documentRoute(req: IncomingMessage, encoded: string, store: RecipeStore): Promise<Answer> {
+  const name = decoded(encoded)
+  if (name === undefined) return [400, { error: 'name' }]
   if (req.method === 'GET') return found(await store.findDocument(name))
   if (req.method !== 'PUT') return [405, { error: 'method' }]
   const body = await readJson(req)
-  const [, type, data] = (typeof body.data === 'string' && body.data.match(DOCUMENT)) || []
-  if (!type || !data || typeof body.fileName !== 'string') return [400, { error: 'a PDF, text or Markdown file' }]
-  return [200, await store.saveDocument(name, body.fileName, type, Buffer.from(data, 'base64'))]
+  const document = readDocument(body.data)
+  if (!document || typeof body.fileName !== 'string') return [400, { error: 'a PDF, text or Markdown file' }]
+  return [200, await store.saveDocument(name, body.fileName, document.type, document.bytes)]
+}
+
+function readDocument(value: unknown): { type: string; bytes: Buffer } | undefined {
+  const [, type, data] = (typeof value === 'string' && value.match(DOCUMENT)) || []
+  if (!type || !data) return undefined
+  const bytes = Buffer.from(data, 'base64')
+  // The type is the browser's guess from the name, so a PDF must also start like one (review R-13).
+  if (type === 'application/pdf' && !bytes.subarray(0, 5).equals(PDF_START)) return undefined
+  return { type, bytes }
+}
+
+// A malformed % escape is the caller's mistake, not the helper's: 400, not 500 (review R-19).
+function decoded(text: string): string | undefined {
+  try {
+    return decodeURIComponent(text)
+  } catch (error) {
+    if (error instanceof URIError) return undefined
+    throw error
+  }
 }
 
 async function runRoute(req: IncomingMessage, path: string, runs: Runs): Promise<Answer> {
-  const [, id, action] = path.match(/^\/runs\/([0-9a-f-]{36})(\/answer)?$/) ?? []
+  const [, id, action] = path.match(RUN_PATH) ?? []
   if (!id) return [404, { error: 'not found' }]
   if (req.method === 'GET' && !action) return found(await runs.get(id))
   // Only an explicit true is a yes; anything else is Stop (security F-4, TC-SEC-02).
