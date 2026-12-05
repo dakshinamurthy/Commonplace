@@ -184,5 +184,5 @@ phases:
       rubric: .sdlc/repo-qa/evals/rubric.json
       judge_prompt: .sdlc/repo-qa/evals/judge-prompt.md
       golden_data: {cases: 26, added: [GD-022..GD-026], dev: 9, holdout: 4, unit: 13}
-      pending: ["reference outputs for GD-022..GD-026 from the user"]
+      references_gd022_026: {said: "GD-022 trace / GD-023 trace / GD-024 plain answer with code, no trace / GD-025 plain answer with source / GD-026 plain answer with code and source", r009_clash: "Reword the two questions (Recommended)"}
     approval: pending

@@ -793,11 +793,12 @@
     },
     {
       "linked_kb_patterns": [],
-      "reference_output": null,
+      "reference_output": "Shape set by the user 2026-12-05: \"trace\". No content reference; the judge scores correctness (C-5) against the chunks given.",
       "rubric_criteria": [
         "C-1",
         "C-2",
         "C-3",
+        "C-4",
         "C-5",
         "C-6",
         "C-7",
@@ -825,17 +826,21 @@
           "each next is the call to the following step"
         ]
       },
-      "expected_assertions": [],
+      "expected_assertions": [
+        "answer.steps.length >= 3 && answer.steps.length <= 20",
+        "answer.steps.every(s => s.cite.found)"
+      ],
       "split": "dev",
-      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+      "notes": "Added in eval-plan at the user's request. Question reworded for GD-024 and GD-026 so a plain answer is right under R-009 (user, 2026-12-05). Pin the commit in T-001."
     },
     {
       "linked_kb_patterns": [],
-      "reference_output": null,
+      "reference_output": "Shape set by the user 2026-12-05: \"trace\". No content reference; the judge scores correctness (C-5) against the chunks given.",
       "rubric_criteria": [
         "C-1",
         "C-2",
         "C-3",
+        "C-4",
         "C-5",
         "C-6",
         "C-7",
@@ -863,19 +868,22 @@
           "each next is the call to the following step"
         ]
       },
-      "expected_assertions": [],
+      "expected_assertions": [
+        "answer.steps.length >= 3 && answer.steps.length <= 20",
+        "answer.steps.every(s => s.cite.found)"
+      ],
       "split": "holdout",
-      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+      "notes": "Added in eval-plan at the user's request. Question reworded for GD-024 and GD-026 so a plain answer is right under R-009 (user, 2026-12-05). Pin the commit in T-001."
     },
     {
       "linked_kb_patterns": [],
-      "reference_output": null,
+      "reference_output": "Shape set by the user 2026-12-05: \"plain answer with code, no trace\". No content reference; the judge scores correctness (C-5) against the chunks given.",
       "rubric_criteria": [
         "C-1",
         "C-2",
         "C-3",
+        "C-4",
         "C-5",
-        "C-6",
         "C-7",
         "C-8"
       ],
@@ -883,35 +891,38 @@
       "linked_security_callouts": [],
       "id": "GD-024",
       "category": "happy",
-      "title": "requests: how a Session sends a request (trace, Python)",
+      "title": "requests: where a Session's request is sent (plain answer with code)",
       "linked_requirements": [
         "R-009",
         "R-011"
       ],
       "inputs": {
         "repo": "psf/requests",
-        "question": "How does a Session send a request?"
+        "question": "Where is a Session's request sent?"
       },
       "expected_output_contract": {
         "schema_ref": "prompt.md#output-contract",
         "structural_invariants": [
-          "summary non-empty",
-          "3\u201320 steps",
-          "every citation found in the chunks given",
-          "each next is the call to the following step"
+          "steps empty",
+          "sources non-empty, every source found in the chunks given",
+          "each source shows code from its chunk"
         ]
       },
-      "expected_assertions": [],
+      "expected_assertions": [
+        "answer.steps.length === 0",
+        "answer.sources.length > 0 && answer.sources.every(s => s.found && s.code !== '')"
+      ],
       "split": "dev",
-      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+      "notes": "Added in eval-plan at the user's request. Question reworded for GD-024 and GD-026 so a plain answer is right under R-009 (user, 2026-12-05). Pin the commit in T-001."
     },
     {
       "linked_kb_patterns": [],
-      "reference_output": null,
+      "reference_output": "Shape set by the user 2026-12-05: \"plain answer with source\". No content reference; the judge scores correctness (C-5) against the chunks given.",
       "rubric_criteria": [
         "C-1",
         "C-2",
         "C-3",
+        "C-4",
         "C-5",
         "C-7",
         "C-8"
@@ -936,19 +947,22 @@
           "sources non-empty and found"
         ]
       },
-      "expected_assertions": [],
+      "expected_assertions": [
+        "answer.steps.length === 0",
+        "answer.sources.length > 0 && answer.sources.every(s => s.found)"
+      ],
       "split": "dev",
-      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+      "notes": "Added in eval-plan at the user's request. Question reworded for GD-024 and GD-026 so a plain answer is right under R-009 (user, 2026-12-05). Pin the commit in T-001."
     },
     {
       "linked_kb_patterns": [],
-      "reference_output": null,
+      "reference_output": "Shape set by the user 2026-12-05: \"plain answer with code and source\". No content reference; the judge scores correctness (C-5) against the chunks given.",
       "rubric_criteria": [
         "C-1",
         "C-2",
         "C-3",
+        "C-4",
         "C-5",
-        "C-6",
         "C-7",
         "C-8"
       ],
@@ -956,28 +970,29 @@
       "linked_security_callouts": [],
       "id": "GD-026",
       "category": "edge",
-      "title": "requests: deciding whether to follow a redirect (trace with a loop)",
+      "title": "requests: where redirects are decided (plain answer with code and sources)",
       "linked_requirements": [
         "R-009",
         "R-011"
       ],
       "inputs": {
         "repo": "psf/requests",
-        "question": "How does requests decide whether to follow a redirect?"
+        "question": "Where does requests decide whether to follow a redirect?"
       },
       "expected_output_contract": {
         "schema_ref": "prompt.md#output-contract",
         "structural_invariants": [
-          "summary non-empty",
-          "3\u201320 steps",
-          "every citation found in the chunks given",
-          "each next is the call to the following step",
-          "a loop back is marked if the code loops"
+          "steps empty",
+          "sources non-empty, every source found in the chunks given",
+          "each source shows code from its chunk"
         ]
       },
-      "expected_assertions": [],
+      "expected_assertions": [
+        "answer.steps.length === 0",
+        "answer.sources.length > 0 && answer.sources.every(s => s.found && s.code !== '')"
+      ],
       "split": "dev",
-      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+      "notes": "Added in eval-plan at the user's request. Question reworded for GD-024 and GD-026 so a plain answer is right under R-009 (user, 2026-12-05). Pin the commit in T-001."
     }
   ],
   "refined_in_phase": "eval_plan"

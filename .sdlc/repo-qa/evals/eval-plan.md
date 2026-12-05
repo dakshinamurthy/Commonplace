@@ -15,7 +15,7 @@
   - No judged mean falls more than 0.3 below the spike baseline.
   - The judge agrees with you within one point on at least 80% of cases.
 - **Scoring by hand:** you score all 13 model cases blind after T-001's baseline run, and the failures and low-confidence cases on later runs.
-- **Waiting on you:** the reference answers for GD-022 to GD-026.
+- **GD-022 to GD-026:** you set each reference as a shape (trace, or plain answer with code or sources). GD-024 and GD-026 were reworded to "where" questions so they fit R-009.
 
 ## Criteria
 
@@ -82,6 +82,6 @@ Until a criterion reaches the agreement minimum, your scores count for it and th
 | E-2 | Baseline | The spike as built (tool reading) on the same pinned commits | The rewrite must not answer worse than what was kept (T-001) |
 | E-3 | C-2 for the baseline | "Found in the repo copy", since the spike had no chunks | Same question, nearest equivalent |
 | E-4 | Judge sees the chunks given | Yes, for C-7 grounding | A person would need them to check claims |
-| E-5 | More cases | GD-022 to GD-026 on ky and psf/requests, references from the user | 8 model cases were too few for a split; requests exercises the Python grammar |
+| E-5 | More cases | GD-022 to GD-026 on ky and psf/requests; references are shapes set by the user; GD-024 and GD-026 reworded to "where" questions | 8 model cases were too few for a split; requests exercises the Python grammar; plain answers to "how" questions would clash with R-009 |
 | E-6 | C-4 gate | Reported, not gated | No threshold set for it; correctness is gated by C-5 |
 | E-7 | Runs in CI | No live runs in CI; only recorded replays | Live runs need the user's `claude` login and the network |
