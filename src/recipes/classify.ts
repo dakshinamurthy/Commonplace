@@ -35,12 +35,21 @@ const CHANGING: Record<string, string[]> = {
   reply: ['reply', 'replies', 'replying', 'replied'],
   accept: ['accept', 'accepts', 'accepting', 'accepted'],
   confirm: ['confirm', 'confirms', 'confirming', 'confirmed'],
+  // Added after review R-6. No -ed forms: "saved jobs", "shared folder", "filled roles" and
+  // "created date" name things a step reads, and a reading recipe must not ask (C-3).
+  fill: ['fill', 'fills', 'filling'],
+  click: ['click', 'clicks', 'clicking'],
+  save: ['save', 'saves', 'saving'],
+  share: ['share', 'shares', 'sharing'],
+  create: ['create', 'creates', 'creating'],
+  enter: ['enter', 'enters', 'entering'],
+  transfer: ['transfer', 'transfers', 'transferring'],
 }
 
 // These -s forms are also plural nouns ("the AI posts", "books due", "latest updates"). They count
 // only as a verb with an object after them ("Posts it", "Emails your resume"); the base and -ing/-ed
 // forms always count. Build T-003 narrowed D-8 this way so reading recipes don't all ask.
-const NOUN_PLURALS = new Set(['posts', 'emails', 'messages', 'books', 'orders', 'updates', 'changes', 'edits', 'comments', 'follows'])
+const NOUN_PLURALS = new Set(['posts', 'emails', 'messages', 'books', 'orders', 'updates', 'changes', 'edits', 'comments', 'follows', 'clicks', 'shares', 'transfers'])
 const OBJECT_WORDS = /^\s+(the|a|an|your|my|it|them|this|that|these|those|each|every|all|any|his|her|their|our)\b/i
 // A changing word right before one of these names a thing to read, not an action ("comment
 // counts", "order number", "post titles"). Words a user writes into ("comment box", "email field")
@@ -51,7 +60,7 @@ const NAMED_THING = /^\s+(counts?|numbers?|titles?|threads?|history|status|dates
 // usually lead into a verb ("each week the bot will post") break the count. Drafting ("write a
 // LinkedIn post") still asks: T-004 kept it, since a draft and posting can't be told apart. Narrowed
 // in evals after GD-002's runs, with the user's yes (2026-12-05, "Yes, both").
-const NOUN_CAPABLE = new Set([...NOUN_PLURALS, 'post', 'email', 'message', 'book', 'order', 'update', 'change', 'edit', 'comment', 'reply', 'replies'])
+const NOUN_CAPABLE = new Set([...NOUN_PLURALS, 'post', 'email', 'message', 'book', 'order', 'update', 'change', 'edit', 'comment', 'reply', 'replies', 'click', 'share', 'transfer'])
 const COUNTED_BEFORE = /\b(each|every|these|those)\s+(?:(?!(?:to|will|then|and|or|can|should|must|would|may|shall)\b)[\w'’-]+\s+){0,3}$/i
 const OWNING_AFTER = /^\s+and\s+(its|their)\b/i
 const GOES_SOMEWHERE = /^\s+(on|to|into)\b/i

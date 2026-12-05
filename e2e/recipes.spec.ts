@@ -298,7 +298,8 @@ test('pipes are inserted, removed with Undo and reordered, and focus follows', a
   await card.getByRole('textbox', { name: 'Pipe label' }).fill('save note')
   await card.getByRole('textbox', { name: 'What it does' }).fill('Save the list as a note.')
   await page.keyboard.press('Enter')
-  await expect(pipe('save note')).toHaveAccessibleName('Step 3 of 4: save note.')
+  // Saving is a change (review R-6), so the inserted pipe is classified as asking first.
+  await expect(pipe('save note')).toHaveAccessibleName('Step 3 of 4: save note. Asks you first.')
   await expect(pipe('save note')).toBeFocused()
   await page.reload()
   await expect.poll(order).toEqual(['list saved jobs', 'summarise', 'save note', 'open Naukri'])

@@ -51,6 +51,9 @@ describe('TC-003 classifyKinds', () => {
     ['changes', 'Changes your headline.'], ['edits', 'Edits the summary.'], ['adds', 'Adds the skills.'], ['renews', 'Renews each book.'],
     ['cancels', 'Cancels the order.'], ['follows', 'Follows the company.'], ['connects', 'Connects with the recruiter.'], ['comment', 'Comment on the latest post.'],
     ['replies', 'Replies to the recruiter.'], ['accepts', 'Accepts the invite.'], ['confirms', 'Confirms the booking.'],
+    // Review R-6: the words that were missed.
+    ['fill', 'Fill the application form.'], ['clicks', 'Clicks the Apply button.'], ['save', 'Save the draft.'], ['shares', 'Shares the article.'],
+    ['creates', 'Creates a new alert.'], ['enter', 'Enter your notice period.'], ['transfers', 'Transfers the balance.'],
   ])('raises an automatic pipe that says "%s"', (word, does) => {
     const [raised] = classifyKinds(withSteps(pipe('do it', does))).steps
     expect(raised?.kind).toBe('asks')
@@ -86,9 +89,9 @@ describe('TC-003 classifyKinds', () => {
   })
 
   it('still asks for a counted noun that goes somewhere, or a verb after a counted subject', () => {
-    expect(kinds(withSteps(pipe('share', 'Put each post on LinkedIn.')))).toEqual([['asks', 'post']])
-    expect(kinds(withSteps(pipe('share', 'For each draft, post it on LinkedIn.')))).toEqual([['asks', 'post']])
-    expect(kinds(withSteps(pipe('share', 'Each week the bot will post the summary.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('put out', 'Put each post on LinkedIn.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('go live', 'For each draft, post it on LinkedIn.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('weekly', 'Each week the bot will post the summary.')))).toEqual([['asks', 'post']])
     expect(kinds(withSteps(pipe('mail', 'Then email the title to me.')))).toEqual([['asks', 'email']])
     expect(kinds(withSteps(pipe('reply', 'Reply to each comment and its author.')))).toEqual([['asks', 'reply']])
     // Review R-6: "every morning" counts the morning, not the email.
@@ -103,9 +106,20 @@ describe('TC-003 classifyKinds', () => {
 
   it('still asks when the word is the action, or the thing being written somewhere', () => {
     expect(kinds(withSteps(pipe('write', 'Write a comment in the comment box.')))).toEqual([['asks', 'comment']])
-    expect(kinds(withSteps(pipe('fill', 'Type it into the email field.')))).toEqual([['asks', 'email']])
-    expect(kinds(withSteps(pipe('share', 'Create a post on LinkedIn.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('write', 'Type it into the email field.')))).toEqual([['asks', 'email']])
+    expect(kinds(withSteps(pipe('write', 'Make a post on LinkedIn.')))).toEqual([['asks', 'post']])
     expect(kinds(withSteps(pipe('draft', 'Write a short LinkedIn post.')))).toEqual([['asks', 'post']]) // can't tell a draft from posting
+  })
+
+  // Review R-6: the new words' participles and nouns name things a reading step looks at.
+  it('reading "saved jobs", "shared folders", click counts or share prices stays automatic', () => {
+    const reads = withSteps(
+      pipe('list saved jobs', 'Open my saved jobs on Naukri and list them.'),
+      pipe('read', 'Reads the shared folder and the filled roles.'),
+      pipe('count', 'Counts the clicks and the shares on each article.'),
+      pipe('check', 'Checks the created date and the click count.'),
+    )
+    expect(kinds(reads).map(([kind]) => kind)).toEqual(['automatic', 'automatic', 'automatic', 'automatic'])
   })
 
   it('never lowers a kind and leaves you-pipes alone', () => {

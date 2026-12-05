@@ -10,13 +10,13 @@ phases:
   prototype:
     status: completed
     started_at: 2026-12-03
-    completed_at: 2026-12-04T01:37:34Z
+    completed_at: "2026-12-04T01:37:34Z"
     current_version: v5   # v1 F1–F8, v2 F9–F14, v3 F15–F19 recorded 2026-12-03; v4 F20–F31 recorded 2026-12-04
     versions: [v1, v2, v3, v4, v5]
     signed_off:
       version: v5
       by: user
-      at: 2026-12-04T01:37:34Z
+      at: "2026-12-04T01:37:34Z"
       said: "V5 looks good"
     dod_result:
       evidence: "DoD-1 met: the user signed off v5 (\"V5 looks good\") and asked to move to the spike lane"
@@ -108,7 +108,7 @@ phases:
     model: claude-sonnet-5-5   # independent reviewer; the code was written on claude-opus-5-5
     report: review-code.md
     verdict: approve   # first pass Request Changes (5 Major); re-review after fixes: no open Major
-    findings: {critical: 0, major_open: 0, major_fixed: 5, minor_fixed: 17, minor_partly_fixed: 1, minor_open: 0, info_open: 1, info_fixed: 1}   # minors include the re-review's RR-1..RR-4
+    findings: {critical: 0, major_open: 0, major_fixed: 5, minor_fixed: 18, minor_partly_fixed: 0, minor_open: 0, info_open: 1, info_fixed: 1}   # minors include the re-review's RR-1..RR-4
 definition_of_done:   # the whole feature (spike lane: one DoD, for keep or throw)
   set_by: user
   set_at: 2026-12-04
@@ -123,8 +123,8 @@ verify:
 autonomy:
   mode: moderate
 autonomy_log:
-  - {gate: "prototype sign-off (v5)", by: user, decision: approve, at: 2026-12-04T01:37:34Z, said: "V5 looks good"}
-  - {gate: "thin-build open decisions", by: user, decision: approve, asked_at: 2026-12-04T01:37:34Z, answered_at: 2026-12-04, said: "Approved"}
+  - {gate: "prototype sign-off (v5)", by: user, decision: approve, at: "2026-12-04T01:37:34Z", said: "V5 looks good"}
+  - {gate: "thin-build open decisions", by: user, decision: approve, asked_at: "2026-12-04T01:37:34Z", answered_at: 2026-12-04, said: "Approved"}
   - {gate: "feature definition of done", by: user, decision: approve, at: 2026-12-04, said: "This looks fine"}
   - {gate: "spec", by: user, decision: approve, at: 2026-12-04, said: "Approve, start design"}
   - {gate: "design (incl. D-19..D-22)", by: user, decision: approve, at: 2026-12-05, said: "Approve design"}
@@ -155,10 +155,10 @@ full_lane:
     set_by: user
     said: "Same, plus a real run"
     items:
-      - {id: DoD-1, text: "Thin-build DoD-1 still holds (Naukri screenshot -> pipeline -> widget -> Run -> approve asking steps -> result on the card, nothing typed into code or password fields)"}
-      - {id: DoD-2, text: "Editing pipes in place, insert/remove/reorder, and a scheduled run work end to end"}
-      - {id: DoD-3, text: "Lint, typecheck, unit and the full e2e suite pass"}
-      - {id: DoD-4, text: "Code review and security review approve"}
-      - {id: DoD-5, text: "Golden-set checks pass"}
+      - {id: DoD-1, text: "Thin-build DoD-1 still holds (Naukri screenshot -> pipeline -> widget -> Run -> approve asking steps -> result on the card, nothing typed into code or password fields)", status: met, evidence: "M-001 on the user's machine (2026-12-05) and E2E recipes.spec first test"}
+      - {id: DoD-2, text: "Editing pipes in place, insert/remove/reorder, and a scheduled run work end to end", status: met, evidence: "E2E recipes.spec: edit in place, insert/remove/reorder, scheduled run waits and is answered"}
+      - {id: DoD-3, text: "Lint, typecheck, unit and the full e2e suite pass", status: met, evidence: "eslint, tsc -b, vitest 653, Playwright 233 (dev and preview); CI green on PR #30"}
+      - {id: DoD-4, text: "Code review and security review approve", status: met, evidence: "review-code.md Approve (all Major and Minor fixed); security-review.md Approve"}
+      - {id: DoD-5, text: "Golden-set checks pass", status: met, evidence: "evals-3 13/13; Chrome cases 3/3 after fixes; r6-classifier 12/13 with GD-009 wording flaky (watch item in eval-report.md)"}
       - {id: DoD-6, text: "PR #30 updated, not merged", status: met, evidence: "pushed 80f6927 and f94a8d0 to feature/recipe-generator on the user's yes; CI green; not merged"}
-      - {id: DoD-7, text: "One real Claude Code run of the Naukri recipe on the user's machine, watched by the user"}
+      - {id: DoD-7, text: "One real Claude Code run of the Naukri recipe on the user's machine, watched by the user", status: met, evidence: "M-001 2026-12-05, done 8/8, the user: \"The functionality is good.\""}

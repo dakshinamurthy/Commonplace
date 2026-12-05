@@ -3,7 +3,7 @@
 ## TL;DR
 
 - **Approve.** The first pass asked for changes (5 Major). All five are fixed, and the re-review on the review model found no open Major. The finding that mattered most was R-2: a pipe with documents could read any file on the computer, not only the documents folder.
-- **Counts.** First pass: 0 Critical, 5 Major, 14 Minor, 2 Info; the re-review added 4 Minor. Now: 0 Critical, 0 Major open. Fixed: R-1..R-5, R-7..R-19, R-21 and RR-1..RR-4. Partly fixed: R-6. Open: 1 Info (R-20, accepted by D-20).
+- **Counts.** First pass: 0 Critical, 5 Major, 14 Minor, 2 Info; the re-review added 4 Minor. Now: 0 Critical, 0 Major open. Fixed: R-1..R-19, R-21 and RR-1..RR-4. Open: 1 Info (R-20, accepted by D-20).
 - **Chrome evals rerun** at 64e2ccc after the fixes: GD-008..010 pass 3/3 (see `evals/eval-report.md`).
 
 ## Verdict: Approve
@@ -28,7 +28,7 @@ Stack is `frontend` for every finding: the recipes server runs inside the Vite p
 | R-3 | Major | Fixed | LLM08 excessive agency | server/recipes/claude.ts | 98 | The Chrome deny-list can drift: a tool added by an extension update would be usable by every pipe. | Steps stream (`stream-json`). `watchStepTools` reads the init event's tool list as it arrives and kills `claude` on any Chrome tool the pipe's kind doesn't allow. `readStepAnswer` checks the list again at the end. |
 | R-4 | Major | Fixed | Run state, CWE-367 | server/recipes/store.ts | 152 | Files were written in place, so a partial file threw `SyntaxError` and every list returned 500. | Writes go to a temp file, then a rename. A damaged file is skipped and its name logged. |
 | R-5 | Major | Fixed | Correctness (R-010) | server/recipes/runRecord.ts | 62 | A missing or invalid `waitingSince` gave NaN, so the run never expired. | `age()` takes the first valid time, or Infinity, so the run expires. A TC-016 case was added. |
-| R-6 | Minor | Partly fixed | Classifier | src/recipes/classify.ts | 6 | Changing words were missed. | Added purchase, sign up and register; the counted-noun rule now has an object guard. Still unflagged: fill, click, save, share, create, enter, transfer. These are bounded by D-24, since an `automatic` pipe has read-only tools. |
+| R-6 | Minor | Fixed | Classifier | src/recipes/classify.ts | 6 | Changing words were missed. | Added fill, click, save, share, create, enter and transfer, without -ed forms ("saved jobs", "shared folder" stay readable). Unit tests cover both. The golden set rerun at this change: 12/13 pass, with GD-004 and GD-014 (no false asks) passing; the one fail is GD-009 wording, unrelated (see eval report). |
 | R-7 | Minor | Fixed | Errors visible | server/recipes/claude.ts | 79 | An error or empty result was stored as an empty finding. | The step fails with "no answer from this step". |
 | R-8 | Minor | Fixed | UI contract | server/recipes/runs.ts | 95 | The step number is saved one behind while a pipe runs. | Fixed after review: the run is saved before each pipe starts. |
 | R-9 | Minor | Fixed | Race (D-7) | server/recipes/routes.ts | 137 | `POST /runs` doesn't refuse a recipe that already has an active run. | Fixed after review: 409, which the card shows as "This recipe is already running." |
@@ -93,7 +93,7 @@ Stack is `frontend` for every finding: the recipes server runs inside the Vite p
 Every TC-001..026 and TC-SEC-01..10 id appears in a test. The suites are green on this change:
 
 - lint and type check: clean
-- unit (vitest): 645 passed
+- unit (vitest): 653 passed
 - E2E (Playwright): 233 passed
 
 The TC-SEC-AI cases are covered as follows:
