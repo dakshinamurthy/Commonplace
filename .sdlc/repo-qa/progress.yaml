@@ -6,7 +6,7 @@ feature:
     Add GitHub repositories the user follows to Commonplace, and ask a question that is answered from
     a chosen repo, e.g. "How does this repo handle retries?" asked of a repo the user added.
   started_at: 2026-12-05
-lane: spike
+lane: full   # was spike; kept and promoted by the user 2026-12-05. spec, design, plan, security and review describe and check the built code; build only for gaps
 branch: claude/repo-qa-spike-ade708
 stacks: [frontend]
 exposure: shared   # config.yaml leaves it unset; the user, 2026-12-05: "Leave as shared default"
@@ -68,4 +68,4 @@ decision:
   at: 2026-12-05
   said: "Keep it"
   pr: https://github.com/dakshinamurthy/Commonplace/pull/38   # pushed and opened with the user's OK ("Push and open PR"); not merged
-  promotion: offered 2026-12-05, not answered yet
+  promotion: accepted   # the user, 2026-12-05: "Let's promote this feature"
