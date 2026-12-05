@@ -232,13 +232,15 @@ flowchart LR
 
 ### T-011: Docs, full suite, verify and the watched real run
 
-- **Status**: pending
+- **Status**: in_progress
 - **What it delivers**: the feature is done by the full-lane definition of done.
 - **Acceptance criteria**:
-  - [ ] `docs/architecture.md` gets the design's Architecture Changes diff
-  - [ ] Lint, typecheck, unit and the full e2e suite pass (DoD-3)
-  - [ ] `bob-verify` smoke flow on the running app
+  - [x] `docs/architecture.md` gets the design's Architecture Changes diff
+  - [x] Lint, typecheck, unit and the full e2e suite pass (DoD-3)
+  - [x] `bob-verify` smoke flow on the running app
   - [ ] M-001 with the user (DoD-7)
 - **Stacks**: frontend · **Complexity**: S
 - **Requirements**: all (DoD) · **Test cases**: M-001
 - **Likely files**: `docs/architecture.md`
+- **Files changed**: `docs/architecture.md` (ADR 0011 on the recipes server row), `.sdlc/recipe-generator/verify/20261205T030859Z/` (new), `.sdlc/recipe-generator/tasks.md`, `.sdlc/recipe-generator/progress.yaml`
+- **Notes**: the map already had the rest of the design's diff from T-005..T-010. DoD-3: eslint, tsc -b, vitest 610/610, Playwright 231/231 on 3345e71 (only docs changed since). Verify run 20261205T030859Z: app up and an 8-step smoke walk with real Claude Code green; the CI gate waits on pushing to PR #30. M-001 waits for the user.

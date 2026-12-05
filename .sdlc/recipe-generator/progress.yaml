@@ -90,7 +90,7 @@ phases:
       T-008: {status: done, commit: 11f6767}
       T-009: {status: done, commit: aeaae12}
       T-010: {status: done, commit: c890b49}
-      T-011: {status: pending}
+      T-011: {status: in_progress}   # M-001 with the user still to do
 definition_of_done:   # the whole feature (spike lane: one DoD, for keep or throw)
   set_by: user
   set_at: 2026-12-04
@@ -98,6 +98,10 @@ definition_of_done:   # the whole feature (spike lane: one DoD, for keep or thro
   said: "This looks fine"
   items:
     - {id: DoD-1, text: "I can turn the Naukri screenshot into a pipeline, save it as a widget, press Run, approve the asking steps, and see the result on the widget card, on my own machine, with nothing typed into code or password fields."}
+verify:
+  last_run: 20261205T030859Z
+  gates: {ci: not_run_unpushed, app_up: green, smoke: green}
+  report: .sdlc/recipe-generator/verify/20261205T030859Z/report.md
 autonomy:
   mode: moderate
 autonomy_log:
