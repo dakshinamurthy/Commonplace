@@ -94,4 +94,34 @@ phases:
       - "GD-001 and GD-002 reference outputs approved"
     result: "completeness 100/110; justification Adequate 16/25; 13 P0 + 2 P1 requirements; 3 intentional changes; 9 golden cases (2 happy, 2 edge, 2 negative, 2 adversarial, 1 regression); 5 security callouts for security"
   design:
-    status: pending   # waits for the user's definition of done
+    status: in_progress
+    started_at: 2026-12-05
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-05
+      waived: false
+      said: "Read the code and documentation, chunk it and store it in duckdb. At no point are u running the code from this repo."
+      items:
+        - {id: DoD-1, text: "The followed repo's code and documentation are read, chunked and stored in DuckDB", check: agent}
+        - {id: DoD-2, text: "At no point is code from the followed repo run (no install, build, script, hook or import of it)", check: agent}
+    decisions:   # the user, 2026-12-05, answering design's first questions
+      - {id: D-1, decision: "Claude answers from retrieved chunks only, run with --tools \"\": it reads no files"}
+      - {id: D-2, decision: "chunks live in their own DuckDB file under ~/.commonplace/repos, not the notes store"}
+      - {id: D-3, decision: "chunks are found with DuckDB full-text search (fts extension, BM25)"}
+      - {id: D-4, decision: "code is chunked by AST (functions, classes), docs by headings", said: "code using asst, docs by headings."}
+    upstream_impact: "D-1 changes how R-007/R-008 are met, the AI surface (agent -> RAG), prompt.md and GD-007/GD-009; proposed as spec diffs at the end of design"
+    grill:
+      frontier_empty: true
+      answers: ["From chunks only, no tools", "Own file in ~/.commonplace/repos", "DuckDB full-text search", "Allow; fail clearly offline", "tree-sitter, many languages", "Top 8 + what they call", "In the background", "JS, TS/TSX, Python, Go, Rust, Java", "Keep the check after cloning", "Say so, don't call Claude", "A chunk Claude was given", "Text <= 1 MB, skip generated", "Mark failed, Refresh retries", "In <UNTRUSTED_REPO>, tags stripped", "Allow repos server -> recipes runner"]
+    result:
+      design: .sdlc/repo-qa/technical-design.md
+      decisions: 17
+      open_questions: [Q-1 grammar install scripts (security), Q-2 fts install on CI (build)]
+      golden_data: {cases: 18, added: [GD-010..GD-018], locked: [GD-003], rewritten: [GD-006, GD-007, GD-008, GD-009], tbd_left: 0}
+      spec_diffs_proposed: .sdlc/repo-qa/design-spec-diffs.md
+      stacks_in_scope: [frontend]
+      adrs_after_approval: ["0012 repo index in its own DuckDB file with fts", "0013 repo answers from retrieved chunks with no tools"]
+    dod_check:
+      - {id: DoD-1, result: met_in_design, evidence: "technical-design.md D-2..D-4, D-6, D-12; data model chunk/chunk_call; GD-011..GD-013"}
+      - {id: DoD-2, result: met_in_design, evidence: "D-1 no tools; Security table 'Never running repo code'; GD-014 marker test"}
+    approval: pending
