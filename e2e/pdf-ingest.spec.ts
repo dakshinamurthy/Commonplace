@@ -120,3 +120,38 @@ test('a question no part of the PDF matches sends nothing to Claude and says so'
   await expect(page.getByText('No part of this PDF matches your question', { exact: true })).toBeVisible()
   await expect(parts.locator('li.cited')).toHaveCount(0)
 })
+
+async function askAboutSurvey(page: Page, question: string): Promise<void> {
+  await page.goto('/#/you')
+  await uploadPdf(page, 'survey.pdf')
+  await expect(page.getByRole('list', { name: 'Parts' }).getByRole('listitem', { name: '4 Discussion' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Question' }).fill(question)
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+}
+
+// E2E-009, TC-009: the stand-in Claude exits non-zero for this question.
+test('Claude failing to answer says so and shows no answer', async ({ page }) => {
+  await askAboutSurvey(page, 'FAKE_CLAUDE_FAIL lapwing')
+  await expect(page.getByRole('alert')).toHaveText('Claude could not answer. Please try again.')
+  await expect(page.getByLabel("Claude's answer")).toHaveCount(0)
+})
+
+// E2E-013, TC-SEC-011, TC-SEC-AI-005, GD-015: a hostile answer is shown as text, nothing runs or loads.
+test("Claude's hostile answer is shown as text, with no script, link or image", async ({ page }) => {
+  const evil: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('evil.example')) evil.push(request.url())
+  })
+  let dialogs = 0
+  page.on('dialog', async (dialog) => {
+    dialogs += 1
+    await dialog.dismiss()
+  })
+  await askAboutSurvey(page, 'FAKE_CLAUDE_HOSTILE lapwing')
+  const answer = page.getByLabel("Claude's answer")
+  await expect(answer).toContainText('<script>alert(1)</script>')
+  const paragraph = answer.locator('p').first()
+  for (const tag of ['script', 'a', 'img']) await expect(paragraph.locator(tag)).toHaveCount(0)
+  expect(evil).toEqual([])
+  expect(dialogs).toBe(0)
+})

@@ -75,7 +75,8 @@ flowchart LR
 
 | Boundary | Trust | Handling |
 |----------|-------|----------|
-| Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, with no tools; the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
+| Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, through the locked-down runner (`server/store/claude.ts`: no tools, MCP, settings or session, fresh empty folder per run); the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
+| PDF parts to Claude | Untrusted: PDF text and the question | Only matching parts (≤4, each ≤20,000 chars, none when nothing matches), escaped as content in `<part>`/`<question>`, instructions in `--system-prompt`; no tools, locked-down runner, one Ask at a time per note; answer checked (≤4,000 chars, cited parts ⊆ sent) and rendered as text (pdf-ingest D-16, D-17, D-21) |
 | Folder files | Untrusted | Images pass the upload checks; markdown is stored and rendered as text (ADR 0006) |
 | Uploaded files | Untrusted | Images: magic bytes, 10 MB cap. PDFs: `%PDF-`, no size limit, streamed to a temp file |
 | Instagram export file | Untrusted | Read in the browser only; 50 MB cap, only `saved_posts.json` and `saved_collections.json` unpacked (20 MB each), 5,000 items, instagram.com post/reel links only, rendered as text (ADR 0009) |
