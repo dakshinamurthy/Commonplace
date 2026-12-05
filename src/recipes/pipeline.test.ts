@@ -64,6 +64,23 @@ describe('TC-003 classifyKinds', () => {
     }
   })
 
+  // T-004 eval (GD-002): "with their comment counts" made a read-only search ask first.
+  it('a changing word naming another thing, like "comment counts" or "order number", does not count', () => {
+    for (const does of [
+      'Look up Hacker News posts about AI from the past 7 days, with their comment counts and links.',
+      'Notes the order number.', 'Reads the post titles.', 'Lists the email threads.', 'Reads your order history.', 'Checks the booking status.',
+    ]) {
+      expect(kinds(withSteps(pipe('search', does)))).toEqual([['automatic', undefined]])
+    }
+  })
+
+  it('still asks when the word is the action, or the thing being written somewhere', () => {
+    expect(kinds(withSteps(pipe('write', 'Write a comment in the comment box.')))).toEqual([['asks', 'comment']])
+    expect(kinds(withSteps(pipe('fill', 'Type it into the email field.')))).toEqual([['asks', 'email']])
+    expect(kinds(withSteps(pipe('share', 'Create a post on LinkedIn.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('draft', 'Write a short LinkedIn post.')))).toEqual([['asks', 'post']]) // can't tell a draft from posting
+  })
+
   it('never lowers a kind and leaves you-pipes alone', () => {
     expect(kinds(withSteps(pipe('read', 'Reads the ads.', 'asks'), pipe('verify', 'You confirm your email.', 'you')))).toEqual([['asks', undefined], ['you', undefined]])
   })

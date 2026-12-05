@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Stands in for the `claude` CLI in tests (COMMONPLACE_CLAUDE), so no test spends a real run. It
 // serves two callers:
-// - the store's title-and-tag suggestion (server/store/suggest.ts), which passes `--tools ''` and
-//   the screenshot's text on stdin: the title is the text's first line, with fixed tags. A text
-//   containing FAKE_CLAUDE_FAIL exits non-zero, so tests can see a failed suggestion;
-// - recipes (server/recipes/), which pass the prompt in `-p`: asked for a pipeline (--json-schema)
-//   it answers the Naukri recipe; asked to run a step, it answers what that step found.
+// - the store's title-and-tag suggestion (server/store/suggest.ts), which passes the screenshot's
+//   text on stdin: the title is the text's first line, with fixed tags. A text containing
+//   FAKE_CLAUDE_FAIL exits non-zero, so tests can see a failed suggestion;
+// - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
+//   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found.
+// Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
 const args = process.argv.slice(2)
 
-if (args.includes('--tools')) answerSuggestion()
-else answerRecipe()
+if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
+else answerSuggestion()
 
 function answerSuggestion() {
   let input = ''

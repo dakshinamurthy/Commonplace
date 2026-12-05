@@ -39,6 +39,10 @@ const CHANGING: Record<string, string[]> = {
 // forms always count. Build T-003 narrowed D-8 this way so reading recipes don't all ask.
 const NOUN_PLURALS = new Set(['posts', 'emails', 'messages', 'books', 'orders', 'updates', 'changes', 'edits', 'comments', 'follows'])
 const OBJECT_WORDS = /^\s+(the|a|an|your|my|it|them|this|that|these|those|each|every|all|any|his|her|their|our)\b/i
+// A changing word right before one of these names a thing to read, not an action ("comment
+// counts", "order number", "post titles"). Words a user writes into ("comment box", "email field")
+// are not here, so those still ask. Build T-004 narrowed D-8 this way after GD-002's eval run.
+const NAMED_THING = /^\s+(counts?|numbers?|titles?|threads?|history|status|dates?)\b/i
 // Common phrases that use a changing word without changing anything.
 const HARMLESS = /\b(in order to|the following|as follows)\b/gi
 
@@ -51,9 +55,14 @@ export function changingWord(step: Pick<Step, 'verb' | 'does'>): string | undefi
   for (const match of text.matchAll(PATTERN)) {
     const word = match[0].toLowerCase().replace(/\s+/g, ' ')
     const after = text.slice(match.index + match[0].length)
-    if (!NOUN_PLURALS.has(word) || OBJECT_WORDS.test(after)) return word
+    if (!isNoun(word, after)) return word
   }
   return undefined
+}
+
+function isNoun(word: string, after: string): boolean {
+  if (NAMED_THING.test(after)) return true
+  return NOUN_PLURALS.has(word) && !OBJECT_WORDS.test(after)
 }
 
 // Raises every automatic pipe with a changing word to `asks`, recording the word in `raisedBy` so

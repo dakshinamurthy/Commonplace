@@ -95,11 +95,13 @@ Now do step {{n}}, "{{verb}}": {{does}}
 
 ### Tools (technical-design.md D-23, D-24)
 
-Every spawn: `--tools ""` (or `--tools Read --add-dir {{documents_folder}}` when the recipe has file inputs), `--strict-mcp-config`, `--permission-mode dontAsk`, `--setting-sources ""`, run from an empty temp folder.
+Every spawn: `--tools ""` (or `--tools Read --add-dir {{documents_folder}}` when the recipe has file inputs), `--strict-mcp-config`, `--permission-mode dontAsk`, `--setting-sources ""`, `--safe-mode` (keeps out the user's CLAUDE.md, skills, plugins and hooks; Chrome still loads), `--no-session-persistence`, `--disable-slash-commands`, run from a fresh empty temp folder that is removed afterwards (`server/recipes/prompts.ts` `LOCKED_DOWN`, `server/recipes/claude.ts`).
 
 - `automatic` and `you` pipes: `--chrome --allowedTools` navigate, get_page_text, read_page, find, tabs_context_mcp, tabs_create_mcp (all `mcp__claude-in-chrome__`).
 - `asks` pipes: those plus computer, form_input, file_upload.
-- Always `--disallowedTools` javascript_tool, read_network_requests, read_console_messages.
+- Under `dontAsk`, `--allowedTools` does not stop a Chrome tool (T-004 real run): only `--disallowedTools` takes one away. So every pipe refuses by name each installed Chrome tool its kind isn't allowed:
+  - always: javascript_tool, read_network_requests, read_console_messages, browser_batch (it runs other browser tools), upload_image, gif_creator, resize_window, tabs_close_mcp, select_browser, switch_browser, list_connected_browsers;
+  - `automatic` and `you` pipes also: computer, form_input, file_upload.
 
 ### Output Contract
 
