@@ -51,4 +51,9 @@ dod_check:
   - {id: DoD-2, met: true, evidence: "parts show '2 Methods › 2.1 Sites' etc. in the app and in e2e"}
   - {id: DoD-3, met: true, evidence: "the table renders as an HTML table (cells as text) in both parts it spans, header row repeated; e2e checks the column headers and the Lapwing row"}
 evidence: "DoD 1-3 met: real Docling run in the app plus 4 smoke tests pass; user to try it"
-outcome: pending  # keep or throw, the user's call
+outcome:
+  decision: kept
+  by: user
+  said: "Keep it"
+  at: 2026-12-05
+  merge: pending  # push, PR and merge each need the user's OK
