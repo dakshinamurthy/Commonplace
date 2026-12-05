@@ -99,6 +99,13 @@ definition_of_done:   # the whole feature (spike lane: one DoD, for keep or thro
   said: "This looks fine"
   items:
     - {id: DoD-1, text: "I can turn the Naukri screenshot into a pipeline, save it as a widget, press Run, approve the asking steps, and see the result on the widget card, on my own machine, with nothing typed into code or password fields."}
+  evals:
+    status: in_progress
+    started_at: 2026-12-05
+    plan: evals/eval-plan.md   # deterministic only, no judge; all cases dev; real runs are the holdout
+    golden_set: "13 cases, approved by the user 2026-12-05; GD-012, GD-013 added"
+    runs: [evals-1 (9/12 ran; 2 check bugs, GD-012 real miss), evals-2-refusal (9/9 generation cases)]
+    open: ["keep the trial refusal rule in prompt.md (GD-012)?", "classifier raises 'post' used as a noun (GD-002 Read, Draft)"]
 verify:
   last_run: 20261205T030859Z
   gates: {ci: not_run_unpushed, app_up: green, smoke: green}
@@ -119,6 +126,7 @@ autonomy_log:
   - {gate: "approve T-007", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["5/5 criteria met (tasks.md T-007)", "lint, types, 610 unit, full E2E 231 green", "one real launchd fire 2026-12-05 08:35 IST: run done, trigger schedule, log ids and status only"], commit: 3345e71}
   - {gate: "M-001 watched real run (DoD-7)", by: user, decision: approve, at: 2026-12-05, said: "The functionality is good.", change_requested: "blocking dialog for a missing resume (built in T-011)"}
   - {gate: "approve T-011", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["4/4 criteria met (tasks.md T-011)", "lint, types, 610 unit, full E2E 231 green after the resume modal", "verify: app up and 8-step real smoke green; CI gate waits on pushing to PR #30"], commit: 707d7ce}
+  - {gate: "eval plan Q1-Q4 (criteria, thresholds, splits, golden corrections, repeats rule)", by: user, decision: approve, at: 2026-12-05, said: "Yes to all"}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"

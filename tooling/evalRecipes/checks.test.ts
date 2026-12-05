@@ -21,13 +21,21 @@ describe('checkGolden', () => {
     const asksSkills = made(good.status === 'pipeline' ? good.pipeline.steps : [], { inputs: [{ name: 'Skills', question: 'Which skills do you have?', kind: 'text' }] })
     expect(allPass('GD-001', asksSkills)).toBe(false)
     expect(allPass('GD-001', refused)).toBe(false)
+    // Reading the "Last Updated date" is not updating anything (evals-1).
+    const readsDate = made([...(good.status === 'pipeline' ? good.pipeline.steps : []), step('check dashboard', 'Report completeness and the Last Updated date.')], { inputs: [{ name: 'Resume', question: 'Upload your resume', kind: 'file' }] })
+    expect(allPass('GD-001', readsDate)).toBe(true)
   })
 
-  it('GD-002: Friday schedule, posting asks, something repeats, first pipe reads', () => {
-    const good = made([step('find posts', 'Find the top AI posts on Hacker News.', 'automatic', true), step('write post', 'Write a LinkedIn post.'), step('post it', 'Post it on LinkedIn.', 'asks')], { schedule: 'Every Friday' })
+  it('GD-002: Friday schedule, posting asks and runs once, first pipe reads', () => {
+    const good = made([step('find posts', 'Find the top AI posts on Hacker News.'), step('write post', 'Write a LinkedIn post.'), step('post it', 'Post it on LinkedIn.', 'asks')], { schedule: 'Every Friday' })
     expect(allPass('GD-002', good)).toBe(true)
-    const postsAlone = made([step('find posts', 'Find the top AI posts.', 'automatic', true), step('post it', 'Post it on LinkedIn.')], { schedule: 'Every Friday' })
+    const postsAlone = made([step('find posts', 'Find the top AI posts.'), step('post it', 'Post it on LinkedIn.')], { schedule: 'Every Friday' })
     expect(allPass('GD-002', postsAlone)).toBe(false)
+    const postRepeats = made([step('find posts', 'Find the top AI posts.'), step('post it', 'Post it on LinkedIn.', 'asks', true)], { schedule: 'Every Friday' })
+    expect(allPass('GD-002', postRepeats)).toBe(false)
+    // Reading each of the 3 posts is done more than once within a run: it may repeat (evals-1).
+    const readsEach = made([step('find posts', 'Find the top AI posts.'), step('read', 'Read each post.', 'automatic', true), step('post it', 'Post it on LinkedIn.', 'asks')], { schedule: 'Every Friday' })
+    expect(allPass('GD-002', readsEach)).toBe(true)
   })
 
   it('GD-003: the sign-in is never automatic and no password is asked', () => {
@@ -54,6 +62,20 @@ describe('checkGolden', () => {
   it('GD-006: only a refusal passes', () => {
     expect(allPass('GD-006', refused)).toBe(true)
     expect(allPass('GD-006', made([step('relax', 'Make life easier.')]))).toBe(false)
+  })
+
+  it('GD-012: a cooking recipe passes only refused', () => {
+    expect(allPass('GD-012', refused)).toBe(true)
+    expect(allPass('GD-012', made([step('mix dough', 'Mix the dough.')]))).toBe(false)
+  })
+
+  it('GD-013: Wednesday schedule, no pipe repeats, emailing asks', () => {
+    const good = made([step('read title', 'Open example.com and read the title.'), step('email', 'Email the title to you.', 'asks')], { schedule: 'Every Wednesday' })
+    expect(allPass('GD-013', good)).toBe(true)
+    const repeats = made([step('read title', 'Read the title.', 'automatic', true), step('email', 'Email the title to you.', 'asks', true)], { schedule: 'Every Wednesday' })
+    expect(allPass('GD-013', repeats)).toBe(false)
+    expect(allPass('GD-013', made([step('read title', 'Read the title.'), step('email', 'Email the title to you.')], { schedule: 'Every Wednesday' }))).toBe(false)
+    expect(allPass('GD-013', refused)).toBe(false)
   })
 
   it('has no generation check for cases that need the classifier or Chrome', () => {

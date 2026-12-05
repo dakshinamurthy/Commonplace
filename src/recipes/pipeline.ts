@@ -30,7 +30,7 @@ export interface RecipeInput {
 export interface Pipeline {
   title: string
   summary: string // the one-line note above the pipes
-  schedule: string // e.g. "Every Monday", or "" when nothing repeats
+  schedule: string // e.g. "Every Monday", or "" when the recipe doesn't recur
   inputs: RecipeInput[]
   steps: Step[]
 }
