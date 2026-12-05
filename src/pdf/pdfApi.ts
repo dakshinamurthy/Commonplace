@@ -1,5 +1,4 @@
-import { idPath, store } from '../notes/api'
-import type { PdfStatus } from '../notes'
+import { idPath, store, type PdfStatus } from '../notes'
 
 // The store's PDF routes (server/pdf). A PDF is sent as its own bytes, not JSON: there is no size
 // limit (the user's choice), and base64 inside JSON would make a large one a third larger again.

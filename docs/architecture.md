@@ -18,18 +18,22 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
 | recipes | `src/recipes/` | A recipe's pipeline (steps, inputs, runs) as data, and the calls to `/api/recipes` | — |
 | recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta, and `scheduled.ts`, the entry launchd starts for a scheduled run with Commonplace closed (it runs to the first asking pipe and exits): turns steps or a screenshot into a pipeline and runs its pipes through the local `claude` CLI, each locked down to its kind's browser tools, and pauses a run on disk at an asking pipe until Allow once resumes it in any process; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010, 0011 |
+| pdf | `src/pdf/` | Upload, read, ask, part blocks: a PDF note's converted parts and questions about them, through the store's PDF routes | 0012 |
+| pdf server | `server/pdf/` | Docling runner, conversion queue, PDF notes, Ask Claude | 0012 |
 | store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; asks the local `claude` CLI for a screenshot's title and tags (`suggest.ts`) | 0008 |
 
 ## Allowed dependencies
 
 | From | May use |
 |------|---------|
-| ui | capture, folder, notes, search, related, recipes |
+| ui | capture, folder, notes, pdf, search, related, recipes |
 | capture | ocr, notes, pagemeta |
-| folder | capture (URL finding, image checks, OCR), notes |
+| folder | capture (URL finding, image checks, OCR), notes, pdf |
+| pdf | notes (through its index) |
 | search, related | notes (types and read functions) |
 | notes, ocr, pagemeta | nothing in `src/` (notes calls the store server over `/api/store`) |
-| store server | nothing in `src/` |
+| store server | pdf server; nothing in `src/` |
+| pdf server | store server (`database`, `notesStore`, `claude`, `requestError`); nothing in `src/` |
 | recipes | nothing in `src/` (calls the recipes server over `/api/recipes`) |
 | recipes server | `src/recipes/` (pipeline types and parsing only); nothing else in `src/`, and not the store server |
 
@@ -43,6 +47,8 @@ flowchart LR
     UI --> CAP[capture] --> OCR[ocr]
     CAP --> N[notes] --> ST[store server] --> DB[(DuckDB)]
     UI --> N
+    UI --> P[pdf] --> N
+    ST --> PS[pdf server]
     UI --> S[search] --> N
     UI --> R[related] --> N
 ```
@@ -57,6 +63,7 @@ flowchart LR
 | DuckDB `note`, `note_url`, `note_tag`, `url`, `tag` | Kept notes, their URLs and tags | store server, for notes |
 | DuckDB `note_link` | Note-to-note links (backlinks derived) | store server, for notes |
 | DuckDB `attachment` | Original images | store server, for capture and notes |
+| DuckDB `pdf_document` | A PDF note's file name, status, page count and converted parts | pdf server, for pdf |
 | DuckDB `meta` | When the browser import ran | store server |
 | DuckDB `folder_file` | Every folder file already read, with the draft or note it became, so Sync never reads it twice; kept by Delete all | store server, for folder |
 | IndexedDB `commonplace-folder` | The chosen folder's handle (a pointer, not note data) | folder |
@@ -70,7 +77,7 @@ flowchart LR
 |----------|-------|----------|
 | Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, with no tools; the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
 | Folder files | Untrusted | Images pass the upload checks; markdown is stored and rendered as text (ADR 0006) |
-| Uploaded files | Untrusted | Magic-byte type check, 10 MB cap |
+| Uploaded files | Untrusted | Images: magic bytes, 10 MB cap. PDFs: `%PDF-`, no size limit, streamed to a temp file |
 | Instagram export file | Untrusted | Read in the browser only; 50 MB cap, only `saved_posts.json` and `saved_collections.json` unpacked (20 MB each), 5,000 items, instagram.com post/reel links only, rendered as text (ADR 0009) |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
 | Store server | Local only: Host must be localhost, writes must be JSON | 127.0.0.1 only (ADR 0008) |

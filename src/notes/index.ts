@@ -1,4 +1,6 @@
 // The public face of `notes`: everything outside this folder imports from here, never from its files.
+// `store` and `idPath` are shared with `pdf`, which calls its own store routes (design D-12).
+export { idPath, store } from './api'
 export { deleteAllData } from './deleteAll'
 export { importFromBrowserOnce } from './importFromBrowser'
 export { deleteNote } from './deleteNote'

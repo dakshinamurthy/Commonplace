@@ -38,7 +38,7 @@ graph LR
 
 | ID | Title | Blocked by | Complexity | Stacks | Status |
 |----|-------|-----------|-----------|--------|--------|
-| T-001 | `pdf` reaches `notes` through its index; the architecture map names the PDF modules (prefactor) | None | S | frontend | pending |
+| T-001 | `pdf` reaches `notes` through its index; the architecture map names the PDF modules (prefactor) | None | S | frontend | done |
 | T-002 | Ask sends nothing when no part matches, ignores stop words, and says how many parts it sent | None | M | frontend | pending |
 | T-003 | Parts reach Claude escaped, through one locked-down runner, one Ask at a time | T-002 | M | frontend | pending |
 | T-004 | Only the app's own page can use the store | None | S | frontend | pending |
@@ -64,7 +64,7 @@ Regression gates for every task: TC-001, TC-002, TC-006 (Playwright), TC-012..TC
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None (can start immediately) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks** | frontend |
 | **Test Cases** | TC-043 |
@@ -75,9 +75,9 @@ Regression gates for every task: TC-001, TC-002, TC-006 (Playwright), TC-012..TC
 No behaviour change. `src/pdf/pdfApi.ts` stops importing `../notes/api` (the code today, line 1) and uses `store` and `idPath` from `src/notes/index.ts`, the project's rule. The architecture map gains the two PDF modules so later tasks add their boundary rows to a map that already knows them.
 
 **Acceptance Criteria:**
-- [ ] `src/notes/index.ts` exports `store` and `idPath`; `src/pdf/pdfApi.ts` imports both and `PdfStatus` from `../notes` only (TC-043 fails on any `../notes/<file>` import in `src/pdf/`).
-- [ ] `docs/architecture.md`: Modules rows `pdf` (`src/pdf/`: upload, read, ask, part blocks) and **pdf server** (`server/pdf/`: Docling runner, conversion queue, PDF notes, Ask Claude); Allowed dependencies: `ui` and `folder` may use `pdf`, `pdf` uses `notes`, store server uses pdf server, pdf server uses store server (`database`, `notesStore`, `claude`, `requestError`) and nothing in `src/`; Data stores row `pdf_document`; Uploaded files row adds "PDFs: `%PDF-`, no size limit, streamed to a temp file"; the data-flow diagram shows `pdf`.
-- [ ] Every Existing case passes unchanged (behaviour unchanged).
+- [x] `src/notes/index.ts` exports `store` and `idPath`; `src/pdf/pdfApi.ts` imports both and `PdfStatus` from `../notes` only (TC-043 fails on any `../notes/<file>` import in `src/pdf/`).
+- [x] `docs/architecture.md`: Modules rows `pdf` (`src/pdf/`: upload, read, ask, part blocks) and **pdf server** (`server/pdf/`: Docling runner, conversion queue, PDF notes, Ask Claude); Allowed dependencies: `ui` and `folder` may use `pdf`, `pdf` uses `notes`, store server uses pdf server, pdf server uses store server (`database`, `notesStore`, `claude`, `requestError`) and nothing in `src/`; Data stores row `pdf_document`; Uploaded files row adds "PDFs: `%PDF-`, no size limit, streamed to a temp file"; the data-flow diagram shows `pdf`.
+- [x] Every Existing case passes unchanged (behaviour unchanged).
 
 **Likely files:**
 - `src/notes/index.ts` - two exports
@@ -88,6 +88,8 @@ No behaviour change. `src/pdf/pdfApi.ts` stops importing `../notes/api` (the cod
 **Files changed:** *(filled in by the implement phase)*
 
 ---
+
+**Files changed:** `src/pdf/pdfApi.ts`, `src/notes/index.ts`, `src/pdf/boundary.test.ts` (new), `docs/architecture.md`, `.sdlc/pdf-ingest/tasks.md`
 
 ### T-002: Ask sends nothing when no part matches, ignores stop words, and says how many parts it sent
 
