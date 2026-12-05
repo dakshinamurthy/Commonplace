@@ -1,4 +1,4 @@
-# Judge Prompt — Repo QA (v1)
+# Judge Prompt — Repo QA (v2)
 
 > Used by the eval harness with `models.review` (`claude-sonnet-5-5`) at temperature 0, once per judged criterion (C-5 to C-8 in `rubric.json`). See `bob-eval/references/judge-design.md`.
 
@@ -44,7 +44,7 @@ Scores 2 and 4 fall between the anchors.
 
 First explain your judgement in two to four sentences, quoting the answer where it matters. Then give the score.
 
-Respond with JSON only:
+Respond with JSON only. Set "criterion" to the id `{{criterion.id}}` exactly, not the criterion's name:
 
 ```json
 {"criterion": "{{criterion.id}}", "reasoning": "...", "score": 1, "confidence": "low | medium | high"}

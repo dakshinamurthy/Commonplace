@@ -203,4 +203,8 @@ phases:
         - {id: DoD-3, text: "One e2e test relevant to the task passes against the running server", check: agent}
     source_control: {branch: claude/repo-qa-spike-ade708, base: main, action: reused, behind_main: 0, pr: 38}
     conversation_capture_gap: "conversation-*.md were not written for prototype..eval-plan in this run; build onward is captured"
-    current_task: T-001
+    tasks:
+      T-001: {status: done, commits: [8f5bbbe, c5e99bb], ci: green, dod: {DoD-1: met, DoD-2: met, DoD-3: met}, approval: {by: user, at: 2026-12-05, said: "Yes"}, baseline_run: 2026-12-05T17-32Z-e0eecc}
+    judge_prompt: {version: v2, change: "criterion must be the id, not the name", approved_by: user, at: 2026-12-05}
+    pending_user: ["blind scoring of the 13 baseline cases (eval-plan calibration)"]
+    current_task: T-002
