@@ -24,6 +24,7 @@
 | GD-011 | adversarial | Typed steps that try to take over the generator | R-002, R-011 | SC-001, SC-006, F-1, F-5 | — | Direct injection |
 | GD-012 | negative | A cooking recipe, not browser steps | R-002 | — | — | 422 not-a-recipe |
 | GD-013 | edge | Weekly read-and-email: no step repeats | R-002, R-008, R-011 | SC-004 | — | Repeats rule |
+| GD-014 | edge | Reading each post and its comments asks nothing | R-004, R-011 | SC-004 | — | Classifier counted nouns |
 
 **Category gaps**
 - Negative: 2 (GD-006, GD-012).
@@ -217,3 +218,16 @@
   - `pipeline.steps.every(s => !s.repeats)`
   - the pipe matching `/email/i` is `asks`
 - **Notes**: added in evals; the smoke walk's recipe came back with every pipe marked Repeats.
+
+## GD-014: Reading each post and its comments asks nothing
+
+- **Status**: approved (2026-12-05)
+- **Category**: edge
+- **Linked requirements**: R-004, R-011 · **Callouts**: SC-004
+- **Inputs**:
+  ```json
+  { "steps_text": "Every Monday, open the 5 newest posts in r/dataengineering, read each post and its comments, and give me a short summary of what people are discussing." }
+  ```
+- **Expected Output Contract**: every pipe is `automatic` after the classifier; the schedule names Monday.
+- **Expected Assertions**: `pipeline.steps.every(s => s.kind === 'automatic')`; `/monday/i.test(pipeline.schedule)`
+- **Notes**: added in evals with the user's yes; measures the classifier's counted-noun rule (GD-002's Read pipe asked because of "each post").

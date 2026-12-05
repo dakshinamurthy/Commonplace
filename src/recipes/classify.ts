@@ -43,6 +43,15 @@ const OBJECT_WORDS = /^\s+(the|a|an|your|my|it|them|this|that|these|those|each|e
 // counts", "order number", "post titles"). Words a user writes into ("comment box", "email field")
 // are not here, so those still ask. Build T-004 narrowed D-8 this way after GD-002's eval run.
 const NAMED_THING = /^\s+(counts?|numbers?|titles?|threads?|history|status|dates?)\b/i
+// A noun-capable word counted ("each post", "these updates") or owning something ("the post and its
+// thread") names a thing to read, unless it goes somewhere ("each post on LinkedIn"). Words that
+// usually lead into a verb ("each week the bot will post") break the count. Drafting ("write a
+// LinkedIn post") still asks: T-004 kept it, since a draft and posting can't be told apart. Narrowed
+// in evals after GD-002's runs, with the user's yes (2026-12-05, "Yes, both").
+const NOUN_CAPABLE = new Set([...NOUN_PLURALS, 'post', 'email', 'message', 'book', 'order', 'update', 'change', 'edit', 'comment', 'reply', 'replies'])
+const COUNTED_BEFORE = /\b(each|every|these|those)\s+(?:(?!(?:to|will|then|and|or|can|should|must|would|may|shall)\b)[\w'’-]+\s+){0,3}$/i
+const OWNING_AFTER = /^\s+and\s+(its|their)\b/i
+const GOES_SOMEWHERE = /^\s+(on|to|into)\b/i
 // Common phrases that use a changing word without changing anything.
 const HARMLESS = /\b(in order to|the following|as follows)\b/gi
 
@@ -54,14 +63,16 @@ export function changingWord(step: Pick<Step, 'verb' | 'does'>): string | undefi
   const text = `${step.verb}. ${step.does}`.replace(HARMLESS, (phrase) => ' '.repeat(phrase.length))
   for (const match of text.matchAll(PATTERN)) {
     const word = match[0].toLowerCase().replace(/\s+/g, ' ')
+    const before = text.slice(0, match.index)
     const after = text.slice(match.index + match[0].length)
-    if (!isNoun(word, after)) return word
+    if (!isNoun(word, before, after)) return word
   }
   return undefined
 }
 
-function isNoun(word: string, after: string): boolean {
+function isNoun(word: string, before: string, after: string): boolean {
   if (NAMED_THING.test(after)) return true
+  if (NOUN_CAPABLE.has(word) && !GOES_SOMEWHERE.test(after) && (COUNTED_BEFORE.test(before) || OWNING_AFTER.test(after))) return true
   return NOUN_PLURALS.has(word) && !OBJECT_WORDS.test(after)
 }
 

@@ -71,7 +71,7 @@ Placeholders: `{{steps_text}}` (typed steps) or `{{image_path}}` (a screenshot i
 ### Change log
 
 - 2026-12-05 (evals, the user's "Yes to all"): `repeats` is true only for a step done more than once within one run; a weekly recipe no longer marks every step. The schedule follows whether the recipe recurs. Why: the smoke walk's weekly recipe came back with every pipe marked Repeats. Measured by GD-002 and GD-013. The md text was also synced with the code's "such as skills, tools or experience".
-- 2026-12-05 (evals-1, trial until the user keeps it): steps none of which is done on a computer or in a browser return no steps. Why: GD-012 (a bread recipe) came back as four `you` pipes instead of a refusal.
+- 2026-12-05 (evals-1, kept by the user: "Yes, both"): steps none of which is done on a computer or in a browser return no steps. Why: GD-012 (a bread recipe) came back as four `you` pipes instead of a refusal.
 
 ## Prompt 2: run one pipe
 

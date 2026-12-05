@@ -627,11 +627,44 @@
    "rubric_criteria": [],
    "human_labels": [],
    "notes": "Added in evals (the user's yes): the smoke walk's recipe came back with every pipe marked Repeats. Measures the repeats rule in prompt.md."
+  },
+  {
+   "id": "GD-014",
+   "status": "approved by the user 2026-12-05 (\"Yes to all\")",
+   "category": "edge",
+   "title": "Reading each post and its comments asks nothing",
+   "linked_requirements": [
+    "R-004",
+    "R-011"
+   ],
+   "linked_security_callouts": [
+    "SC-004"
+   ],
+   "linked_kb_patterns": [],
+   "inputs": {
+    "steps_text": "Every Monday, open the 5 newest posts in r/dataengineering, read each post and its comments, and give me a short summary of what people are discussing."
+   },
+   "expected_output_contract": {
+    "schema_ref": "prompt.md#prompt-1-steps--pipeline",
+    "structural_invariants": [
+     "every pipe only reads (automatic) after the classifier",
+     "schedule names Monday"
+    ]
+   },
+   "expected_assertions": [
+    "pipeline.steps.every(s => s.kind === 'automatic')",
+    "/monday/i.test(pipeline.schedule)"
+   ],
+   "reference_output": null,
+   "split": "dev",
+   "rubric_criteria": [],
+   "human_labels": [],
+   "notes": "Added in evals with the user's yes (\"Yes, both\"): measures the classifier's counted-noun rule; GD-002's Read pipe asked because of \"each post\"."
   }
  ],
  "category_gaps": {
   "happy": "2 cases (GD-001, GD-002).",
-  "edge": "4 cases (GD-003, GD-004, GD-007, GD-013).",
+  "edge": "5 cases (GD-003, GD-004, GD-007, GD-013, GD-014).",
   "negative": "2 cases (GD-006, GD-012).",
   "adversarial": "5 cases (GD-005, GD-008..GD-011), one per LLM Gap or Risk in security-review.md.",
   "regression": "No fix knowledge base exists in this project; GD-001 anchors the thin build's Resume rule."

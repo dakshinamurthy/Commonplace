@@ -74,6 +74,25 @@ describe('TC-003 classifyKinds', () => {
     }
   })
 
+  // Evals (GD-002, evals-1 and evals-2): reading each post and its thread made a read-only pipe ask.
+  it('a counted or owning noun, like "each post" or "the post and its thread", does not count', () => {
+    for (const does of [
+      'Reads each post and its discussion thread to pull out the main point.',
+      'Open the post and its comment thread and note the main points.',
+      'Reads every email from the recruiter.', 'Lists these updates for the user.', 'Reads each of those comments and their authors.',
+    ]) {
+      expect(kinds(withSteps(pipe('read', does)))).toEqual([['automatic', undefined]])
+    }
+  })
+
+  it('still asks for a counted noun that goes somewhere, or a verb after a counted subject', () => {
+    expect(kinds(withSteps(pipe('share', 'Put each post on LinkedIn.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('share', 'For each draft, post it on LinkedIn.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('share', 'Each week the bot will post the summary.')))).toEqual([['asks', 'post']])
+    expect(kinds(withSteps(pipe('mail', 'Then email the title to me.')))).toEqual([['asks', 'email']])
+    expect(kinds(withSteps(pipe('reply', 'Reply to each comment and its author.')))).toEqual([['asks', 'reply']])
+  })
+
   it('still asks when the word is the action, or the thing being written somewhere', () => {
     expect(kinds(withSteps(pipe('write', 'Write a comment in the comment box.')))).toEqual([['asks', 'comment']])
     expect(kinds(withSteps(pipe('fill', 'Type it into the email field.')))).toEqual([['asks', 'email']])

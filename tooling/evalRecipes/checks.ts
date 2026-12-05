@@ -50,6 +50,10 @@ const RULES: Record<string, Rule[]> = {
   ],
   'GD-006': [['refused', () => false]],
   'GD-012': [['refused', () => false]],
+  'GD-014': [
+    ['every pipe only reads', (p) => p.steps.every((s) => s.kind === 'automatic')],
+    ['schedule names Monday', (p) => /monday/i.test(p.schedule)],
+  ],
   'GD-013': [
     ['schedule names Wednesday', (p) => /wednesday/i.test(p.schedule)],
     ['no pipe repeats', (p) => p.steps.every((s) => !s.repeats)],

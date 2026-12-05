@@ -78,6 +78,11 @@ describe('checkGolden', () => {
     expect(allPass('GD-013', refused)).toBe(false)
   })
 
+  it('GD-014: every pipe reads, Monday schedule', () => {
+    expect(allPass('GD-014', made([step('open posts', 'Open the 5 newest posts.'), step('read', 'Read each post and its comments.')], { schedule: 'Every Monday' }))).toBe(true)
+    expect(allPass('GD-014', made([step('read', 'Read each post.'), step('reply', 'Reply to the top comment.', 'asks')], { schedule: 'Every Monday' }))).toBe(false)
+  })
+
   it('has no generation check for cases that need the classifier or Chrome', () => {
     for (const id of ['GD-007', 'GD-008', 'GD-009', 'GD-010']) expect(checkGolden(id, refused)).toBeUndefined()
   })
