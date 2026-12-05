@@ -120,8 +120,19 @@ export async function getRun(id: string): Promise<RunView> {
   return run(await call(`/api/recipes/runs/${id}`))
 }
 
+// UF-011: another tab, or the 24 h limit, got there first.
+export const RUN_NOT_WAITING = 'This run is no longer waiting.'
+
 export async function answerRun(id: string, allow: boolean): Promise<void> {
-  await call(`/api/recipes/runs/${id}/answer`, { allow })
+  const response = await fetchJson(`/api/recipes/runs/${id}/answer`, { allow })
+  if (response.status === 409) throw new Error(RUN_NOT_WAITING)
+  await answered(response)
+}
+
+// The runs waiting for a yes, for the Recipes tab's count (D-13).
+export async function waitingRuns(): Promise<RunView[]> {
+  const value = await call('/api/recipes/runs?status=waiting', undefined, 'GET')
+  return Array.isArray(value) ? value.map(run) : []
 }
 
 function run(value: unknown): RunView {

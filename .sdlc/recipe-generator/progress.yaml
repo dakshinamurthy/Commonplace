@@ -63,6 +63,7 @@ autonomy_log:
   - {gate: "security fixes D-23..D-25", by: user, decision: approve, at: 2026-12-05, said: "Approve the fixes"}
   - {gate: "plan (flows, test plan, 11 tasks)", by: user, decision: approve, at: 2026-12-05, said: "Approve, start build"}
   - {gate: "D-8 plural-noun narrowing (T-003)", by: user, decision: approve, at: 2026-12-05, said: "Keep it, commit"}
+  - {gate: "build gates for T-005, T-007, T-011", by: user, decision: "delegate clear calls (moderate)", at: 2026-12-05, said: "Yes, fewer stops", scope: "agent picks seams and records them; approves and commits a task whose checks are green; spends real runs a task's criteria need. Still asks: pushing or PR #30, security-control changes (incl. T-005's Allow once), red checks with no obvious fix, eval gaps, upstream edits."}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"

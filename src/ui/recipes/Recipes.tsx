@@ -4,11 +4,10 @@ import { Icon } from '../Icon'
 import { DeleteRecipe } from './DeleteRecipe'
 import { PipelineEditor } from './PipelineEditor'
 import { PipelineView } from './PipelineView'
+import { LastRun, RunStatus } from './RunStatus'
 import { ScheduleRow } from './ScheduleRow'
 import { useRecipes } from './useRecipes'
 import { useRun } from './useRun'
-
-const OUTCOME = { done: 'Done', stopped: 'Stopped at your no', failed: 'Failed' } as const
 
 // The Recipes tab: each saved recipe is a widget card with its pipes, a Run button and its result.
 export function Recipes() {
@@ -42,7 +41,7 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
       <p>{pipeline.summary}</p>
       <CardPipeline recipe={recipe} run={run} active={active} />
       <ScheduleRow recipe={recipe} />
-      {run && <RunStatus recipe={recipe} run={run} onAnswer={answer} />}
+      {run && <RunStatus run={run} steps={pipeline.steps.length} onAnswer={answer} />}
       {error && <p role="alert">{error}</p>}
       {!active && recipe.lastRun && <LastRun lastRun={recipe.lastRun} />}
     </article>
@@ -53,30 +52,4 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
 function CardPipeline({ recipe, run, active }: { recipe: Recipe; run?: RunView; active: boolean }) {
   if (active) return <PipelineView pipeline={recipe.pipeline} current={run?.step} found={run?.found} />
   return <PipelineEditor recipe={recipe} found={run?.found ?? recipe.lastRun?.found} />
-}
-
-function RunStatus({ recipe, run, onAnswer }: { recipe: Recipe; run: RunView; onAnswer: (allow: boolean) => void }) {
-  const { steps } = recipe.pipeline
-  if (run.status === 'running') return <p role="status">Running step {run.step + 1} of {steps.length}…</p>
-  if (run.status === 'waiting') return <Ask step={steps[run.step]?.verb ?? ''} onAnswer={onAnswer} />
-  return null
-}
-
-function Ask({ step, onAnswer }: { step: string; onAnswer: (allow: boolean) => void }) {
-  return (
-    <div className="recipe-ask" role="group" aria-label="Waiting for you">
-      <p>Next: {step}. Go ahead?</p>
-      <button type="button" className="primary" onClick={() => onAnswer(true)}>Allow once</button>
-      <button type="button" onClick={() => onAnswer(false)}>Deny</button>
-    </div>
-  )
-}
-
-function LastRun({ lastRun }: { lastRun: NonNullable<Recipe['lastRun']> }) {
-  return (
-    <div className="recipe-result" role="region" aria-label="Result">
-      <strong>{OUTCOME[lastRun.outcome]}</strong>
-      {lastRun.result && <p>{lastRun.result}</p>}
-    </div>
-  )
 }

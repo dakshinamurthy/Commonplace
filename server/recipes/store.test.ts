@@ -28,12 +28,25 @@ describe('RecipeStore', () => {
     expect((await stat(join(home, 'recipes', `${saved.id}.json`))).mode & 0o077).toBe(0)
   })
 
-  it('shows the newest finished run as the last run, with every step', async () => {
+  it('shows the newest finished run as the last run, with every step and why it ended', async () => {
     const { id } = await store.saveRecipe(pipeline, {})
-    await store.saveRun({ id: 'a', recipeId: id, at: '2026-12-04T01:00:00Z', status: 'done', step: 1, found: ['old'] })
-    await store.saveRun({ id: 'b', recipeId: id, at: '2026-12-04T02:00:00Z', status: 'stopped', step: 1, found: ['one', 'two'] })
-    await store.saveRun({ id: 'c', recipeId: id, at: '2026-12-04T03:00:00Z', status: 'running', step: 0, found: [] })
-    expect((await store.getRecipe(id))?.lastRun).toEqual({ at: '2026-12-04T02:00:00Z', outcome: 'stopped', result: 'two', found: ['one', 'two'] })
+    const run = (runId: string, at: string, status: string, found: string[], extra = {}) =>
+      store.saveRun({ id: runId, recipeId: id, at, trigger: 'app', status, step: 1, found, pipeline, inputs: {}, updatedAt: at, ...extra } as never)
+    await run('a', '2026-12-04T01:00:00Z', 'done', ['old'])
+    await run('b', '2026-12-04T02:00:00Z', 'stopped', ['one', 'two'], { reason: 'Stopped at your no' })
+    await run('c', '2026-12-04T03:00:00Z', 'running', [], { updatedAt: new Date().toISOString() })
+    expect((await store.getRecipe(id))?.lastRun).toEqual({ at: '2026-12-04T02:00:00Z', outcome: 'stopped', result: 'two', found: ['one', 'two'], reason: 'Stopped at your no' })
+  })
+
+  // R-010 (UF-006): after a reload or a scheduled run, the card finds the run that waits for it.
+  it('hands a card the run still going or waiting, and none once it has ended', async () => {
+    const { id } = await store.saveRecipe(pipeline, {})
+    const now = new Date().toISOString()
+    const waiting = { id: '44444444-4444-4444-4444-444444444444', recipeId: id, at: now, trigger: 'schedule', status: 'waiting', step: 0, found: [], pipeline: { ...pipeline, steps: [{ ...pipeline.steps[0], kind: 'asks' }] }, inputs: {}, updatedAt: now, waitingSince: now }
+    await store.saveRun(waiting as never)
+    expect((await store.getRecipe(id))?.activeRun).toMatchObject({ id: waiting.id, status: 'waiting', trigger: 'schedule', asking: { verb: 'read', does: 'Read.' } })
+    await store.saveRun({ ...waiting, status: 'stopped', reason: 'Stopped at your no' } as never)
+    expect((await store.getRecipe(id))?.activeRun).toBeUndefined()
   })
 
   it('finds a saved document by name, and hands its path to a run', async () => {

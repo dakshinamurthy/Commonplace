@@ -3,10 +3,10 @@ import { listRecipes } from '../../recipes/api'
 import type { Recipe } from '../../recipes/recipe'
 import { logFailure } from '../logFailure'
 
-const CHANGED = 'commonplace-recipes-changed'
+export const RECIPES_CHANGED = 'commonplace-recipes-changed'
 
 export function notifyRecipesChanged(): void {
-  window.dispatchEvent(new Event(CHANGED))
+  window.dispatchEvent(new Event(RECIPES_CHANGED))
 }
 
 export type RecipesState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; recipes: Recipe[] }
@@ -24,8 +24,8 @@ export function useRecipes(): RecipesState {
         },
       )
     void load()
-    window.addEventListener(CHANGED, load)
-    return () => window.removeEventListener(CHANGED, load)
+    window.addEventListener(RECIPES_CHANGED, load)
+    return () => window.removeEventListener(RECIPES_CHANGED, load)
   }, [])
   return state
 }

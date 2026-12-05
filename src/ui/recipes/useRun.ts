@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react'
-import { answerRun, getRun, startRun } from '../../recipes/api'
+import { answerRun, getRun, RUN_NOT_WAITING, startRun } from '../../recipes/api'
 import type { Recipe } from '../../recipes/recipe'
 import type { RunView } from '../../recipes/run'
 import { notifyRecipesChanged } from './useRecipes'
 
 const POLL_MS = 1000
 
-// One run of a recipe from its widget: start it, poll the helper while it works, answer a step that
-// asks. The helper writes the run to disk as it goes; once it ends the cards read it back.
+const isActive = (run: RunView | undefined) => run?.status === 'running' || run?.status === 'waiting'
+
+// One run of a recipe on its widget: start it, poll the helper while it works, answer a pipe that
+// asks. Runs live on disk (D-2), so a run still going or waiting after a reload, or one a schedule
+// started, comes back with the recipe and shows here.
 export function useRun(recipe: Recipe) {
-  const [run, setRun] = useState<RunView>()
+  const [run, setRun] = useState<RunView | undefined>(recipe.activeRun)
   const [error, setError] = useState<string>()
-  const active = run?.status === 'running' || run?.status === 'waiting'
+
+  useEffect(() => {
+    if (recipe.activeRun) setRun((current) => (isActive(current) ? current : recipe.activeRun))
+  }, [recipe.activeRun])
 
   useEffect(() => {
     if (run?.status !== 'running') return
@@ -19,14 +25,16 @@ export function useRun(recipe: Recipe) {
     return () => clearTimeout(timer)
   }, [run])
 
+  // Waiting or ended: the card's last run and the tab's waiting count read the change.
   useEffect(() => {
-    if (!run || run.status === 'running' || run.status === 'waiting') return
-    notifyRecipesChanged()
+    if (run && run.status !== 'running') notifyRecipesChanged()
   }, [run])
 
   function fail(failure: unknown) {
-    setError(failure instanceof Error ? failure.message : String(failure))
+    const message = failure instanceof Error ? failure.message : String(failure)
+    setError(message)
     setRun(undefined)
+    if (message === RUN_NOT_WAITING) notifyRecipesChanged()
   }
 
   const start = () => {
@@ -35,7 +43,10 @@ export function useRun(recipe: Recipe) {
   }
   const answer = (allow: boolean) => {
     if (!run) return
-    answerRun(run.id, allow).then(() => setRun({ ...run, status: 'running' }), fail)
+    setError(undefined)
+    answerRun(run.id, allow)
+      .then(() => getRun(run.id))
+      .then(setRun, fail)
   }
-  return { run, active, error, start, answer }
+  return { run, active: isActive(run), error, start, answer }
 }

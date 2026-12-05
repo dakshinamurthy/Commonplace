@@ -28,6 +28,7 @@ export async function route(req: IncomingMessage, path: string, helper: Helper):
   if (path.startsWith('/saved/')) return recipeRoute(req, path, helper)
   if (path.startsWith('/documents/')) return documentRoute(req, decodeURIComponent(path.slice('/documents/'.length)), store)
   if (req.method === 'POST' && path === '/runs') return startRun(await readJson(req), runs, store)
+  if (req.method === 'GET' && path === '/runs') return waitingRuns(req, runs)
   return runRoute(req, path, runs)
 }
 
@@ -101,8 +102,9 @@ async function documentRoute(req: IncomingMessage, name: string, store: RecipeSt
 async function runRoute(req: IncomingMessage, path: string, runs: Runs): Promise<Answer> {
   const [, id, action] = path.match(/^\/runs\/([0-9a-f-]{36})(\/answer)?$/) ?? []
   if (!id) return [404, { error: 'not found' }]
-  if (req.method === 'GET' && !action) return found(runs.get(id))
-  if (req.method === 'POST' && action) return [runs.answer(id, (await readJson(req)).allow === true) ? 200 : 409, {}]
+  if (req.method === 'GET' && !action) return found(await runs.get(id))
+  // Only an explicit true is a yes; anything else is Stop (security F-4, TC-SEC-02).
+  if (req.method === 'POST' && action) return [(await runs.answer(id, (await readJson(req)).allow === true)) ? 200 : 409, {}]
   return [405, { error: 'method' }]
 }
 
@@ -130,11 +132,19 @@ async function ask(claude: Claude, args: string[]): Promise<Answer> {
   return Array.isArray(steps) && steps.length === 0 ? [422, { error: 'not-a-recipe' }] : [502, { error: 'Claude Code did not return a pipeline' }]
 }
 
-// The app sends only which recipe to run; the helper reads it and its documents from disk.
+// The app sends only which recipe to run; the helper reads it from disk, and the run reads its
+// documents when each stretch of it starts.
 async function startRun(body: Record<string, unknown>, runs: Runs, store: RecipeStore): Promise<Answer> {
   const recipe = typeof body.recipeId === 'string' ? await store.getRecipe(body.recipeId) : undefined
   if (!recipe) return [404, { error: 'recipe' }]
-  return [201, runs.start(recipe, await store.runFiles(recipe.pipeline))]
+  return [201, await runs.start(recipe)]
+}
+
+// The Recipes tab's count (D-13): GET /runs?status=waiting. Only that one list exists.
+async function waitingRuns(req: IncomingMessage, runs: Runs): Promise<Answer> {
+  const status = new URL(req.url ?? '/', 'http://localhost').searchParams.get('status')
+  if (status !== 'waiting') return [400, { error: 'status=waiting' }]
+  return [200, await runs.waiting()]
 }
 
 function readInputs(value: unknown): Record<string, string> {

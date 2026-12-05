@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { type Pipeline, parsePipeline } from '../../src/recipes/pipeline.ts'
 import type { LastRun, Recipe } from '../../src/recipes/recipe.ts'
 import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
-import type { RunView } from '../../src/recipes/run.ts'
 import type { RunFiles } from './prompts.ts'
+import { type RunRecord, readRunRecord, runView } from './runRecord.ts'
 
 // Recipes live on this computer's disk, under ~/.commonplace (the user, 2026-12-04: browser storage
 // was too limiting). Notes stay in the browser. Layout:
@@ -25,13 +25,12 @@ export interface SavedDocument {
   savedAt: string
 }
 
-export interface RunRecord extends RunView {
-  recipeId: string
-  at: string
-}
-
 export class RecipeStore {
-  constructor(private home: string) {}
+  // `now` is injected so the 24 h and 2 h run limits can be tested (D-3, D-19).
+  constructor(
+    private home: string,
+    private now: () => Date = () => new Date(),
+  ) {}
 
   // Delete all data (D-24) reaches the disk too: every recipe, run and document goes.
   async deleteAll(): Promise<void> {
@@ -59,8 +58,10 @@ export class RecipeStore {
     if (!saved || !pipeline) return undefined
     const schedule = parseSchedule(saved.schedule)
     const recipe: Recipe = { id, pipeline, inputs: saved.inputs as Record<string, string>, createdAt: String(saved.createdAt), ...(schedule && { schedule }) }
-    const lastRun = await this.lastRun(id)
-    return lastRun ? { ...recipe, lastRun } : recipe
+    const runs = await this.recipeRuns(id)
+    const lastRun = lastOf(runs)
+    const active = runs.find((run) => run.status === 'running' || run.status === 'waiting')
+    return { ...recipe, ...(lastRun && { lastRun }), ...(active && { activeRun: runView(active) }) }
   }
 
   async saveRecipe(pipeline: Pipeline, inputs: Record<string, string>): Promise<Recipe> {
@@ -93,6 +94,29 @@ export class RecipeStore {
     await this.write(['runs', run.recipeId], `${run.id}.json`, JSON.stringify(run, null, 2))
   }
 
+  // One run, as it stands now (runRecord.ts settles the 24 h and 2 h limits on every read).
+  async getRun(id: string): Promise<RunRecord | undefined> {
+    if (!UUID.test(id)) return undefined
+    for (const recipeId of await list(join(this.home, 'runs'))) {
+      const saved = await readJson(join(this.home, 'runs', recipeId, `${id}.json`))
+      if (saved) return readRunRecord(saved, this.now())
+    }
+    return undefined
+  }
+
+  // Every recipe's runs, newest first.
+  async listRuns(): Promise<RunRecord[]> {
+    const recipeIds = await list(join(this.home, 'runs'))
+    return (await Promise.all(recipeIds.map((id) => this.recipeRuns(id)))).flat().sort((a, b) => b.at.localeCompare(a.at))
+  }
+
+  private async recipeRuns(recipeId: string): Promise<RunRecord[]> {
+    const folder = join(this.home, 'runs', recipeId)
+    const saved = await Promise.all((await list(folder)).map((name) => readJson(join(folder, name))))
+    const runs = saved.map((run) => run && readRunRecord(run, this.now())).filter((run): run is RunRecord => run !== undefined)
+    return runs.sort((a, b) => b.at.localeCompare(a.at))
+  }
+
   async findDocument(name: string): Promise<SavedDocument | undefined> {
     const saved = await readJson(join(this.home, 'documents', `${documentKey(name)}.json`))
     return saved ? { fileName: String(saved.fileName), type: String(saved.type), savedAt: String(saved.savedAt) } : undefined
@@ -118,21 +142,19 @@ export class RecipeStore {
     return Object.keys(paths).length > 0 ? { folder, paths } : undefined
   }
 
-  // The newest run that finished; one cut short by a server restart is left out.
-  private async lastRun(recipeId: string): Promise<LastRun | undefined> {
-    const folder = join(this.home, 'runs', recipeId)
-    const runs = await Promise.all((await list(folder)).map((name) => readJson(join(folder, name))))
-    const finished = runs.filter((r) => r && ['done', 'stopped', 'failed'].includes(String(r.status))) as unknown as RunRecord[]
-    const last = finished.sort((a, b) => b.at.localeCompare(a.at))[0]
-    if (!last) return undefined
-    return { at: last.at, outcome: last.status as LastRun['outcome'], result: last.found.at(-1) ?? '', found: last.found }
-  }
-
   private async write(folders: string[], name: string, content: string | Buffer): Promise<void> {
     const folder = join(this.home, ...folders)
     await mkdir(folder, PRIVATE_DIR)
     await writeFile(join(folder, name), content, PRIVATE_FILE)
   }
+}
+
+// The newest run that ended, as the card shows it.
+function lastOf(runs: RunRecord[]): LastRun | undefined {
+  const last = runs.find((run) => run.status === 'done' || run.status === 'stopped' || run.status === 'failed')
+  if (!last) return undefined
+  const lastRun: LastRun = { at: last.at, outcome: last.status as LastRun['outcome'], result: last.found.at(-1) ?? '', found: last.found }
+  return last.reason ? { ...lastRun, reason: last.reason } : lastRun
 }
 
 // "Resume" and "resume" are the same document; anything but letters, digits and dashes is dropped,

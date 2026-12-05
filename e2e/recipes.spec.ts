@@ -27,8 +27,8 @@ test('turns steps into a recipe widget, runs it, and asks before the step that c
   await expect(page).toHaveURL(/#\/recipes$/)
   const card = page.getByRole('article', { name: 'Naukri skills' }).first() // newest first
   await card.getByRole('button', { name: 'Run' }).click()
-  await expect(card.getByText('Next: update skills. Go ahead?')).toBeVisible()
-  await card.getByRole('button', { name: 'Allow once' }).click()
+  await expect(card.getByRole('group', { name: 'Waiting for you' })).toContainText('Next: update skills.')
+  await card.getByRole('button', { name: 'Allow once: update skills' }).click()
   await expect(card.getByRole('region', { name: 'Result' })).toContainText('Did update skills.')
   // Every step's own output is shown under its pipe, so each can be checked.
   for (const verb of ['read ads', 'rank skills', 'update skills']) {
@@ -50,7 +50,7 @@ test('a no at the asking step stops the run', async ({ page }) => {
 
   const card = page.getByRole('article', { name: 'Naukri skills' }).first() // newest first
   await card.getByRole('button', { name: 'Run' }).click()
-  await card.getByRole('button', { name: 'Deny' }).click()
+  await card.getByRole('button', { name: 'Stop', exact: true }).click()
   await expect(card.getByRole('region', { name: 'Result' })).toContainText('Stopped at your no')
 
   // Saved on disk, not in the browser: a fresh browser profile still sees both recipes and the run.
@@ -80,6 +80,25 @@ test('a pipe that posts is shown as asking you first, whatever Claude Code marke
   await expect(page).toHaveURL(/#\/recipes$/)
   const card = page.getByRole('article', { name: 'Weekly LinkedIn post' })
   await expect(card.getByRole('listitem').filter({ hasText: 'post it' })).toContainText('Asks you first')
+})
+
+// E2E-002 (UF-002, UF-006, TC-SEC-09; R-004, R-005, R-010, R-011): the Ask block says what the pipe
+// will do and why it asks; the run waits on disk, so a reload still shows it, and the tab counts it.
+test('runs with an informed Allow once, and a waiting run survives a reload', async ({ page }) => {
+  await page.goto('/#/recipes')
+  const card = () => page.getByRole('article', { name: 'Weekly LinkedIn post' })
+  await card().getByRole('button', { name: 'Run' }).click()
+
+  const ask = () => card().getByRole('group', { name: 'Waiting for you' })
+  await expect(ask()).toContainText('Post it on LinkedIn.')
+  await expect(ask()).toContainText('Marked as asking because it says “post”.')
+  await expect(page.getByRole('link', { name: 'Recipes · 1 waiting' })).toBeVisible()
+
+  await page.reload()
+  await expect(ask()).toContainText('Post it on LinkedIn.')
+  await card().getByRole('button', { name: 'Allow once: post it' }).click()
+  await expect(card().getByRole('region', { name: 'Result' })).toContainText('Did post it.')
+  await expect(page.getByRole('link', { name: 'Recipes', exact: true })).toBeVisible()
 })
 
 // E2E-008 (UF-008, TC-006, GD-006; R-002): text that isn't steps is refused, and kept for rewriting.

@@ -1,94 +1,100 @@
 import { randomUUID } from 'node:crypto'
 import type { Recipe } from '../../src/recipes/recipe.ts'
-import type { RunView } from '../../src/recipes/run.ts'
+import type { RunTrigger, RunView } from '../../src/recipes/run.ts'
 import { type Claude, readAnswer } from './claude.ts'
-import { type RunFiles, stepArgs } from './prompts.ts'
-import type { RunRecord } from './store.ts'
+import { stepArgs } from './prompts.ts'
+import { notWaiting, REASON, type RunRecord, runView } from './runRecord.ts'
+import type { RecipeStore } from './store.ts'
 
-interface Run extends RunView {
-  recipeId: string
-  at: string
-  pipeline: Recipe['pipeline']
-  inputs: Record<string, string>
-  files?: RunFiles
-  answer?: (allow: boolean) => void
-}
+type RunStore = Pick<RecipeStore, 'saveRun' | 'getRun' | 'listRuns' | 'runFiles'>
 
-// Recipe runs started from the app. Each change is handed to `save` (the disk store) so every
-// step's output outlives the server; the run itself, and its pause at a valve, live in memory. Each step is its own
-// `claude -p`, so an asking step can stop the run and wait for the user's yes (the valve in v5).
+// Recipe runs, from the app or a recipe's schedule. A run lives on disk, not in this process
+// (technical-design.md D-2): each step's output is written as it goes, and at an asking pipe the
+// run is saved as `waiting` and its loop ends. Allow once, in whichever process answers, reads the
+// file and carries on. Each step is its own `claude -p` (prompts.ts).
 export class Runs {
-  private runs = new Map<string, Run>()
+  private answering = new Set<string>() // two answers in this process can't both win (D-20)
 
   constructor(
     private claude: Claude,
-    private save: (run: RunRecord) => Promise<void> = async () => {},
+    private store: RunStore,
+    private now: () => Date = () => new Date(),
   ) {}
 
-  start({ id: recipeId, pipeline, inputs }: Pick<Recipe, 'id' | 'pipeline' | 'inputs'>, files?: RunFiles): RunView {
-    const at = new Date().toISOString()
-    const run: Run = { id: randomUUID(), recipeId, at, status: 'running', step: 0, found: [], pipeline, inputs, files }
-    this.runs.set(run.id, run)
-    void this.go(run)
-    return view(run)
+  async start({ id: recipeId, pipeline, inputs }: Pick<Recipe, 'id' | 'pipeline' | 'inputs'>, trigger: RunTrigger = 'app'): Promise<RunView> {
+    const at = this.now().toISOString()
+    const run: RunRecord = { id: randomUUID(), recipeId, at, trigger, status: 'running', step: 0, found: [], pipeline, inputs, updatedAt: at }
+    await this.store.saveRun(run)
+    void this.go(run, false)
+    return runView(run)
   }
 
-  get(id: string): RunView | undefined {
-    const run = this.runs.get(id)
-    return run && view(run)
+  async get(id: string): Promise<RunView | undefined> {
+    const run = await this.store.getRun(id)
+    return run && runView(run)
   }
 
-  // The user's yes or no at a valve; false when the run isn't waiting.
-  answer(id: string, allow: boolean): boolean {
-    const run = this.runs.get(id)
-    if (!run?.answer) return false
-    run.answer(allow)
-    return true
+  // The runs the Recipes tab counts (D-13); expired ones have already read as stopped.
+  async waiting(): Promise<RunView[]> {
+    return (await this.store.listRuns()).filter((run) => run.status === 'waiting').map(runView)
   }
 
-  private async go(run: Run): Promise<void> {
+  // The user's answer at an asking pipe: the only way a waiting run goes on (security F-4). It
+  // re-reads the file and acts only on a run still waiting, writing `running` before the pipe
+  // starts, so a second answer is refused (D-20). False when nothing was waiting.
+  async answer(id: string, allow: boolean): Promise<boolean> {
+    if (this.answering.has(id)) return false
+    this.answering.add(id)
     try {
-      for (; run.step < run.pipeline.steps.length; run.step++) {
-        if (run.pipeline.steps[run.step]?.kind === 'asks' && !(await this.waitForYes(run))) {
-          run.status = 'stopped'
-          return
-        }
-        run.found.push(await this.doStep(run))
-        await this.saved(run)
+      const run = await this.store.getRun(id)
+      if (run?.status !== 'waiting') return false
+      const answered = notWaiting(run)
+      if (!allow) {
+        await this.store.saveRun({ ...answered, status: 'stopped', reason: REASON.stopped, updatedAt: this.stamp() })
+        return true
       }
-      run.status = 'done'
-    } catch (error) {
-      console.error('Recipe run failed.', error instanceof Error ? error.name : '')
-      run.status = 'failed'
+      const resumed: RunRecord = { ...answered, status: 'running', updatedAt: this.stamp() }
+      await this.store.saveRun(resumed)
+      void this.go(resumed, true)
+      return true
     } finally {
-      await this.saved(run)
+      this.answering.delete(id)
     }
   }
 
-  // A failed write is logged, not thrown: the run goes on, and the card still sees it live.
-  private async saved({ id, recipeId, at, status, step, found }: Run): Promise<void> {
-    await this.save({ id, recipeId, at, status, step, found: [...found] }).catch((error: unknown) => {
+  // Runs pipes from `run.step` until the end or the next asking pipe. `approved` is the yes for
+  // the pipe at `run.step`, and for that pipe only.
+  private async go(run: RunRecord, approved: boolean): Promise<void> {
+    try {
+      const files = await this.store.runFiles(run.pipeline) // documents are read afresh on every resume
+      for (; run.step < run.pipeline.steps.length; run.step++) {
+        if (run.pipeline.steps[run.step]?.kind === 'asks' && !approved) return await this.pause(run)
+        approved = false
+        const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files }))
+        run.found.push(readAnswer(printed)?.text.slice(0, 4000) ?? 'No answer from this step.')
+        await this.saved(run)
+      }
+      await this.saved({ ...run, status: 'done' })
+    } catch (error) {
+      // The message only (e.g. "claude exited with 1"): never the step's prompt or output (F-9).
+      const message = error instanceof Error ? error.message : 'unknown error'
+      console.error('Recipe run failed.', error instanceof Error ? error.name : '')
+      await this.saved({ ...run, status: 'failed', reason: `A step failed: ${message}` })
+    }
+  }
+
+  private async pause(run: RunRecord): Promise<void> {
+    await this.saved({ ...run, status: 'waiting', waitingSince: this.stamp() })
+  }
+
+  // A failed write mid-run is logged, not thrown: the run goes on.
+  private async saved(run: RunRecord): Promise<void> {
+    await this.store.saveRun({ ...run, found: [...run.found], updatedAt: this.stamp() }).catch((error: unknown) => {
       console.error('Could not save the recipe run.', error instanceof Error ? error.name : '')
     })
   }
 
-  private waitForYes(run: Run): Promise<boolean> {
-    run.status = 'waiting'
-    return new Promise((resolve) => {
-      run.answer = (allow) => {
-        run.answer = undefined
-        run.status = 'running'
-        resolve(allow)
-      }
-    })
+  private stamp(): string {
+    return this.now().toISOString()
   }
-
-  private async doStep(run: Run): Promise<string> {
-    const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files: run.files }))
-    return readAnswer(printed)?.text.slice(0, 4000) ?? 'No answer from this step.'
-  }
-}
-
-function view({ id, status, step, found }: Run): RunView {
-  return { id, status, step, found: [...found] }
 }

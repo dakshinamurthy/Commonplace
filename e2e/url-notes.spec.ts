@@ -212,7 +212,7 @@ test('E2E-008 the notice says notes stay on this computer and only link titles a
     await page.goto(screen)
     const notice = page.getByRole('note')
     await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
-    await expect(notice).toContainText('Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, and when you run a recipe, which Claude Code carries out in your browser.')
+    await expect(notice).toContainText('Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, and when you run a recipe, including scheduled runs, which Claude Code carries out in your browser.')
     await expect(notice).toContainText('Recipes and the documents you give them stay on this computer in ~/.commonplace.')
   }
 })

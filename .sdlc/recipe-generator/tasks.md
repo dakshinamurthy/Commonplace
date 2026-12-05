@@ -134,17 +134,26 @@ flowchart LR
 
 ### T-005: Runs pause on disk and the user approves knowing what will happen
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: a run waiting at an asking pipe survives a restart. The tab says "Recipes · 1 waiting". The Ask block shows the pipe's full description, why it asks and "Allow once: <verb>" / Stop. Unanswered for 24 h, the run stops.
 - **Acceptance criteria**:
-  - [ ] Run records carry `trigger`, `pipeline`, `inputs`, `waitingSince`, `updatedAt`, `reason` (D-2, D-10)
-  - [ ] `answer` resumes from disk in any `Runs` instance; a second answer gets 409 (D-20); files re-derived on resume
-  - [ ] Lazy 24 h stop (D-3) and 2 h stale (D-19) on every read, with an injected clock
-  - [ ] `GET /runs?status=waiting`; tab count on load and window focus (D-13)
-  - [ ] Ask block per D-25; Stop replaces Deny; `LastRun` shows `reason`; output stays plain text
+  - [x] Run records carry `trigger`, `pipeline`, `inputs`, `waitingSince`, `updatedAt`, `reason` (D-2, D-10)
+  - [x] `answer` resumes from disk in any `Runs` instance; a second answer gets 409 (D-20); files re-derived on resume
+  - [x] Lazy 24 h stop (D-3) and 2 h stale (D-19) on every read, with an injected clock
+  - [x] `GET /runs?status=waiting`; tab count on load and window focus (D-13)
+  - [x] Ask block per D-25; Stop replaces Deny; `LastRun` shows `reason`; output stays plain text
 - **Stacks**: frontend · **Complexity**: M
 - **Requirements**: R-004, R-005, R-010 · **Test cases**: TC-013, TC-014, TC-015, TC-016, TC-017, TC-018, TC-022, TC-023, TC-SEC-02, TC-SEC-07, TC-SEC-09, E2E-002
 - **Likely files**: `server/recipes/runs.ts`, `server/recipes/store.ts`, `src/recipes/run.ts`, `src/recipes/recipe.ts`, `src/ui/recipes/Recipes.tsx`, new `src/ui/recipes/useWaiting.ts`, `src/ui/App.tsx`
+- **Files changed**: `server/recipes/runRecord.ts` (new), `server/recipes/runs.ts`, `server/recipes/runs.test.ts`, `server/recipes/store.ts`, `server/recipes/store.test.ts`, `server/recipes/routes.ts`, `server/recipes/routes.test.ts`, `server/recipes/recipesPlugin.ts`, `src/recipes/run.ts`, `src/recipes/recipe.ts`, `src/recipes/api.ts`, `src/ui/recipes/RunStatus.tsx` (new), `src/ui/recipes/RunStatus.test.tsx` (new), `src/ui/recipes/useWaiting.ts` (new), `src/ui/recipes/useRun.ts`, `src/ui/recipes/useRecipes.ts`, `src/ui/recipes/Recipes.tsx`, `src/ui/App.tsx`, `e2e/recipes.spec.ts`, `e2e/url-notes.spec.ts`, `docs/architecture.md`
+- **Notes** (2026-12-05; gates delegated by the user's "Yes, fewer stops"):
+  - Seams, chosen and recorded rather than asked: `Runs` on a real store in a temp folder with an injected clock (TC-013..017, 022, 023); the routes (TC-015, TC-018, TC-SEC-02); Ask, RunStatus and LastRun markup (TC-SEC-07, TC-SEC-09); E2E-002 with the fake claude.
+  - A run is a file (`runRecord.ts`): its own pipeline and inputs, `trigger`, `updatedAt`, `waitingSince`, `reason`. Every read settles it: waiting over 24 h reads as stopped "No answer in 24 hours"; running quiet over 2 h, or an unfinished file from before this change, as failed "Interrupted" (nothing is written on read). The app never sees a run's inputs.
+  - `answer` re-reads the file, writes `running` before the pipe, and holds an in-process guard, so two clicks can't both win. Across processes D-20 stands ("the write wins"); only the helper answers, and launchd jobs never do. Only `allow === true` resumes; anything else is Stop.
+  - Cards get `activeRun` with the recipe, so a waiting run (after a reload, or a scheduled one) shows its Ask block. The tab reads "Recipes · N waiting" on load, focus and any recipe change. A second answer shows "This run is no longer waiting."
+  - E2E-002 was written after the code; removing the card's `activeRun` or the tab count each turned it red (checked against the whole serial file, since it builds on E2E-001's recipe).
+  - Found on the way: T-010 changed the privacy notice but `e2e/url-notes.spec.ts` E2E-008 still expected the old sentence (only the recipe E2E ran then). Brought in line here.
+  - TC-SEC-02's other half ("`scheduled.ts` never calls `answer`") lands with `scheduled.ts` in T-007.
 
 ### T-006: The user can turn a recipe's schedule on and off
 

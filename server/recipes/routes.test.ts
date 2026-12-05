@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pipeline } from '../../src/recipes/pipeline'
 import type { Claude } from './claude'
 import { launchd } from './launchd'
@@ -23,15 +23,15 @@ const linkedIn = {
   ],
 }
 
-function request(method: string, body: object): IncomingMessage {
-  return Object.assign(Readable.from([Buffer.from(JSON.stringify(body))]), { method }) as unknown as IncomingMessage
+function request(method: string, body: object, url = '/'): IncomingMessage {
+  return Object.assign(Readable.from([Buffer.from(JSON.stringify(body))]), { method, url }) as unknown as IncomingMessage
 }
 
 let home: string
 const helperAnswering = (structured: unknown): Helper => {
   const claude: Claude = async () => JSON.stringify({ structured_output: structured })
   const store = new RecipeStore(home)
-  return { claude, store, runs: new Runs(claude), launchd: launchd(home) }
+  return { claude, store, runs: new Runs(claude, store), launchd: launchd(home) }
 }
 
 beforeEach(async () => {
@@ -285,5 +285,44 @@ describe('delete routes', () => {
     }
     await expect(route(request('DELETE', {}), '/saved', helper)).rejects.toThrow('agents folder unreadable')
     expect(await helper.store.listRecipes()).toHaveLength(1)
+  })
+})
+
+// TC-018, TC-015, TC-SEC-02 (R-010, D-13, D-20, security F-4): the tab's count, one answer per
+// pause, and only an explicit yes runs the asking pipe.
+describe('runs', () => {
+  const asksFirst: Pipeline = { ...linkedIn, steps: [{ verb: 'post it', does: 'Post it on LinkedIn.', kind: 'asks', repeats: false, passes: '', raisedBy: 'post' }] }
+  const waitingRun = async (helper: Helper) => {
+    const recipe = await helper.store.saveRecipe(asksFirst, {})
+    const [, started] = await route(request('POST', { recipeId: recipe.id }), '/runs', helper)
+    const { id } = started as { id: string }
+    await vi.waitFor(async () => expect((await helper.runs.get(id))?.status).toBe('waiting'))
+    return { id, recipeId: recipe.id }
+  }
+
+  it('TC-018 GET /runs?status=waiting lists the waiting runs with their recipe and since when', async () => {
+    const helper = helperAnswering(linkedIn)
+    const { id, recipeId } = await waitingRun(helper)
+    const [status, body] = await route(request('GET', {}, '/api/recipes/runs?status=waiting'), '/runs', helper)
+    expect(status).toBe(200)
+    expect(body).toEqual([expect.objectContaining({ id, recipeId, status: 'waiting', waitingSince: expect.any(String), asking: { verb: 'post it', does: 'Post it on LinkedIn.', raisedBy: 'post' } })])
+    expect((await route(request('GET', {}, '/api/recipes/runs'), '/runs', helper))[0]).toBe(400)
+  })
+
+  it('TC-015 answers once: the second answer gets 409', async () => {
+    const helper = helperAnswering(linkedIn)
+    const { id } = await waitingRun(helper)
+    expect((await route(request('POST', { allow: true }), `/runs/${id}/answer`, helper))[0]).toBe(200)
+    expect((await route(request('POST', { allow: true }), `/runs/${id}/answer`, helper))[0]).toBe(409)
+  })
+
+  it('TC-SEC-02 anything but allow === true stops the run; it never runs the pipe', async () => {
+    let spawned = 0
+    const helper = helperAnswering(linkedIn)
+    helper.runs = new Runs(async () => (spawned++, '{}'), helper.store)
+    const { id } = await waitingRun(helper)
+    expect((await route(request('POST', { allow: 'true' }), `/runs/${id}/answer`, helper))[0]).toBe(200)
+    expect(await helper.runs.get(id)).toMatchObject({ status: 'stopped', reason: 'Stopped at your no' })
+    expect(spawned).toBe(0)
   })
 })

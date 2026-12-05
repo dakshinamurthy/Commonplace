@@ -17,7 +17,7 @@ const ROUTE = '/api/recipes'
 // folder of their own.
 export function recipesPlugin(claude: Claude = claudeCli(), home = process.env.COMMONPLACE_HOME ?? join(homedir(), '.commonplace')): Plugin {
   const store = new RecipeStore(home)
-  const runs = new Runs(claude, (run) => store.saveRun(run))
+  const runs = new Runs(claude, store)
   const helper: Helper = { claude, runs, store, launchd: launchd(home) }
   const handle = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname

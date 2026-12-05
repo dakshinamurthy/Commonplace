@@ -1,68 +1,173 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
-import { describe, expect, it, vi } from 'vitest'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pipeline, Step } from '../../src/recipes/pipeline'
+import type { RunView } from '../../src/recipes/run'
 import { ASK_TOOLS, NEVER_TOOLS, READ_TOOLS, RULES, stepArgs } from './prompts'
-
-const CHROME = 'mcp__claude-in-chrome__'
 import { sameOrigin } from './recipesPlugin'
 import { Runs } from './runs'
+import { RecipeStore } from './store'
 
-const step = (verb: string, kind: Step['kind'] = 'automatic'): Step => ({ verb, does: `${verb}.`, kind, repeats: false, passes: '' })
+const CHROME = 'mcp__claude-in-chrome__'
+const HOUR = 60 * 60 * 1000
+const step = (verb: string, kind: Step['kind'] = 'automatic', raisedBy?: string): Step => ({ verb, does: `${verb}.`, kind, repeats: false, passes: '', ...(raisedBy && { raisedBy }) })
 const pipeline = (...steps: Step[]): Pipeline => ({ title: 'T', summary: 'S', schedule: '', inputs: [], steps })
-const recipe = (p: Pipeline) => ({ id: 'r1', pipeline: p, inputs: {} })
 const answer = (text: string) => JSON.stringify({ result: text })
+const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
 
-async function settle(runs: Runs, id: string, status: string) {
-  await vi.waitFor(() => expect(runs.get(id)?.status).toBe(status))
+// Runs live on disk (D-2): every test gets its own ~/.commonplace and a clock it moves by hand.
+let home: string
+let now: Date
+let store: RecipeStore
+const clock = () => now
+const runsWith = (claude: (args: string[]) => Promise<string>) => new Runs(claude, store, clock)
+const saved = async (p: Pipeline, inputs: Record<string, string> = {}) => store.saveRecipe(p, inputs)
+const record = async (runs: Runs, id: string) => JSON.parse(await readFile(join(home, 'runs', (await runs.get(id))?.recipeId ?? '', `${id}.json`), 'utf8'))
+
+async function settle(runs: Runs, id: string, status: RunView['status']): Promise<RunView | undefined> {
+  await vi.waitFor(async () => expect((await runs.get(id))?.status).toBe(status))
   return runs.get(id)
 }
+
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), 'commonplace-runs-'))
+  now = new Date('2026-12-07T09:00:00.000Z')
+  store = new RecipeStore(home, clock)
+})
+afterEach(() => rm(home, { recursive: true, force: true }))
 
 describe('Runs', () => {
   it('runs every step in order and keeps what each found', async () => {
     const claude = vi.fn().mockResolvedValueOnce(answer('15 ads')).mockResolvedValueOnce(answer('SQL, Python'))
-    const runs = new Runs(claude)
-    const { id } = runs.start(recipe(pipeline(step('read ads'), step('rank skills'))))
+    const runs = runsWith(claude)
+    const { id } = await runs.start(await saved(pipeline(step('read ads'), step('rank skills'))))
     expect((await settle(runs, id, 'done'))?.found).toEqual(['15 ads', 'SQL, Python'])
     expect(claude.mock.calls[1]?.[0].join(' ')).toContain('15 ads') // the first pipe feeds the second
   })
 
-  it('waits at a step that asks, and runs it only after a yes', async () => {
-    const claude = vi.fn().mockResolvedValue(answer('saved'))
-    const runs = new Runs(claude)
-    const { id } = runs.start(recipe(pipeline(step('update skills', 'asks'))))
-    expect((await settle(runs, id, 'waiting'))?.step).toBe(0)
-    expect(claude).not.toHaveBeenCalled()
-    expect(runs.answer(id, true)).toBe(true)
-    expect((await settle(runs, id, 'done'))?.found).toEqual(['saved'])
+  // TC-013 (R-010, D-2): a run at an asking pipe is a file, not a promise held in memory.
+  it('TC-013 pauses at an asking pipe on disk, with its own pipeline, inputs and when it began waiting', async () => {
+    const claude = vi.fn().mockResolvedValue(answer('read'))
+    const recipe = await saved(pipeline(step('read ads'), step('post it', 'asks', 'post')), { Role: 'Analyst' })
+    const runs = runsWith(claude)
+    const { id } = await runs.start(recipe)
+    const waiting = await settle(runs, id, 'waiting')
+
+    expect(claude).toHaveBeenCalledTimes(1)
+    expect(waiting).toMatchObject({ step: 1, trigger: 'app', waitingSince: now.toISOString(), asking: { verb: 'post it', does: 'post it.', raisedBy: 'post' } })
+    expect(await record(runs, id)).toMatchObject({ status: 'waiting', pipeline: recipe.pipeline, inputs: { Role: 'Analyst' }, waitingSince: now.toISOString() })
   })
 
-  it('stops at a no, without running the step', async () => {
+  // TC-014 (R-005, R-010): any Runs, in any process, carries on from the file.
+  it('TC-014 a yes in a new Runs runs that pipe with the ask tools and its documents, and finishes', async () => {
+    const recipe = await saved({ ...pipeline(step('post it', 'asks')), inputs: [{ name: 'Resume', question: 'Your resume', kind: 'file' }] })
+    const { id } = await runsWith(vi.fn()).start(recipe)
+    await settle(runsWith(vi.fn()), id, 'waiting')
+    await store.saveDocument('Resume', 'cv.txt', 'text/plain', Buffer.from('cv'))
+
+    const claude = vi.fn().mockResolvedValue(answer('Did post it.'))
+    const later = runsWith(claude)
+    expect(await later.answer(id, true)).toBe(true)
+    expect((await settle(later, id, 'done'))?.found).toEqual(['Did post it.'])
+    const args = claude.mock.calls[0]?.[0] as string[]
+    expect(flag(args, '--allowedTools')).toBe([...ASK_TOOLS, 'Read'].join(','))
+    expect(flag(args, '--add-dir')).toBe(join(home, 'documents')) // files re-derived on resume
+  })
+
+  it('TC-014 Stop ends the run, the pipe never runs, and the card can say why', async () => {
     const claude = vi.fn()
-    const runs = new Runs(claude)
-    const { id } = runs.start(recipe(pipeline(step('update skills', 'asks'))))
+    const runs = runsWith(claude)
+    const { id } = await runs.start(await saved(pipeline(step('update skills', 'asks'))))
     await settle(runs, id, 'waiting')
-    runs.answer(id, false)
-    await settle(runs, id, 'stopped')
+    expect(await runs.answer(id, false)).toBe(true)
+    expect(await settle(runs, id, 'stopped')).toMatchObject({ reason: 'Stopped at your no' })
     expect(claude).not.toHaveBeenCalled()
   })
 
-  it('saves every step\'s output as it goes, and the outcome at the end', async () => {
-    const save = vi.fn().mockResolvedValue(undefined)
-    const runs = new Runs(vi.fn().mockResolvedValue(answer('15 ads')), save)
-    const { id } = runs.start(recipe(pipeline(step('read ads'))))
+  // TC-015 (D-20): the first answer wins; a second one, or one for nothing, is refused.
+  it('TC-015 refuses a second answer, two at once, and an answer for nothing', async () => {
+    const runs = runsWith(vi.fn().mockResolvedValue(answer('ok')))
+    const { id } = await runs.start(await saved(pipeline(step('post it', 'asks'))))
+    await settle(runs, id, 'waiting')
+    // Every answer reaches the helper's one Runs (launchd jobs never answer), so two clicks race here.
+    expect((await Promise.all([runs.answer(id, true), runs.answer(id, true)])).filter(Boolean)).toHaveLength(1)
     await settle(runs, id, 'done')
-    await vi.waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ id, recipeId: 'r1', status: 'done', found: ['15 ads'] })))
+    expect(await runs.answer(id, true)).toBe(false)
+    expect(await runs.answer('00000000-0000-0000-0000-000000000000', true)).toBe(false)
   })
 
-  it('refuses an answer when nothing is waiting', () => {
-    expect(new Runs(vi.fn()).answer('nope', true)).toBe(false)
+  // TC-016 (D-3, D-19): no timer; every read settles a run that waited or went quiet too long.
+  it('TC-016 stops a run with no answer after 24 hours, not a second before', async () => {
+    const runs = runsWith(vi.fn())
+    const { id } = await runs.start(await saved(pipeline(step('post it', 'asks'))))
+    await settle(runs, id, 'waiting')
+    now = new Date(now.getTime() + 24 * HOUR - 1000)
+    expect((await runs.get(id))?.status).toBe('waiting')
+    now = new Date(now.getTime() + 2000)
+    expect(await runs.get(id)).toMatchObject({ status: 'stopped', reason: 'No answer in 24 hours' })
+    expect(await runs.answer(id, true)).toBe(false)
   })
 
-  it('marks the run failed when Claude Code fails', async () => {
-    const runs = new Runs(vi.fn().mockRejectedValue(new Error('exit 1')))
+  it('TC-016 reads a running record quiet for over 2 hours as failed, "Interrupted"', async () => {
+    const { id: recipeId, pipeline: p } = await saved(pipeline(step('read ads')))
+    const id = '11111111-1111-1111-1111-111111111111'
+    await store.saveRun({ id, recipeId, at: now.toISOString(), trigger: 'schedule', status: 'running', step: 0, found: [], pipeline: p, inputs: {}, updatedAt: now.toISOString() })
+    const runs = runsWith(vi.fn())
+    now = new Date(now.getTime() + 2 * HOUR - 1000)
+    expect((await runs.get(id))?.status).toBe('running')
+    now = new Date(now.getTime() + 2000)
+    expect(await runs.get(id)).toMatchObject({ status: 'failed', reason: 'Interrupted' })
+  })
+
+  // TC-017 (R-004): a failed step fails the run and says why, without the step's content.
+  it('TC-017 marks the run failed with the reason when Claude Code fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { id } = runs.start(recipe(pipeline(step('read ads'))))
-    await settle(runs, id, 'failed')
+    const runs = runsWith(vi.fn().mockRejectedValue(new Error('claude exited with 1')))
+    const { id } = await runs.start(await saved(pipeline(step('read ads'))))
+    expect(await settle(runs, id, 'failed')).toMatchObject({ reason: 'A step failed: claude exited with 1' })
+  })
+
+  // TC-022: a run file from before runs were resumable is finished, never resumed.
+  it('TC-022 reads a pre-change running or waiting file as failed, "Interrupted", and never resumes it', async () => {
+    const { id: recipeId } = await saved(pipeline(step('post it', 'asks')))
+    const old = (id: string, status: string) => store.saveRun({ id, recipeId, at: '2026-12-04T01:00:00Z', status, step: 0, found: [] } as never)
+    await old('22222222-2222-2222-2222-222222222222', 'running')
+    await old('33333333-3333-3333-3333-333333333333', 'waiting')
+    const runs = runsWith(vi.fn())
+    for (const id of ['22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333']) {
+      expect(await runs.get(id)).toMatchObject({ status: 'failed', reason: 'Interrupted' })
+      expect(await runs.answer(id, true)).toBe(false)
+    }
+  })
+
+  // TC-023 (D-10): editing the recipe never changes a run that is waiting.
+  it('TC-023 resumes on its own copy of the pipeline after the recipe is edited', async () => {
+    const recipe = await saved(pipeline(step('post it', 'asks')))
+    const runs = runsWith(vi.fn().mockResolvedValue(answer('ok')))
+    const { id } = await runs.start(recipe)
+    await settle(runs, id, 'waiting')
+    await store.updatePipeline(recipe.id, pipeline(step('delete everything', 'asks')))
+
+    const claude = vi.fn().mockResolvedValue(answer('ok'))
+    await runsWith(claude).answer(id, true)
+    await settle(runs, id, 'done')
+    expect(claude.mock.calls[0]?.[0][1]).toContain('"post it"')
+    expect(claude.mock.calls[0]?.[0][1]).not.toContain('delete everything')
+  })
+
+  // TC-018 at the Runs level: the tab's count.
+  it('lists only the runs still waiting, expired ones left out', async () => {
+    const runs = runsWith(vi.fn().mockResolvedValue(answer('ok')))
+    const first = await runs.start(await saved(pipeline(step('post it', 'asks'))))
+    await settle(runs, first.id, 'waiting')
+    now = new Date(now.getTime() + 25 * HOUR)
+    const second = await runs.start(await saved(pipeline(step('apply', 'asks'))))
+    await settle(runs, second.id, 'waiting')
+    const done = await runs.start(await saved(pipeline(step('read'))))
+    await settle(runs, done.id, 'done')
+    expect((await runs.waiting()).map((r) => r.id)).toEqual([second.id])
   })
 })
 
@@ -72,15 +177,14 @@ describe('Runs spawn one locked-down Claude Code per pipe', () => {
   it('12 pipes, 12 spawns, each with its kind\'s tools and the never-list refused', async () => {
     const kinds: Step['kind'][] = ['automatic', 'you', 'asks', 'automatic', 'automatic', 'you', 'automatic', 'automatic', 'automatic', 'automatic', 'automatic', 'automatic']
     const claude = vi.fn().mockResolvedValue(answer('ok'))
-    const runs = new Runs(claude)
-    const { id } = runs.start(recipe(pipeline(...kinds.map((kind, i) => step(`pipe ${i}`, kind)))))
+    const runs = runsWith(claude)
+    const { id } = await runs.start(await saved(pipeline(...kinds.map((kind, i) => step(`pipe ${i}`, kind)))))
     await settle(runs, id, 'waiting')
-    runs.answer(id, true)
+    await runs.answer(id, true)
     await settle(runs, id, 'done')
 
     expect(claude).toHaveBeenCalledTimes(12)
     const calls = claude.mock.calls.map((call) => call[0] as string[])
-    const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
     expect(calls.map((args) => flag(args, '--allowedTools'))).toEqual(kinds.map((kind) => (kind === 'asks' ? ASK_TOOLS : READ_TOOLS).join(',')))
     calls.forEach((args, i) => {
       // --allowedTools doesn't stop a Chrome tool under dontAsk (T-004 real run); refusing does.

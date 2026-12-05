@@ -7,6 +7,7 @@ import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
 import { Recipes } from './recipes/Recipes'
+import { recipesTabLabel, useWaitingCount } from './recipes/useWaiting'
 import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
 import { SyncFolder } from './SyncFolder'
@@ -44,6 +45,7 @@ function InsecureContext() {
 function Shell() {
   const route = useRoute()
   const unread = useUnreadCount()
+  const waiting = useWaitingCount()
   return (
     <div className="page">
       <header>
@@ -60,8 +62,7 @@ function Shell() {
               href={routeHash({ screen: tab.screen })}
               aria-current={isActiveTab(route, tab.screen) ? 'page' : undefined}
             >
-              {tab.label}
-              {tab.screen === 'you' && unread > 0 && ` (${unread})`}
+              {tabLabel(tab, { unread, waiting })}
             </a>
           ))}
         </nav>
@@ -88,6 +89,13 @@ function TitleRow() {
       </div>
     </div>
   )
+}
+
+// You shows what is unread there; Recipes, the runs waiting for a yes (D-13).
+function tabLabel(tab: (typeof TABS)[number], { unread, waiting }: { unread: number; waiting: number }): string {
+  if (tab.screen === 'you' && unread > 0) return `${tab.label} (${unread})`
+  if (tab.screen === 'recipes') return recipesTabLabel(waiting)
+  return tab.label
 }
 
 // The You tab's count is what is unread there, drafts and notes together.
