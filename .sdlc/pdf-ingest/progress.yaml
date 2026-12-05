@@ -125,6 +125,9 @@ phases:
     approval: {by: user, decision: approve, said: "Approve (Recommended)", at: 2026-12-05}
     back_propagation: {decision: none_now, note: "OQ-P2 adds sent: number[] to the answered Ask response; recorded in tasks T-002, design addendum at build"}
   eval_plan:
+    status: deferred
+    deferred: {by: user, said: "Defer", at: 2026-12-05, until: "before review; T-002 stub golden harness and T-003 real-CLI run stand in (OQ-P5)"}
+  build:
     status: pending
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
