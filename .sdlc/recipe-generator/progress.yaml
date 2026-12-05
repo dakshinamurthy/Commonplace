@@ -118,7 +118,7 @@ definition_of_done:   # the whole feature (spike lane: one DoD, for keep or thro
     - {id: DoD-1, text: "I can turn the Naukri screenshot into a pipeline, save it as a widget, press Run, approve the asking steps, and see the result on the widget card, on my own machine, with nothing typed into code or password fields."}
 verify:
   last_run: 20261205T030859Z
-  gates: {ci: not_run_unpushed, app_up: green, smoke: green}
+  gates: {ci: green, app_up: green, smoke: green}   # CI green on PR #30 at f94a8d0, 2026-12-05 (the first push, 80f6927, failed on a missing E2E folder; fixed in f94a8d0)
   report: .sdlc/recipe-generator/verify/20261205T030859Z/report.md
 autonomy:
   mode: moderate
@@ -158,5 +158,5 @@ full_lane:
       - {id: DoD-3, text: "Lint, typecheck, unit and the full e2e suite pass"}
       - {id: DoD-4, text: "Code review and security review approve"}
       - {id: DoD-5, text: "Golden-set checks pass"}
-      - {id: DoD-6, text: "PR #30 updated, not merged"}
+      - {id: DoD-6, text: "PR #30 updated, not merged", status: met, evidence: "pushed 80f6927 and f94a8d0 to feature/recipe-generator on the user's yes; CI green; not merged"}
       - {id: DoD-7, text: "One real Claude Code run of the Naukri recipe on the user's machine, watched by the user"}
