@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
@@ -10,11 +10,18 @@ const STORE_URL = 'http://127.0.0.1:5181/api/store/counts'
 // Recipe runs start Claude Code; tests use a stand-in so they run offline and touch no real site,
 // and each server keeps its recipes in a fresh folder, never the user's ~/.commonplace. Schedules
 // go to a stand-in launchctl and LaunchAgents folder, never the user's launchd.
+// The LaunchAgents folder exists before the tests list it, as ~/Library/LaunchAgents does on a Mac;
+// a clean CI runner has none until the first schedule is installed.
+const launchAgents = (port: number) => {
+  const folder = launchAgentsFolder(port)
+  mkdirSync(folder, { recursive: true })
+  return folder
+}
 const recipeServer = (port: number) => ({
   COMMONPLACE_CLAUDE: new URL('./e2e/fixtures/fake-claude.mjs', import.meta.url).pathname,
   COMMONPLACE_HOME: mkdtempSync(join(tmpdir(), 'commonplace-e2e-')),
   COMMONPLACE_LAUNCHCTL: new URL('./e2e/fixtures/fake-launchctl.mjs', import.meta.url).pathname,
-  COMMONPLACE_LAUNCH_AGENTS: launchAgentsFolder(port),
+  COMMONPLACE_LAUNCH_AGENTS: launchAgents(port),
 })
 
 // `dev` is the quick loop on the Vite dev server; `preview` runs the production build, the only
