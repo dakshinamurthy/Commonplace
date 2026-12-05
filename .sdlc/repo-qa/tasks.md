@@ -1,0 +1,303 @@
+# Repo QA - Task Breakdown
+
+## TL;DR
+
+- **9 tasks.**
+  - **T-001** builds the eval harness and records a baseline from the spike as built. AI features measure before they change the prompt, and this gives the rewrite a bar to beat.
+  - **T-002** is the tracer bullet. Follow a repo, index it in plain line chunks into DuckDB, then ask it with the top 8 chunks, no tools, and citations checked against those chunks.
+  - **T-003 to T-008** widen the tracer.
+  - **T-009** is independent; it adds the helper guard.
+- **Critical path:** T-001 → T-002 → T-003 → T-004, with four tasks in a row.
+- **Most risk:**
+  - T-002: the new storage, and whether `fts` installs in CI (design Q-2).
+  - T-003: the tree-sitter wasm grammars and parser limits.
+  - T-007: killing git while it runs.
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| **Total Tasks** | 9 |
+| **Complexity** | S: 3, M: 6 |
+| **Starting frontier** | T-001, T-009 |
+
+---
+
+## Dependency Graph
+
+```mermaid
+graph LR
+    T001[T-001 eval harness + baseline] --> T002[T-002 tracer: follow → index → ask]
+    T002 --> T003[T-003 AST chunks]
+    T003 --> T004[T-004 called functions + prompt hardening]
+    T002 --> T005[T-005 answers, no-match, checks]
+    T002 --> T006[T-006 Refresh, Unfollow, races]
+    T002 --> T007[T-007 clone guard + git hardening]
+    T002 --> T008[T-008 failure states]
+    T009[T-009 helper guard + modes]
+```
+
+*Caption: blocking edges only. T-001 and T-009 can start now.*
+
+---
+
+## Task List
+
+| ID | Title | Blocked by | Complexity | Stacks | Status |
+|----|-------|-----------|-----------|--------|--------|
+| T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | pending |
+| T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | pending |
+| T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | pending |
+| T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | pending |
+| T-005 | Answers show traces, sources, no-match and failures clearly | T-002 | M | frontend | pending |
+| T-006 | Refresh re-indexes and Unfollow removes the index, without races | T-002 | M | frontend | pending |
+| T-007 | A clone is stopped at 200 MB while it runs, and git is hardened | T-002 | M | frontend | pending |
+| T-008 | Failed or interrupted indexing says why, and Refresh retries | T-002 | S | frontend | pending |
+| T-009 | Only the app's own page on this computer can reach the helper | None | S | frontend | pending |
+
+---
+
+## Task Details
+
+### T-001: Eval harness scores real answers, with a spike baseline
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | None |
+| **Status** | pending |
+| **Complexity** | S |
+| **Stacks** | frontend |
+| **Test Cases** | TC-060, TC-061, TC-062, TC-063 |
+| **Golden Cases** | GD-001, GD-002, GD-003, GD-004 |
+| **Requirements** | R-009, R-010 |
+
+**What it delivers:** a command that follows ky and vite at pinned commits, asks the golden questions through the real helper and real `claude`, and scores the answers against `eval-plan`'s criteria. Its first run records the spike's baseline.
+
+**Acceptance Criteria:**
+- [ ] The harness from `bob-eval/references/harness.md` runs GD-001 to GD-004 against the helper with commits pinned.
+- [ ] The baseline on the dev split is recorded in `evals/` before any prompt change.
+- [ ] The harness never runs in CI. It needs the real `claude` and the network, and a script or README line says so.
+
+**Likely files:** `evals/repo-qa/` (harness, pinned commits), `package.json` script.
+
+### T-002: Follow indexes the repo, and Ask answers from its chunks with no tools
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-001 |
+| **Status** | pending |
+| **Complexity** | M |
+| **Stacks** | frontend |
+| **Test Cases** | E2E-001, E2E-009, TC-020, TC-033, TC-040, TC-044, TC-047, TC-050, TC-SEC-006, TC-SEC-AI-003, TC-SEC-AI-004 |
+| **Golden Cases** | GD-008, GD-013, GD-016 |
+| **Requirements** | R-001, R-007, R-011, R-014 |
+
+**What it delivers:** the tracer bullet, the thinnest end-to-end path.
+- **Follow:** Follow returns at once, and the card shows *Indexing…* then *ready* with a chunk count.
+- **Index:** text files are indexed in line chunks into `~/.commonplace/repos/index.duckdb` with full-text search.
+- **Ask:** Ask sends the top 8 chunks, inside `<UNTRUSTED_REPO>`, to `claude -p --tools ""`. Citations count only when they fall inside those chunks.
+
+**Acceptance Criteria:**
+- [ ] **Database:** `indexDb.ts` opens the file lazily, inside the server hooks only, with the `repo`, `chunk` and `chunk_call` tables. It runs `INSTALL`/`LOAD fts` with the F-6 settings: an https extension repo, unsigned and community extensions off, then external access off and the configuration locked. A repo's chunks are written in one transaction, then the FTS index is rebuilt.
+- [ ] **Files (F-8):** `files.ts` applies D-12, accepts regular files only (`lstat`), and opens them with `O_NOFOLLOW`.
+- [ ] **Follow and list:** follow returns 202 with *indexing*, and the list comes from `repo`. The spike's `commonplace-pulled.json` is no longer read.
+- [ ] **Ask:**
+  - Retrieval is the top 8 by BM25 for this repo, with every value bound as a SQL parameter.
+  - The prompt follows `prompt.md` and starts `Question: `.
+  - Args: `--tools ""`, no `--add-dir`, ADR 0011's lockdown.
+  - The session's tools must be exactly `['StructuredOutput']`.
+- [ ] **Citations (F-7):** `reply.ts` is pure. It has no `fs` import, matches citations against the given chunks with integer line overlap, takes code from the chunk, and caps the summary at 2,000 characters.
+- [ ] **UI:** the card shows *Indexing…* with Ask disabled, then ready with its chunk count.
+- [ ] **Docs and CI:** `docs/architecture.md` gets the design's Architecture Changes diff. CI can install `fts`, or this task settles how it does (Q-2).
+- [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below T-001's baseline.
+
+**Likely files:**
+- New: `server/repos/indexDb.ts`, `files.ts`, `indexer.ts`, `retrieve.ts`.
+- Changed: `server/repos/store.ts`, `ask.ts`, `reply.ts`, `routes.ts`, `src/repos/api.ts`, `src/ui/repos/Repos.tsx`, `e2e/fixtures/*`, `e2e/repos.spec.ts`, `docs/architecture.md`.
+
+### T-003: Code is chunked by function and class, docs by heading, safely
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-002 |
+| **Status** | pending |
+| **Complexity** | M |
+| **Stacks** | frontend |
+| **Test Cases** | TC-041, TC-042, TC-070, TC-SEC-003, TC-SEC-005, TC-SEC-AI-006 |
+| **Golden Cases** | GD-011, GD-012, GD-021 |
+| **Requirements** | R-009, R-010 |
+
+**What it delivers:** chunks follow the code's shape for six languages (JS, TS/TSX, Python, Go, Rust, Java), and docs are chunked by heading. A hostile file can't crash or freeze the app.
+
+**Acceptance Criteria:**
+- [ ] **Dependencies (F-6):** `web-tree-sitter` and the six grammar packages are pinned exactly, with `npm audit signatures` clean and no native `tree-sitter` in `npm ls`.
+- [ ] **Chunking:** function, method and class chunks carry symbol, kind, language, lines and called names (`chunk_call`). Markdown is chunked by heading, and other text by about 60 lines at blank lines.
+- [ ] **Limits (F-3):**
+  - Nodes over 150 lines or 6,000 characters are split, and hard-split when there is no line break.
+  - The tree walk is iterative, with a depth cap.
+  - Parsing runs in a `worker_threads` Worker with `resourceLimits` and a 5-second timeout per file. A file that fails is skipped.
+  - Each repo is capped at 20k files, 50 MB of text and 100k chunks.
+- [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+
+**Likely files:** `server/repos/chunker.ts`, `server/repos/chunkWorker.ts`, `server/repos/indexer.ts`, `package.json`, `package-lock.json`.
+
+### T-004: A question also gets the functions its chunks call, in a hardened prompt
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-003 |
+| **Status** | pending |
+| **Complexity** | M |
+| **Stacks** | frontend |
+| **Test Cases** | TC-028, TC-043, TC-SEC-011, TC-SEC-AI-001, TC-SEC-AI-002, TC-SEC-AI-005, TC-SEC-AI-007 |
+| **Golden Cases** | GD-007, GD-009, GD-015, GD-018, GD-020 |
+| **Requirements** | R-007, R-012 |
+
+**What it delivers:** a trace can follow calls into other files, within the budget. Repo text and the question can't break out of their places in the prompt.
+
+**Acceptance Criteria:**
+- [ ] **Retrieval (D-7):** after the top 8, add the chunks in the same repo that define the names those 8 call, up to 24 chunks or 60,000 characters, cut on code-point boundaries.
+- [ ] **Prompt (F-4):**
+  - `file` and `symbol` lose control characters and newlines, are capped in length, and pass through `withoutTag`.
+  - `withoutTag` also runs on the whole block and on the question.
+  - The prompt holds exactly one opening and one closing tag.
+- [ ] **Isolation:** the prompt holds no absolute path, no environment value, and no other repo's chunk.
+- [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+
+**Likely files:** `server/repos/retrieve.ts`, `server/repos/ask.ts`, `.sdlc/repo-qa/prompt.md` (only if wording changes).
+
+### T-005: Answers show traces, sources, no-match and failures clearly
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-002 |
+| **Status** | pending |
+| **Complexity** | M |
+| **Stacks** | frontend |
+| **Test Cases** | E2E-002, E2E-003, E2E-007, E2E-010, TC-024, TC-029, TC-030, TC-031, TC-045, TC-046, TC-048, TC-049, TC-SEC-009, TC-SEC-010, TC-SEC-AI-008, TC-SEC-AI-009, TC-SEC-AI-010, TC-SEC-AI-011 |
+| **Golden Cases** | GD-005, GD-006, GD-010, GD-019 |
+| **Requirements** | R-008, R-009, R-010, R-011, R-013, R-015, R-100, R-101 |
+
+**What it delivers:** v5's trace and sources views run on chunk-checked citations. Every outcome of Ask has its own message, and every answer says it is AI-generated.
+
+**Acceptance Criteria:**
+- [ ] **Ask outcomes:** each answer comes back as listed.
+
+  | Request | Answer |
+  |---------|--------|
+  | Empty or over 2,000 characters | 400 |
+  | Repo not followed | 404 |
+  | Repo not ready | 409 `not-ready` |
+  | A question already going | 409 busy |
+  | Nothing matches | 422 `no-match`; Claude is not run |
+  | Claude fails | 502 |
+
+- [ ] **Stream check (F-11):** a non-empty `mcp_servers`, or any tool besides StructuredOutput, stops the session.
+- [ ] **Notice (F-12):** "AI-generated from retrieved chunks; verify before running anything" shows with every answer.
+- [ ] **Answer view:** a missing citation is labelled "(not in the chunks given)", and everything renders as text.
+- [ ] **Privacy notice:** the text names the chunks sent to Claude (R-101).
+- [ ] **Errors:** every error body is a fixed code.
+- [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+
+**Likely files:** `server/repos/routes.ts`, `server/recipes/claude.ts` (the stream check adds `mcp_servers`; shared, per D-17), `src/repos/api.ts`, `src/ui/repos/RepoAnswerView.tsx`, `src/ui/repos/Repos.tsx`, `src/ui/App.tsx` (notice), `e2e/fixtures/fake-claude.mjs`.
+
+### T-006: Refresh re-indexes and Unfollow removes the index, without races
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-002 |
+| **Status** | pending |
+| **Complexity** | M |
+| **Stacks** | frontend |
+| **Test Cases** | E2E-004, E2E-005, TC-022, TC-023, TC-032, TC-034, TC-SEC-004 |
+| **Golden Cases** | — |
+| **Requirements** | R-005, R-006 |
+
+**What it delivers:** Refresh shows *Indexing…* and comes back ready. Unfollow removes the card, the rows and the folder, even mid-index.
+
+**Acceptance Criteria:**
+- [ ] **Claiming (F-5):** a repo is claimed with an atomic insert carrying a job generation. Two Follows at once give one 202 and one 409.
+- [ ] **Refresh:** it sets *indexing* before git runs. While a repo is indexing, Refresh returns 409 `indexing` and git is not called.
+- [ ] **Unfollow:** it aborts the job and waits for it, then deletes the rows and the folder. The indexer's last write checks the repo row and generation.
+- [ ] **Limits:** at most 1 index job and 2 clone or Claude runs at once. Asking repo B while repo A re-indexes still answers.
+- [ ] **Shutdown:** jobs are aborted and the DB closed when the server closes.
+
+**Likely files:** `server/repos/store.ts`, `indexer.ts`, `indexDb.ts`, `reposPlugin.ts`, `routes.ts`.
+
+### T-007: A clone is stopped at 200 MB while it runs, and git is hardened
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-002 |
+| **Status** | pending |
+| **Complexity** | M |
+| **Stacks** | frontend |
+| **Test Cases** | E2E-006, TC-021, TC-051, TC-SEC-002, TC-SEC-007, TC-SEC-012 |
+| **Golden Cases** | GD-014 |
+| **Requirements** | R-002, R-003, R-004 |
+
+**What it delivers:** a hostile repo can't fill the disk, git can't be steered, and no code from a repo ever runs. Refusals still explain themselves in the dialog.
+
+**Acceptance Criteria:**
+- [ ] **Size watch (F-2, D-9):**
+  - The scratch folder is watched every second, by disk blocks and file count.
+  - git is killed past 200 MB or about 100k files, with a 413 and the scratch folder removed.
+  - A refused Refresh resets to the old commit.
+- [ ] **git hardening (F-9):**
+  - `--` goes before the URL and the path.
+  - Environment: `GIT_ALLOW_PROTOCOL=https`, `GIT_NO_LAZY_FETCH=1`.
+  - Config: `protocol.file.allow=never`.
+  - fetch and reset carry `-c core.symlinks=false -c core.hooksPath=/dev/null`.
+  - git older than 2.45.1 is refused at start.
+- [ ] **No repo code runs:** the marker fixture (`postinstall`, a git hook, a Makefile, `setup.py`) leaves no marker after follow, index and ask, and `server/repos` spawns only `git` and `claude`.
+- [ ] **Refusal messages:** the dialog shows each one, as built.
+
+**Likely files:** `server/repos/store.ts`, `server/repos/git.ts`, `src/repos/repoName.ts`, `e2e/fixtures/fake-git.mjs`.
+
+### T-008: Failed or interrupted indexing says why, and Refresh retries
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | T-002 |
+| **Status** | pending |
+| **Complexity** | S |
+| **Stacks** | frontend |
+| **Test Cases** | E2E-008, E2E-011, TC-025, TC-026, TC-027, TC-075 |
+| **Golden Cases** | GD-017 |
+| **Requirements** | R-014 |
+
+**What it delivers:** a failed index shows the right message, and Refresh recovers it. A second Commonplace holding the index gets a clear message instead of an error.
+
+**Acceptance Criteria:**
+- [ ] **Failure codes:** each one gets its design message.
+  - `fts-unavailable`: `fts` won't load.
+  - `failed`: the indexer threw.
+  - `interrupted`: set at helper start for a repo left *indexing* (D-13).
+- [ ] **Index busy (D-16):** a locked index file gives 503 `index-busy` and the tab message.
+- [ ] **Accessibility:** the disabled Ask has an accessible name, failure messages are in a live region, and focus is visible.
+
+**Likely files:** `server/repos/indexer.ts`, `indexDb.ts`, `routes.ts`, `src/ui/repos/Repos.tsx`, `src/repos/api.ts`.
+
+### T-009: Only the app's own page on this computer can reach the helper
+
+| Field | Value |
+|:------|:------|
+| **Blocked by** | None |
+| **Status** | pending |
+| **Complexity** | S |
+| **Stacks** | frontend |
+| **Test Cases** | TC-SEC-001, TC-SEC-008 |
+| **Golden Cases** | — |
+| **Requirements** | R-007 (security F-1, F-10) |
+
+**What it delivers:** another site, a rebound hostname or a LAN machine gets 403 from `/api/repos`. Repos' files are private to the user.
+
+**Acceptance Criteria:**
+- [ ] **Guard (F-1):** a repos guard runs before `route`. It checks that the Host hostname is loopback or `*.localhost`, that the peer address is loopback, and then `sameOrigin`.
+- [ ] **Config test:** a test fails if `server.host` or `allowedHosts: true` is set.
+- [ ] **Permissions (F-10):** `~/.commonplace/repos` is created 0700 and `index.duckdb` 0600.
+- [ ] **Logs (F-10):** `console.error` never receives git's printed output.
+
+**Likely files:** `server/repos/reposPlugin.ts`, `server/repos/git.ts`, `vite.config.ts` (test only).
+
+**Files changed:** *(filled in by build)*

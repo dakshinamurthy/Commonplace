@@ -159,3 +159,12 @@ phases:
       applied: ["technical-design.md D-9: size and file count watched while git runs (F-2), replacing the after-clone check", "feature-spec.md SC-002 resolved"]
       stale: []
       note: "D-9 change is the user's own decision at this gate"
+  plan:
+    status: in_progress
+    started_at: 2026-12-05
+    definition_of_done: {set_by: user, set_at: 2026-12-05, waived: true, said: "DoD waived"}
+    result:
+      user_flows: {file: .sdlc/repo-qa/user-flows.md, flows: 14, uncovered_requirements: 0, ux_gaps: [G-001..G-005, no mockups beyond prototype v5]}
+      test_plan: {file: .sdlc/repo-qa/test-plan.md, cases: 67, p0: 29, p1: 27, p2: 11, e2e: 11, automation_rate: "100%", every_finding_covered: true, every_gd_cited: true}
+      tasks: {file: .sdlc/repo-qa/tasks.md, count: 9, frontier: [T-001, T-009], critical_path: [T-001, T-002, T-003, T-004], every_case_in_one_task: true}
+    approval: pending
