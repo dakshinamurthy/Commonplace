@@ -45,7 +45,7 @@ graph LR
 
 | ID | Title | Blocked by | Complexity | Stacks | Status |
 |----|-------|-----------|-----------|--------|--------|
-| T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | pending |
+| T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | in_progress |
 | T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | pending |
 | T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | pending |
 | T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | pending |
@@ -64,7 +64,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None |
-| **Status** | pending |
+| **Status** | in_progress |
 | **Complexity** | S |
 | **Stacks** | frontend |
 | **Test Cases** | TC-060, TC-061, TC-062, TC-063 |
