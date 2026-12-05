@@ -94,7 +94,8 @@ phases:
       - "GD-001 and GD-002 reference outputs approved"
     result: "completeness 100/110; justification Adequate 16/25; 13 P0 + 2 P1 requirements; 3 intentional changes; 9 golden cases (2 happy, 2 edge, 2 negative, 2 adversarial, 1 regression); 5 security callouts for security"
   design:
-    status: in_progress
+    status: completed
+    completed_at: 2026-12-05
     started_at: 2026-12-05
     definition_of_done:
       set_by: user
@@ -124,4 +125,9 @@ phases:
     dod_check:
       - {id: DoD-1, result: met_in_design, evidence: "technical-design.md D-2..D-4, D-6, D-12; data model chunk/chunk_call; GD-011..GD-013"}
       - {id: DoD-2, result: met_in_design, evidence: "D-1 no tools; Security table 'Never running repo code'; GD-014 marker test"}
-    approval: pending
+    approval: {by: user, at: 2026-12-05, said: "Yes", covers: [technical-design.md, design-spec-diffs.md]}
+    back_propagation:
+      applied: [feature-spec.md R-007 R-008 R-011 R-101 changed, R-014 R-015 added, AI surface and SC-003/SC-005; prompt.md refined]
+      stale: []
+      note: "spec diffs approved with the design; spec stays approved"
+    adrs: [docs/adr/0012-followed-repos-are-indexed-into-their-own-duckdb-file.md, docs/adr/0013-repo-questions-are-answered-from-retrieved-chunks-with-no-tools.md]

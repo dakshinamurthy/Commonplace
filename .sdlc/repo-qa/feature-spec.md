@@ -83,20 +83,22 @@ Challenged claims:
 | R-004 | Copies are inert: no symlink can point out of a copy and no hook runs. | Given a repo with a symlink to a file outside it, when it is followed, then the link is a plain file in the copy; no repo hook runs on clone or refresh. |
 | R-005 | Refresh brings the copy to the default branch's newest commit; nothing else changes a copy. | Given a followed repo, when you press Refresh, then the files match the remote's newest commit and the card says "Pulled just now"; a refresh over 200 MB is refused. |
 | R-006 | Unfollow removes the copy. | Given a followed repo, when you press Unfollow, then its folder is gone and its card leaves the tab. |
-| R-007 | Ask one repo a question; Claude Code reads only that repo. | Given a followed repo, when you ask, then `claude -p` runs from an empty folder with only Read, Grep and Glob, `--add-dir` on that repo's folder only, dontAsk, no settings, MCP, slash commands or session saved; any read outside the folder is refused. |
-| R-008 | The session is checked while it runs. | Given Claude Code lists any tool besides Glob, Grep, Read and StructuredOutput, when the session starts, then it is stopped and the card says Claude Code couldn't answer. |
+| R-007 | Ask one repo a question; Claude sees only that repo's chunks. | Given a followed repo whose index is ready, when you ask, then Commonplace picks that repo's chunks (top 8 by full-text search plus the functions they call, ≤ 24 chunks / 60,000 chars) and runs `claude -p` from an empty folder with no tools (`--tools ""`), dontAsk, no settings, MCP or slash commands; no repo code is run at any point. |
+| R-008 | The session is checked while it runs. | Given Claude Code lists any tool besides StructuredOutput, when the session starts, then it is stopped and the card says Claude Code couldn't answer. |
 | R-009 | A question about how code runs is answered as a call trace (prototype v5). | Given "How does this repo handle retries?", when the answer comes, then it shows a short summary and numbered steps (module, function, file:line, what happens), each joined to the next by the call that leads on, a loop shown as ↺ back to its step, every step open at first, with Collapse all / Expand all. |
 | R-010 | Any other question gets a plain answer with sources. | Given "What license is it under?", when the answer comes, then there is no trace, only the answer and a Sources list. |
-| R-011 | Citations are checked by Commonplace, not trusted. | Given an answer citing files, when it is shown, then each file is looked up inside the copy (no `..`, absolute path, symlink out or `.git`); a missing one shows "(not in repo)"; Show code shows the cited lines read by Commonplace, at most 60. |
+| R-011 | Citations are checked by Commonplace, not trusted. | Given an answer citing files, when it is shown, then each file and line range must overlap a chunk given for this question; one that doesn't shows "(not in the chunks given)"; Show code shows the cited lines from that chunk. |
 | R-012 | Repo text is data, never instructions. | Given a repo file that tells the reader to do something, when a question reads it, then Claude does not do it and the summary ends saying what it asked and that it didn't. |
 | R-013 | Everything from Claude or the repo is shown as text (ADR 0006). | Given an answer or code containing markup, when it is shown, then it renders as text. |
+| R-014 | A followed repo is indexed before it can be asked. | Given a repo just followed or refreshed, when its card shows, then it says "Indexing…" and Ask is disabled until it is ready; if indexing fails the card says why and Refresh retries. |
+| R-015 | A question nothing matches is answered without Claude. | Given words that match no chunk, when you ask, then the card says "Nothing in this repo matches those words. Try other words." and Claude is not run. |
 
 ### P1 - Should Have
 
 | ID | Requirement | Acceptance Criteria |
 |----|-------------|---------------------|
 | R-100 | One question at a time per repo. | Given a question is going to a repo, when another is sent to it, then it is refused with "already going". |
-| R-101 | The privacy notice says what repos send online. | Given any screen, when you read the notice, then it says copies live in `~/.commonplace/repos`, GitHub is reached on follow and Refresh, and the question with what Claude reads goes to Claude. |
+| R-101 | The privacy notice says what repos send online. | Given any screen, when you read the notice, then it says copies live in `~/.commonplace/repos`, GitHub is reached on follow and Refresh, and the question with the chunks it was given goes to Claude. |
 
 ### P2 - Nice to Have
 
@@ -106,7 +108,7 @@ None.
 
 ### In-Scope
 
-- R-001 to R-101 as built on PR #38.
+- R-001 to R-101 as built on PR #38, with R-007, R-008, R-011 changed and R-014, R-015 added by design (D-1, chunk retrieval), approved 2026-12-05.
 - The `exposure: shared` default: a security phase runs before review.
 
 ### Out-of-Scope
@@ -194,20 +196,20 @@ The feature calls Claude through Claude Code with tool use over a repo and shows
 
 | Field | Value |
 |-------|-------|
-| **AI Surface Kind** | agent (read-only) → generation (structured answer) |
+| **AI Surface Kind** | retrieval-augmented generation (no tools) → structured answer |
 | **Provider** | anthropic, through the user's `claude` CLI |
 | **Model (planned)** | The CLI's default model; not pinned |
 | **Mode** | single-shot, streamed (`--output-format stream-json`) |
-| **Token / cost class** | ~20–80K in (files read) / ~2–4K out per question |
-| **Untrusted-content sources** | Repo files (code, README, comments) read by the tools |
-| **Tool calling** | Yes: Read, Grep, Glob, on the repo folder only; StructuredOutput for the answer |
+| **Token / cost class** | ≤ 60K characters of chunks (~15–20K tokens) in / ~2–4K out per question |
+| **Untrusted-content sources** | Chunks of repo files (code, README, comments) in the prompt, inside `<UNTRUSTED_REPO>` |
+| **Tool calling** | No file tools (`--tools ""`); StructuredOutput for the answer only |
 | **Destructive actions allowed** | No |
 | **Data classification in prompts** | public (public repos) plus the user's question |
 
 ### Prompt Artifact
 
 - File: `.sdlc/repo-qa/prompt.md`
-- Status: Draft (spec), describing `server/repos/ask.ts` as built; refined in `design`, hardened in `security`.
+- Status: Refined (design): chunks in the prompt, no tools; hardened in `security`.
 
 ## 11. Security Challenge & Callouts
 
@@ -232,9 +234,9 @@ The feature calls Claude through Claude Code with tool use over a repo and shows
 | LLM01b — Indirect prompt injection | Callout | Repo text is untrusted. SC-004. |
 | LLM02 — Insecure output handling | No Concern | Rendered as text; cited paths checked before Commonplace reads them. |
 | LLM06 — Sensitive data in prompts | No Concern | Public repo text and the user's question. |
-| LLM08 — Excessive agency | Callout | Tool limits rely on CLI flags behaving as tested. SC-003. |
+| LLM08 — Excessive agency | Callout | No file tools after design D-1; tool-list check remains. SC-003. |
 | LLM07 — Insecure tool / plugin design | No Concern | Built-in read tools only, no MCP. |
-| LLM04 — Token / cost amplification | Callout | A large repo or a long trace can spend many tokens; no per-question cap beyond time. SC-005. |
+| LLM04 — Token / cost amplification | Callout | Capped by the 60,000-character chunk budget (design D-7). SC-005. |
 | LLM05 — Supply chain / slopsquatting | N/A | The model installs nothing. |
 | LLM09 — Hallucination / overreliance | No Concern | Citations checked; "(not in repo)" shown; code one click away. Measured by §6. |
 | LLM10 — Model / prompt theft | N/A | Local, single user. |
@@ -245,7 +247,7 @@ The feature calls Claude through Claude Code with tool use over a repo and shows
 |---|----------|---------------|---------|-----|---------------------|:------------:|
 | SC-001 | New attack surface | Low | `/api/repos` spawns git with a user-given name | A name that escaped validation would become a path or clone URL | Keep `parseRepoName` strict; review its tests | Yes |
 | SC-002 | Operational / abuse | Med | Size checked only after the clone lands | A multi-GB repo fills the disk first | Check the size before cloning, or stop the clone past the limit | Yes |
-| SC-003 | LLM08 — Excessive agency | Med | The read limit depends on Claude Code's dontAsk and `--add-dir` behaviour | Only real runs prove it; CI uses a stand-in | Keep the tool-list check; consider also stopping on any tool call naming a path outside the folder | Yes |
+| SC-003 | LLM08 — Excessive agency | Low | Was: the read limit depended on dontAsk and `--add-dir`. Design D-1 removes every file tool | The tool-list check still stops any session offering a tool | Keep the streamed tool-list check (StructuredOutput only) | Yes |
 | SC-004 | LLM01b — Indirect injection | Low | Repo files can carry instructions | Claude reads them | Keep R-012 and read-only tools; add adversarial golden cases | Yes |
 | SC-005 | LLM04 — Cost amplification | Low | No token cap per question | Repeated asks on a big repo | Decide whether a cap or a turn limit is needed | Yes |
 
@@ -258,7 +260,7 @@ None.
 ### Non-blocking (can resolve during implementation)
 
 - [ ] SC-002: check the size before cloning?
-- [ ] SC-005: a per-question token or turn cap?
+- [x] SC-005: closed by the chunk budget (design D-7).
 
 ---
 
