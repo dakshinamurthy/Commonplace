@@ -1,7 +1,9 @@
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
-import { launchAgentsFolder } from './fixtures/launchAgents'
+import { expect, type Page, test } from '@playwright/test'
+import { jobCommand, launchAgentsFolder } from './fixtures/launchAgents'
 
 // Recipes and the resume live on the server's disk, shared by every test on that server, so these
 // run in order: the second finds the resume the first uploaded.
@@ -99,6 +101,48 @@ test('runs with an informed Allow once, and a waiting run survives a reload', as
   await card().getByRole('button', { name: 'Allow once: post it' }).click()
   await expect(card().getByRole('region', { name: 'Result' })).toContainText('Did post it.')
   await expect(page.getByRole('link', { name: 'Recipes', exact: true })).toBeVisible()
+})
+
+// Turns the LinkedIn recipe's schedule on and fires its job the way launchd would: the plist's own
+// command and environment, with a stand-in pgrep saying whether Chrome is open. Then turns it off.
+async function fireSchedule(page: Page, baseURL: string | undefined, chromeOpen: boolean) {
+  const agents = launchAgentsFolder(new URL(baseURL ?? '').port)
+  const jobs = () => readdirSync(agents).filter((name) => name.endsWith('.plist'))
+  const before = jobs()
+  await page.goto('/#/recipes')
+  const row = page.getByRole('article', { name: 'Weekly LinkedIn post' }).getByRole('group', { name: 'Schedule' })
+  await row.getByRole('button', { name: 'Turn on' }).click()
+  await expect(row.getByRole('button', { name: 'Turn off' })).toBeVisible()
+  const job = jobs().find((name) => !before.includes(name)) ?? ''
+  const { args, env } = jobCommand(readFileSync(join(agents, job), 'utf8'))
+  const pgrep = chromeOpen ? '/usr/bin/true' : '/usr/bin/false'
+  execFileSync(args[0] ?? '', args.slice(1), { env: { ...env, COMMONPLACE_PGREP: pgrep, TMPDIR: tmpdir() } })
+  await row.getByRole('button', { name: 'Turn off' }).click()
+  await expect(row.getByRole('button', { name: 'Turn on' })).toBeVisible()
+}
+
+// E2E-006 (UF-006, TC-SEC-09; R-009, R-010, R-005): the job runs the reading pipes with the app
+// closed to it, waits at the asking pipe, and the user answers later in the app.
+test('a scheduled run waits at the asking pipe and is answered later in the app', async ({ page, baseURL }) => {
+  await fireSchedule(page, baseURL, true)
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Recipes · 1 waiting' })).toBeVisible()
+  const card = page.getByRole('article', { name: 'Weekly LinkedIn post' })
+  const ask = card.getByRole('group', { name: 'Waiting for you' })
+  await expect(ask).toContainText('Scheduled run')
+  await expect(ask).toContainText('Post it on LinkedIn.')
+  await card.getByRole('button', { name: 'Allow once: post it' }).click()
+  await expect(card.getByRole('region', { name: 'Result' })).toContainText('Did post it.')
+  await expect(page.getByRole('link', { name: 'Recipes', exact: true })).toBeVisible()
+})
+
+// E2E-010 (UF-010, TC-020; R-100): with Chrome closed the job doesn't start, and the card says so.
+test('a scheduled run with Chrome closed says it did not start', async ({ page, baseURL }) => {
+  await fireSchedule(page, baseURL, false)
+  await page.reload()
+  const result = page.getByRole('article', { name: 'Weekly LinkedIn post' }).getByRole('region', { name: 'Result' })
+  await expect(result).toContainText('Failed')
+  await expect(result).toContainText("Scheduled run didn't start: Chrome isn't open")
 })
 
 // E2E-008 (UF-008, TC-006, GD-006; R-002): text that isn't steps is refused, and kept for rewriting.

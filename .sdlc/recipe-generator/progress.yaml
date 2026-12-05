@@ -86,7 +86,7 @@ phases:
       T-004: {status: done, commit: ff97856}
       T-005: {status: done, commit: 3501f97}
       T-006: {status: done, commit: 319a534}
-      T-007: {status: pending}
+      T-007: {status: done, commit: pending}
       T-008: {status: done, commit: 11f6767}
       T-009: {status: done, commit: aeaae12}
       T-010: {status: done, commit: c890b49}
@@ -111,6 +111,7 @@ autonomy_log:
   - {gate: "D-8 plural-noun narrowing (T-003)", by: user, decision: approve, at: 2026-12-05, said: "Keep it, commit"}
   - {gate: "build gates for T-005, T-007, T-011", by: user, decision: "delegate clear calls (moderate)", at: 2026-12-05, said: "Yes, fewer stops", scope: "agent picks seams and records them; approves and commits a task whose checks are green; spends real runs a task's criteria need. Still asks: pushing or PR #30, security-control changes (incl. T-005's Allow once), red checks with no obvious fix, eval gaps, upstream edits."}
   - {gate: "approve T-005", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["5/5 criteria met (tasks.md T-005)", "lint, types, 598 unit, full E2E green", "D-25 built as approved; no security control changed beyond the design"], commit: 3501f97}
+  - {gate: "approve T-007", by: agent, mode: moderate, decision: approve, at: 2026-12-05, evidence: ["5/5 criteria met (tasks.md T-007)", "lint, types, 610 unit, full E2E 231 green", "one real launchd fire 2026-12-05 08:35 IST: run done, trigger schedule, log ids and status only"], commit: pending}
 full_lane:
   started_at: 2026-12-04
   said: "Go ahead and build this feature out"

@@ -173,17 +173,19 @@ flowchart LR
 
 ### T-007: Scheduled runs start from launchd with Commonplace closed
 
-- **Status**: pending
+- **Status**: done
 - **What it delivers**: `node server/recipes/scheduled.ts <uuid>` runs the recipe headless, stops at the first asking pipe, and exits. Problems show on the card ("Scheduled run didn't start: Chrome isn't open", "Needs Resume").
 - **Acceptance criteria**:
-  - [ ] UUID-only argv (D-22); a missing recipe → log line, exit 0
-  - [ ] Overlap skip (D-7); missing inputs → "Needs <name>" (D-17); Chrome via `pgrep -x "Google Chrome"` and the `claude` path checked (D-4)
-  - [ ] Uses `Runs` with `trigger: 'schedule'`; never answers a waiting pipe
-  - [ ] Log lines carry IDs and status only, no inputs or page text
-  - [ ] One real launchd fire, 2 minutes ahead, noted in the task notes (coverage gap in test-plan.md)
+  - [x] UUID-only argv (D-22); a missing recipe → log line, exit 0
+  - [x] Overlap skip (D-7); missing inputs → "Needs <name>" (D-17); Chrome via `pgrep -x "Google Chrome"` and the `claude` path checked (D-4)
+  - [x] Uses `Runs` with `trigger: 'schedule'`; never answers a waiting pipe
+  - [x] Log lines carry IDs and status only, no inputs or page text
+  - [x] One real launchd fire, 2 minutes ahead, noted in the task notes (coverage gap in test-plan.md)
 - **Stacks**: frontend · **Complexity**: M
 - **Requirements**: R-009, R-100 · **Test cases**: TC-019, TC-020, TC-021, TC-SEC-05, TC-SEC-10, E2E-006, E2E-010 · **Golden**: GD-001
 - **Likely files**: new `server/recipes/scheduled.ts`, `server/recipes/store.ts`, `e2e/recipes.spec.ts`
+- **Files changed**: `server/recipes/scheduled.ts` (new), `server/recipes/scheduled.test.ts` (new), `server/recipes/runs.ts` (`runUntilPause`, `notStarted`; fields written out), `server/recipes/store.ts` (fields written out), `src/recipes/api.ts` (`EditRejected` field written out), `tsconfig.json` (`erasableSyntaxOnly`), `e2e/recipes.spec.ts` (E2E-006, E2E-010), `e2e/fixtures/launchAgents.ts` (`jobCommand`), `docs/architecture.md` (scheduled entry; asking also when scheduled), `.sdlc/recipe-generator/tasks.md`, `.sdlc/recipe-generator/progress.yaml`
+- **Notes**: seams chosen by the agent under the delegated build gates: (1) `scheduled.ts` run as launchd runs it, a node process with the plist's env, stand-ins for `claude` (`COMMONPLACE_CLAUDE`) and `pgrep` (new `COMMONPLACE_PGREP`) on a folder of its own (catches argv, skip, start checks, the log; misses launchd itself); (2) E2E: Turn on in the app, then run the command from the plist the app wrote, and read the result on the card (catches the plist-to-card path; misses launchd's timer). Both E2E tests and the server tests were mutation-checked (wrong trigger, changed Chrome message). Real fire, 2026-12-05: a read-only scratch recipe in a scratch data folder, installed through `launchd.ts` with the real `launchctl` and `~/Library/LaunchAgents`, set 2 minutes ahead; launchd started it at 08:35 IST, Claude Code read example.com through Chrome and the run ended `done` with `trigger: schedule`; the log had one line with ids and the status only. The job and the scratch folder were removed afterwards. Findings: Node runs `scheduled.ts` by type-stripping, which refuses parameter properties, so fields are written out and `erasableSyntaxOnly` makes `tsc` catch it; spawned processes need `TMPDIR` passed in (launchd gives one, the test sandbox doesn't). `claudeFound` here and `findClaude` in `launchd.ts` stay separate: one checks the path the plist named is still runnable at fire time, the other finds a path to write into the plist. Log lines go to stdout via `process.stdout.write` (the lint rule allows only `console.error`). The 24 h stop of an unanswered scheduled run is T-005's lazy settle, unchanged.
 
 ### T-008: The user can edit a pipe in place
 

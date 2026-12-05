@@ -33,11 +33,11 @@ export async function saveRecipe(pipeline: Pipeline, inputs: Record<string, stri
 
 // An edit refused by the helper (UF-009): `field` is the one it named, such as "steps.2.does".
 export class EditRejected extends Error {
-  constructor(
-    readonly field: string,
-    message: string,
-  ) {
+  readonly field: string
+
+  constructor(field: string, message: string) {
     super(message)
+    this.field = field
   }
 }
 

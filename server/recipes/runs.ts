@@ -7,6 +7,7 @@ import { notWaiting, REASON, type RunRecord, runView } from './runRecord.ts'
 import type { RecipeStore } from './store.ts'
 
 type RunStore = Pick<RecipeStore, 'saveRun' | 'getRun' | 'listRuns' | 'runFiles'>
+type RunnableRecipe = Pick<Recipe, 'id' | 'pipeline' | 'inputs'>
 
 // Recipe runs, from the app or a recipe's schedule. A run lives on disk, not in this process
 // (technical-design.md D-2): each step's output is written as it goes, and at an asking pipe the
@@ -15,18 +16,42 @@ type RunStore = Pick<RecipeStore, 'saveRun' | 'getRun' | 'listRuns' | 'runFiles'
 export class Runs {
   private answering = new Set<string>() // two answers in this process can't both win (D-20)
 
-  constructor(
-    private claude: Claude,
-    private store: RunStore,
-    private now: () => Date = () => new Date(),
-  ) {}
+  private claude: Claude
+  private store: RunStore
+  private now: () => Date
 
-  async start({ id: recipeId, pipeline, inputs }: Pick<Recipe, 'id' | 'pipeline' | 'inputs'>, trigger: RunTrigger = 'app'): Promise<RunView> {
-    const at = this.now().toISOString()
-    const run: RunRecord = { id: randomUUID(), recipeId, at, trigger, status: 'running', step: 0, found: [], pipeline, inputs, updatedAt: at }
-    await this.store.saveRun(run)
+  // Plain fields, not constructor parameter properties: scheduled.ts runs under node's type
+  // stripping, which has no parameter properties (tsconfig erasableSyntaxOnly holds the line).
+  constructor(claude: Claude, store: RunStore, now: () => Date = () => new Date()) {
+    this.claude = claude
+    this.store = store
+    this.now = now
+  }
+
+  // Run on the card: answers at once, while the run goes on.
+  async start(recipe: RunnableRecipe, trigger: RunTrigger = 'app'): Promise<RunView> {
+    const run = await this.begin(recipe, trigger, 'running')
     void this.go(run, false)
     return runView(run)
+  }
+
+  // A scheduled run (scheduled.ts): goes until it ends or pauses at an asking pipe, then answers.
+  async runUntilPause(recipe: RunnableRecipe, trigger: RunTrigger): Promise<RunView> {
+    const run = await this.begin(recipe, trigger, 'running')
+    await this.go(run, false)
+    return (await this.get(run.id)) ?? runView(run)
+  }
+
+  // A run that could not start, saved so its card says why (D-4, D-17).
+  async notStarted(recipe: RunnableRecipe, trigger: RunTrigger, reason: string): Promise<RunView> {
+    return runView(await this.begin(recipe, trigger, 'failed', reason))
+  }
+
+  private async begin({ id: recipeId, pipeline, inputs }: RunnableRecipe, trigger: RunTrigger, status: 'running' | 'failed', reason?: string): Promise<RunRecord> {
+    const at = this.stamp()
+    const run: RunRecord = { id: randomUUID(), recipeId, at, trigger, status, step: 0, found: [], pipeline, inputs, updatedAt: at, ...(reason && { reason }) }
+    await this.store.saveRun(run)
+    return run
   }
 
   async get(id: string): Promise<RunView | undefined> {

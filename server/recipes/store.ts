@@ -27,10 +27,13 @@ export interface SavedDocument {
 
 export class RecipeStore {
   // `now` is injected so the 24 h and 2 h run limits can be tested (D-3, D-19).
-  constructor(
-    private home: string,
-    private now: () => Date = () => new Date(),
-  ) {}
+  private home: string
+  private now: () => Date
+
+  constructor(home: string, now: () => Date = () => new Date()) {
+    this.home = home
+    this.now = now
+  }
 
   // Delete all data (D-24) reaches the disk too: every recipe, run and document goes.
   async deleteAll(): Promise<void> {
