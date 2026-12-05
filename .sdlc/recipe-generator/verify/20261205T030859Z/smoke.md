@@ -14,4 +14,4 @@ The app was run with `npm run dev`. Recipes, runs and LaunchAgent files went to 
 | 8 | Turn on again, Delete › Yes, delete | "No recipes yet"; the recipe, its runs and its plist are gone; the job is unloaded | Pass |
 
 Console: the only errors were a 502 and an ImportFailedError, both before the store was started. There were none during the walk.
-Seen, not a defect: Claude Code marked both pipes "Repeats". The schedule chips are not prefilled from "Every Wednesday" (the run summary says it). Both are pipeline-quality points for the golden set (FL-3).
+Seen, not a defect: Claude Code marked both pipes "Repeats" in a weekly recipe; whether every pipe of a scheduled recipe should repeat is a golden-set question (FL-3). (An earlier note here said the day chips weren't prefilled; that wasn't checked in the walk and the code prefills them from the schedule text, `ScheduleRow.tsx:10`, so it was removed.)
