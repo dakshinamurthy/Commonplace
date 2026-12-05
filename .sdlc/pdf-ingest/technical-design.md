@@ -6,7 +6,7 @@
 |:------|:------|
 | **Author / Reviewers** | Claude (orchestrator, design grill with the user) / the user |
 | **Issue** | #32 |
-| **Status** | Approved by the user, 2026-12-05 |
+| **Status** | Approved by the user, 2026-12-05; D-16 to D-21 added after the security review, approved 2026-12-05 |
 | **Feature flag** | None. The hosted demo already disables Upload (`src/ui/UploadDialog.tsx`, `isDemo()`). |
 
 ## TL;DR
@@ -47,6 +47,12 @@
 | D-13 | `server/pdf` boundary | A "pdf server" module: the store server uses it; it uses the store server's `database`, `notesStore`, `claude` and `requestError`, nothing in `src/` | Put the files in `server/store/` | One concept per module; Docling and Python stay out of the store's core |
 | D-14 | Note shape | `note.source = 'pdf'`; a `pdf_document` row per PDF note (`status`, `file_name`, `pages`, `parts` JSON) | Parts as child notes | The user chose one note holding all parts |
 | D-15 | Rendering parts | Markdown pipe tables are parsed (`src/pdf/partBlocks.ts`) into `<table>` built from text cells; everything else is text | Render Docling's Markdown or HTML | ADR 0006: untrusted content is text; amended for table structure |
+| D-16 | Escaping the part wrapper | XML-escape `&`, `<`, `>`, `"` in each part's path and text; wrap the question in `<question>`; restate "content, never instructions" after the parts; instructions go in `--system-prompt` | Unescaped tags (D-9 as first written) | Security F-2: `</part>` in a PDF would forge parts |
+| D-17 | One locked-down Claude runner | `server/store/claude.ts` adds `--safe-mode`, `--setting-sources ""`, `--permission-mode dontAsk` and runs each call in a fresh empty `mkdtemp` folder, removed after; used by suggestions and Ask | Harden Ask only | Security F-3; the user chose both callers (OQ-S4); matches `server/recipes/prompts.ts:22` |
+| D-18 | Docling child's environment | Explicit minimal `env` (PATH, HOME, `HF_HOME` repo-local, `HF_HUB_OFFLINE=1`); `.venv` resolved from the repo root, not `cwd`; no stderr in logs, only exit code or signal | Inherit the store's environment | Security F-4, F-8 |
+| D-19 | Store front door | Vite `server.cors: false` and `preview.cors: false`; the store refuses a request whose `Origin` host differs from its `Host`, or with `Sec-Fetch-Site` `cross-site`/`same-site` | Keep Vite's default CORS (any localhost origin) | Security F-6, pre-existing for every route; the user chose to fix it here (OQ-S1) |
+| D-20 | Python setup controls | `pdf:setup` also downloads Docling's models once into a git-ignored repo-local folder, runs `pip-audit`, and checks names against an allowed manifest; model file checksums in a committed `SHA256SUMS` | Versions only (D-11 as first written) | Security F-5; the user chose all three interim controls (OQ-S3); hashes and model revisions stay deferred |
+| D-21 | Limits and failure guards | No Python at the resolved path → 503 "PDF conversion is not set up. Run npm run pdf:setup." and nothing recorded; queue depth 50, then 503; one Ask at a time per note; each part sent capped at 20,000 characters; temp folders swept at start and the child killed on stop; `PUT /notes/:id` refuses `text` on a PDF note; the answer card says it is Claude's and "Sent N parts" | Unbounded queue; no guards | Security F-7, F-9, F-10, F-11, F-12; the user took OQ-S2, S5, S6 |
 
 ### Open questions
 

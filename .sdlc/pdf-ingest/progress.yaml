@@ -99,14 +99,25 @@ phases:
     runs: main (grill with the user)
     definition_of_done: waived
     artifacts: [technical-design.md, golden-data.md, golden-data.json]
-    sha256_16: {technical-design.md: c6f77ae3aa41bfed}
+    sha256_16: {technical-design.md: 7e967d564149b017}  # D-16..D-21 added in security
     grill: {rounds: 2, user_questions: 3, delegated: "module boundaries, upload guard, part wrapping, stop words, no-match contract, ADRs (moderate, cited code/spec)"}
     approval: {by: user, decision: approve, said: "Approve", at: 2026-12-05}
     adrs: [docs/adr/0012-pdfs-are-converted-by-local-docling-in-a-python-child-process.md, "docs/adr/0006 amended"]
     back_propagation: {decision: no_impact, by: agent, mode: moderate, reason: "design adds no requirement; the spec's gaps are its inputs"}
   security:
-    status: pending
+    status: completed
     definition_of_done: waived
+    model: claude-sonnet-5-5
+    artifacts: [security-review.md, golden-data.md, golden-data.json]
+    sha256_16: {security-review.md: 34d5ca08fc8916bd}
+    verdict: {decision: approve, critical: 0, high: 0, medium: 6, low: 5, info: 1}
+    binding_for_build: "F-1..F-6 (Medium) must land; TC-SEC-001..017 go to the test plan"
+    user_answers: {OQ-S1: "Fix in this feature (Rec.)", OQ-S4: "Yes, both callers (Rec.)", OQ-S3: "Yes, all three (Rec.)", OQ-S2_S5_S6: "Take them all (Rec.)"}
+    golden_added: GD-012..GD-022
+    approval: {by: user, decision: approve, said: "Approve (Recommended)", at: 2026-12-05}
+    back_propagation: {decision: applied, by: user, edits: ["technical-design.md D-16..D-21", "prompt.md hardening section", "golden-data GD-012..GD-022"]}
+  plan:
+    status: pending
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
   base_branch: main
