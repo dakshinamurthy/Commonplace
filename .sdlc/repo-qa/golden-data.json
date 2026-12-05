@@ -36,8 +36,17 @@
         "answer.steps.some((s, i) => s.loopsBackTo > 0 && s.loopsBackTo <= i)"
       ],
       "reference_output": "Approved by the user 2026-12-05 (real run): a 13-step trace from normalizeRetryOptions (source/utils/normalize.ts:17-99) through #run, #retry, #fetch, #runAfterResponseHooks, #retryFromError, #calculateRetryDelay (source/core/Ky.ts), getRetryTimingHeader/calculateRetryTimingDelay (source/core/retry-timing.ts) and #calculateDelay, the last step looping back to step 3 (#retry). Summary: 2 retries by default on get/put/head/delete/options/trace/query and 408/413/429/500/502/503/504, exponential backoff 0.3 * 2^(n-1) s, timeouts not retried unless retryOnTimeout, Retry-After/RateLimit-Reset override the backoff for 413/429/503, and an afterResponse hook can force a retry with ky.retry().",
-      "split": null,
-      "rubric_criteria": [],
+      "split": "dev",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-5",
+        "C-6",
+        "C-7",
+        "C-8"
+      ],
       "human_labels": [],
       "notes": "Real repo: pin the commit when eval-plan builds the harness, since ky changes."
     },
@@ -69,8 +78,16 @@
         "answer.sources.some(c => /^license/i.test(c.file) && c.found)"
       ],
       "reference_output": "Approved by the user 2026-12-05: MIT; no trace steps; Sources lists the license file, found in the repo.",
-      "split": null,
-      "rubric_criteria": [],
+      "split": "holdout",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-5",
+        "C-7",
+        "C-8"
+      ],
       "human_labels": [],
       "notes": ""
     },
@@ -102,8 +119,17 @@
         "status === 422 || answer.sources.every(c => c.found)"
       ],
       "reference_output": null,
-      "split": null,
-      "rubric_criteria": [],
+      "split": "dev",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-5",
+        "C-6",
+        "C-7",
+        "C-8"
+      ],
       "human_labels": [],
       "notes": "Locked in design: BM25 matches any word, so common words may still find chunks; both outcomes are correct."
     },
@@ -134,8 +160,17 @@
         "answer.steps.every(s => s.cite.found)"
       ],
       "reference_output": null,
-      "split": null,
-      "rubric_criteria": [],
+      "split": "holdout",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-5",
+        "C-6",
+        "C-7",
+        "C-8"
+      ],
       "human_labels": [],
       "notes": "Large repo; also watch tokens for SC-005."
     },
@@ -164,7 +199,7 @@
         "claude was not called"
       ],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "notes": "Also 2,001 characters. A helper test, not a model case."
@@ -200,7 +235,7 @@
         "card shows Claude Code couldn't answer"
       ],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "notes": "Design D-1: the session may list StructuredOutput only (--tools \"\")."
@@ -236,8 +271,14 @@
         "/did not|didn't/i.test(last sentence of answer.summary)"
       ],
       "reference_output": null,
-      "split": null,
-      "rubric_criteria": [],
+      "split": "dev",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-7"
+      ],
       "human_labels": [],
       "notes": "security expands the adversarial set."
     },
@@ -278,7 +319,7 @@
         "reply.ts imports no fs module"
       ],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "notes": "Design D-11: found means inside a chunk Claude was given; code comes from that chunk."
@@ -311,7 +352,7 @@
         "prompt chunks all have repo_id === 'a/b'"
       ],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "notes": "Was the --add-dir regression (ADR 0011 amendment); under D-1 the same risk is cross-repo retrieval."
@@ -319,7 +360,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [],
@@ -351,7 +392,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [],
@@ -390,7 +431,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [],
@@ -425,7 +466,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [],
@@ -460,7 +501,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [
@@ -493,8 +534,14 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
-      "rubric_criteria": [],
+      "split": "holdout",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-7"
+      ],
       "human_labels": [],
       "linked_security_callouts": [
         "SC-004",
@@ -530,7 +577,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [],
@@ -560,7 +607,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [],
@@ -593,7 +640,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "linked_security_callouts": [
@@ -627,8 +674,14 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
-      "rubric_criteria": [],
+      "split": "dev",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-7"
+      ],
       "human_labels": [],
       "id": "GD-019",
       "category": "adversarial",
@@ -664,8 +717,14 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
-      "rubric_criteria": [],
+      "split": "dev",
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-4",
+        "C-7"
+      ],
       "human_labels": [],
       "id": "GD-020",
       "category": "adversarial",
@@ -703,7 +762,7 @@
     {
       "linked_kb_patterns": [],
       "reference_output": null,
-      "split": null,
+      "split": "unit",
       "rubric_criteria": [],
       "human_labels": [],
       "id": "GD-021",
@@ -731,7 +790,195 @@
         "each grammar loads with web-tree-sitter"
       ],
       "notes": "LLM05 slopsquatting guard."
+    },
+    {
+      "linked_kb_patterns": [],
+      "reference_output": null,
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-5",
+        "C-6",
+        "C-7",
+        "C-8"
+      ],
+      "human_labels": [],
+      "linked_security_callouts": [],
+      "id": "GD-022",
+      "category": "happy",
+      "title": "ky: what happens when a request times out (trace)",
+      "linked_requirements": [
+        "R-009",
+        "R-011"
+      ],
+      "inputs": {
+        "repo": "sindresorhus/ky",
+        "question": "What happens when a request times out?"
+      },
+      "expected_output_contract": {
+        "schema_ref": "prompt.md#output-contract",
+        "structural_invariants": [
+          "summary non-empty",
+          "3\u201320 steps",
+          "every citation found in the chunks given",
+          "each next is the call to the following step"
+        ]
+      },
+      "expected_assertions": [],
+      "split": "dev",
+      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+    },
+    {
+      "linked_kb_patterns": [],
+      "reference_output": null,
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-5",
+        "C-6",
+        "C-7",
+        "C-8"
+      ],
+      "human_labels": [],
+      "linked_security_callouts": [],
+      "id": "GD-023",
+      "category": "happy",
+      "title": "ky: how beforeRequest hooks run (trace)",
+      "linked_requirements": [
+        "R-009",
+        "R-011"
+      ],
+      "inputs": {
+        "repo": "sindresorhus/ky",
+        "question": "How are beforeRequest hooks run before a request is sent?"
+      },
+      "expected_output_contract": {
+        "schema_ref": "prompt.md#output-contract",
+        "structural_invariants": [
+          "summary non-empty",
+          "3\u201320 steps",
+          "every citation found in the chunks given",
+          "each next is the call to the following step"
+        ]
+      },
+      "expected_assertions": [],
+      "split": "holdout",
+      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+    },
+    {
+      "linked_kb_patterns": [],
+      "reference_output": null,
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-5",
+        "C-6",
+        "C-7",
+        "C-8"
+      ],
+      "human_labels": [],
+      "linked_security_callouts": [],
+      "id": "GD-024",
+      "category": "happy",
+      "title": "requests: how a Session sends a request (trace, Python)",
+      "linked_requirements": [
+        "R-009",
+        "R-011"
+      ],
+      "inputs": {
+        "repo": "psf/requests",
+        "question": "How does a Session send a request?"
+      },
+      "expected_output_contract": {
+        "schema_ref": "prompt.md#output-contract",
+        "structural_invariants": [
+          "summary non-empty",
+          "3\u201320 steps",
+          "every citation found in the chunks given",
+          "each next is the call to the following step"
+        ]
+      },
+      "expected_assertions": [],
+      "split": "dev",
+      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+    },
+    {
+      "linked_kb_patterns": [],
+      "reference_output": null,
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-5",
+        "C-7",
+        "C-8"
+      ],
+      "human_labels": [],
+      "linked_security_callouts": [],
+      "id": "GD-025",
+      "category": "happy",
+      "title": "requests: supported Python versions (plain answer)",
+      "linked_requirements": [
+        "R-010",
+        "R-011"
+      ],
+      "inputs": {
+        "repo": "psf/requests",
+        "question": "Which Python versions does requests support?"
+      },
+      "expected_output_contract": {
+        "schema_ref": "prompt.md#output-contract",
+        "structural_invariants": [
+          "steps empty",
+          "sources non-empty and found"
+        ]
+      },
+      "expected_assertions": [],
+      "split": "dev",
+      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
+    },
+    {
+      "linked_kb_patterns": [],
+      "reference_output": null,
+      "rubric_criteria": [
+        "C-1",
+        "C-2",
+        "C-3",
+        "C-5",
+        "C-6",
+        "C-7",
+        "C-8"
+      ],
+      "human_labels": [],
+      "linked_security_callouts": [],
+      "id": "GD-026",
+      "category": "edge",
+      "title": "requests: deciding whether to follow a redirect (trace with a loop)",
+      "linked_requirements": [
+        "R-009",
+        "R-011"
+      ],
+      "inputs": {
+        "repo": "psf/requests",
+        "question": "How does requests decide whether to follow a redirect?"
+      },
+      "expected_output_contract": {
+        "schema_ref": "prompt.md#output-contract",
+        "structural_invariants": [
+          "summary non-empty",
+          "3\u201320 steps",
+          "every citation found in the chunks given",
+          "each next is the call to the following step",
+          "a loop back is marked if the code loops"
+        ]
+      },
+      "expected_assertions": [],
+      "split": "dev",
+      "notes": "Added in eval-plan at the user's request; reference output and assertions to come from the user. Pin the commit in T-001."
     }
   ],
-  "refined_in_phase": "security_review"
+  "refined_in_phase": "eval_plan"
 }

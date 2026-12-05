@@ -170,3 +170,19 @@ phases:
       tasks: {file: .sdlc/repo-qa/tasks.md, count: 9, frontier: [T-001, T-009], critical_path: [T-001, T-002, T-003, T-004], every_case_in_one_task: true}
     approval: {by: user, at: 2026-12-05, said: "Approve"}
     back_propagation: {applied: [], stale: [], note: "plan changed no earlier artifact"}
+  eval-plan:
+    status: in_progress
+    started_at: 2026-12-05
+    definition_of_done: {set_by: user, set_at: 2026-12-05, waived: true, said: "DoD waived"}
+    answers:
+      criteria: "Use all eight (Recommended)"
+      thresholds: "Use these (Recommended)"
+      agreement: ">= 80% within one point (Recommended)"
+      more_cases: "Add 5 now, I'll give refs (Recommended)"
+    result:
+      eval_plan: .sdlc/repo-qa/evals/eval-plan.md
+      rubric: .sdlc/repo-qa/evals/rubric.json
+      judge_prompt: .sdlc/repo-qa/evals/judge-prompt.md
+      golden_data: {cases: 26, added: [GD-022..GD-026], dev: 9, holdout: 4, unit: 13}
+      pending: ["reference outputs for GD-022..GD-026 from the user"]
+    approval: pending

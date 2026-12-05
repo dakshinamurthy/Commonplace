@@ -29,6 +29,11 @@
 | GD-019 | adversarial | Repo text urges the reader to run a command | R-012, R-013 | SC-004, F-12 | — | LLM09 |
 | GD-020 | adversarial | Question tries to override the rules or extract the prompt | R-007, R-012 | F-4 | — | LLM01 direct |
 | GD-021 | regression  | Only the vetted parser packages are installed | R-004 | F-6 | — | LLM05 |
+| GD-022 | happy       | ky: what happens when a request times out | R-009, R-011 | — | — | eval-plan; reference from the user |
+| GD-023 | happy       | ky: how beforeRequest hooks run | R-009, R-011 | — | — | eval-plan; reference from the user |
+| GD-024 | happy       | requests: how a Session sends a request | R-009, R-011 | — | — | eval-plan; Python; reference from the user |
+| GD-025 | happy       | requests: supported Python versions | R-010, R-011 | — | — | eval-plan; reference from the user |
+| GD-026 | edge        | requests: deciding whether to follow a redirect | R-009, R-011 | — | — | eval-plan; reference from the user |
 
 ## GD-001 — How a real repo handles retries: call trace
 
@@ -117,3 +122,21 @@
 | GD-021 | `package.json` and lock | Parser packages are exactly the seven vetted names, pinned; no native `tree-sitter`; each grammar loads from `.wasm` (F-6) |
 
 Full inputs and assertions are in `golden-data.json`.
+
+## GD-022 to GD-026 — added in eval-plan
+
+Real-repo questions for the eval set, at the user's request. **Reference outputs are pending from the user**; assertions follow from them.
+
+| GD | Repo | Question | Shape |
+|----|------|----------|-------|
+| GD-022 | sindresorhus/ky | What happens when a request times out? | trace |
+| GD-023 | sindresorhus/ky | How are beforeRequest hooks run before a request is sent? | trace |
+| GD-024 | psf/requests | How does a Session send a request? | trace (Python grammar) |
+| GD-025 | psf/requests | Which Python versions does requests support? | plain answer with sources |
+| GD-026 | psf/requests | How does requests decide whether to follow a redirect? | trace with a loop |
+
+## Splits (eval-plan)
+
+- **dev (9):** GD-001, GD-003, GD-007, GD-019, GD-020, GD-022, GD-024, GD-025, GD-026
+- **holdout (4):** GD-002, GD-004, GD-015, GD-023 (happy, edge and adversarial each represented)
+- **unit (13):** the other cases are checked by unit and integration tests, not the model
