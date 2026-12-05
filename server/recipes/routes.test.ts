@@ -348,6 +348,8 @@ describe('runs', () => {
     const { id } = await waitingRun(helper)
     expect((await route(request('POST', { allow: true }), `/runs/${id}/answer`, helper))[0]).toBe(200)
     expect((await route(request('POST', { allow: true }), `/runs/${id}/answer`, helper))[0]).toBe(409)
+    // The resumed run writes its end in the background; let it, before the folder is removed.
+    await vi.waitFor(async () => expect((await helper.runs.get(id))?.status).not.toBe('running'))
   })
 
   it('TC-SEC-02 anything but allow === true stops the run; it never runs the pipe', async () => {

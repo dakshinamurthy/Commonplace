@@ -68,7 +68,7 @@ export async function runPipe(id: string, pipe: Pick<Step, 'verb' | 'does' | 'ki
 async function resumeFiles(folder: string): Promise<RunFiles> {
   const path = join(folder, 'Resume.txt')
   await writeFile(path, `${FIXTURE_RESUME.join('\n')}\n`)
-  return { folder, paths: { Resume: path } }
+  return { paths: { Resume: path } }
 }
 
 

@@ -19,6 +19,10 @@ const PRIVATE_DIR = { recursive: true, mode: 0o700 }
 // accepted (D-22). One pattern, used by every route and job file that names an id (review R-11).
 export const UUID_PATTERN = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 export const UUID = new RegExp(`^${UUID_PATTERN}$`)
+// Finished runs kept per recipe; older ones are removed as each run ends, so lists and polls read a
+// bounded number of files (review R-17). Runs still going or waiting are never removed.
+const KEEP_RUNS = 20
+const ENDED = ['done', 'stopped', 'failed']
 const EXTENSION: Record<string, string> = { 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md' }
 
 export interface SavedDocument {
@@ -109,6 +113,12 @@ export class RecipeStore {
 
   async saveRun(run: RunRecord): Promise<void> {
     await this.write(['runs', run.recipeId], `${run.id}.json`, JSON.stringify(run, null, 2))
+    if (ENDED.includes(run.status)) await this.pruneRuns(run.recipeId)
+  }
+
+  private async pruneRuns(recipeId: string): Promise<void> {
+    const ended = (await this.recipeRuns(recipeId)).filter((run) => ENDED.includes(run.status))
+    for (const old of ended.slice(KEEP_RUNS)) await rm(join(this.home, 'runs', recipeId, `${old.id}.json`), { force: true })
   }
 
   // One run, as it stands now (runRecord.ts settles the 24 h and 2 h limits on every read).
@@ -149,7 +159,7 @@ export class RecipeStore {
   }
 
   // The documents a run of this pipeline needs, by input name; a missing one is left out and the
-  // step says what it still needs. Read opens the documents folder only.
+  // step says what it still needs. Read opens these files only (review R-13).
   async runFiles(pipeline: Pipeline): Promise<RunFiles | undefined> {
     const folder = join(this.home, 'documents')
     const paths: Record<string, string> = {}
@@ -160,7 +170,7 @@ export class RecipeStore {
     if (Object.keys(paths).length === 0) return undefined
     // Read's rule names this folder, so give its real path: /var/folders is /private/var underneath (R-2).
     const real = await realpath(folder)
-    return { folder: real, paths: Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, join(real, basename(path))])) }
+    return { paths: Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, join(real, basename(path))])) }
   }
 
   private async write(folders: string[], name: string, content: string | Buffer): Promise<void> {
@@ -181,7 +191,7 @@ export class RecipeStore {
 
 // The newest run that ended, as the card shows it.
 function lastOf(runs: RunRecord[]): LastRun | undefined {
-  const last = runs.find((run) => run.status === 'done' || run.status === 'stopped' || run.status === 'failed')
+  const last = runs.find((run) => ENDED.includes(run.status))
   if (!last) return undefined
   const lastRun: LastRun = { at: last.at, outcome: last.status as LastRun['outcome'], result: last.found.at(-1) ?? '', found: last.found }
   return last.reason ? { ...lastRun, reason: last.reason } : lastRun

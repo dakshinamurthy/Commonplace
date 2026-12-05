@@ -1,10 +1,9 @@
 import { execFile } from 'node:child_process'
-import { access, constants } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Recipe } from '../../src/recipes/recipe.ts'
-import { claudeCli } from './claude.ts'
+import { claudeCli, findClaude } from './claude.ts'
 import { Runs } from './runs.ts'
 import { RecipeStore, UUID } from './store.ts'
 
@@ -60,12 +59,7 @@ function chromeOpen(): Promise<boolean> {
 
 // The claude the plist names (an absolute path, D-5), or one on PATH, and runnable.
 async function claudeFound(): Promise<boolean> {
-  const named = process.env.COMMONPLACE_CLAUDE ?? 'claude'
-  const candidates = named.includes('/') ? [named] : (process.env.PATH ?? '').split(delimiter).map((dir) => join(dir, named))
-  for (const path of candidates) {
-    if (await access(path, constants.X_OK).then(() => true, () => false)) return true
-  }
-  return false
+  return (await findClaude()) !== undefined
 }
 
 async function main(arg: string | undefined): Promise<number> {

@@ -69,7 +69,7 @@ describe('TC-SEC-01 every spawn is locked down', () => {
 
 // TC-SEC-AI-04, unit half (security F-2, D-24, GD-010): a pipe gets only its kind's browser tools.
 describe('TC-SEC-AI-04 browser tools by pipe kind', () => {
-  const allowed = (kind: Step['kind'], files?: { folder: string; paths: Record<string, string> }) =>
+  const allowed = (kind: Step['kind'], files?: { paths: Record<string, string> }) =>
     flag(stepArgs(pipeline(step('x', kind)), 0, { inputs: {}, earlier: [], files }), '--allowedTools')?.split(',')
 
   it('lists the tools by name, never with a wildcard', () => {
@@ -108,12 +108,13 @@ describe('TC-SEC-AI-04 browser tools by pipe kind', () => {
     expect(refused('asks').filter((t) => acts.includes(t))).toEqual([])
   })
 
-  it("adds Read, on the run's own folder only, when the recipe has documents", () => {
-    const files = { folder: '/tmp/run-1', paths: { Resume: '/tmp/run-1/Resume.pdf' } }
+  // Review R-13: Read names this recipe's own files, and no --add-dir opens the folder around them.
+  it("adds Read on the recipe's own documents only", () => {
+    const files = { paths: { Resume: '/Users/a b/docs/resume.pdf' } }
     const args = stepArgs(pipeline(step('split resume', 'automatic')), 0, { inputs: {}, earlier: [], files })
     expect(flag(args, '--tools')).toBe('Read')
-    expect(allowed('automatic', files)).toEqual([...READ_TOOLS, 'Read(//tmp/run-1/**)'])
-    expect(flag(args, '--add-dir')).toBe('/tmp/run-1')
+    expect(allowed('automatic', files)).toEqual([...READ_TOOLS, 'Read(//Users/a b/docs/resume.pdf)'])
+    expect(args).not.toContain('--add-dir')
   })
 })
 

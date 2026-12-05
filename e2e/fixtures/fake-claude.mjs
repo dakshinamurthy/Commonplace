@@ -42,7 +42,9 @@ function answerRecipe() {
   if (args.includes('--json-schema')) return process.stdout.write(JSON.stringify({ structured_output: pipelineFor(prompt, pipeline) }))
   // A step streams (stream-json): first the tools the session was given, then the result.
   const result = `Did ${step}.${/Resume is the file at \S+resume\.txt/.test(prompt) ? ' Used your resume.' : ''}`
-  const tools = ['navigate', 'get_page_text', 'read_page', 'find', 'tabs_context_mcp', 'tabs_create_mcp'].map((tool) => `mcp__claude-in-chrome__${tool}`)
+  const chrome = ['navigate', 'get_page_text', 'read_page', 'find', 'tabs_context_mcp', 'tabs_create_mcp'].map((tool) => `mcp__claude-in-chrome__${tool}`)
+  // Like the real CLI, Read is listed only when the step is given it (a recipe with documents).
+  const tools = [...(args[args.indexOf('--tools') + 1] === 'Read' ? ['Read'] : []), ...chrome]
   process.stdout.write([{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result }].map((event) => JSON.stringify(event)).join('\n'))
 }
 

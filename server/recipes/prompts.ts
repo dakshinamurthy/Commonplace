@@ -38,9 +38,10 @@ function browserTools(kind: Step['kind']): { browser: string[]; refused: string[
   if (kind === 'asks') return { browser: ASK_TOOLS, refused: NEVER_TOOLS }
   return { browser: READ_TOOLS, refused: [...NEVER_TOOLS, ...ACT_TOOLS] }
 }
-// The Chrome tools a pipe of this kind may be given; the run checks the session got no others (R-3).
-export function chromeToolsFor(kind: Step['kind']): string[] {
-  return browserTools(kind).browser
+// Every tool a pipe of this kind may be given, Read only when it has documents; the run checks the
+// session got no others (R-3, re-review RR-4).
+export function toolsFor(kind: Step['kind'], files: RunFiles | undefined): string[] {
+  return [...browserTools(kind).browser, ...(files ? ['Read'] : [])]
 }
 
 // Removes a wrapper tag from untrusted text until none is left: one pass let a nested tag
@@ -56,10 +57,13 @@ function withoutTag(text: string, tag: string): string {
   return text
 }
 
-// Read on one folder only. An unscoped "Read" rule read any file under dontAsk (review R-2, checked
-// with a real run); `//` makes the path absolute. Callers pass the folder's real path.
+// Read on one folder, or one file, only. An unscoped "Read" rule read any file under dontAsk
+// (review R-2, checked with a real run); `//` makes the path absolute. Callers pass real paths.
 function readOnly(folder: string): string {
   return `Read(/${folder}/**)`
+}
+function readFile(path: string): string {
+  return `Read(/${path})`
 }
 
 const READ_ONLY = 'This step only reads. If it needs a click, a form or an upload, stop and say so.'
@@ -88,10 +92,9 @@ export function pipelineArgs(source: Source): string[] {
   return [...args, '--tools', 'Read', '--allowedTools', readOnly(source.folder), '--add-dir', source.folder]
 }
 
-// The user's uploaded documents for one run: written to a folder of their own, by input name.
+// The documents one run of a recipe uses, by input name, as real paths.
 export interface RunFiles {
-  folder: string
-  paths: Record<string, string> // e.g. { Resume: "/tmp/commonplace-run-x/Resume.pdf" }
+  paths: Record<string, string> // e.g. { Resume: "/Users/me/.commonplace/documents/resume.pdf" }
 }
 
 export interface StepContext {
@@ -119,7 +122,10 @@ export function stepArgs(pipeline: Pipeline, index: number, { inputs, earlier, f
   const { browser, refused } = browserTools(step.kind)
   // stream-json: its first event lists the tools the session was given (readStepAnswer, R-3).
   const args = ['-p', prompt, '--chrome', '--output-format', 'stream-json', '--verbose', '--append-system-prompt', RULES, ...LOCKED_DOWN, '--disallowedTools', refused.join(',')]
-  // Read opens only the run's own folder of uploaded documents; files elsewhere stay closed.
   if (!files) return [...args, '--tools', '', '--allowedTools', browser.join(',')]
-  return [...args, '--tools', 'Read', '--allowedTools', [...browser, readOnly(files.folder)].join(','), '--add-dir', files.folder]
+  // Read opens this recipe's own documents and nothing else, not even another recipe's documents
+  // beside them (review R-13). No --add-dir: it lets Read open its whole folder whatever the rules
+  // say. A path with a comma or space stays whole in the joined list (re-review RR-1). Both were
+  // checked with real runs on Claude Code 2.1.331.
+  return [...args, '--tools', 'Read', '--allowedTools', [...browser, ...Object.values(files.paths).map(readFile)].join(',')]
 }

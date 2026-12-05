@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -54,7 +55,7 @@ describe('RecipeStore', () => {
     await store.saveDocument('Resume', 'cv.pdf', 'application/pdf', Buffer.from('%PDF'))
     expect(await store.findDocument('resume')).toMatchObject({ fileName: 'cv.pdf' })
     const documents = await realpath(join(home, 'documents')) // the real path, for Read's rule (R-2)
-    expect(await store.runFiles(pipeline)).toEqual({ folder: documents, paths: { Resume: join(documents, 'resume.pdf') } })
+    expect(await store.runFiles(pipeline)).toEqual({ paths: { Resume: join(documents, 'resume.pdf') } })
   })
 
   it('deletes every recipe, run and document', async () => {
@@ -97,6 +98,22 @@ describe('RecipeStore', () => {
     await mkdir(join(folder, `${runId}.json`, 'blocker'), { recursive: true }) // rename can't replace a full folder
     await expect(store.saveRun({ id: runId, recipeId: recipe.id } as never)).rejects.toThrow()
     expect(await readdir(folder)).toEqual([`${runId}.json`])
+  })
+
+  // Review R-17: each recipe keeps its newest 20 finished runs; a waiting run is never removed.
+  it('keeps the newest 20 finished runs of a recipe and every run still waiting', async () => {
+    const recipe = await store.saveRecipe(pipeline, {})
+    const at = (n: number) => new Date(Date.UTC(2026, 11, 1, 0, n)).toISOString()
+    const run = (n: number, status: string) => ({ id: randomUUID(), recipeId: recipe.id, at: at(n), updatedAt: at(n), status, step: 0, found: [], pipeline, inputs: {}, trigger: 'app', ...(status === 'waiting' && { waitingSince: new Date().toISOString() }) })
+    const waiting = run(0, 'waiting')
+    await store.saveRun(waiting as never)
+    const ended = Array.from({ length: 23 }, (_, n) => run(n + 1, 'done'))
+    for (const r of ended) await store.saveRun(r as never)
+    const kept = (await store.listRuns()).map((r) => r.id)
+    expect(kept).toHaveLength(21)
+    expect(kept).toContain(waiting.id)
+    expect(kept).not.toContain(ended[0]?.id)
+    expect(kept).toContain(ended[22]?.id)
   })
 
   it('accepts only a lowercase UUID as an id (review R-11)', () => {

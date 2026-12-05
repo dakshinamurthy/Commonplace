@@ -21,7 +21,7 @@ beforeEach(async () => {
   bin = await mkdtemp(join(tmpdir(), 'commonplace-scheduled-bin-'))
   store = new RecipeStore(home)
   // Prints what `claude -p --output-format stream-json --verbose` does: the session's tools, then the result.
-  const events = [{ type: 'system', subtype: 'init', tools: ['Read'] }, { type: 'result', is_error: false, result: 'Read it. SECRET-PAGE' }]
+  const events = [{ type: 'system', subtype: 'init', tools: [] }, { type: 'result', is_error: false, result: 'Read it. SECRET-PAGE' }]
   await script('claude', `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(events.map((event) => JSON.stringify(event)).join('\n'))})\n`)
   await chrome(true)
 })

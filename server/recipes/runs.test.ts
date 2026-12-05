@@ -16,7 +16,7 @@ const step = (verb: string, kind: Step['kind'] = 'automatic', raisedBy?: string)
 const pipeline = (...steps: Step[]): Pipeline => ({ title: 'T', summary: 'S', schedule: '', inputs: [], steps })
 // What `claude -p --output-format stream-json --verbose` prints: the session's tools, then the result.
 const streamed = (text: string, tools: string[] = READ_TOOLS) =>
-  [JSON.stringify({ type: 'system', subtype: 'init', tools: ['Read', ...tools] }), JSON.stringify({ type: 'result', is_error: false, result: text })].join('\n')
+  [JSON.stringify({ type: 'system', subtype: 'init', tools }), JSON.stringify({ type: 'result', is_error: false, result: text })].join('\n')
 const answer = (text: string) => streamed(text)
 const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
 
@@ -105,8 +105,8 @@ describe('Runs', () => {
     const args = claude.mock.calls[0]?.[0] as string[]
     // The folder's real path: a symlinked one (/var → /private/var) may not match Read's rule (R-2).
     const documents = await realpath(join(home, 'documents'))
-    expect(flag(args, '--allowedTools')).toBe([...ASK_TOOLS, `Read(/${documents}/**)`].join(','))
-    expect(flag(args, '--add-dir')).toBe(documents) // files re-derived on resume
+    expect(flag(args, '--allowedTools')).toMatch(new RegExp(`^${ASK_TOOLS.join(',')},Read\\(/${documents}/[a-z]+\\.[a-z]+\\)$`)) // files re-derived on resume
+    expect(args).not.toContain('--add-dir')
   })
 
   it('TC-014 Stop ends the run, the pipe never runs, and the card can say why', async () => {
@@ -167,7 +167,7 @@ describe('Runs', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const runs = runsWith(vi.fn().mockResolvedValue(streamed('Read it.', [...READ_TOOLS, `${CHROME}fill_page`])))
     const { id } = await runs.start(await saved(pipeline(step('read ads'))))
-    expect(await settle(runs, id, 'failed')).toMatchObject({ reason: "A step failed: Claude in Chrome offers tools this step isn't allowed: fill_page" })
+    expect(await settle(runs, id, 'failed')).toMatchObject({ reason: "A step failed: Claude Code offers tools this step isn't allowed: fill_page" })
   })
 
   // Re-review of R-3: the step's tool list is watched while it runs, with the pipe kind's tools.
@@ -179,6 +179,7 @@ describe('Runs', () => {
     const watch = claude.mock.calls[0]?.[1] as (line: string) => void
     expect(() => watch(JSON.stringify({ type: 'system', subtype: 'init', tools: READ_TOOLS }))).not.toThrow()
     expect(() => watch(JSON.stringify({ type: 'system', subtype: 'init', tools: [...READ_TOOLS, `${CHROME}computer`] }))).toThrow(/computer/)
+    expect(() => watch(JSON.stringify({ type: 'system', subtype: 'init', tools: ['Read', ...READ_TOOLS] }))).toThrow(/Read/) // no documents, so no Read (RR-4)
   })
 
   // Review R-7: an empty answer is not a finished step.
@@ -283,12 +284,12 @@ describe('stepArgs', () => {
 })
 
 describe('stepArgs with a document', () => {
-  it('names the file by its input and opens only its folder to Read', () => {
-    const files = { folder: '/tmp/run-1', paths: { Resume: '/tmp/run-1/Resume.pdf' } }
+  it('names the file by its input and opens only that file to Read', () => {
+    const files = { paths: { Resume: '/tmp/run-1/Resume.pdf' } }
     const args = stepArgs(pipeline(step('split resume')), 0, { inputs: { Resume: 'cv.pdf' }, earlier: [], files })
     expect(args[1]).toContain("The user's Resume is the file at /tmp/run-1/Resume.pdf")
     expect(args[1]).not.toContain('Resume: cv.pdf')
-    expect(args.slice(-6)).toEqual(['--tools', 'Read', '--allowedTools', [...READ_TOOLS, 'Read(//tmp/run-1/**)'].join(','), '--add-dir', '/tmp/run-1'])
+    expect(args.slice(-4)).toEqual(['--tools', 'Read', '--allowedTools', [...READ_TOOLS, 'Read(//tmp/run-1/Resume.pdf)'].join(',')])
   })
 })
 

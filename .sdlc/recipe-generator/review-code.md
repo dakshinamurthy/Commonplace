@@ -3,8 +3,8 @@
 ## TL;DR
 
 - **Approve.** The first pass asked for changes (5 Major). All five are fixed, and the re-review on the review model found no open Major. The finding that mattered most was R-2: a pipe with documents could read any file on the computer, not only the documents folder.
-- **Counts.** First pass: 0 Critical, 5 Major, 14 Minor, 2 Info; the re-review added 4 Minor. Now: 0 Critical, 0 Major open. Fixed: R-1..R-5, R-7..R-12, R-14..R-16, R-18, R-19, R-21, RR-2 and RR-3. Partly fixed: R-6 and R-13. Open as follow-ups: 3 Minor (R-17, RR-1, RR-4) and 1 Info (R-20, accepted by D-20).
-- **Still to do:** rerun the Chrome eval cases (GD-008..010), since steps now stream their output. The rest of R-13 (Read scoped to one recipe's files) changes a security control and waits for the user.
+- **Counts.** First pass: 0 Critical, 5 Major, 14 Minor, 2 Info; the re-review added 4 Minor. Now: 0 Critical, 0 Major open. Fixed: R-1..R-5, R-7..R-19, R-21 and RR-1..RR-4. Partly fixed: R-6. Open: 1 Info (R-20, accepted by D-20).
+- **Still to do:** rerun the Chrome eval cases (GD-008..010) once the Claude in Chrome extension is connected, since steps now stream their output and Read is scoped per file.
 
 ## Verdict: Approve
 
@@ -35,19 +35,19 @@ Stack is `frontend` for every finding: the recipes server runs inside the Vite p
 | R-10 | Minor | Fixed | Blocking call | server/recipes/claude.ts | 31 | stderr is never read, and a timeout reports "exited with null". | Fixed after review: stderr isn't piped, and the time limit is named. |
 | R-11 | Minor | Fixed | Validation (D-22) | server/recipes/store.ts | 19 | The UUID pattern is loose and copied in three places. | One strict `UUID_PATTERN` in store.ts, used by the store, the routes and the launchd job files. A test checks the pattern refuses dashes, uppercase and short ids. |
 | R-12 | Minor | Fixed | Path (F-6) | server/recipes/launchd.ts | 17 | `.pathname` is percent-encoded, which breaks folders with spaces. | `fileURLToPath`. |
-| R-13 | Minor | Partly fixed | Uploads, CWE-434 | server/recipes/routes.ts | 17 | No magic-byte check, and Read covers the whole documents folder. | A PDF must start with `%PDF-` or the upload gets 400. Still open: scoping Read to the recipe's own files, which changes the D-24 lockdown and waits for the user's OK. |
+| R-13 | Minor | Fixed | Uploads, CWE-434 | server/recipes/routes.ts | 17 | No magic-byte check, and Read covers the whole documents folder. | A PDF must start with `%PDF-`. Read names only the recipe's own document files, with no `--add-dir`: a real run showed `--add-dir` lets Read open the whole folder whatever the rules say. A real run with the app's own arguments read the resume and was refused the document beside it (user's go-ahead, 2026-12-05). |
 | R-14 | Minor | Fixed | Test gaps | server/recipes/claude.test.ts | — | TC-025's timeout and TC-SEC-AI-10 are not asserted, and TC-SEC-03 covers two routes. | TC-025's time limit is asserted (`claudeCli(300)`); E2E-011 now sends every state-changing route cross-site and expects 403; `noAgency.test.ts` covers TC-SEC-AI-10. |
 | R-15 | Minor | Fixed | UI state | src/ui/recipes/useRun.ts | 33 | Any error forgets a run that is still going. | Fixed after review: the run stays beside its error and polling retries. |
 | R-16 | Minor | Fixed | Delete during a run | server/recipes/runs.ts | 92 | A deleted recipe's run keeps going and writes its file again. | Fixed after review: every save checks the recipe still exists, and the run stops if not. |
-| R-17 | Minor | Open | Performance | server/recipes/store.ts | 116 | Every run file is read on every list, with no retention; there are three ways to find `claude`. | Keep the last N runs; share one finder. |
+| R-17 | Minor | Fixed | Performance | server/recipes/store.ts | 116 | Every run file is read on every list, with no retention; there are three ways to find `claude`. | Each recipe keeps its newest 20 finished runs (agent's pick on the user's go-ahead); running and waiting runs are never removed. One `findClaude` in claude.ts serves launchd and scheduled runs. |
 | R-18 | Minor | Fixed | Schedule edit | server/recipes/launchd.ts | 88 | A failed re-bootstrap leaves the card "On" with no job. | A failed change to a schedule that was on removes what is left of the job and clears the stored schedule, so the card reads Off. |
 | R-19 | Minor | Fixed | Error handling | server/recipes/routes.ts | 29 | A malformed `%` escape gives 500. | A malformed escape in a document name answers 400 `name`. |
 | R-20 | Info | Open | D-20 accepted | server/recipes/runs.ts | 17 | Two helper processes could both resume one run. | Accepted by D-20. A `wx` lock if ever needed. |
 | R-21 | Info | Fixed | Errors visible | server/recipes/launchd.ts | 80 | `bootout` swallows every error. | bootout ignores only exits 3 and 113 (job not loaded, checked on this Mac); any other failure is a `LaunchdError`, so the route answers 500 launchd. |
-| RR-1 | Minor | Open | Re-review | server/recipes/prompts.ts | 123 | `--allowedTools` is one comma-separated string, so a home folder with a comma or space splits the Read rule. It fails closed. | Pass the rule as its own argument; test with a space. |
+| RR-1 | Minor | Fixed | Re-review | server/recipes/prompts.ts | 123 | `--allowedTools` is one comma-separated string, so a home folder with a comma or space splits the Read rule. It fails closed. | Checked with real runs on Claude Code 2.1.331: a Read rule whose path has a comma and a space stays whole in the comma-joined list. No code change needed; the comment records it. |
 | RR-2 | Minor | Fixed | Re-review | server/recipes/claude.ts | 34 | stdout from `stream-json --verbose` is kept whole, with no cap. | Output is read line by line. Past 4 MB only the init and result events are kept, and one line over 4 MB stops the call. stdout is decoded as UTF-8 so a split character stays whole. |
 | RR-3 | Minor | Fixed | Re-review | server/recipes/store.ts | 88 | Two writes to one recipe at once can lose a change, and a crash can leave a stray `.tmp`. | Rewrites of one recipe are queued in the store, and a failed write removes its temp file. |
-| RR-4 | Minor | Open | Re-review | server/recipes/claude.ts | 109 | Only Chrome tool names are checked, not built-ins. | Check the whole list once a real run confirms what `--tools ''` reports. |
+| RR-4 | Minor | Fixed | Re-review | server/recipes/claude.ts | 109 | Only Chrome tool names are checked, not built-ins. | Every tool on the init list is checked, built-ins included; Read is allowed only for a step with documents. A real run listed only Read and the allowed Chrome tools, and `--tools ''` lists none. |
 
 ### Severity Definitions
 - **Critical**: Must fix before merging. Security issue, data loss risk, or broken functionality.
@@ -93,7 +93,7 @@ Stack is `frontend` for every finding: the recipes server runs inside the Vite p
 Every TC-001..026 and TC-SEC-01..10 id appears in a test. The suites are green on this change:
 
 - lint and type check: clean
-- unit (vitest): 643 passed
+- unit (vitest): 645 passed
 - E2E (Playwright): 233 passed
 
 The TC-SEC-AI cases are covered as follows:

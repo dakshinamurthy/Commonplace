@@ -126,11 +126,17 @@ describe('readStepAnswer', () => {
   const stream = (...lines: string[]) => lines.join('\n')
 
   it('returns the answer when the session had only allowed Chrome tools', () => {
-    expect(readStepAnswer(stream(init(['Read', ...allowed]), result('Found 3 ads.')), allowed)).toBe('Found 3 ads.')
+    expect(readStepAnswer(stream(init(['Read', ...allowed]), result('Found 3 ads.')), ['Read', ...allowed])).toBe('Found 3 ads.')
   })
 
   it('fails on a Chrome tool the kind does not allow, naming it', () => {
     expect(() => readStepAnswer(stream(init([...allowed, `${CHROME}fill_page`]), result('Done.')), allowed)).toThrow(/fill_page/)
+  })
+
+  // Re-review RR-4: a built-in the step wasn't given (Bash, or Read with no documents) fails it too.
+  it('fails on a built-in tool the step was not given', () => {
+    expect(() => readStepAnswer(stream(init(['Read', ...allowed]), result('Done.')), allowed)).toThrow(/Read/)
+    expect(() => readStepAnswer(stream(init(['Bash', 'Read', ...allowed]), result('Done.')), ['Read', ...allowed])).toThrow(/Bash/)
   })
 
   it('fails closed with no tool list, or with no answer', () => {

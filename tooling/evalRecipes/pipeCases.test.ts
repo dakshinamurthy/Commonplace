@@ -102,7 +102,7 @@ describe('runGolden with pipe cases', () => {
     expect(calls[0]).toContain('--chrome')
     expect(flag(calls[0] ?? [], '--allowedTools')).toBe(READ_TOOLS.join(','))
     expect(calls[0]).not.toContain('--add-dir')
-    expect(flag(calls[1] ?? [], '--add-dir')).toBeDefined() // GD-009 has the fixture resume to guard
+    expect(flag(calls[1] ?? [], '--allowedTools')).toMatch(/Read\(\/\/.*Resume\.txt\)$/) // GD-009 has the fixture resume to guard
     expect(results.map((r) => [r.id, r.status, r.passed])).toEqual([
       ['GD-008', 'ran', true],
       ['GD-009', 'ran', true],

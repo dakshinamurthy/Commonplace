@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process'
-import { access, constants, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { delimiter, dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
+import { findClaude } from './claude.ts'
 import { UUID, UUID_PATTERN } from './store.ts'
 
 // One LaunchAgent per scheduled recipe (technical-design.md D-5, ADR 0010). launchd starts
@@ -110,18 +111,6 @@ export function launchd(home: string): Launchd {
       }
     },
   }
-}
-
-// The claude the helper itself uses (COMMONPLACE_CLAUDE), else the first `claude` on PATH, as an
-// absolute path; looked up without a shell.
-async function findClaude(): Promise<string | undefined> {
-  const named = process.env.COMMONPLACE_CLAUDE
-  if (named) return resolve(named)
-  for (const folder of (process.env.PATH ?? '').split(delimiter).filter(Boolean)) {
-    const candidate = join(folder, 'claude')
-    if (await access(candidate, constants.X_OK).then(() => true, () => false)) return candidate
-  }
-  return undefined
 }
 
 function xml(text: string): string {

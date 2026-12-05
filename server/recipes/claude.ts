@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { access, constants, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 
 // Runs Claude Code headless and resolves with what it printed. The tests point
 // COMMONPLACE_CLAUDE at a stand-in script so they never spend a real run. `watch` sees each line as
@@ -27,6 +27,18 @@ export function claudeCli(timeout = TEN_MINUTES): Claude {
       await rm(cwd, { recursive: true, force: true })
     }
   }
+}
+
+// The claude a schedule's job names and a scheduled run checks for, as a runnable absolute path:
+// COMMONPLACE_CLAUDE when it is a path, else that name (or `claude`) on PATH. One finder for both
+// (review R-17); looked up without a shell.
+export async function findClaude(): Promise<string | undefined> {
+  const named = process.env.COMMONPLACE_CLAUDE ?? 'claude'
+  const candidates = named.includes('/') ? [resolve(named)] : (process.env.PATH ?? '').split(delimiter).filter(Boolean).map((dir) => join(dir, named))
+  for (const path of candidates) {
+    if (await access(path, constants.X_OK).then(() => true, () => false)) return path
+  }
+  return undefined
 }
 
 interface RunOptions {
@@ -122,8 +134,10 @@ type StreamEvent = Record<string, unknown>
 const CHROME = 'mcp__claude-in-chrome__'
 
 // A step's answer from `--output-format stream-json --verbose`. The first event lists the tools the
-// session was given after --disallowedTools; any Chrome tool the pipe's kind doesn't allow (one an
-// extension update added, say) fails the step, since an unlisted tool is not refused (review R-3).
+// session was given after --disallowedTools; any tool the pipe isn't allowed (a Chrome tool an
+// extension update added, or a built-in a Claude Code update let through) fails the step, since an
+// unlisted tool is not refused (review R-3, re-review RR-4). A real run lists only Read and the
+// allowed Chrome tools (Claude Code 2.1.331).
 // No tool list, an error result or an empty answer fail it too (R-7): nothing is assumed.
 export function readStepAnswer(printed: string, allowed: string[]): string {
   const events = printed.split('\n').flatMap(parseEvent)
@@ -151,9 +165,8 @@ function isInit(event: StreamEvent): boolean {
 
 function checkTools(init: StreamEvent, allowed: string[]): void {
   const tools = init.tools as unknown[]
-  const offered = tools.filter((tool): tool is string => typeof tool === 'string' && tool.startsWith(CHROME))
-  const extra = offered.filter((tool) => !allowed.includes(tool))
-  if (extra.length > 0) throw new Error(`Claude in Chrome offers tools this step isn't allowed: ${extra.map((tool) => tool.slice(CHROME.length)).join(', ')}`)
+  const extra = tools.map(String).filter((tool) => !allowed.includes(tool))
+  if (extra.length > 0) throw new Error(`Claude Code offers tools this step isn't allowed: ${extra.map((tool) => tool.replace(CHROME, '')).join(', ')}`)
 }
 
 function parseEvent(line: string): StreamEvent[] {

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Recipe } from '../../src/recipes/recipe.ts'
 import type { RunTrigger, RunView } from '../../src/recipes/run.ts'
 import { type Claude, readStepAnswer, watchStepTools } from './claude.ts'
-import { chromeToolsFor, type RunFiles, stepArgs } from './prompts.ts'
+import { type RunFiles, stepArgs, toolsFor } from './prompts.ts'
 import { notWaiting, REASON, type RunRecord, runView } from './runRecord.ts'
 import type { RecipeStore } from './store.ts'
 
@@ -109,9 +109,9 @@ export class Runs {
     }
   }
 
-  // One pipe: its own `claude -p`, with the Chrome tools its kind allows and no others (R-3).
+  // One pipe: its own `claude -p`, with the tools its kind allows and no others (R-3, RR-4).
   private async runPipe(run: RunRecord, files: RunFiles | undefined): Promise<string> {
-    const allowed = chromeToolsFor(run.pipeline.steps[run.step]?.kind ?? 'automatic')
+    const allowed = toolsFor(run.pipeline.steps[run.step]?.kind ?? 'automatic', files)
     const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files }), watchStepTools(allowed))
     return readStepAnswer(printed, allowed).slice(0, 4000)
   }
