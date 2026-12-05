@@ -32,7 +32,16 @@ export interface Launchd {
   removeAll(): Promise<void>
 }
 
-export class LaunchdError extends Error {}
+// `jobChanged`: the failure came after the old job was taken down, so the schedule it served is
+// gone too (review D-6). A failure before that (Claude Code not found) leaves a working job alone.
+export class LaunchdError extends Error {
+  jobChanged: boolean
+
+  constructor(message: string, jobChanged = false) {
+    super(message)
+    this.jobChanged = jobChanged
+  }
+}
 
 // launchd needs absolute paths: it starts jobs with a minimal PATH (D-5), so node's folder is added
 // for claude's `#!/usr/bin/env node`.
@@ -85,23 +94,15 @@ export function launchd(home: string): Launchd {
   const file = (recipeId: string) => join(agents, `${PREFIX}${recipeId}.plist`)
   const remove = async (recipeId: string) => {
     if (!UUID.test(recipeId)) throw new LaunchdError('Not a recipe id.')
-    await bootout(recipeId)
-    await rm(file(recipeId), { force: true })
+    // The plist goes even when bootout fails, so no job is left to load at the next login (D-1).
+    try {
+      await bootout(recipeId)
+    } finally {
+      await rm(file(recipeId), { force: true })
+    }
   }
   return {
-    async install(recipeId, schedule) {
-      const claude = await findClaude()
-      if (!claude) throw new LaunchdError('Claude Code was not found.')
-      const xmlText = plist(recipeId, schedule, { node: process.execPath, script: SCRIPT, claude, home })
-      await mkdir(join(home, 'logs'), { recursive: true, mode: 0o700 })
-      await mkdir(agents, { recursive: true })
-      await writeFile(file(recipeId), xmlText, { mode: 0o644 }) // launchd must be able to read it
-      await bootout(recipeId)
-      await launch(['bootstrap', domain, file(recipeId)]).catch(async (error: unknown) => {
-        await rm(file(recipeId), { force: true })
-        throw new LaunchdError(`launchctl bootstrap failed: ${error instanceof Error ? error.message : String(error)}`)
-      })
-    },
+    install: (recipeId, schedule) => installJob({ home, domain, file, bootout, launch }, recipeId, schedule),
     remove,
     async removeAll() {
       const names = await readdir(agents).catch((error: NodeJS.ErrnoException) => (error.code === 'ENOENT' ? [] : Promise.reject(error)))
@@ -115,6 +116,32 @@ export function launchd(home: string): Launchd {
 
 function xml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+interface Jobs {
+  home: string
+  domain: string
+  file: (recipeId: string) => string
+  bootout: (recipeId: string) => Promise<unknown>
+  launch: (args: string[]) => Promise<unknown>
+}
+
+// Writes the job and loads it. A failure after the old job came down removes the new plist and
+// says the job changed, so the route turns the schedule off (R-18, D-6).
+async function installJob({ home, domain, file, bootout, launch }: Jobs, recipeId: string, schedule: Schedule): Promise<void> {
+  const claude = await findClaude()
+  if (!claude) throw new LaunchdError('Claude Code was not found.')
+  const xmlText = plist(recipeId, schedule, { node: process.execPath, script: SCRIPT, claude, home })
+  await mkdir(join(home, 'logs'), { recursive: true, mode: 0o700 })
+  await mkdir(dirname(file(recipeId)), { recursive: true })
+  await writeFile(file(recipeId), xmlText, { mode: 0o644 }) // launchd must be able to read it
+  try {
+    await bootout(recipeId)
+    await launch(['bootstrap', domain, file(recipeId)])
+  } catch (error) {
+    await rm(file(recipeId), { force: true })
+    throw new LaunchdError(`launchctl failed: ${error instanceof Error ? error.message : String(error)}`, true)
+  }
 }
 
 // launchctl exits 3 ("No such process") or 113 ("Could not find specified service") for a job

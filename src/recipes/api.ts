@@ -120,8 +120,13 @@ export async function startRun(recipeId: string): Promise<RunView> {
   return run(await answered(response))
 }
 
+// The helper's own 404: the run is gone (its recipe deleted, or all data), so polling it stops (review D-4).
+export const RUN_GONE = 'This run is gone.'
+
 export async function getRun(id: string): Promise<RunView> {
-  return run(await call(`/api/recipes/runs/${id}`))
+  const response = await fetchJson(`/api/recipes/runs/${id}`)
+  if (response.status === 404 && response.headers.get('Content-Type')?.includes('json')) throw new Error(RUN_GONE)
+  return run(await answered(response))
 }
 
 // UF-011: another tab, or the 24 h limit, got there first.

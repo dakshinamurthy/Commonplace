@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { answerRun, getRun, RUN_ALREADY_GOING, RUN_NOT_WAITING, startRun } from '../../recipes/api'
+import { answerRun, getRun, RUN_ALREADY_GOING, RUN_GONE, RUN_NOT_WAITING, startRun } from '../../recipes/api'
 import type { Recipe } from '../../recipes/recipe'
 import type { RunView } from '../../recipes/run'
 import { notifyRecipesChanged } from './useRecipes'
@@ -19,7 +19,7 @@ export function useRun(recipe: Recipe) {
     if (recipe.activeRun) setRun((current) => (isActive(current) ? current : recipe.activeRun))
   }, [recipe.activeRun])
 
-  usePolling(run, setRun, setError)
+  usePolling(run, setRun, setError, fail)
 
   // Waiting or ended: the card's last run and the tab's waiting count read the change.
   useEffect(() => {
@@ -31,8 +31,8 @@ export function useRun(recipe: Recipe) {
   function fail(failure: unknown) {
     const message = messageOf(failure)
     setError(message)
-    if (message === RUN_NOT_WAITING) setRun(undefined)
-    if (message === RUN_NOT_WAITING || message === RUN_ALREADY_GOING) notifyRecipesChanged()
+    if (message === RUN_NOT_WAITING || message === RUN_GONE) setRun(undefined)
+    if (message === RUN_NOT_WAITING || message === RUN_GONE || message === RUN_ALREADY_GOING) notifyRecipesChanged()
   }
 
   const start = () => {
@@ -50,8 +50,9 @@ export function useRun(recipe: Recipe) {
 }
 
 // Reads a running run every second. A failed read keeps the run, says what went wrong and tries
-// again: the run goes on in the helper whatever this request did (review R-15).
-function usePolling(run: RunView | undefined, setRun: (run: RunView) => void, setError: (error: string | undefined) => void) {
+// again: the run goes on in the helper whatever this request did (review R-15). A run that is gone
+// is handed to `gone` and polled no more (review D-4).
+function usePolling(run: RunView | undefined, setRun: (run: RunView) => void, setError: (error: string | undefined) => void, gone: (failure: unknown) => void) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (run?.status !== 'running') return
@@ -60,6 +61,7 @@ function usePolling(run: RunView | undefined, setRun: (run: RunView) => void, se
       setRun(next)
     }
     const failed = (failure: unknown) => {
+      if (messageOf(failure) === RUN_GONE) return gone(failure)
       setError(messageOf(failure))
       setAttempt((count) => count + 1)
     }

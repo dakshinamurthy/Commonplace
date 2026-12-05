@@ -15,6 +15,7 @@ type RunnableRecipe = Pick<Recipe, 'id' | 'pipeline' | 'inputs'>
 // file and carries on. Each step is its own `claude -p` (prompts.ts).
 export class Runs {
   private answering = new Set<string>() // two answers in this process can't both win (D-20)
+  private starting = new Set<string>() // recipe ids between the route's check and the first save (D-5)
 
   private claude: Claude
   private store: RunStore
@@ -28,11 +29,18 @@ export class Runs {
     this.now = now
   }
 
-  // Run on the card: answers at once, while the run goes on.
-  async start(recipe: RunnableRecipe, trigger: RunTrigger = 'app'): Promise<RunView> {
-    const run = await this.begin(recipe, trigger, 'running')
-    void this.go(run, false)
-    return runView(run)
+  // Run on the card: answers at once, while the run goes on. undefined when another start of this
+  // recipe is still being saved, so a double submit can't start two runs (review D-5).
+  async start(recipe: RunnableRecipe, trigger: RunTrigger = 'app'): Promise<RunView | undefined> {
+    if (this.starting.has(recipe.id)) return undefined
+    this.starting.add(recipe.id)
+    try {
+      const run = await this.begin(recipe, trigger, 'running')
+      void this.go(run, false)
+      return runView(run)
+    } finally {
+      this.starting.delete(recipe.id)
+    }
   }
 
   // A scheduled run (scheduled.ts): goes until it ends or pauses at an asking pipe, then answers.

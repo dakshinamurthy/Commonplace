@@ -114,6 +114,11 @@ describe('RecipeStore', () => {
     expect(kept).toContain(waiting.id)
     expect(kept).not.toContain(ended[0]?.id)
     expect(kept).toContain(ended[22]?.id)
+
+    // Review D-7: a long run that started first but ended last is kept, not pruned as it is saved.
+    const late = { ...run(0, 'done'), updatedAt: at(99) }
+    await store.saveRun(late as never)
+    expect((await store.listRuns()).map((r) => r.id)).toContain(late.id)
   })
 
   it('accepts only a lowercase UUID as an id (review R-11)', () => {

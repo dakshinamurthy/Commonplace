@@ -154,6 +154,29 @@ async function fireSchedule(page: Page, baseURL: string | undefined, chromeOpen:
 
 // E2E-006 (UF-006, TC-SEC-09; R-009, R-010, R-005): the job runs the reading pipes with the app
 // closed to it, waits at the asking pipe, and the user answers later in the app.
+// Review D-4: a run the helper no longer has stops being polled (it was polled every second forever).
+test('a run that is gone stops polling and leaves the card', async ({ page }) => {
+  let polls = 0
+  await page.route(/\/api\/recipes\/runs\/[0-9a-f-]{36}$/, (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    polls += 1
+    return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"not found"}' })
+  })
+  await page.goto('/#/recipes')
+  const card = page.getByRole('article', { name: 'Weekly LinkedIn post' })
+  await card.getByRole('button', { name: 'Run' }).click()
+  await expect(card.getByText('This run is gone.')).toBeVisible()
+  const seen = polls
+  await page.waitForTimeout(2500)
+  expect(polls).toBe(seen)
+
+  // The run is still on disk, waiting; stop it so the tests after this one start from no run.
+  await page.unroute(/\/api\/recipes\/runs\/[0-9a-f-]{36}$/)
+  await page.reload()
+  await card.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(card.getByRole('button', { name: 'Run' })).toBeEnabled()
+})
+
 test('a scheduled run waits at the asking pipe and is answered later in the app', async ({ page, baseURL }) => {
   await fireSchedule(page, baseURL, true)
   await page.reload()

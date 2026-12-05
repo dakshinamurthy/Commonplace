@@ -54,7 +54,13 @@ const OBJECT_WORDS = /^\s+(the|a|an|your|my|it|them|this|that|these|those|each|e
 // A changing word right before one of these names a thing to read, not an action ("comment
 // counts", "order number", "post titles"). Words a user writes into ("comment box", "email field")
 // are not here, so those still ask. Build T-004 narrowed D-8 this way after GD-002's eval run.
-const NAMED_THING = /^\s+(counts?|numbers?|titles?|threads?|history|status|dates?)\b/i
+const NAMED_THING = /^\s+(counts?|numbers?|titles?|threads?|history|status|dates?|rates?|prices?|windows?|tips|fees?)\b/i
+// Joined by a hyphen ("time-saving", "click-through") the word describes something; it isn't the
+// action (review D-3).
+const HYPHENED_BEFORE = /-$/
+const HYPHENED_AFTER = /^-/
+// "Create a ranked summary" makes the step's answer, not something on a site (review D-3).
+const MAKES_ANSWER = /^\s+(?:(?:a|an|the)\s+)?(?:[\w-]+\s+){0,2}(summary|list|report|table|comparison|shortlist|overview)\b/i
 // A noun-capable word counted ("each post", "these updates") or owning something ("the post and its
 // thread") names a thing to read, unless it goes somewhere ("each post on LinkedIn"). Words that
 // usually lead into a verb ("each week the bot will post") break the count. Drafting ("write a
@@ -83,11 +89,17 @@ export function changingWord(step: Pick<Step, 'verb' | 'does'>): string | undefi
 }
 
 function isNoun(word: string, before: string, after: string): boolean {
-  if (NAMED_THING.test(after)) return true
+  if (describesThing(word, before, after)) return true
   // An object after it makes it the verb: "every morning email the team" (review R-6).
   const counted = COUNTED_BEFORE.test(before) && !OBJECT_WORDS.test(after)
   if (NOUN_CAPABLE.has(word) && !GOES_SOMEWHERE.test(after) && (counted || OWNING_AFTER.test(after))) return true
   return NOUN_PLURALS.has(word) && !OBJECT_WORDS.test(after)
+}
+
+// The word names or describes something to read: "comment counts", "time-saving", "create a summary".
+function describesThing(word: string, before: string, after: string): boolean {
+  if (NAMED_THING.test(after) || HYPHENED_BEFORE.test(before) || HYPHENED_AFTER.test(after)) return true
+  return word.startsWith('creat') && MAKES_ANSWER.test(after)
 }
 
 // Raises every automatic pipe with a changing word to `asks`, recording the word in `raisedBy` so

@@ -113,12 +113,19 @@ export class RecipeStore {
 
   async saveRun(run: RunRecord): Promise<void> {
     await this.write(['runs', run.recipeId], `${run.id}.json`, JSON.stringify(run, null, 2))
-    if (ENDED.includes(run.status)) await this.pruneRuns(run.recipeId)
+    if (ENDED.includes(run.status)) await this.pruneRuns(run)
   }
 
-  private async pruneRuns(recipeId: string): Promise<void> {
-    const ended = (await this.recipeRuns(recipeId)).filter((run) => ENDED.includes(run.status))
-    for (const old of ended.slice(KEEP_RUNS)) await rm(join(this.home, 'runs', recipeId, `${old.id}.json`), { force: true })
+  // Oldest by when they last changed, never the run just saved: a long run that ends after newer
+  // ones is kept (review D-7). Pruning is upkeep, so a failure is logged and the save still stands.
+  private async pruneRuns(saved: RunRecord): Promise<void> {
+    try {
+      const ended = (await this.recipeRuns(saved.recipeId)).filter((run) => ENDED.includes(run.status) && run.id !== saved.id)
+      ended.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      for (const old of ended.slice(KEEP_RUNS - 1)) await rm(join(this.home, 'runs', saved.recipeId, `${old.id}.json`), { force: true })
+    } catch (error) {
+      console.error('Could not prune old recipe runs.', error instanceof Error ? error.name : '')
+    }
   }
 
   // One run, as it stands now (runRecord.ts settles the 24 h and 2 h limits on every read).

@@ -122,6 +122,23 @@ describe('TC-003 classifyKinds', () => {
     expect(kinds(reads).map(([kind]) => kind)).toEqual(['automatic', 'automatic', 'automatic', 'automatic'])
   })
 
+  // Review D-3: these read, and asked before this fix. Typing into a search box still asks: a reading
+  // pipe has no tool that types.
+  it('reading "time-saving tips", share prices or a created summary stays automatic', () => {
+    const reads = withSteps(
+      pipe('rank', 'Creates a ranked summary of the jobs.'),
+      pipe('skills', 'Create a list of skills.'),
+      pipe('tips', 'Reads the time-saving tips.'),
+      pipe('ctr', 'Counts the click-through rate.'),
+      pipe('prices', 'Compares share prices.'),
+      pipe('windows', 'Lists transfer windows.'),
+      pipe('roles', 'Notes the fill rate of the roles.'),
+    )
+    expect(kinds(reads).map(([kind]) => kind)).toEqual(Array(7).fill('automatic'))
+    expect(kinds(withSteps(pipe('search', 'Enter the keyword in the search box to find jobs.')))).toEqual([['asks', 'enter']])
+    expect(kinds(withSteps(pipe('alert', 'Create a job alert on Naukri.')))).toEqual([['asks', 'create']])
+  })
+
   it('never lowers a kind and leaves you-pipes alone', () => {
     expect(kinds(withSteps(pipe('read', 'Reads the ads.', 'asks'), pipe('verify', 'You confirm your email.', 'you')))).toEqual([['asks', undefined], ['you', undefined]])
   })

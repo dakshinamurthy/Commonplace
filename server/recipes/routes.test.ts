@@ -163,6 +163,27 @@ describe('schedule routes', () => {
     expect(await route(request('DELETE', {}), `/saved/${id}/schedule`, helper)).toEqual([500, { error: 'launchd' }])
   })
 
+  // Review D-1: a bootout that fails still takes the plist away, so no job loads at the next login.
+  it('leaves no plist when bootout fails on turning on or off', async () => {
+    const { helper, id } = await savedRecipe()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    process.env.COMMONPLACE_LAUNCHCTL_FAIL = 'bootout:5'
+    expect(await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${id}/schedule`, helper)).toEqual([500, { error: 'launchd' }])
+    expect(await jobs()).toEqual([])
+    expect((await helper.store.getRecipe(id))?.schedule).toBeUndefined()
+  })
+
+  // Review D-6: a failure before the old job is touched keeps the schedule that works.
+  it('keeps a working schedule when Claude Code is not found for the change', async () => {
+    const { helper, id } = await savedRecipe()
+    await route(request('PUT', { days: [1], time: '09:00' }), `/saved/${id}/schedule`, helper)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    process.env.COMMONPLACE_CLAUDE = join(agents, 'gone', 'claude')
+    expect(await route(request('PUT', { days: [2], time: '10:00' }), `/saved/${id}/schedule`, helper)).toEqual([500, { error: 'launchd' }])
+    expect((await helper.store.getRecipe(id))?.schedule).toEqual({ days: [1], time: '09:00' })
+    expect(await jobs()).toEqual([`com.commonplace.recipe.${id}.plist`])
+  })
+
   it('answers 400 for a bad schedule and 404 for an unknown recipe, and touches launchd for neither', async () => {
     const { helper, id } = await savedRecipe()
     expect((await route(request('PUT', { days: [], time: '09:00' }), `/saved/${id}/schedule`, helper))[0]).toBe(400)
@@ -277,6 +298,21 @@ describe('delete routes', () => {
     expect(await exists(join(home, 'recipes', `${id}.json`))).toBe(false)
     expect(await exists(join(home, 'runs', id))).toBe(false)
     expect((await helper.store.listRecipes()).map((r) => r.id)).toEqual([other])
+  })
+
+  // Review D-1: a bootout failure answers 500 launchd, not 500 internal, and its plist still goes.
+  it('DELETE /saved/:id answers 500 launchd when bootout fails, keeping the recipe and removing the job file', async () => {
+    const helper = helperAnswering(linkedIn)
+    const id = await scheduled(helper)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    process.env.COMMONPLACE_LAUNCHCTL_FAIL = 'bootout:5'
+    expect(await route(request('DELETE', {}), `/saved/${id}`, helper)).toEqual([500, { error: 'launchd' }])
+    expect(await helper.store.getRecipe(id)).toBeDefined()
+    expect(await jobs()).toEqual([])
+    await scheduled(helperAnswering(linkedIn)) // turned on while bootout fails: no job, so add one by hand
+    await writeFile(join(agents, `com.commonplace.recipe.${id}.plist`), 'stale')
+    expect(await route(request('DELETE', {}), '/saved', helper)).toEqual([500, { error: 'launchd' }])
+    expect(await helper.store.listRecipes()).toHaveLength(2)
   })
 
   it('DELETE /saved/:id answers 404 for a recipe that is not there', async () => {

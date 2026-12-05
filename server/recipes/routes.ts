@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyKinds } from '../../src/recipes/classify.ts'
 import { parsePipeline, pipelineProblem } from '../../src/recipes/pipeline.ts'
-import { parseSchedule, type Schedule } from '../../src/recipes/schedule.ts'
+import { parseSchedule } from '../../src/recipes/schedule.ts'
 import { type Claude, readAnswer } from './claude.ts'
 import { type Launchd, LaunchdError } from './launchd.ts'
 import { pipelineArgs } from './prompts.ts'
@@ -39,7 +39,7 @@ async function savedRoute(req: IncomingMessage, { store, launchd }: Helper): Pro
   if (req.method === 'GET') return [200, await store.listRecipes()]
   if (req.method === 'DELETE') {
     // Jobs first (D-14): a job left behind would run a recipe whose files are gone.
-    await launchd.removeAll()
+    if (!(await jobsChanged(() => launchd.removeAll()))) return [500, { error: 'launchd' }]
     await store.deleteAll()
     return [200, {}]
   }
@@ -60,7 +60,7 @@ function recipeRoute(req: IncomingMessage, path: string, helper: Helper): Promis
 // Delete on a card (UF-007): its job goes first, then the recipe and its runs.
 async function deleteRoute(id: string, { store, launchd }: Helper): Promise<Answer> {
   if (!(await store.getRecipe(id))) return [404, { error: 'not found' }]
-  await launchd.remove(id)
+  if (!(await jobsChanged(() => launchd.remove(id)))) return [500, { error: 'launchd' }]
   await store.deleteRecipe(id)
   return [200, {}]
 }
@@ -83,30 +83,26 @@ async function scheduleRoute(req: IncomingMessage, id: string, { store, launchd 
   if (!(await store.getRecipe(id))) return [404, { error: 'not found' }]
   const schedule = req.method === 'PUT' ? parseSchedule(await readJson(req)) : undefined
   if (req.method === 'PUT' && !schedule) return [400, { error: 'schedule' }]
-  if (!(await changedJob(id, schedule, launchd))) {
-    if (schedule) await turnedOff(id, { store, launchd })
-    return [500, { error: 'launchd' }]
-  }
-  return found(await store.setSchedule(id, schedule))
+  let jobGone = !schedule // a failed turn-off has still removed the plist (D-1)
+  const changed = await jobsChanged(() => (schedule ? launchd.install(id, schedule) : launchd.remove(id)), (error) => (jobGone ||= error.jobChanged))
+  if (changed) return found(await store.setSchedule(id, schedule))
+  // A failure after the old job came down leaves no job, so the card must not stay "On" (R-18);
+  // install has already removed its plist. A failure before that keeps the working schedule (D-6).
+  if (jobGone) await store.setSchedule(id, undefined)
+  return [500, { error: 'launchd' }]
 }
 
-// Installs or removes the recipe's job; false when launchd refused, which is logged.
-async function changedJob(id: string, schedule: Schedule | undefined, launchd: Launchd): Promise<boolean> {
+// Runs a launchd change; false when launchd refused, which is logged and handed to `failed`.
+async function jobsChanged(change: () => Promise<void>, failed?: (error: LaunchdError) => void): Promise<boolean> {
   try {
-    await (schedule ? launchd.install(id, schedule) : launchd.remove(id))
+    await change()
     return true
   } catch (error) {
     if (!(error instanceof LaunchdError)) throw error
     console.error('Recipe schedule failed.', error.message)
+    failed?.(error)
     return false
   }
-}
-
-// A failed change to a schedule that was on has already taken the old job down, so the card must
-// not stay "On" with no job (review R-18): what is left of the job goes, and so does the schedule.
-async function turnedOff(id: string, { store, launchd }: Pick<Helper, 'store' | 'launchd'>): Promise<void> {
-  await launchd.remove(id).catch((error: unknown) => console.error('Recipe schedule failed.', error instanceof Error ? error.message : ''))
-  await store.setSchedule(id, undefined)
 }
 
 async function documentRoute(req: IncomingMessage, encoded: string, store: RecipeStore): Promise<Answer> {
@@ -180,7 +176,8 @@ async function startRun(body: Record<string, unknown>, runs: Runs, store: Recipe
   if (!recipe) return [404, { error: 'recipe' }]
   // One run per recipe at a time (D-7): a second tab or a double submit can't start another (R-9).
   if (recipe.activeRun) return [409, { error: 'running' }]
-  return [201, await runs.start(recipe)]
+  const started = await runs.start(recipe)
+  return started ? [201, started] : [409, { error: 'running' }]
 }
 
 // The Recipes tab's count (D-13): GET /runs?status=waiting. Only that one list exists.
