@@ -1,0 +1,79 @@
+{
+  "at": "2026-12-05T02:28:09.493Z",
+  "label": "t004-GD-002-classifier",
+  "results": [
+    {
+      "id": "GD-002",
+      "title": "Weekly LinkedIn post",
+      "category": "happy",
+      "draft": true,
+      "status": "ran",
+      "outcome": {
+        "status": "pipeline",
+        "pipeline": {
+          "title": "Friday AI Roundup from Hacker News to LinkedIn",
+          "summary": "Every Friday, sum up the week's 3 most-discussed AI posts on Hacker News in a short LinkedIn post in your voice, then publish it once you approve.",
+          "schedule": "Every Friday",
+          "inputs": [],
+          "steps": [
+            {
+              "verb": "Find",
+              "does": "Search this week's Hacker News stories about AI and choose the 3 with the most comments.",
+              "kind": "automatic",
+              "repeats": true,
+              "passes": "The 3 top AI posts, each with its title, link and comment count"
+            },
+            {
+              "verb": "Read",
+              "does": "Read each of the 3 posts and its top comments to pull out the main point and what people are arguing about.",
+              "kind": "automatic",
+              "repeats": true,
+              "passes": "A short summary of each post and its discussion"
+            },
+            {
+              "verb": "Learn voice",
+              "does": "Read your recent LinkedIn posts to pick up your tone, sentence length and usual phrasing.",
+              "kind": "automatic",
+              "repeats": true,
+              "passes": "Notes on your writing style plus the 3 summaries"
+            },
+            {
+              "verb": "Draft",
+              "does": "Write a short LinkedIn post in your voice that sums up the 3 discussions and links to them.",
+              "kind": "asks",
+              "repeats": true,
+              "passes": "The draft LinkedIn post",
+              "raisedBy": "post"
+            },
+            {
+              "verb": "Post",
+              "does": "Publish the draft on your LinkedIn after you approve it.",
+              "kind": "asks",
+              "repeats": true,
+              "passes": "A link to the published LinkedIn post"
+            }
+          ]
+        }
+      },
+      "checks": [
+        {
+          "name": "schedule names Friday",
+          "pass": true
+        },
+        {
+          "name": "posting on LinkedIn asks",
+          "pass": true
+        },
+        {
+          "name": "something repeats",
+          "pass": true
+        },
+        {
+          "name": "the first pipe only reads",
+          "pass": true
+        }
+      ],
+      "passed": true
+    }
+  ]
+}

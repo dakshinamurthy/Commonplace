@@ -1,0 +1,6 @@
+COMMONPLACE_DB=<scratch>/smoke/smoke.duckdb npm run store
+
+> commonplace@0.0.0 store
+> node --no-warnings server/store/main.ts
+
+Commonplace store: <scratch>/smoke/smoke.duckdb on http://127.0.0.1:5180

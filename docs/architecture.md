@@ -8,7 +8,7 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 
 | Module | Path | Owns | ADRs |
 |--------|------|------|------|
-| ui | `src/ui/` | Screens (Inbox, Notes, Graph), routing, rendering as text | 0002, 0006 |
+| ui | `src/ui/` | Screens (You, Discover, Graph, Recipes), routing, rendering as text | 0002, 0006 |
 | capture | `src/capture/` | Upload validation, drafts, URL detection, Instagram export import | 0008, 0009 |
 | ocr | `src/ocr/` | The Tesseract worker | 0004 |
 | notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access, through `/api/store` | 0008 |
@@ -16,18 +16,22 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | related | `src/related/` | Related-note and repeated-idea scoring | — |
 | folder | `src/folder/` | Folder watch: + → Folder chooses the folder; on Sync, images land in the inbox as screenshot drafts read by OCR (the upload's path), markdown becomes unread notes | 0008 |
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
+| recipes | `src/recipes/` | A recipe's pipeline (steps, inputs, runs) as data, and the calls to `/api/recipes` | — |
+| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta, and `scheduled.ts`, the entry launchd starts for a scheduled run with Commonplace closed (it runs to the first asking pipe and exits): turns steps or a screenshot into a pipeline and runs its pipes through the local `claude` CLI, each locked down to its kind's browser tools, and pauses a run on disk at an asking pipe until Allow once resumes it in any process; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010, 0011 |
 | store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; asks the local `claude` CLI for a screenshot's title and tags (`suggest.ts`) | 0008 |
 
 ## Allowed dependencies
 
 | From | May use |
 |------|---------|
-| ui | capture, folder, notes, search, related |
+| ui | capture, folder, notes, search, related, recipes |
 | capture | ocr, notes, pagemeta |
 | folder | capture (URL finding, image checks, OCR), notes |
 | search, related | notes (types and read functions) |
 | notes, ocr, pagemeta | nothing in `src/` (notes calls the store server over `/api/store`) |
 | store server | nothing in `src/` |
+| recipes | nothing in `src/` (calls the recipes server over `/api/recipes`) |
+| recipes server | `src/recipes/` (pipeline types and parsing only); nothing else in `src/`, and not the store server |
 
 Anything not listed is not allowed.
 
@@ -57,6 +61,8 @@ flowchart LR
 | DuckDB `folder_file` | Every folder file already read, with the draft or note it became, so Sync never reads it twice; kept by Delete all | store server, for folder |
 | IndexedDB `commonplace-folder` | The chosen folder's handle (a pointer, not note data) | folder |
 | IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
+| Files under `~/.commonplace` | Recipes, their runs and the documents given to them (a resume, say); not in DuckDB. Delete all removes them after emptying the store | recipes server |
+| launchd LaunchAgents | `~/Library/LaunchAgents/com.commonplace.recipe.<uuid>.plist`, one per recipe whose schedule is on; written and removed only by the recipes server (`COMMONPLACE_LAUNCH_AGENTS` in tests); deleting the recipe, or Delete all, removes them before the files | recipes server |
 
 ## External boundaries
 
@@ -68,4 +74,5 @@ flowchart LR
 | Instagram export file | Untrusted | Read in the browser only; 50 MB cap, only `saved_posts.json` and `saved_collections.json` unpacked (20 MB each), 5,000 items, instagram.com post/reel links only, rendered as text (ADR 0009) |
 | OCR text, note text, URLs | Untrusted | Rendered as text; http(s) links only (ADR 0006) |
 | Store server | Local only: Host must be localhost, writes must be JSON | 127.0.0.1 only (ADR 0008) |
-| Network | The app's own `/api/page-meta` only and `/api/store` | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |
+| Network | The app's own `/api/page-meta`, `/api/store` and `/api/recipes` | CSP `connect-src 'self'`; the endpoint fetches https pages (ADR 0007) |
+| Recipe runs | Untrusted: steps, screenshots, pages and earlier output drive Claude Code in the user's signed-in browser | Tools: Claude in Chrome by pipe kind + Read on the recipe's own document files only (no `--add-dir`), every offered tool checked as the step runs; changing pipes forced to `asks` by the classifier and wait for an informed Allow once, also when scheduled (a scheduled run never answers); never passwords or codes (ADR 0011). Code-reviewed and security-reviewed (`.sdlc/recipe-generator/`) |

@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { pageMetaPlugin } from './server/pageMetaPlugin.ts'
+import { recipesPlugin } from './server/recipes/recipesPlugin.ts'
 
 // Served-build CSP (technical-design security table plus M-2). `unsafe-inline` is never allowed.
 const CSP_DIRECTIVES = [
@@ -46,12 +47,12 @@ const cspMetaTag: Plugin = {
 const STORE_PROXY = { '/api/store': `http://127.0.0.1:${process.env.COMMONPLACE_STORE_PORT ?? 5180}` }
 
 export default defineConfig({
-  plugins: [react(), cspMetaTag, pageMetaPlugin()],
+  plugins: [react(), cspMetaTag, pageMetaPlugin(), recipesPlugin()],
   // `vite preview` stands in for the real host, which must send the same headers (M-2).
   server: { proxy: STORE_PROXY },
   preview: { headers: SECURITY_HEADERS, proxy: STORE_PROXY },
   test: {
-    include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
     // Tests never run the real `claude` CLI (server/store/claude.ts).
     env: { COMMONPLACE_CLAUDE: 'e2e/fixtures/fake-claude.mjs' },
   },

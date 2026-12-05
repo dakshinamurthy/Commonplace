@@ -43,7 +43,7 @@ function Confirm({ busy, onConfirm, onCancel }: ConfirmProps) {
   return (
     <div role="group" aria-label="Confirm delete all data">
       <p>
-        This deletes every draft, note, link and screenshot in the store, and cannot be undone.
+        This deletes every draft, note, link and screenshot in the store, and every recipe, run and document in ~/.commonplace on this computer, and turns off every recipe schedule. It cannot be undone.
       </p>
       <button type="button" disabled={busy} onClick={onConfirm}>
         Yes, delete everything

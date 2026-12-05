@@ -1,0 +1,22 @@
+COMMONPLACE_HOME=<scratch>/smoke/home COMMONPLACE_LAUNCH_AGENTS=<scratch>/smoke/agents npm run dev
+
+> commonplace@0.0.0 dev
+> node scripts/copy-ocr-assets.mjs && vite
+
+
+  VITE v8.4.0  ready in 378 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+/ 200
+/#/recipes 200
+/api/recipes/saved 403
+/api/recipes/runs?status=waiting 403
+/api/recipes/runs 403
+/api/recipes/saved with Origin+Sec-Fetch-Site: 200
+/api/recipes/runs?status=waiting with Origin+Sec-Fetch-Site: 200
+/api/recipes/runs with Origin+Sec-Fetch-Site: 400
+8:39:18 AM [vite] http proxy error: /api/store/import
+Error: connect ECONNREFUSED 127.0.0.1:5180
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1636:16)
+8:39:18 AM [vite] (client) [console.error] Could not move the notes kept in this browser. ImportFailedError

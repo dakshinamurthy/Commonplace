@@ -6,6 +6,8 @@ import { useDrafts } from './inbox/useDrafts'
 import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
+import { Recipes } from './recipes/Recipes'
+import { recipesTabLabel, useWaitingCount } from './recipes/useWaiting'
 import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
 import { SyncFolder } from './SyncFolder'
@@ -17,12 +19,14 @@ import { unreadCount } from './you/youItems'
 const TABS = [
   { label: 'You', screen: 'you' },
   { label: 'Discover', screen: 'discover' },
+  { label: 'Recipes', screen: 'recipes' },
 ] as const
 
 // D-24: shown on every screen, because anyone who can open the store's file can read the notes. URL
-// notes R-009: it also says the one thing that goes online, so the promise stays true.
+// notes R-009: it also says what goes online, so the promise stays true. Recipes (2026-12-04) are
+// files in ~/.commonplace and go online when run.
 const PRIVACY_NOTICE =
-  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Commonplace goes online only to fetch the title of a link you add, and to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags.'
+  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, and when you run a recipe, including scheduled runs, which Claude Code carries out in your browser.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.
@@ -41,6 +45,7 @@ function InsecureContext() {
 function Shell() {
   const route = useRoute()
   const unread = useUnreadCount()
+  const waiting = useWaitingCount()
   return (
     <div className="page">
       <header>
@@ -57,8 +62,7 @@ function Shell() {
               href={routeHash({ screen: tab.screen })}
               aria-current={isActiveTab(route, tab.screen) ? 'page' : undefined}
             >
-              {tab.label}
-              {tab.screen === 'you' && unread > 0 && ` (${unread})`}
+              {tabLabel(tab, { unread, waiting })}
             </a>
           ))}
         </nav>
@@ -87,6 +91,13 @@ function TitleRow() {
   )
 }
 
+// You shows what is unread there; Recipes, the runs waiting for a yes (D-13).
+function tabLabel(tab: (typeof TABS)[number], { unread, waiting }: { unread: number; waiting: number }): string {
+  if (tab.screen === 'you' && unread > 0) return `${tab.label} (${unread})`
+  if (tab.screen === 'recipes') return recipesTabLabel(waiting)
+  return tab.label
+}
+
 // The You tab's count is what is unread there, drafts and notes together.
 function useUnreadCount(): number {
   const drafts = useDrafts()
@@ -101,6 +112,7 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
 }
 
 function Screen({ route }: { route: Route }) {
+  if (route.screen === 'recipes') return <Recipes />
   // One component for both routes, so the search keeps its query while a note is opened beside it.
   if (route.screen === 'you') return <You selectedId={undefined} />
   if (route.screen === 'note') return <You selectedId={route.id} />
