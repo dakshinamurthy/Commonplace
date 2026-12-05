@@ -51,11 +51,15 @@ function NoteRow({ item, selectedId }: { item: Extract<YouItem, { kind: 'note' }
       </a>
       <span className="hint you-meta">
         {whenOf(note.capturedAt)} · {sourceLabel(note)}
+        {note.pdfStatus && note.pdfStatus !== 'done' && <span className="draft-tag"> · {PDF_STATUS[note.pdfStatus]}</span>}
       </span>
       {note.text && <span className="hint you-snippet">{note.text}</span>}
     </div>
   )
 }
+
+// A PDF note is listed at once while it converts (pdf-ingest spike, prototype v1).
+const PDF_STATUS = { converting: 'Converting…', notext: 'This PDF has no text', failed: 'Could not convert' } as const
 
 type DraftRowProps = { item: Extract<YouItem, { kind: 'draft' }>; openId: string | undefined; onOpen: (id: string) => void }
 

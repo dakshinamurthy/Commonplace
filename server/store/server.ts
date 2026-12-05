@@ -1,4 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { doclingCli } from '../pdf/docling.ts'
+import { receivePdf } from '../pdf/ingest.ts'
 import type { Store } from './database.ts'
 import { readAttachment } from './draftsStore.ts'
 import { RequestError, decodedId } from './requestError.ts'
@@ -6,15 +8,19 @@ import { type Body, findRoute } from './routes.ts'
 
 const MAX_BODY = 25 * 1024 * 1024
 const ATTACHMENT = /^\/api\/store\/attachments\/([^/]+)$/
+// A PDF is sent as its own bytes, not JSON, since it has no size limit (pdf-ingest spike).
+const PDFS = '/api/store/pdfs'
+const docling = doclingCli()
 
 // Local only: it listens on 127.0.0.1 and answers only Host headers naming this machine, so a web
-// page cannot reach it through DNS rebinding. Writes need a JSON body, which a cross-site page can
-// send only after a CORS preflight that this server never approves.
-function refused(request: IncomingMessage): string | undefined {
+// page cannot reach it through DNS rebinding. Writes need a JSON body (a PDF upload, a PDF body),
+// which a cross-site page can send only after a CORS preflight that this server never approves.
+function refused(request: IncomingMessage, path: string): string | undefined {
   const host = (request.headers.host ?? '').replace(/:\d+$/, '')
   if (host !== 'localhost' && host !== '127.0.0.1') return 'Unknown host.'
   const writes = request.method !== 'GET' && request.method !== 'DELETE'
-  if (writes && !request.headers['content-type']?.startsWith('application/json')) return 'Send JSON.'
+  const type = path === PDFS ? 'application/pdf' : 'application/json'
+  if (writes && !request.headers['content-type']?.startsWith(type)) return path === PDFS ? 'Send a PDF.' : 'Send JSON.'
   return undefined
 }
 
@@ -49,9 +55,10 @@ async function sendAttachment(store: Store, id: string, response: ServerResponse
 }
 
 async function handle(store: Store, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const problem = refused(request)
-  if (problem) return send(response, 403, { error: problem })
   const path = new URL(request.url ?? '/', 'http://localhost').pathname
+  const problem = refused(request, path)
+  if (problem) return send(response, 403, { error: problem })
+  if (request.method === 'POST' && path === PDFS) return send(response, 200, await receivePdf(store, request, docling))
   const image = request.method === 'GET' ? ATTACHMENT.exec(path) : null
   if (image) return sendAttachment(store, decodedId(image[1]!), response)
   const found = findRoute(request.method ?? 'GET', path)

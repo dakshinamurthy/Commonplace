@@ -1,0 +1,54 @@
+feature:
+  slug: pdf-ingest
+  lane: spike
+  issue: 32
+  request: "Ingest PDF documents into Commonplace. Each PDF is extracted and chunked **without losing its structure**: headings, sections, lists, tables and figure captions stay intact and stay attached to the text they belong to."  # issue #32, "What"
+  started_at: 2026-12-05
+  decisions:
+    - {question: "Way in", answer: "Both: + New › Upload and Folder watch", by: user, at: 2026-12-05}
+    - {question: "What a PDF becomes", answer: "One note holding all its chunks", by: user, at: 2026-12-05}
+    - {question: "Scanned PDFs", answer: "Say \"this PDF has no text\"; no OCR", by: user, at: 2026-12-05}
+    - {question: "Limits", answer: "No page or size limit", by: user, at: 2026-12-05}
+    - {question: "What the user sees while converting", answer: "A placeholder note that says Converting… and fills in when done", by: user, at: 2026-12-05}
+    - {question: "Use of the chunks", answer: "Search and Related, and also as context when Claude is asked a question", by: user, at: 2026-12-05}
+    - {question: "Install Docling?", answer: "Yes, globally (pip into the Anaconda Python)", by: user, at: 2026-12-05, note: "docling 2.156.0 installed"}
+    - {question: "The global install upgraded NumPy 1.26.4 -> 2.2.6 and broke pandas/pyarrow in Anaconda base; fix how?", answer: "Restore base, use venv", by: user, at: 2026-12-05, note: "16 replaced packages restored, 43 added ones removed from base; base imports pandas/pyarrow again. Docling 2.156.0 now in the worktree's git-ignored .venv; the store runs .venv/bin/python (COMMONPLACE_PYTHON overrides)."}
+    - {question: "Ask Claude: where?", answer: "A card on the PDF note; only the parts matching the question go to Claude, never the file", by: user, at: 2026-12-05, note: "signed off in prototype v1; the app had no ask surface before"}
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-05
+  said: "Use the issue's draft"  # the issue's draft, adopted word for word
+  items:
+    - {id: DoD-1, text: "A real PDF with headings and a table is uploaded."}
+    - {id: DoD-2, text: "Its chunks show their heading path."}
+    - {id: DoD-3, text: "The table is still a table."}
+branch: claude/pdf-ingest-spike-0fbc00
+base: main (cc91687)
+prototype:
+  status: completed
+  versions: [v1]
+  signed_off: v1
+  signed_off_by: user
+  said: "Sign off v1"
+  at: 2026-12-05
+  sha: 975bc7b87bcefb13023c1705bd5c6d5ff774fc7d5ded2ae6ea7cd2ef60463bd4
+  questions_answered:
+    - "Converting shows as a placeholder card in You that fills in when done"
+    - "A PDF note lists its parts, each with its heading path; tables stay tables, header repeated across parts"
+    - "Ask Claude lives on the PDF note, sends only matching parts, and shows which parts it used"
+  open_questions: ["page-by-page progress: Docling gives none cheaply; the build may show 'Converting…' only"]
+build:
+  shape: "Upload and Folder watch send the PDF's bytes to the store (POST /api/store/pdfs, application/pdf, streamed to a temp file). The store makes one unread note at once (pdf_document: converting) and runs server/pdf/convert.py through execFile, one conversion at a time; Docling's HybridChunker with Markdown tables and repeat_table_header. Heading paths are rebuilt from numbered headings (Docling gives a PDF part only its nearest heading). The note's text is every part with its heading path, so search and Related find it. Ask Claude sends the best-matching parts (max 4) to claude -p with no tools."
+  evidence:
+    - {check: lint + typecheck, result: clean (readable-code limits included)}
+    - {check: unit tests, result: "672 passed"}
+    - {check: e2e preview (CI project), result: "125 passed, incl. 4 PDF smoke tests (upload, scanned, folder watch, ask)"}
+    - {check: e2e dev, result: "4 PDF smoke tests passed; one earlier cold run failed the upload once right after npm ci (not reproduced in 3 runs since)"}
+    - {check: real Docling in the app, result: "survey.pdf uploaded through + New > Upload on a store using .venv Docling: Converting... at once, then 6 parts with heading paths, table as a table in both parts with header repeated (~30 s)"}
+  not_tried: ["Ask Claude with the real claude CLI (tests use the stand-in)", "a long real-world PDF"]
+dod_check:
+  - {id: DoD-1, met: true, evidence: "real PDF with headings and a table (e2e/fixtures/survey.pdf) uploaded via + New > Upload with real Docling in the running app; e2e upload test"}
+  - {id: DoD-2, met: true, evidence: "parts show '2 Methods › 2.1 Sites' etc. in the app and in e2e"}
+  - {id: DoD-3, met: true, evidence: "the table renders as an HTML table (cells as text) in both parts it spans, header row repeated; e2e checks the column headers and the Lapwing row"}
+evidence: "DoD 1-3 met: real Docling run in the app plus 4 smoke tests pass; user to try it"
+outcome: pending  # keep or throw, the user's call

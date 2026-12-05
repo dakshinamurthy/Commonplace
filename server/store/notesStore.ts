@@ -8,12 +8,14 @@ export type Note = {
   text: string
   tags: string[]
   urls: string[]
-  source: 'screenshot' | 'link' | 'markdown'
+  source: 'screenshot' | 'link' | 'markdown' | 'pdf'
   attachmentId?: string
   capturedAt: string
   updatedAt: string
   read: boolean
+  pdfStatus?: PdfStatus // PDF notes only: where their conversion is
 }
+export type PdfStatus = 'converting' | 'done' | 'notext' | 'failed'
 export type NoteEdits = Pick<Note, 'title' | 'text' | 'tags' | 'urls'>
 export type Missing = { ok: false; reason: 'missing'; message: string }
 
@@ -24,7 +26,8 @@ const SELECT_NOTES = `
 SELECT n.id, n.title, n.body, n.source, n.attachment_id, n.read,
   ${isoOf('n.captured_at')} AS captured_at, ${isoOf('n.updated_at')} AS updated_at,
   coalesce((SELECT list(href ORDER BY position) FROM note_url WHERE note_id = n.id), []) AS urls,
-  coalesce((SELECT list(tag ORDER BY position) FROM note_tag WHERE note_id = n.id), []) AS tags
+  coalesce((SELECT list(tag ORDER BY position) FROM note_tag WHERE note_id = n.id), []) AS tags,
+  (SELECT status FROM pdf_document WHERE note_id = n.id) AS pdf_status
 FROM note n`
 
 // Lists travel as JSON text in $1: an empty list has no element type DuckDB can bind. Each item
@@ -43,6 +46,7 @@ function noteOf(row: Row): Note {
     capturedAt: String(row.captured_at),
     updatedAt: String(row.updated_at),
     read: row.read === true,
+    ...(row.pdf_status !== null && { pdfStatus: row.pdf_status as PdfStatus }),
   }
 }
 
@@ -125,6 +129,7 @@ export function deleteNote(store: Store, id: string) {
     await tx.run('DELETE FROM note_link WHERE from_id = $1 OR to_id = $1', [id])
     await tx.run('DELETE FROM note_url WHERE note_id = $1', [id])
     await tx.run('DELETE FROM note_tag WHERE note_id = $1', [id])
+    await tx.run('DELETE FROM pdf_document WHERE note_id = $1', [id])
     await tx.run('DELETE FROM note WHERE id = $1', [id])
     if (note.attachmentId) await tx.run('DELETE FROM attachment WHERE id = $1', [note.attachmentId])
     return { ok: true as const }

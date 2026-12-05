@@ -9,3 +9,4 @@ public/ocr/*
 !public/ocr/SHA256SUMS
 # The local DuckDB store (npm run store); never committed.
 data/
+.venv/

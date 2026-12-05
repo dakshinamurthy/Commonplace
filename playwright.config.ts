@@ -48,7 +48,8 @@ export default defineConfig({
     {
       command: 'npm run store',
       url: STORE_URL,
-      env: { COMMONPLACE_CLAUDE: 'e2e/fixtures/fake-claude.mjs', COMMONPLACE_DB: 'data/e2e.duckdb', COMMONPLACE_STORE_PORT: '5181' },
+      // Docling is a stand-in too (pdf-ingest spike), so CI needs no Python.
+      env: { COMMONPLACE_CLAUDE: 'e2e/fixtures/fake-claude.mjs', COMMONPLACE_PYTHON: 'e2e/fixtures/fake-docling.mjs', COMMONPLACE_DB: 'data/e2e.duckdb', COMMONPLACE_STORE_PORT: '5181' },
       reuseExistingServer: !process.env.CI,
     },
     {

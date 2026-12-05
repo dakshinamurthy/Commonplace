@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { failInterruptedPdfs } from '../pdf/pdfStore.ts'
 import { Store } from './database.ts'
 import { storeServer } from './server.ts'
 
@@ -10,6 +11,7 @@ const port = Number(process.env.COMMONPLACE_STORE_PORT ?? 5180)
 
 if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
 const store = await Store.open(path)
+await failInterruptedPdfs(store)
 const server = storeServer(store).listen(port, '127.0.0.1', () => process.stdout.write(`Commonplace store: ${path} on http://127.0.0.1:${port}\n`))
 
 function stop(): void {

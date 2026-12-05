@@ -5,12 +5,25 @@
 //   text on stdin: the title is the text's first line, with fixed tags. A text containing
 //   FAKE_CLAUDE_FAIL exits non-zero, so tests can see a failed suggestion;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
-//   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found.
+//   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found;
+// - Ask Claude about a PDF (server/pdf/ask.ts), whose prompt says "about one PDF": it answers with
+//   the first sent part's first line and names that part.
 // Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
 const args = process.argv.slice(2)
 
 if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
+else if (args.some((arg) => arg.includes('about one PDF'))) answerPdfQuestion()
 else answerSuggestion()
+
+function answerPdfQuestion() {
+  let input = ''
+  process.stdin.on('data', (chunk) => (input += chunk))
+  process.stdin.on('end', () => {
+    const first = /^\[(\d+)\] .*\n(.*)$/m.exec(input)
+    const answer = first ? `From the PDF: ${first[2]}` : 'The PDF does not say.'
+    process.stdout.write(JSON.stringify({ type: 'result', structured_output: { answer, parts: first ? [Number(first[1])] : [] } }))
+  })
+}
 
 function answerSuggestion() {
   let input = ''

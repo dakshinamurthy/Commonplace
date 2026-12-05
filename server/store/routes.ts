@@ -3,6 +3,8 @@ import { decodedId, RequestError } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
 import { importDrafts, importedDraftsOf } from './importDrafts.ts'
+import { askAboutPdf } from '../pdf/ask.ts'
+import { readPdfDocument } from '../pdf/pdfStore.ts'
 import { claudeCli } from './claude.ts'
 import { suggestForDraft } from './suggest.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
@@ -39,6 +41,8 @@ export const ROUTES: Route[] = [
   route('POST', '/notes/:id/read', (store, [id], body) => setNoteRead(store, id!, body.read === true)),
   route('GET', '/notes/:id/links', (store, [id]) => linkedNotes(store, id!, 'from')),
   route('GET', '/notes/:id/backlinks', (store, [id]) => linkedNotes(store, id!, 'to')),
+  route('GET', '/notes/:id/pdf', async (store, [id]) => (await readPdfDocument(store, id!)) ?? null),
+  route('POST', '/notes/:id/ask', (store, [id], body) => askAboutPdf(store, id!, body.question, claude)),
   route('POST', '/links', (store, _, body) => addLink(store, String(body.fromId), String(body.toId), String(body.reason))),
   route('DELETE', '/links/:id/:id', async (store, [from, to]) => removeLink(store, from!, to!)),
   route('GET', '/drafts', (store) => listDrafts(store)),

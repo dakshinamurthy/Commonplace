@@ -49,7 +49,8 @@ const STORE_PROXY = { '/api/store': `http://127.0.0.1:${process.env.COMMONPLACE_
 export default defineConfig({
   plugins: [react(), cspMetaTag, pageMetaPlugin(), recipesPlugin()],
   // `vite preview` stands in for the real host, which must send the same headers (M-2).
-  server: { proxy: STORE_PROXY },
+  // The Python venv (Docling, server/pdf) is not the app's code; watching it would be slow.
+  server: { proxy: STORE_PROXY, watch: { ignored: ['**/.venv/**'] } },
   preview: { headers: SECURITY_HEADERS, proxy: STORE_PROXY },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
