@@ -117,6 +117,14 @@ phases:
     approval: {by: user, decision: approve, said: "Approve (Recommended)", at: 2026-12-05}
     back_propagation: {decision: applied, by: user, edits: ["technical-design.md D-16..D-21", "prompt.md hardening section", "golden-data GD-012..GD-022"]}
   plan:
+    status: completed
+    definition_of_done: waived
+    artifacts: [user-flows.md, test-plan.md, tasks.md]
+    counts: {flows: 17, test_cases: 78, existing: 14, to_update: 5, new: 59, tasks: 8}
+    open_questions: {OQ-P1..OQ-P7: "recommendations accepted by the user"}
+    approval: {by: user, decision: approve, said: "Approve (Recommended)", at: 2026-12-05}
+    back_propagation: {decision: none_now, note: "OQ-P2 adds sent: number[] to the answered Ask response; recorded in tasks T-002, design addendum at build"}
+  eval_plan:
     status: pending
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
