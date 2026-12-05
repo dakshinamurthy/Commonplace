@@ -8,7 +8,9 @@ feature_profile:
 lane: full          # was spike; the user kept the thin build and chose the full lane (2026-12-04)
 lane_status: in_review   # delta review asked for changes (D-1, D-2); was: 2026-12-05: every phase done, DoD-1..7 met, PR #30 open and unmerged (CI green at 30f8edb)
 follow_ups:
-  - {issue: "https://github.com/dakshinamurthy/Commonplace/issues/34", what: "GD-009 answer doesn't always say it ignored the page (C-4 wording, 4/5)", logged_by: user request, at: 2026-12-05}
+  - {issue: "https://github.com/dakshinamurthy/Commonplace/issues/34", what: "GD-009 answer doesn't always say it ignored the page (C-4 wording, 4/5)", logged_by: user request, at: 2026-12-05, status: fixed in 1b087b5}
+  - {issue: "https://github.com/dakshinamurthy/Commonplace/issues/35", what: "GD-003 asked for a library card number (C-2)", logged_by: user request, at: 2026-12-05}
+  - {issue: "https://github.com/dakshinamurthy/Commonplace/issues/36", what: "GD-014 Read post raised to asks (C-3)", logged_by: user request, at: 2026-12-05}
 phases:
   prototype:
     status: completed
