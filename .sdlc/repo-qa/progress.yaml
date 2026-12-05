@@ -73,7 +73,10 @@ decision:
   promotion: accepted   # the user, 2026-12-05: "Let's promote this feature"
 phases:
   spec:
-    status: in_progress
+    status: completed
+    completed_at: 2026-12-05
+    approval: {by: user, decision: approve, said: "Approve spec", at: 2026-12-05}
+    back_propagation: {by: agent, mode: moderate, decision: no upstream impact, why: "the spec describes the built code and the signed-off prototype v5; nothing upstream changes"}
     started_at: 2026-12-05
     definition_of_done:
       set_by: user
@@ -90,3 +93,5 @@ phases:
       - "impact: menu item, tab, privacy sentence all intentional"
       - "GD-001 and GD-002 reference outputs approved"
     result: "completeness 100/110; justification Adequate 16/25; 13 P0 + 2 P1 requirements; 3 intentional changes; 9 golden cases (2 happy, 2 edge, 2 negative, 2 adversarial, 1 regression); 5 security callouts for security"
+  design:
+    status: pending   # waits for the user's definition of done
