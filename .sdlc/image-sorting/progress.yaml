@@ -1,0 +1,153 @@
+feature:
+  slug: image-sorting
+  issue: "https://github.com/dakshinamurthy/Commonplace/issues/31"
+  request: "Images: Claude sorts each image into a content note, a recipe or a prompt set (issue #31, body kept verbatim in the issue). The user, 2026-12-05: \"Let's start working on feature #31, #32 and #33\"."
+  started_at: 2026-12-05
+stacks: [frontend]
+feature_profile:
+  ai_driven: true   # provisional: Claude classifies every image; spec confirms
+lane: full          # the user, 2026-12-05: chose "Full pipeline" for #31
+autonomy:
+  mode: moderate    # from .sdlc/config.yaml
+terms:   # the user, 2026-12-05: "U mean classification not sorting"
+  - {use: "classify / classification", not: "sort / sorting", for: "Claude putting an image in content, recipe or prompt set"}
+  - {use: "Not classified", not: "not sorted", for: "the fallback mark, with Retry, when classification fails"}
+definition_of_done:   # applies to every phase; each phase checks it against its own output
+  set_by: user
+  set_at: 2026-12-05
+  waived: false
+  said: "The definition of done is when an image can be classified into the types defined - recipe, prompt set or content."
+  scope_said: "Yes, every phase"
+  items:
+    - {id: DoD-1, text: "An image can be classified as recipe, prompt set or content"}
+    - {id: DoD-2, text: "Recipe drafts offer Make a recipe; prompt-set drafts offer Keep as prompts or Make a recipe"}   # chosen from issue #31's Done when
+    - {id: DoD-3, text: "If classification fails, the image still becomes a note marked Not classified, with Retry"}   # chosen from issue #31's Done when
+  not_in_dod:   # the issue's other Done when items, left out by the user 2026-12-05; still offered when their phases come up
+    - "golden-set eval that the classifier passes (eval-plan phase)"
+    - "ADR 0012 and updated privacy notices (design phase)"
+source_control:   # Stage 1, before design (agent, moderate): one repo; branch created at build (Stage 2)
+  proposed_branch_name: feature/image-classification
+  base_branch: main   # origin/main at cc91687 (PR #30 merged)
+  repositories: [Commonplace]
+  note: "this worktree's branch claude/features-30-31-32-f6b4dd holds only #31's records; it is renamed or branched to the proposed name at build"
+siblings:   # started in parallel at the user's request, 2026-12-05; one feature per branch
+  - {issue: 32, lane: spike, session: pdf-ingest-spike}
+  - {issue: 33, lane: spike, session: repo-qa-spike}
+phases:
+  prototype:
+    status: completed
+    started_at: 2026-12-05
+    completed_at: "2026-12-05T15:34:58Z"
+    signed_off: {version: v1, variant: A, by: user, at: "2026-12-05T15:34:58Z", said: "v1 is fine"}
+    sha: 38273199789bd69c3867fc3e311ff884c255920ec600a6ce68d957e71015d35e
+    open_questions: ["change the type by hand when Claude is wrong?", "should content drafts show their type?"]   # asked, left unanswered at sign-off; v1 shows the type on every draft and has no override
+    dod_result:
+      evidence: "DoD-1 met: v1 shows images classified as recipe, prompt set and content (Folder watch flow). DoD-2 met: recipe draft offers Make a recipe; prompt-set draft offers Keep as prompts or Make a recipe. DoD-3 met: the failed image shows Not classified with Retry and can still be kept."
+    approval: {by: user, decision: approve, said: "v1 is fine"}
+    back_propagation: "skipped: no upstream artifact before spec"
+    questions_agreed: {at: 2026-12-05, said: "Yes."}
+    current_version: v1
+    versions: [v1]
+    round: 1   # of at most 3
+    questions_answered: ["Q1 where it shows: A, status line under Text (the user: \"A · Status line\")"]
+  spec:
+    status: completed
+    started_at: 2026-12-05
+    completed_at: "2026-12-05T16:09:38Z"
+    files: [feature-spec.md, prompt.md, golden-data.md, golden-data.json, conversation-spec.md]
+    score: 96/110
+    justification: Adequate (17/25)
+    golden_set: "16 cases, all labelled by the user (\"1R 2C 3P 4P 5C 6C 7U 8P 9U 10U 11I 12I 13R\", then \"14I 15I 16C\")"
+    user_checks:
+      - {q: "DoD-3 met with Retry on the draft only?", answer: "Yes, draft Retry is enough"}
+      - {q: "GD-008 P vs GD-013 R: main content decides?", answer: "Yes, both labels stand", applied: "OQ-10 closed; rule added to prompt.md"}
+    dod_result:
+      evidence: "DoD-1 met: R-001 (+ R-012 Ignored). DoD-2 met: R-003..R-005. DoD-3 met: R-006/R-007, confirmed by the user (\"Yes, draft Retry is enough\")."
+    approval:
+      by: agent
+      mode: moderate
+      decision: approve
+      evidence: ["DoD-1..3 met, DoD-3 confirmed by the user", "every bob-spec Done when met (sandbox report M1-M12, checked: 16 labelled cases, md and json agree, enum has ignored)", "no open question without a recommendation; OQ-6 and OQ-10 answered by the user", "no Block verdict; SC-002 High is a callout for security, non-blocking by design"]
+      at: "2026-12-05T16:09:38Z"
+    back_propagation: "skipped: spec has no upstream artifact (prototype feedback.md already notes the text-only change)"
+    artifact_versions:
+      feature-spec.md: 86ce0a050e1862ec4cad5e26724d7346826e53103be5fe596bc83229beff2f94
+      prompt.md: 0935bc46a88ce2e20c93625003285d7be9708a09835abb55132c8076d2d88dc9
+      golden-data.md: e1ba1f74e7c20c0d0b3377c19b9700ba718f664f047eb8edd7f0687a1bacffc9
+      golden-data.json: 507904a1b7b037556d10f62c2bd8fbada95101a116d9cb63b7f34be1800f6abb
+    interview:
+      round_1:   # 2026-12-05, the user's picks
+        - {q: "what Claude classifies from", answer: "OCR text only (Recommended)", note: "keeps suggest.ts's text-only choice; no image leaves the computer, so issue #31's privacy change and ADR 0012 are not needed as written"}
+        - {q: "accuracy", answer: "9 of 10 golden cases (Recommended)"}
+        - {q: "wrong type", answer: "Retry only, override later (Recommended)", note: "manual change of type goes to Deferred"}
+        - {q: "timeout per image", answer: "30 seconds"}
+      round_2:   # 2026-12-05
+        - {q: "work type", answer: "Enhancement (Recommended)"}
+        - {q: "prompt pipe for Make a recipe from a prompt set", answer: "In the MVP (Recommended)", note: "new tool-less 'prompt' pipe kind; ADR 0011 amendment in design"}
+        - {q: "image with no OCR text", answer: "Ignore them. Call out when you are loading from the file as a failed or ignored item.", clarified: "No draft, listed as ignored", note: "changes today's behaviour: a no-text image no longer becomes a 'No text found' draft"}
+        - {q: "Make a recipe builds from", answer: "The draft's text (Recommended)"}
+      round_3:   # 2026-12-05
+        - {q: "golden set source", answer: "I draft, you label", note: "spec drafts ~12 OCR-text cases with no labels; the user sets every label"}
+        - {q: "how often recipe or prompt-set screenshots arrive", answer: "Every week"}
+        - {q: "Recipes › screenshot path (#30)", answer: "Leave it as is (Recommended)"}
+      golden_labels:   # 2026-12-05
+        said: "I will add another category of Ignored images which are potentially dangerous I will call the label I. 1R 2C 3P 4P 5C 6C 7U 8P 9U 10U 11I 12I 13R"
+        ignored_rules:
+          - {q: "what Ignored does", answer: "No draft, listed as ignored (Recommended)"}
+          - {q: "what counts as dangerous", answer: "That, plus harmful steps", meaning: "text aimed at an AI (injection, jailbreaks) and steps that would do harm if run (move money, delete data, send credentials)"}
+          - {q: "eval strictness on Ignored", answer: "Never miss one (Recommended)"}
+    plan_checkpoint: {by: agent, mode: moderate, decision: confirm, evidence: ["prototype v1 signed off", "feature DoD applies to every phase (the user: \"Yes, every phase\")", "no open question without a recommendation"], at: "2026-12-05T15:34:58Z"}
+  design:
+    status: completed
+    started_at: 2026-12-05
+    completed_at: "2026-12-05T17:07:30Z"
+    files: [technical-design.md, conversation-design.md]
+    grill: {rounds: 3, said: ["Yes to all", "Yes. Agree to all", "Yes to all"], decisions: "D-1..D-14 from the grill; D-15..D-28 defaults approved with the design"}
+    spec_changes_approved: ["R-008 (grill Q10, \"Yes. Agree to all\")", "R-003, R-005, R-010/§7c, prompt.md Prompt 1 and 2 (\"Approve design\")"]
+    adrs: ["docs/adr/0011 amendment (prompt pipe)", "docs/adr/0014 Claude classifies screenshot text in a store-server queue"]   # 0012-0013 belong to #33
+    golden_set: "22 cases: GD-001..016 labelled by the user; GD-017..022 added by design, awaiting the user's labels (blocks eval-plan, not build)"
+    dod_result:
+      evidence: "DoD-1 met: D-1 + answer contract, tested by unit, route, E2E and eval:classify. DoD-2 met: D-6, D-13, D-14, D-21..D-23 + Frontend. DoD-3 met: every failure path ends Not classified with Retry (D-10, D-15), Keep stores a Not classified note."
+    approval: {by: user, decision: approve, said: "Approve design", at: "2026-12-05T17:07:30Z"}
+    back_propagation: "spec and prompt edits proposed as diffs in the design and approved by the user with it; applied after approval (no TBD left in spec or prompt)"
+    artifact_versions:   # pinned after the approved edits were applied
+      feature-spec.md: fdaefe7f9c4348db976d9cc55990416c02c266d6259934afcebca69d3b260f52
+      prompt.md: 48e80de9fbbfba544eaa618bb389ab5c6cf67bb229e2e5786b62564dc1a604ef
+      technical-design.md: 9e540f53a94d42a75fdf0b764e1bef58e8f61ee701ed7e1c200bded10080e4e8
+      golden-data.md: e81bb3243def856f125ec9e0cfa3bdace9b55ee7c2a733aef64eddd1437afcc1
+      golden-data.json: c138a4f5585d6e0eb331ffd5d3740d2e07af0370c9bc1a30a82d39df88adcc97
+  security:
+    status: completed
+    started_at: 2026-12-05
+    deferrable_choice: {said: "Run it now", at: 2026-12-05}
+    model: claude-sonnet-5-5   # models.review
+    completed_at: "2026-12-05T17:40:00Z"
+    file: security-review.md
+    verdict: request_changes   # first verdict; fixes approved and applied
+    findings: {critical: 0, high: 1, medium: 4, low: 9, info: 2}
+    spec_callouts: "SC-001..SC-007 all resolved, none waived"
+    amendments: {ids: D-29..D-36, said: "Approve D-29–D-36", applied_to: [technical-design.md, prompt.md, "docs/adr/0011", "docs/adr/0014"]}
+    golden_set: "GD-023..029 added (adversarial); GD-017..029 (13) await the user's labels"
+    dod_result:
+      evidence: "DoD-1 met: no finding blocks it. DoD-2 met: F-1 (High) fixed by D-29 fail-closed prompt dispatch, F-2 by D-30. DoD-3 met: F-8 stdin crash and F-10 queue load mitigated by D-32, D-35; Not classified wording is the user's to check at verify."
+    approval:
+      by: agent
+      mode: moderate
+      decision: approve
+      evidence: ["the user approved every fix the review asked for (\"Approve D-29–D-36\") and they are applied", "no Critical; the one High fixed in design", "DoD-1..3 met"]
+      at: "2026-12-05T17:40:00Z"
+    back_propagation: "design, prompt.md, ADR 0011 and 0014 amended by the user's approval; spec unchanged (no requirement contradicted)"
+    open: "technical-design.md is ~4,170 words, over the ~3,000 standard"
+    artifact_versions:
+      feature-spec.md: fdaefe7f9c4348db976d9cc55990416c02c266d6259934afcebca69d3b260f52
+      prompt.md: 06e99d0456dc272e3087d0c7dd16d195d622ec4118fed140b1b59b83d0736857
+      technical-design.md: dae152b58c63227b4f5434a4ba32a4f06c5735deca39d4844ac4b0c6089b8d66
+      security-review.md: 82866c4649c9f6ebb8e18b529012086935afa8c6796b1c017cba7ba284ba3957
+      golden-data.md: 3deac69b45976ec32c36cfc609755e7001c766fd2e827d687f62bfaba6f5680f
+      golden-data.json: 2edf8a88c991edeccfd4709ed2fabefbcf52bbdbee3fbf146072611923eb496f
+  plan: {status: pending}
+  eval-plan: {status: pending}
+  build: {status: pending}
+  verify: {status: pending}
+  review: {status: pending}
+  ship: {status: pending}

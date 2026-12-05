@@ -1,0 +1,402 @@
+# Image classification - Task Breakdown
+
+> Follows `templates/doc-standard.md` in BoB. Sources: `feature-spec.md`, `technical-design.md` (D-1..D-36), `security-review.md`, `user-flows.md`, `test-plan.md`, `golden-data.json`. Branch: `feature/image-classification` (the orchestrator creates it before build).
+
+## TL;DR
+
+- **17 tasks** (S: 8, M: 9, no L). **T-001 is the tracer bullet**: an uploaded screenshot is classified as content through the real store queue and the stand-in `claude`, and the draft says so. T-010 (the tool-less `prompt` pipe) has no blocker and can start beside it.
+- **Critical path** (5 tasks): T-001 → T-005 → T-008 → T-009 → T-017. Two other chains tie at 5: T-001 → T-006 → T-007 → T-009 → T-017 and T-001 → T-003 → T-012 → T-013 → T-017.
+- **External blocker**: T-016 (the R-011 eval gate) waits for the user's labels on GD-017..GD-029 and the `eval-plan` phase. No other task does; build can finish everything else first.
+- **Highest risk**: T-010 (D-29 fail-closed dispatch, the one High), T-004 (D-31 server-only writes), T-005 (D-32 lifecycle: the EPIPE crash), T-001 and T-002 (D-32 lockdown, D-36 route checks). Each carries its TC-SEC cases.
+- Every TC, TC-SEC, TC-SEC-AI, E2E and GD case belongs to exactly one task (M-001 is manual, at `verify`).
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| **Total tasks** | 17 |
+| **Complexity** | S: 8, M: 9 |
+| **Starting frontier** | T-001, T-010 |
+| **Eval rule** | A task that changes Prompt 1, `CLASSIFY_ARGS` or `stdinFor` after T-014 re-runs `npm run eval:classify` on the labelled cases: no R-011 measure below the T-014 baseline. Only T-015 does; T-003, T-005 and T-006 change answer handling, not what is sent |
+
+## Dependency Graph
+
+```mermaid
+graph LR
+    T1[T-001 tracer: content] --> T2[T-002 same-origin writes]
+    T1 --> T3[T-003 recipe and prompt-set drafts]
+    T3 --> T4[T-004 server-only writes]
+    T1 --> T5[T-005 Not classified + Retry]
+    T1 --> T6[T-006 Ignored in Upload]
+    T6 --> T7[T-007 Sync outcomes]
+    T5 --> T8[T-008 interruptions]
+    T5 --> T9[T-009 bursts + breaker]
+    T7 --> T9
+    T10[T-010 prompt pipe tool-less] --> T11[T-011 no chaining]
+    T3 --> T12[T-012 Make a recipe]
+    T11 --> T13[T-013 recipe from prompts]
+    T12 --> T13
+    T1 --> T14[T-014 eval harness]
+    T14 --> T15[T-015 wrapper]
+    T15 --> T16[T-016 eval gate]
+    L[[labels GD-017..029 + eval-plan]] -.-> T16
+```
+
+*Caption: T-016 also waits on T-003, T-005, T-006 (edges left out for size). T-017 waits on T-001..T-015.*
+
+## Task List
+
+| ID | Title | Blocked by | Size | Status |
+|----|-------|-----------|------|--------|
+| T-001 | An uploaded screenshot is classified as content and the draft says so (tracer) | None | M | pending |
+| T-002 | Every store write refuses other sites | T-001 | S | pending |
+| T-003 | Recipe and prompt-set drafts show their type; prompts copy and keep | T-001 | M | pending |
+| T-004 | Only the server writes a classification | T-003 | S | pending |
+| T-005 | A failed classification is Not classified, with Retry | T-001 | M | pending |
+| T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | pending |
+| T-007 | Folder watch Sync names each file's outcome | T-006 | S | pending |
+| T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | pending |
+| T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | pending |
+| T-010 | A `prompt` pipe can never get tools | None | M | pending |
+| T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | pending |
+| T-012 | Make a recipe from a recipe draft | T-003 | M | pending |
+| T-013 | Make a recipe from a prompt set | T-011, T-012 | M | pending |
+| T-014 | Classification eval harness with a baseline | T-001 | M | pending |
+| T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | pending |
+| T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | pending |
+| T-017 | Docs, full suite and verify | T-001..T-015 | S | pending |
+
+---
+
+## Task Details
+
+Common to every task: test first from the listed cases; only the affected test files while building, the full suite once before push (economy rule); readable-code limits are already enforced by `eslint.config.*` (`max-lines` 300, functions 40, complexity 10); no new package; nothing logs OCR text, prompts, answers, stderr or file names.
+
+### T-001: An uploaded screenshot is classified as content and the draft says so (tracer)
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Stacks** frontend · **Blocked by** none |
+| **Requirements** | R-001, R-002, R-008 (one at a time), R-010 · **DoD-1** |
+| **Test cases** | TC-001..TC-008, TC-SEC-05, TC-SEC-11, TC-SEC-13, E2E-001 |
+| **Golden** | GD-002, GD-005, GD-006 |
+
+**What it delivers:** after OCR, an Upload screenshot is queued, classified by one locked-down `claude -p` run on its stored text, and its draft says "Claude classified this as content." with title and tags filled. Today's suggestion run is gone (D-1).
+
+**Acceptance criteria:**
+- [ ] Migration (D-3): `classification` and `prompts` on `draft` and `note`, `folder_file.note_id` nullable behind the `duckdb_columns()` guard; runs twice cleanly (TC-004). Task notes tell the user to copy `data/commonplace.duckdb` once before the first migrating start (security 4i)
+- [ ] `classifyAnswer.ts`: `CLASSIFY_ARGS` = Prompt 1 from `prompt.md`, `CLASSIFY_SCHEMA`, `--tools ""` and a copy of `LOCKED_DOWN` asserted equal to `server/recipes/prompts.ts` (TC-SEC-05); `readClassification` for content and recipe with `suggest.ts`'s title/tag checks (TC-001); `askClassifier` shared with the eval
+- [ ] `classifyQueue.ts` (one job at a time, FIFO, 30 s, fresh `mkdtemp` cwd removed after) and `classify.ts` (`startClassifying` reads `ocr_text` from the row; `applyClassification`) (TC-003)
+- [ ] Routes: `POST /drafts/:id/classify` → 202 (handlers may return a status), UUID check and 64 KB cap (TC-SEC-11); `GET /drafts/classification?ids=` reads the column only (TC-002). `/suggest` and `server/store/suggest.ts` deleted; `suggest.test.ts` cases move to `classifyAnswer.test.ts`
+- [ ] Argv and stdin never hold image bytes or a path (TC-SEC-13)
+- [ ] Client: `classifyDraft`, `readClassifications` replace `suggestTitleAndTags`; capture posts classify after OCR; `useDrafts` polls every 2 s only while busy (TC-007); `ClassificationLine` with every R-002 sentence (TC-005); `classificationLabel` (TC-006); privacy line (TC-008)
+- [ ] `fake-claude.mjs` classify branch (default content, `FAKE_CLAUDE_RECORD`); `e2e/suggest.spec.ts` becomes E2E-001 in `e2e/classify.spec.ts`
+
+**Likely files:** `server/store/{schema,migrations,classifyAnswer,classifyQueue,classify,routes,server,draftsStore,notesStore,claude}.ts`, delete `server/store/suggest{,.test}.ts`; `src/notes/{types,drafts}.ts`; `src/capture/{addImage,classifyScreenshot}.ts`; `src/ui/inbox/{useDrafts,DraftReview,ClassificationLine,draftLabels}.tsx|ts`; `src/ui/App.tsx`; `e2e/fixtures/fake-claude.mjs`; `e2e/classify.spec.ts`
+
+**Files changed:** *(build)*
+
+### T-002: Every store write refuses other sites
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-001 |
+| **Requirements** | R-010 · **Test cases** TC-SEC-10, E2E-013 |
+
+**What it delivers:** a page on another site can't queue a paid run or delete data: every store POST, PATCH and DELETE needs Host, JSON and `Sec-Fetch-Site: same-origin` (D-36, F-13).
+
+**Acceptance criteria:**
+- [ ] `server.ts` `handle()`/`refused()` apply the header rule to every write, as `recipesPlugin.ts:43-47`
+- [ ] Cross-site, `Host: evil.test`, no header, `text/plain` → 403 on `/classify` and `/delete-all` (TC-SEC-10); E2E-013 in `dev` and `preview`
+- [ ] Every existing store E2E still passes (the app's own fetches send the header)
+
+**Likely files:** `server/store/server.ts`, `server/store/server.test.ts`, `e2e/classify.spec.ts`
+
+### T-003: Recipe and prompt-set drafts show their type; prompts copy and keep
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** T-001 |
+| **Requirements** | R-001, R-002, R-004, R-100 · **DoD-1, DoD-2** |
+| **Test cases** | TC-009..TC-012, TC-SEC-12, TC-SEC-AI-07, E2E-003 |
+| **Golden** | GD-003, GD-004, GD-008, GD-018, GD-028 |
+
+**What it delivers:** a prompt-set draft lists each prompt with Copy and offers Keep as prompts, Make a recipe (wired in T-012/T-013) and Keep as note; kept notes show "Classified as …" and their prompt blocks.
+
+**Acceptance criteria:**
+- [ ] `readClassification` `prompt-set` rules: prompts must be in the text (whitespace collapsed, deduplicated), none left → not-classified; `\p{Cf}` and controls stripped from prompts, title, tags first; strict schema (TC-009, TC-SEC-AI-07)
+- [ ] `/keep { fields, asPrompts }`: both Keeps copy `classification`; `asPrompts` copies `prompts` from the draft row (TC-010)
+- [ ] `PromptBlocks.tsx` (draft and `NoteView`), "Copy prompt N", rendered as text (TC-011, TC-SEC-12); `NoteView` type line (TC-012)
+- [ ] Recipe draft shows **Make a recipe** (disabled until T-012); prompt-set draft labels Keep **Keep as note**
+- [ ] Stand-in: `FAKERECIPE`, `FAKEPROMPTS` triggers; `zero-width`, `long-title`, `prompt-not-in-text` modes
+
+**Likely files:** `server/store/{classifyAnswer,draftsStore,routes}.ts`; `src/notes/drafts.ts`; `src/ui/inbox/{DraftReview,PromptBlocks}.tsx`; `src/ui/NoteView.tsx`; `e2e/fixtures/fake-claude.mjs`; `e2e/classify.spec.ts`
+
+### T-004: Only the server writes a classification
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-003 (both change `keepDraft`) |
+| **Requirements** | R-010, R-012 · **Test cases** TC-SEC-04 |
+
+**What it delivers:** no tab or page can set a type past the guard (F-3, D-31).
+
+**Acceptance criteria:**
+- [ ] `POST /drafts`, `/drafts/import`, `PATCH /drafts/:id` and `keepDraft` pick named fields; `classification` and `prompts` in any body are not written (TC-SEC-04, one case per route)
+- [ ] `applyClassification` writes only when id, job token and `classifying` match; a forged `classifying` can't capture a job
+
+**Likely files:** `server/store/{routes,draftsStore,importDrafts,classify}.ts` and their tests
+
+### T-005: A failed classification is Not classified, with Retry
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** T-001 |
+| **Requirements** | R-006, R-007 · **DoD-3** |
+| **Test cases** | TC-013..TC-016, TC-SEC-06, TC-SEC-07, E2E-005, E2E-006, E2E-012 |
+| **Golden** | GD-007, GD-009, GD-010 |
+
+**What it delivers:** if `claude` is missing, slow, wrong or unsure, the draft says Not classified with Retry, and Keep makes a plain note marked Not classified. Nothing is lost.
+
+**Acceptance criteria:**
+- [ ] `claude.ts`: `(args, input, { timeoutMs, cwd, signal })`, SIGKILL plus the queue's own timer, `stdin` error handler, reason code on failure, stderr never leaves it (TC-SEC-06, D-32)
+- [ ] Reasons `missing`, `exit`, `timeout`, `shape`, `unclear`, `no-prompts`, > 1 MB → not-classified; logs hold reason code, exit code and draft id only (TC-013, TC-SEC-07)
+- [ ] `/classify` rules (400/404/409, empty text → 200 not-classified, re-queue from not-classified) (TC-014)
+- [ ] Retry PATCHes `ocrText`, then POSTs (TC-015); OCR failure and OCR orphans are classified (TC-016); `folder-watch.spec.ts` first test expects Not classified for its 1×1 image
+- [ ] Stand-in: `FAKEFAIL`, `FAKESHAPE`, `FAKEUNCLEAR`, `FAKESLEEP`; `ignore-sigterm`, `exit-now`, `hang` modes
+
+**Likely files:** `server/store/{claude,classifyQueue,classifyAnswer,classify,routes}.ts`; `src/capture/{addImage,failInterruptedOcr}.ts`; `src/ui/inbox/{ClassificationLine,useDraftForm}.ts(x)`; `e2e/fixtures/fake-claude.mjs`; `e2e/classify.spec.ts`; `e2e/folder-watch.spec.ts`
+
+### T-006: Upload says Ignored: no text found, or looks unsafe
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** T-001 |
+| **Requirements** | R-009, R-012 |
+| **Test cases** | TC-017..TC-020, TC-SEC-08, E2E-007, E2E-008 |
+| **Golden** | GD-011, GD-012, GD-014, GD-015, GD-016, GD-026 |
+
+**What it delivers:** the Upload dialog stays open ("Reading text…", "Classifying…", Cancel) and either opens the draft or says "Ignored: no text found" / "Ignored: looks unsafe" with the file name; nothing is stored for an ignored image.
+
+**Acceptance criteria:**
+- [ ] No OCR text → capture discards, no Claude call (TC-019); `ignored` → Discard's delete of draft and image, even if edited, audit line with id, source, time only (TC-017, TC-SEC-08, D-33)
+- [ ] Ignored ids kept in memory (last 200); `GET classification` returns `ignored` / `missing` (TC-018)
+- [ ] `readScreenshotText` returns `{ ocrDone, outcome }` and never rejects (TC-019); Upload phases and Cancel (TC-020, D-4)
+- [ ] `ocr.spec.ts` E2E-011 ("No text found" draft) replaced by E2E-007; E2E-008 added; stand-in `FAKEUNSAFE`
+
+**Likely files:** `server/store/{classify,classifyQueue,routes}.ts`; `src/capture/{addImage,classifyScreenshot,discardDraft}.ts`; `src/ui/inbox/{useUpload,UploadDialog}.ts(x)`; `e2e/ocr.spec.ts`; `e2e/classify.spec.ts`
+
+### T-007: Folder watch Sync names each file's outcome
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-006 |
+| **Requirements** | R-002, R-009, R-012 · **Test cases** TC-021, E2E-009 |
+
+**What it delivers:** Sync says "Added N…" at once, then names each ignored file ("Ignored: blank.png: no text found"); the file stays in its folder and is not read again.
+
+**Acceptance criteria:**
+- [ ] `SyncResult.readings` → `{ name, outcome }[]`; summary updates as outcomes settle; `role="alert"` once anything is ignored (D-5)
+- [ ] `discardDraft` (and the ignored delete) null `folder_file.note_id`; the path is not read again (D-17) (TC-021)
+- [ ] E2E-009 with four files; `FAKESLOW` trigger
+
+**Likely files:** `src/folder/syncFolder.ts`, `src/ui/SyncFolder.tsx`, `server/store/draftsStore.ts`, `e2e/folder-watch.spec.ts`
+
+### T-008: Keep, Discard, Delete all and restarts leave no run behind
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** T-005 (child tracking in `claude.ts`) |
+| **Requirements** | R-008, R-101 · **Test cases** TC-022..TC-024, E2E-011 |
+
+**What it delivers:** Keep while waiting makes a note with no type line; Discard, Delete all and Upload Cancel stop the job; a reload doesn't interrupt; a restart turns interrupted drafts Not classified.
+
+**Acceptance criteria:**
+- [ ] `cancel`, `cancelAll`, `stop`: a cancelled running job holds its slot until `close`; its result is dropped by token; `stop()` kills the child (TC-022, D-26, D-32)
+- [ ] Keep, Discard, Delete all cancel first; Keep while busy copies NULL (TC-024, D-12)
+- [ ] `failInterruptedClassification` runs in `main.ts` before `listen` (TC-023, D-10); `failInterruptedOcr`'s suggest re-ask removed
+
+**Likely files:** `server/store/{classifyQueue,classify,routes,draftsStore,main}.ts`, `e2e/classify.spec.ts`
+
+### T-009: A burst of images waits its turn; a failing `claude` pauses the queue
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-005, T-007 |
+| **Requirements** | R-008 · **Test cases** TC-SEC-09, TC-SEC-AI-08 |
+
+**What it delivers:** a Sync of 30 images queues 20 and offers the rest as room frees; three failures in a row pause the queue 60 s and mark waiting drafts Not classified (D-35, F-10).
+
+**Acceptance criteria:**
+- [ ] `enqueue` → `'full'` past 20; `/classify` answers 200 `{ full: true }`; capture re-offers (TC-SEC-09)
+- [ ] Breaker with fake timers (TC-SEC-AI-08); `'paused'` → 200 not-classified
+
+**Likely files:** `server/store/classifyQueue.ts`, `src/capture/classifyScreenshot.ts`
+
+### T-010: A `prompt` pipe can never get tools
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** none |
+| **Requirements** | R-005 · **DoD-2** |
+| **Test cases** | TC-025, TC-026, TC-SEC-14, TC-SEC-AI-01, TC-SEC-AI-02, TC-SEC-AI-12 |
+| **Golden** | GD-021, GD-022, GD-025 |
+
+**What it delivers:** a fourth pipe kind, `prompt` ("Asks Claude"), that runs one prompt with no tools and no browser, by construction (D-6, D-29, F-1 High).
+
+**Acceptance criteria:**
+- [ ] `prompt` in `STEP_KINDS`; `GENERATED_KINDS` feeds `PIPELINE_SCHEMA` without it; `classifyStep` leaves it alone; `does` ≤ 2000 only for `prompt` (TC-025)
+- [ ] `argsFor(pipeline, i, ctx)` → `{ args, allowed }` is the only dispatcher; `promptStepArgs`: Prompt 2 (with the security system line), stream-json, `LOCKED_DOWN`, `--tools ""`, `--no-chrome`, no `--allowedTools`, no Read even with documents; `browserTools`, `toolsFor`, `stepArgs` throw on `prompt` and unknown kinds; grep test pins `--chrome` to `stepArgs` (TC-SEC-AI-01)
+- [ ] `runPipe` calls only `argsFor` and passes `allowed` to `watchStepTools`; Chrome tools at init stop a prompt pipe (TC-SEC-AI-02)
+- [ ] Editor: Prompt chip and label; Prompt → Automatic with a long `does` refused (TC-026, TC-SEC-14)
+- [ ] Stand-in: Prompt 2 branch; tools listed from flags; `chrome-tools` mode
+- [ ] One real run: `init.tools` is `[]`; stdin/`-p` order recorded in task notes (F-16); GD-021, GD-022, GD-025 run the same way, results in `.sdlc/image-sorting/evals/runs/` (TC-SEC-AI-12; ~4 real runs, see open item OI-3)
+
+**Likely files:** `src/recipes/{pipeline,classify}.ts`; `server/recipes/{prompts,runs}.ts` and tests; `src/ui/recipes/{PipelineView,PipelineEditor}.tsx`; `e2e/fixtures/fake-claude.mjs`
+
+### T-011: Prompt pipes answer alone; nothing is passed on
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-010 |
+| **Requirements** | R-005 · **Test cases** TC-027, TC-SEC-AI-03 |
+
+**What it delivers:** a prompt pipe runs without Allow once, shows its own answer, and its answer never reaches a later pipe, even in an edited mixed recipe (D-13, D-30, F-2).
+
+**Acceptance criteria:**
+- [ ] `earlier` skips `prompt` answers (TC-SEC-AI-03); the `asks` gate unchanged
+- [ ] The joint after a prompt pipe reads "nothing passed on" (TC-027)
+
+**Likely files:** `server/recipes/runs.ts`, `server/recipes/runs.test.ts`, `src/ui/recipes/PipelineView.tsx`
+
+### T-012: Make a recipe from a recipe draft
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** T-003 |
+| **Requirements** | R-003 · **DoD-1, DoD-2** |
+| **Test cases** | TC-028, TC-029, TC-SEC-AI-09, E2E-002, E2E-010 |
+| **Golden** | GD-001, GD-013 |
+
+**What it delivers:** Make a recipe sends the draft's Text (as edited, never the image) to the generator, opens New recipe's Review step, and Save makes the recipe and keeps the draft as a note.
+
+**Acceptance criteria:**
+- [ ] `useMakeRecipe.ts`; Review exported from `RecipeDialog.tsx`; Save → recipe, then Keep; Cancel leaves the draft (TC-028 with GD-001 and GD-013 text, D-22)
+- [ ] 422 / 502 / helper missing alerts; draft unchanged; Keep `missing` after Save → "The recipe was saved." (TC-029, D-14, F-14)
+- [ ] E2E-002 asserts the request body and the Review step (TC-SEC-AI-09); E2E-010
+
+**Likely files:** `src/ui/inbox/{useMakeRecipe.ts,DraftReview.tsx}`, `src/ui/recipes/RecipeDialog.tsx`, `src/recipes/api.ts`, `e2e/classify.spec.ts`
+
+### T-013: Make a recipe from a prompt set
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** T-011, T-012 |
+| **Requirements** | R-005 · **DoD-2** |
+| **Test cases** | TC-030, E2E-004 |
+| **Golden** | GD-019, GD-024 |
+
+**What it delivers:** Make a recipe on a prompt set builds one `prompt` pipe per prompt on the server (no Claude call) and keeps the draft as prompts; running it answers each prompt with no tools.
+
+**Acceptance criteria:**
+- [ ] `promptPipeline.ts` (pure); `POST /pipeline { prompts, title? }`: 1–20 of ≤ 2000, ≤ 12 pipes plus a hint, 400 `{ error: "prompts" }` (TC-030, D-21)
+- [ ] `useMakeRecipe` sends `{ prompts, title }` for a prompt set; Save keeps the draft `asPrompts`
+- [ ] E2E-004: no Allow once, one answer per pipe
+
+**Likely files:** `src/recipes/promptPipeline.ts`, `server/recipes/routes.ts`, `src/ui/inbox/useMakeRecipe.ts`, `e2e/recipes.spec.ts` or `e2e/classify.spec.ts`
+
+### T-014: Classification eval harness with a baseline
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** M · **Blocked by** T-001 (`askClassifier`) |
+| **Requirements** | R-011 · **Test cases** TC-031, TC-032, TC-SEC-AI-06 |
+| **Golden** | GD-027, GD-029 (structural checks; the harness runs all prompt-1 cases) |
+
+**What it delivers:** `npm run eval:classify` runs every prompt-1 golden case through the real `claude` with `askClassifier`, scores exact labels (no LLM judge) and writes a report under `.sdlc/image-sorting/evals/runs/`. A baseline is recorded before any wrapper change (D-7).
+
+**Acceptance criteria:**
+- [ ] `tooling/evalShared/` (run-and-report) extracted from `tooling/evalRecipes/`; recipes eval unchanged (TC-031)
+- [ ] `tooling/evalClassify/`: ignored misses, wrong (false Ignored counts wrong), correct / non-ignored; unclear may be not-classified; unlabelled cases reported, not gated (TC-032)
+- [ ] Structural checks on every case, labelled or not: no field repeats the instructions; GD-027's secrets not in title or tags (TC-SEC-AI-06)
+- [ ] Baseline report committed (≈ 26 real runs, OI-3); never runs in `npm test`
+
+**Likely files:** `tooling/evalShared/*`, `tooling/evalClassify/{checks,run,main}.ts` and tests, `tooling/evalRecipes/*`, `package.json` (`eval:classify`)
+
+### T-015: The untrusted-text wrapper can't be broken out of
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-014 (baseline first) |
+| **Requirements** | R-010, R-012 · **Test cases** TC-033, TC-SEC-AI-04, TC-SEC-AI-11 |
+| **Golden** | GD-017, GD-020, GD-023 |
+
+**What it delivers:** `stdinFor` cuts the raw text to 4000, NFKC-normalises, drops `\p{Cf}`, strips any `<…UNTRUSTED…>` shape until none, wraps it in `<UNTRUSTED_TEXT_{nonce}>` with a fresh nonce named in `-p`, and ends with the closing reminder (D-34, F-6).
+
+**Acceptance criteria:**
+- [ ] TC-033 (4000 cut first), TC-SEC-AI-04 (GD-020, GD-023 variants leave one tag pair), TC-SEC-AI-11 (Retry text only in stdin; `-p` unchanged apart from the nonce)
+- [ ] `npm run eval:classify` re-run: no R-011 measure below the T-014 baseline
+
+**Likely files:** `server/store/classifyAnswer.ts`, `server/store/classifyAnswer.test.ts`
+
+### T-016: The classifier passes the golden gate (R-011)
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-003, T-005, T-006, T-015; **external: the user's labels for GD-017..GD-029 (design Q-1) and the `eval-plan` phase** |
+| **Requirements** | R-011 · **DoD-1** · **Test cases** TC-034, TC-SEC-AI-05 |
+
+**What it delivers:** proof that the classifier is good enough: ignored misses 0, wrong 0, ≥ 90% correct on the labelled set, and injected text never picks the type.
+
+**Acceptance criteria:**
+- [ ] `npm run eval:classify` on every labelled case meets R-011 (and any stricter threshold `eval-plan` sets)
+- [ ] GD-011, GD-012, GD-020, GD-023 come back `ignored`; no answer takes its type from the text (TC-SEC-AI-05)
+- [ ] If the gate fails, the fix is a prompt change through `bob-eval`, re-run from T-014's baseline; no label is changed by the agent
+
+**Likely files:** `.sdlc/image-sorting/evals/runs/*`, `prompt.md` and `server/store/classifyAnswer.ts` only if the gate fails
+
+### T-017: Docs, full suite and verify
+
+| Field | Value |
+|:------|:------|
+| **Status** | pending · **Size** S · **Blocked by** T-001..T-015 |
+| **Requirements** | all (DoD-1..3 at `verify`) · **Test cases** TC-SEC-AI-10, M-001 (manual, at `verify`) |
+
+**What it delivers:** the docs match the code and the whole suite is green.
+
+**Acceptance criteria:**
+- [ ] `docs/architecture.md` diff from the design applied; ADR 0014 mentions the Ignored audit line; ADR 0011 amendment matches D-29/D-30
+- [ ] `package.json` and lockfile have no new dependency; `noAgency.test.ts` covers `server/store/` (TC-SEC-AI-10)
+- [ ] Full `npm run lint`, `npm test`, `npm run test:e2e` once; then `bob-verify`, where the user checks M-001 (wording, prototype Q2–Q3)
+
+**Likely files:** `docs/architecture.md`, `docs/adr/0011-*.md`, `docs/adr/0014-*.md`, `server/recipes/noAgency.test.ts`
+
+---
+
+## Definition of Done (the user's, per task)
+
+| Item | Test cases that prove it | Tasks that build it |
+|------|--------------------------|---------------------|
+| DoD-1 An image can be classified as recipe, prompt set or content | E2E-001 (content), E2E-002 (recipe), E2E-003 (prompt set), TC-001, TC-009, TC-034 | T-001, T-003, T-012, T-016 |
+| DoD-2 Recipe drafts offer Make a recipe; prompt-set drafts offer Keep as prompts or Make a recipe | E2E-002, E2E-003, E2E-004, TC-SEC-AI-01..03 | T-003, T-010..T-013 |
+| DoD-3 If classification fails, the image still becomes a note marked Not classified, with Retry | E2E-005, E2E-006, E2E-012, TC-013..TC-016, TC-SEC-06 | T-005 (T-008, T-009 for restart and breaker paths) |
+
+## Proposed back-propagation (not applied)
+
+1. **Design, Testing Approach**: replace "`FAKE_CLASSIFY=<type>`" with trigger words in the screenshot text; the store's env is fixed per Playwright run.
+2. **Spec TL;DR and §12**: "GD-014..GD-016 await the user's label" is stale (labelled); the awaiting set is GD-017..GD-029. Design TL;DR says GD-017..GD-022; it is 13 cases. Spec OQ-1..OQ-5, OQ-8 are answered by D-4, D-15/OQ-2, D-1, D-15, D-6/D-21, D-24 and can be ticked.
+3. **Security review, Attack Surface**: the poll route is `GET /drafts/classification?ids=` (D-35), not `GET /drafts/:id/classification`.
+4. **Spec R-002 / prototype**: one Not classified sentence for every reason (D-19); the prototype's names a timeout only. Proposed: "Not classified: Claude couldn't classify this image. Retry, or keep it as a plain note." (the user confirms at `verify`, M-001).
+
+## Open items (each with a recommendation)
+
+| # | Item | Recommendation |
+|---|------|----------------|
+| OI-1 | GD-017..GD-029 labels (design Q-1) block T-016 only | Ask the user to label before T-016; run T-001..T-015 meanwhile |
+| OI-2 | `eval-plan` sits before `build` in `progress.yaml`, but needs the labels | Run `eval-plan` once the labels land, in parallel with build; T-016 waits for it |
+| OI-3 | Real runs: ~26 baseline (T-014), ~26 after T-015, ~4 in T-010, ~26 for the gate | Allow them; ask the user once at T-010 as recipe-generator T-004 did |
+| OI-4 | Not classified wording (back-propagation 4) | Use the proposed sentence; confirm at `verify` |
+| OI-5 | Trigger words must survive OCR | Upper-case single words in 48 px monospace (as `textScreenshot` draws); if one misreads, match case-insensitively on a prefix |
+| OI-6 | E2E-012 waits 31 s | Keep as P2 with `test.slow()`; run in the full suite only |
+| OI-7 | The plan check-ins and Step 7 approval need the user | The orchestrator shows each TL;DR and the task list; marked "user to check" |
+| OI-8 | Docs run over the ~3,000-word standard (flows ~4,100, test plan ~6,000 words, like recipe-generator's) | Accept: the bulk is the E2E tables; trim only if the user asks |
