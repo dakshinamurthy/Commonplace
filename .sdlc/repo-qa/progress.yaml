@@ -171,7 +171,8 @@ phases:
     approval: {by: user, at: 2026-12-05, said: "Approve"}
     back_propagation: {applied: [], stale: [], note: "plan changed no earlier artifact"}
   eval-plan:
-    status: in_progress
+    status: completed
+    completed_at: 2026-12-05
     started_at: 2026-12-05
     definition_of_done: {set_by: user, set_at: 2026-12-05, waived: true, said: "DoD waived"}
     answers:
@@ -185,4 +186,5 @@ phases:
       judge_prompt: .sdlc/repo-qa/evals/judge-prompt.md
       golden_data: {cases: 26, added: [GD-022..GD-026], dev: 9, holdout: 4, unit: 13}
       references_gd022_026: {said: "GD-022 trace / GD-023 trace / GD-024 plain answer with code, no trace / GD-025 plain answer with source / GD-026 plain answer with code and source", r009_clash: "Reword the two questions (Recommended)"}
-    approval: pending
+    approval: {by: user, at: 2026-12-05, said: "Approve"}
+    back_propagation: {applied: ["golden-data GD-022..GD-026 added, GD-024/GD-026 reworded"], stale: [], note: "no spec change; R-009 kept"}
