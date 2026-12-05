@@ -138,6 +138,8 @@ async function ask(claude: Claude, args: string[]): Promise<Answer> {
 async function startRun(body: Record<string, unknown>, runs: Runs, store: RecipeStore): Promise<Answer> {
   const recipe = typeof body.recipeId === 'string' ? await store.getRecipe(body.recipeId) : undefined
   if (!recipe) return [404, { error: 'recipe' }]
+  // One run per recipe at a time (D-7): a second tab or a double submit can't start another (R-9).
+  if (recipe.activeRun) return [409, { error: 'running' }]
   return [201, await runs.start(recipe)]
 }
 

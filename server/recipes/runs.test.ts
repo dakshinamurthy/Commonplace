@@ -50,6 +50,34 @@ describe('Runs', () => {
     expect(claude.mock.calls[1]?.[0].join(' ')).toContain('15 ads') // the first pipe feeds the second
   })
 
+  // Review R-8: while a pipe runs, its file already names that pipe, so the card's
+  // "Running step N of M" is not one behind.
+  it('saves the step that is running before it starts', async () => {
+    let stepWhileSecondRuns: number | undefined
+    const runs = runsWith(vi.fn().mockResolvedValueOnce(answer('15 ads')).mockImplementationOnce(async () => {
+      stepWhileSecondRuns = (await runs.get(id))?.step
+      return answer('SQL')
+    }))
+    const { id } = await runs.start(await saved(pipeline(step('read ads'), step('rank skills'))))
+    await settle(runs, id, 'done')
+    expect(stepWhileSecondRuns).toBe(1)
+  })
+
+  // Review R-16: deleting a recipe while it runs stops the run, and nothing writes its file back.
+  it('stops a run whose recipe was deleted, without writing it back', async () => {
+    const recipe = await saved(pipeline(step('read ads'), step('rank skills'), step('post it', 'asks')))
+    const claude = vi.fn().mockImplementationOnce(async () => {
+      await store.deleteRecipe(recipe.id)
+      return answer('15 ads')
+    })
+    const { id } = await runsWith(claude).start(recipe)
+    await vi.waitFor(async () => expect(await store.getRun(id)).toBeUndefined())
+    await new Promise((resolve) => setTimeout(resolve, 50)) // let the loop take its next turn
+    expect(claude).toHaveBeenCalledTimes(1)
+    expect(await store.getRun(id)).toBeUndefined()
+    expect(await runsWith(claude).waiting()).toEqual([])
+  })
+
   // TC-013 (R-010, D-2): a run at an asking pipe is a file, not a promise held in memory.
   it('TC-013 pauses at an asking pipe on disk, with its own pipeline, inputs and when it began waiting', async () => {
     const claude = vi.fn().mockResolvedValue(answer('read'))

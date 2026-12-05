@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto'
 import type { Recipe } from '../../src/recipes/recipe.ts'
 import type { RunTrigger, RunView } from '../../src/recipes/run.ts'
 import { type Claude, readStepAnswer, watchStepTools } from './claude.ts'
-import { chromeToolsFor, stepArgs } from './prompts.ts'
+import { chromeToolsFor, type RunFiles, stepArgs } from './prompts.ts'
 import { notWaiting, REASON, type RunRecord, runView } from './runRecord.ts'
 import type { RecipeStore } from './store.ts'
 
-type RunStore = Pick<RecipeStore, 'saveRun' | 'getRun' | 'listRuns' | 'runFiles'>
+type RunStore = Pick<RecipeStore, 'saveRun' | 'getRun' | 'listRuns' | 'runFiles' | 'getRecipe'>
 type RunnableRecipe = Pick<Recipe, 'id' | 'pipeline' | 'inputs'>
 
 // Recipe runs, from the app or a recipe's schedule. A run lives on disk, not in this process
@@ -95,11 +95,10 @@ export class Runs {
       for (; run.step < run.pipeline.steps.length; run.step++) {
         if (run.pipeline.steps[run.step]?.kind === 'asks' && !approved) return await this.pause(run)
         approved = false
-        const pipe = run.pipeline.steps[run.step]
-        const allowed = chromeToolsFor(pipe?.kind ?? 'automatic')
-        const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files }), watchStepTools(allowed))
-        run.found.push(readStepAnswer(printed, allowed).slice(0, 4000))
-        await this.saved(run)
+        // Saved before the pipe starts, so the card names the pipe running (review R-8); this
+        // save also carries what the pipe before it found.
+        if (!(await this.saved(run))) return
+        run.found.push(await this.runPipe(run, files))
       }
       await this.saved({ ...run, status: 'done' })
     } catch (error) {
@@ -110,15 +109,28 @@ export class Runs {
     }
   }
 
+  // One pipe: its own `claude -p`, with the Chrome tools its kind allows and no others (R-3).
+  private async runPipe(run: RunRecord, files: RunFiles | undefined): Promise<string> {
+    const allowed = chromeToolsFor(run.pipeline.steps[run.step]?.kind ?? 'automatic')
+    const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files }), watchStepTools(allowed))
+    return readStepAnswer(printed, allowed).slice(0, 4000)
+  }
+
   private async pause(run: RunRecord): Promise<void> {
     await this.saved({ ...run, status: 'waiting', waitingSince: this.stamp() })
   }
 
-  // A failed write mid-run is logged, not thrown: the run goes on.
-  private async saved(run: RunRecord): Promise<void> {
-    await this.store.saveRun({ ...run, found: [...run.found], updatedAt: this.stamp() }).catch((error: unknown) => {
+  // False when the recipe was deleted while it ran: nothing is written and the run goes no
+  // further, so a deleted recipe leaves no run behind (review R-16). A failed write is logged, not
+  // thrown: the run goes on.
+  private async saved(run: RunRecord): Promise<boolean> {
+    try {
+      if (!(await this.store.getRecipe(run.recipeId))) return false
+      await this.store.saveRun({ ...run, found: [...run.found], updatedAt: this.stamp() })
+    } catch (error) {
       console.error('Could not save the recipe run.', error instanceof Error ? error.name : '')
-    })
+    }
+    return true
   }
 
   private stamp(): string {

@@ -116,6 +116,24 @@ test('runs with an informed Allow once, and a waiting run survives a reload', as
   await expect(page.getByRole('link', { name: 'Recipes', exact: true })).toBeVisible()
 })
 
+// Review R-15 (UF-006): a dropped status poll doesn't make the card forget the run; it keeps
+// asking and the run still reaches its asking pipe.
+test('a failed status poll keeps the run on the card', async ({ page }) => {
+  let failed = false
+  await page.route(/\/api\/recipes\/runs\/[0-9a-f-]{36}$/, (route) => {
+    if (failed || route.request().method() !== 'GET') return route.fallback()
+    failed = true
+    return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"x"}' })
+  })
+  await page.goto('/#/recipes')
+  const card = page.getByRole('article', { name: 'Weekly LinkedIn post' })
+  await card.getByRole('button', { name: 'Run' }).click()
+  await expect(card.getByRole('group', { name: 'Waiting for you' })).toContainText('Post it on LinkedIn.')
+  expect(failed).toBe(true)
+  await card.getByRole('button', { name: 'Allow once: post it' }).click()
+  await expect(card.getByRole('region', { name: 'Result' })).toContainText('Did post it.')
+})
+
 // Turns the LinkedIn recipe's schedule on and fires its job the way launchd would: the plist's own
 // command and environment, with a stand-in pgrep saying whether Chrome is open. Then turns it off.
 async function fireSchedule(page: Page, baseURL: string | undefined, chromeOpen: boolean) {

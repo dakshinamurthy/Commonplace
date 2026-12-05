@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { answerRun, getRun, RUN_NOT_WAITING, startRun } from '../../recipes/api'
+import { answerRun, getRun, RUN_ALREADY_GOING, RUN_NOT_WAITING, startRun } from '../../recipes/api'
 import type { Recipe } from '../../recipes/recipe'
 import type { RunView } from '../../recipes/run'
 import { notifyRecipesChanged } from './useRecipes'
@@ -19,22 +19,20 @@ export function useRun(recipe: Recipe) {
     if (recipe.activeRun) setRun((current) => (isActive(current) ? current : recipe.activeRun))
   }, [recipe.activeRun])
 
-  useEffect(() => {
-    if (run?.status !== 'running') return
-    const timer = setTimeout(() => void getRun(run.id).then(setRun, fail), POLL_MS)
-    return () => clearTimeout(timer)
-  }, [run])
+  usePolling(run, setRun, setError)
 
   // Waiting or ended: the card's last run and the tab's waiting count read the change.
   useEffect(() => {
     if (run && run.status !== 'running') notifyRecipesChanged()
   }, [run])
 
+  // Any other failure keeps the run beside its error. A run no longer waiting is dropped and read
+  // again from the recipe, as is one a second tab already started.
   function fail(failure: unknown) {
-    const message = failure instanceof Error ? failure.message : String(failure)
+    const message = messageOf(failure)
     setError(message)
-    setRun(undefined)
-    if (message === RUN_NOT_WAITING) notifyRecipesChanged()
+    if (message === RUN_NOT_WAITING) setRun(undefined)
+    if (message === RUN_NOT_WAITING || message === RUN_ALREADY_GOING) notifyRecipesChanged()
   }
 
   const start = () => {
@@ -49,4 +47,27 @@ export function useRun(recipe: Recipe) {
       .then(setRun, fail)
   }
   return { run, active: isActive(run), error, start, answer }
+}
+
+// Reads a running run every second. A failed read keeps the run, says what went wrong and tries
+// again: the run goes on in the helper whatever this request did (review R-15).
+function usePolling(run: RunView | undefined, setRun: (run: RunView) => void, setError: (error: string | undefined) => void) {
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (run?.status !== 'running') return
+    const polled = (next: RunView) => {
+      setError(undefined)
+      setRun(next)
+    }
+    const failed = (failure: unknown) => {
+      setError(messageOf(failure))
+      setAttempt((count) => count + 1)
+    }
+    const timer = setTimeout(() => void getRun(run.id).then(polled, failed), POLL_MS)
+    return () => clearTimeout(timer)
+  }, [run, attempt, setRun, setError])
+}
+
+function messageOf(failure: unknown): string {
+  return failure instanceof Error ? failure.message : String(failure)
 }

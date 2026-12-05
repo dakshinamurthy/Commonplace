@@ -309,6 +309,14 @@ describe('runs', () => {
     expect((await route(request('GET', {}, '/api/recipes/runs'), '/runs', helper))[0]).toBe(400)
   })
 
+  // Review R-9 (D-7): one run per recipe at a time, from the app as from a schedule.
+  it('refuses to start a recipe that has a run going or waiting, with 409', async () => {
+    const helper = helperAnswering(linkedIn)
+    const { recipeId } = await waitingRun(helper)
+    expect(await route(request('POST', { recipeId }), '/runs', helper)).toEqual([409, { error: 'running' }])
+    expect(await helper.store.listRuns()).toHaveLength(1)
+  })
+
   it('TC-015 answers once: the second answer gets 409', async () => {
     const helper = helperAnswering(linkedIn)
     const { id } = await waitingRun(helper)

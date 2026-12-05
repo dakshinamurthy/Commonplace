@@ -112,8 +112,12 @@ export async function deleteAllRecipes(): Promise<void> {
 }
 
 // The helper reads the recipe and its documents from disk, so only the id is sent.
+export const RUN_ALREADY_GOING = 'This recipe is already running.'
+
 export async function startRun(recipeId: string): Promise<RunView> {
-  return run(await call('/api/recipes/runs', { recipeId }))
+  const response = await fetchJson('/api/recipes/runs', { recipeId })
+  if (response.status === 409) throw new Error(RUN_ALREADY_GOING) // one run per recipe (D-7, R-9)
+  return run(await answered(response))
 }
 
 export async function getRun(id: string): Promise<RunView> {

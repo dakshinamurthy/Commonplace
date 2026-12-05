@@ -13,7 +13,8 @@ const TEN_MINUTES = 10 * 60 * 1000
 
 // Each call starts in a fresh, empty folder of its own (technical-design.md D-23, security F-1): no
 // project's CLAUDE.md, settings or files sit near it. The folder is removed when the call ends.
-export function claudeCli(): Claude {
+// `timeout` is a parameter so the limit can be tested without waiting ten minutes.
+export function claudeCli(timeout = TEN_MINUTES): Claude {
   // A path (tests' stand-in) is made absolute, since the call runs in another folder; a bare name
   // is found on PATH.
   const named = process.env.COMMONPLACE_CLAUDE
@@ -21,18 +22,30 @@ export function claudeCli(): Claude {
   return async (args, watch) => {
     const cwd = await mkdtemp(join(tmpdir(), 'commonplace-claude-'))
     try {
-      return await run(command, args, cwd, watch)
+      return await run(command, args, { cwd, watch, timeout })
     } finally {
       await rm(cwd, { recursive: true, force: true })
     }
   }
 }
 
-function run(command: string, args: string[], cwd: string, watch?: Watch): Promise<string> {
+interface RunOptions {
+  cwd: string
+  watch?: Watch
+  timeout: number
+}
+
+function run(command: string, args: string[], { cwd, watch, timeout }: RunOptions): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], timeout: TEN_MINUTES })
+    // stderr is not read, so it is not piped: a full pipe would stall Claude Code (review R-10).
+    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'ignore'] })
     let out = ''
     let stopped: unknown
+    const stop = (error: Error) => {
+      stopped ??= error
+      child.kill('SIGKILL')
+    }
+    const timer = setTimeout(() => stop(new Error('claude took longer than the time limit')), timeout)
     child.stdout.on('data', (chunk: Buffer) => {
       const lineStart = out.lastIndexOf('\n') + 1 // complete lines before it were already watched
       out += chunk.toString()
@@ -40,12 +53,15 @@ function run(command: string, args: string[], cwd: string, watch?: Watch): Promi
       try {
         for (const line of out.slice(lineStart, out.lastIndexOf('\n') + 1).split('\n')) if (line) watch(line)
       } catch (error) {
-        stopped = error
-        child.kill('SIGKILL')
+        stop(error instanceof Error ? error : new Error(String(error)))
       }
     })
-    child.on('error', reject)
+    child.on('error', (error) => {
+      clearTimeout(timer)
+      reject(error)
+    })
     child.on('close', (code) => {
+      clearTimeout(timer)
       if (stopped) reject(stopped)
       else if (code === 0) resolve(out)
       else reject(new Error(`claude exited with ${code}`))

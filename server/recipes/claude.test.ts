@@ -51,6 +51,25 @@ if (args.includes('fail')) process.exit(3)
     await expect(claude(['fail'])).rejects.toThrow('claude exited with 3')
   })
 
+  // Review R-10: stderr nobody reads must not fill its pipe and stall the run, and a run past the
+  // time limit says so instead of "exited with null".
+  it('is not held up by a lot of error output, and names the time limit when it is reached', async () => {
+    const noisy = join(folder, 'noisy.mjs')
+    await writeFile(noisy, `#!/usr/bin/env node
+process.stderr.write('x'.repeat(256 * 1024))
+console.log('done')
+if (process.argv.includes('slow')) setTimeout(() => {}, 30000)
+`)
+    await chmod(noisy, 0o755)
+    process.env.COMMONPLACE_CLAUDE = noisy
+    try {
+      expect((await claudeCli()([])).trim()).toBe('done')
+      await expect(claudeCli(300)(['slow'])).rejects.toThrow('claude took longer than the time limit')
+    } finally {
+      process.env.COMMONPLACE_CLAUDE = join(folder, 'record.mjs')
+    }
+  })
+
   // Review R-3 (re-review): the tool list is checked as it streams, so a session offered a Chrome
   // tool it isn't allowed is stopped before it can use one, not after it ends.
   it('stops Claude Code the moment its tool list holds a tool the step is not allowed', async () => {

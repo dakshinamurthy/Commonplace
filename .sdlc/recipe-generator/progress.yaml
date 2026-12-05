@@ -108,7 +108,7 @@ phases:
     model: claude-sonnet-5-5   # independent reviewer; the code was written on claude-opus-5-5
     report: review-code.md
     verdict: approve   # first pass Request Changes (5 Major); re-review after fixes: no open Major
-    findings: {critical: 0, major_open: 0, major_fixed: 5, minor_fixed: 3, minor_open: 11, info: 2}
+    findings: {critical: 0, major_open: 0, major_fixed: 5, minor_fixed: 7, minor_partly_fixed: 1, minor_open: 10, info: 2}   # minor_open counts the re-review's RR-1..RR-4
 definition_of_done:   # the whole feature (spike lane: one DoD, for keep or throw)
   set_by: user
   set_at: 2026-12-04

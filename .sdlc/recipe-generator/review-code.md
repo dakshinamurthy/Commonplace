@@ -3,7 +3,7 @@
 ## TL;DR
 
 - **Approve.** The first pass asked for changes (5 Major). All five are fixed, and the re-review on the review model found no open Major. The finding that mattered most was R-2: a pipe with documents could read any file on the computer, not only the documents folder.
-- **Counts.** First pass: 0 Critical, 5 Major, 14 Minor, 2 Info. Now: 0 Critical, 0 Major open; 8 findings fixed (R-1..R-5, R-7, R-12, and part of R-6); 11 Minor and 2 Info open as follow-ups.
+- **Counts.** First pass: 0 Critical, 5 Major, 14 Minor, 2 Info. Now: 0 Critical, 0 Major open. Fixed: R-1..R-5, R-7..R-10, R-12, R-15 and R-16; R-6 partly. Open as follow-ups: 10 Minor (R-11, R-13, R-14, R-17, R-18, R-19 and the re-review's RR-1..RR-4), the rest of R-6, and 2 Info.
 - **Before the next phase:** push the branch to PR #30 (DoD-6) so CI runs. That needs the user's OK. Also rerun the Chrome eval cases (GD-008..010), since steps now stream their output.
 
 ## Verdict: Approve
@@ -30,15 +30,15 @@ Stack is `frontend` for every finding: the recipes server runs inside the Vite p
 | R-5 | Major | Fixed | Correctness (R-010) | server/recipes/runRecord.ts | 62 | A missing or invalid `waitingSince` gave NaN, so the run never expired. | `age()` takes the first valid time, or Infinity, so the run expires. A TC-016 case was added. |
 | R-6 | Minor | Partly fixed | Classifier | src/recipes/classify.ts | 6 | Changing words were missed. | Added purchase, sign up and register; the counted-noun rule now has an object guard. Still unflagged: fill, click, save, share, create, enter, transfer. These are bounded by D-24, since an `automatic` pipe has read-only tools. |
 | R-7 | Minor | Fixed | Errors visible | server/recipes/claude.ts | 79 | An error or empty result was stored as an empty finding. | The step fails with "no answer from this step". |
-| R-8 | Minor | Open | UI contract | server/recipes/runs.ts | 95 | The step number is saved one behind while a pipe runs. | Save the index before each pipe. |
-| R-9 | Minor | Open | Race (D-7) | server/recipes/routes.ts | 137 | `POST /runs` doesn't refuse a recipe that already has an active run. | Answer 409 when `activeRun` is set. |
-| R-10 | Minor | Open | Blocking call | server/recipes/claude.ts | 31 | stderr is never read, and a timeout reports "exited with null". | Ignore or drain stderr; word the timeout. |
+| R-8 | Minor | Fixed | UI contract | server/recipes/runs.ts | 95 | The step number is saved one behind while a pipe runs. | Fixed after review: the run is saved before each pipe starts. |
+| R-9 | Minor | Fixed | Race (D-7) | server/recipes/routes.ts | 137 | `POST /runs` doesn't refuse a recipe that already has an active run. | Fixed after review: 409, which the card shows as "This recipe is already running." |
+| R-10 | Minor | Fixed | Blocking call | server/recipes/claude.ts | 31 | stderr is never read, and a timeout reports "exited with null". | Fixed after review: stderr isn't piped, and the time limit is named. |
 | R-11 | Minor | Open | Validation (D-22) | server/recipes/store.ts | 19 | The UUID pattern is loose and copied in three places. | Use a strict pattern, exported once. |
 | R-12 | Minor | Fixed | Path (F-6) | server/recipes/launchd.ts | 17 | `.pathname` is percent-encoded, which breaks folders with spaces. | `fileURLToPath`. |
 | R-13 | Minor | Open | Uploads, CWE-434 | server/recipes/routes.ts | 17 | No magic-byte check, and Read covers the whole documents folder. | Check `%PDF-`; scope Read to the recipe's own files. |
 | R-14 | Minor | Open | Test gaps | server/recipes/claude.test.ts | — | TC-025's timeout and TC-SEC-AI-10 are not asserted, and TC-SEC-03 covers two routes. | Add the assertions and a loop over every route. |
-| R-15 | Minor | Open | UI state | src/ui/recipes/useRun.ts | 33 | Any error forgets a run that is still going. | Keep the run and show the error beside it. |
-| R-16 | Minor | Open | Delete during a run | server/recipes/runs.ts | 92 | A deleted recipe's run keeps going and writes its file again. | Check the recipe still exists before each pipe. |
+| R-15 | Minor | Fixed | UI state | src/ui/recipes/useRun.ts | 33 | Any error forgets a run that is still going. | Fixed after review: the run stays beside its error and polling retries. |
+| R-16 | Minor | Fixed | Delete during a run | server/recipes/runs.ts | 92 | A deleted recipe's run keeps going and writes its file again. | Fixed after review: every save checks the recipe still exists, and the run stops if not. |
 | R-17 | Minor | Open | Performance | server/recipes/store.ts | 116 | Every run file is read on every list, with no retention; there are three ways to find `claude`. | Keep the last N runs; share one finder. |
 | R-18 | Minor | Open | Schedule edit | server/recipes/launchd.ts | 88 | A failed re-bootstrap leaves the card "On" with no job. | Clear the stored schedule on failure. |
 | R-19 | Minor | Open | Error handling | server/recipes/routes.ts | 29 | A malformed `%` escape gives 500. | Answer 400. |
@@ -78,7 +78,7 @@ Stack is `frontend` for every finding: the recipes server runs inside the Vite p
 | R-001 typed steps or screenshot | Yes | Yes | — |
 | R-002 pipeline shape, refusal | Yes | Yes | — |
 | R-003 inputs once, documents | Yes | Yes | — |
-| R-004 Run now | Yes | Yes | Step number one behind while running (R-8) |
+| R-004 Run now | Yes | Yes | — |
 | R-005 Allow once and Stop | Yes | Yes | — |
 | R-006 edit a pipe | Yes | Yes | — |
 | R-007 insert, remove, move | Yes | Yes | — |
@@ -93,8 +93,8 @@ Stack is `frontend` for every finding: the recipes server runs inside the Vite p
 Every TC-001..026 and TC-SEC-01..10 id appears in a test. The suites are green on this change:
 
 - lint and type check: clean
-- unit (vitest): 628 passed
-- E2E (Playwright): 231 passed
+- unit (vitest): 633 passed
+- E2E (Playwright): 233 passed
 
 The TC-SEC-AI cases are covered as follows:
 
