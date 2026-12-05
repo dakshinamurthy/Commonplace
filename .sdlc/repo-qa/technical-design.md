@@ -204,7 +204,7 @@ Card messages for *failed*: `fts-unavailable` → "Search isn't available: Commo
 
 ## Rollout
 
-Ships on PR #38 with the rest of the feature. Before merge: `npm ci` installs `web-tree-sitter` and the seven grammar packages (pinned exactly, like the rest of `package.json`); the first follow downloads `fts` once. Rollback: revert the PR; `~/.commonplace/repos` can be deleted by hand or with Delete all data.
+Ships on PR #38 with the rest of the feature. Before merge: `npm ci` installs `web-tree-sitter` and six grammar packages (TypeScript and TSX share one; pinned exactly; `.npmrc` `ignore-scripts=true` keeps their install scripts from running); the first follow downloads `fts` once. Rollback: revert the PR; `~/.commonplace/repos` can be deleted by hand or with Delete all data.
 
 ## Source Control
 

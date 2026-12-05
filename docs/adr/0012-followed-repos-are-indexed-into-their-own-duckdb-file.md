@@ -19,6 +19,6 @@ Tables in the notes store (mixes notes with disposable data). Line-only chunking
 
 ## Consequences
 - A second local DuckDB file; Delete all data removes it with the rest of `~/.commonplace`.
-- New dependencies: `web-tree-sitter` and seven grammar packages; their native install scripts are for `security` to check.
+- New dependencies: `web-tree-sitter` and six grammar packages (TypeScript and TSX share one). Each ships its `.wasm` and prebuilt binaries; the native `tree-sitter` peer is optional and not installed, and `.npmrc` `ignore-scripts=true` stops install scripts (security review F-6).
 - The first follow needs the network to download `fts`; CI does too.
 - Only one Commonplace process can hold the index; a second gets "Repos are open in another Commonplace".
