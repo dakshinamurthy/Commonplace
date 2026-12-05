@@ -1,6 +1,6 @@
 // PDF ingest in the store (pdf-ingest spike): Docling's output is checked, a PDF note fills in or
 // says why not, a note deleted while converting stays deleted, and Claude gets the matching parts.
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -9,6 +9,12 @@ import { deleteNote, readNoteById } from '../store/notesStore.ts'
 import { matchingParts, readAnswer } from './ask.ts'
 import { convertedOf, type Part } from './docling.ts'
 import { finishPdfNote, readPdfDocument, startPdfNote, titleOfFile } from './pdfStore.ts'
+
+const survey = JSON.parse(readFileSync(new URL('../../e2e/fixtures/survey.docling.json', import.meta.url), 'utf8')) as { parts: Part[] }
+const golden = JSON.parse(readFileSync(new URL('../../.sdlc/pdf-ingest/golden-data.json', import.meta.url), 'utf8')) as { cases: { id: string; inputs: { question?: string; parts?: unknown } }[] }
+const goldenAsks = golden.cases
+  .filter(({ inputs }) => typeof inputs.question === 'string' && Array.isArray(inputs.parts))
+  .map(({ id, inputs }) => ({ id, question: inputs.question!, parts: inputs.parts as number[] }))
 
 const PARTS: Part[] = [
   { headings: ['1 Introduction'], text: 'Breeding birds at three wetland sites.' },
@@ -26,9 +32,16 @@ describe('convertedOf', () => {
 })
 
 describe('asking Claude', () => {
-  test('sends the parts sharing words with the question, best first, else the first ones', () => {
+  // TC-025: stop words never pick a part, and no match sends nothing (D-7, D-8).
+  test('sends the parts sharing words with the question, best first, and none when no part does', () => {
     expect(matchingParts(PARTS, 'Where were lapwing concentrated at Long Meadow?')).toEqual([2, 1])
-    expect(matchingParts(PARTS, 'zzz')).toEqual([0, 1, 2])
+    expect(matchingParts(PARTS, 'zzz')).toEqual([])
+    expect(matchingParts(PARTS, 'What were the and how were they?')).toEqual([])
+  })
+
+  // TC-025 on the golden document: each case's `parts` input, from golden-data.json.
+  test.each(goldenAsks)('$id: "$question" sends parts $parts', ({ question, parts }) => {
+    expect(matchingParts(survey.parts, question)).toEqual(parts)
   })
 
   test("keeps only the part numbers that were sent, and refuses an answer that isn't one", () => {

@@ -91,10 +91,32 @@ test('Claude answers a question about a PDF from the parts that match it, and na
   const discussion = page.getByRole('list', { name: 'Parts' }).getByRole('listitem', { name: '4 Discussion' })
   await expect(discussion).toBeVisible()
 
+  // E2E-003, TC-SEC-AI-013: the answer is labelled as Claude's and says how many parts went.
   await page.getByRole('textbox', { name: 'Question' }).fill('Where was the water table high into May?')
+  const asked = page.waitForResponse('**/ask')
   await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  const { sent } = (await (await asked).json()) as { sent: number[] }
+  expect(sent.length).toBeGreaterThanOrEqual(1)
+  expect(sent.length).toBeLessThanOrEqual(4)
   const answer = page.getByLabel("Claude's answer")
   await expect(answer).toContainText('From the PDF: Lapwing were concentrated at Long Meadow')
+  await expect(answer).toContainText("Claude's answer, from your PDF's parts; check the parts")
+  await expect(answer).toContainText(`Sent ${sent.length} ${sent.length === 1 ? 'part' : 'parts'}`)
   await expect(answer.getByRole('button', { name: '4 Discussion' })).toBeVisible()
   await expect(discussion).toHaveClass(/cited/)
+})
+
+// E2E-004: zero Claude calls is proven at the unit level (TC-SEC-010); here the card and the response.
+test('a question no part of the PDF matches sends nothing to Claude and says so', async ({ page }) => {
+  await page.goto('/#/you')
+  await uploadPdf(page, 'survey.pdf')
+  const parts = page.getByRole('list', { name: 'Parts' })
+  await expect(parts.getByRole('listitem', { name: '4 Discussion' })).toBeVisible()
+
+  await page.getByRole('textbox', { name: 'Question' }).fill('xyzzy qwerty')
+  const asked = page.waitForResponse('**/ask')
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  expect(await (await asked).json()).toEqual({ kind: 'no-match' })
+  await expect(page.getByText('No part of this PDF matches your question', { exact: true })).toBeVisible()
+  await expect(parts.locator('li.cited')).toHaveCount(0)
 })

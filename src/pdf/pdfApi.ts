@@ -5,7 +5,9 @@ import { idPath, store, type PdfStatus } from '../notes'
 
 export type Part = { headings: string[]; text: string }
 export type PdfDocument = { status: PdfStatus; fileName: string; pages?: number; parts: Part[] }
-export type Answer = { answer: string; parts: number[] }
+// `sent` lists the parts Claude was given; `parts` the ones it cited, always among them. When no
+// part matches the question nothing is sent (technical-design.md D-7).
+export type Answer = { kind: 'answered'; answer: string; parts: number[]; sent: number[] } | { kind: 'no-match' }
 export type PdfUpload = { ok: true; noteId: string | undefined } | { ok: false; message: string }
 
 const NOT_A_PDF = 'This file is not a PDF.'

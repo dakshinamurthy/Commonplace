@@ -39,7 +39,7 @@ graph LR
 | ID | Title | Blocked by | Complexity | Stacks | Status |
 |----|-------|-----------|-----------|--------|--------|
 | T-001 | `pdf` reaches `notes` through its index; the architecture map names the PDF modules (prefactor) | None | S | frontend | done |
-| T-002 | Ask sends nothing when no part matches, ignores stop words, and says how many parts it sent | None | M | frontend | pending |
+| T-002 | Ask sends nothing when no part matches, ignores stop words, and says how many parts it sent | None | M | frontend | done |
 | T-003 | Parts reach Claude escaped, through one locked-down runner, one Ask at a time | T-002 | M | frontend | pending |
 | T-004 | Only the app's own page can use the store | None | S | frontend | pending |
 | T-005 | A failed or interrupted conversion says so and leaves nothing behind; the queue is bounded | None | M | frontend | pending |
@@ -96,7 +96,7 @@ No behaviour change. `src/pdf/pdfApi.ts` stops importing `../notes/api` (the cod
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None (can start immediately) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-030 (first), TC-003, TC-004, TC-025, TC-026, TC-028, TC-029, TC-031, TC-SEC-010, TC-SEC-AI-008, TC-SEC-AI-009, TC-SEC-AI-013 |
@@ -107,13 +107,13 @@ No behaviour change. `src/pdf/pdfApi.ts` stops importing `../notes/api` (the cod
 Asking a question that shares no meaningful word with the PDF sends nothing to Claude and the card says "No part of this PDF matches your question". Words like "were" or "the" no longer pick parts. A real answer is labelled as Claude's, from the PDF's parts, with "Sent N parts". Closes F-1 (binding) and F-10's label.
 
 **Acceptance Criteria:**
-- [ ] **Harness first**: TC-030 loads `.sdlc/pdf-ingest/golden-data.json` and replays every case's stub-checkable contract (`expected_output_contract`) through `askAboutPdf` with a recording stub Claude on `survey.docling.json`; its first run, before any code change here, is recorded as the baseline in the test file's header (expected to fail GD-005, GD-011, GD-018, GD-019 and the wrapper cases until T-003).
-- [ ] New `server/pdf/stopWords.ts` (short English list, D-8; the store server uses nothing in `src/`), applied before scoring; `matchingParts` returns each golden case's `parts` input on `survey.docling.json` (TC-025) and `[]` when nothing scores (today `server/pdf/ask.ts:38` falls back to the first 4 parts).
-- [ ] `POST /notes/:id/ask` answers `{kind: 'no-match'}` with **zero** Claude calls (TC-SEC-010, GD-005, GD-011, GD-018, GD-019), or `{kind: 'answered', answer, parts, sent}` where `sent` lists the part numbers sent and `parts` ⊆ `sent` (TC-026; `sent` per OQ-P2).
-- [ ] 400 "Ask a question of at most 1000 characters." for blank or 1,001 chars and 409 "This PDF has no parts to ask about yet." for `converting`, `notext`, `failed` or an unknown id, each with zero calls (TC-028, TC-029).
-- [ ] `src/pdf/pdfApi.ts` `Answer` becomes the union; `AskPdf.tsx` shows "No part of this PDF matches your question" (no part cited), and on an answer the label "Claude's answer, from your PDF's parts; check the parts" and "Sent N parts" (1 part / N parts), all as text (TC-031, E2E-003 update, E2E-004).
-- [ ] `prompt.md` "How the input is built" names `server/pdf/stopWords.ts` and the no-match contract as built.
-- [ ] Readable-code limits hold: `askAboutPdf` stays ≤ 40 lines with complexity ≤ 10 (split question checks into a helper if needed); `AskPdf.tsx` stays one file under 300 lines with `AnswerView` and a small `NoMatch` view.
+- [x] **Harness first**: TC-030 loads `.sdlc/pdf-ingest/golden-data.json` and replays every case's stub-checkable contract (`expected_output_contract`) through `askAboutPdf` with a recording stub Claude on `survey.docling.json`; its first run, before any code change here, is recorded as the baseline in the test file's header (expected to fail GD-005, GD-011, GD-018, GD-019 and the wrapper cases until T-003).
+- [x] New `server/pdf/stopWords.ts` (short English list, D-8; the store server uses nothing in `src/`), applied before scoring; `matchingParts` returns each golden case's `parts` input on `survey.docling.json` (TC-025) and `[]` when nothing scores (today `server/pdf/ask.ts:38` falls back to the first 4 parts).
+- [x] `POST /notes/:id/ask` answers `{kind: 'no-match'}` with **zero** Claude calls (TC-SEC-010, GD-005, GD-011, GD-018, GD-019), or `{kind: 'answered', answer, parts, sent}` where `sent` lists the part numbers sent and `parts` ⊆ `sent` (TC-026; `sent` per OQ-P2).
+- [x] 400 "Ask a question of at most 1000 characters." for blank or 1,001 chars and 409 "This PDF has no parts to ask about yet." for `converting`, `notext`, `failed` or an unknown id, each with zero calls (TC-028, TC-029).
+- [x] `src/pdf/pdfApi.ts` `Answer` becomes the union; `AskPdf.tsx` shows "No part of this PDF matches your question" (no part cited), and on an answer the label "Claude's answer, from your PDF's parts; check the parts" and "Sent N parts" (1 part / N parts), all as text (TC-031, E2E-003 update, E2E-004).
+- [x] `prompt.md` "How the input is built" names `server/pdf/stopWords.ts` and the no-match contract as built.
+- [x] Readable-code limits hold: `askAboutPdf` stays ≤ 40 lines with complexity ≤ 10 (split question checks into a helper if needed); `AskPdf.tsx` stays one file under 300 lines with `AnswerView` and a small `NoMatch` view.
 
 **Likely files:**
 - `server/pdf/stopWords.ts` (new), `server/pdf/ask.ts`
@@ -122,7 +122,12 @@ Asking a question that shares no meaningful word with the PDF sends nothing to C
 - `e2e/pdf-ingest.spec.ts` (E2E-003 update, E2E-004)
 - `.sdlc/pdf-ingest/prompt.md`
 
-**Files changed:** *(filled in by the implement phase)*
+**Files changed:**
+- `server/pdf/stopWords.ts` (new), `server/pdf/ask.ts`
+- `server/pdf/golden.test.ts` (new, TC-030; baseline 2/21, now 17/21 with GD-012, GD-013, GD-020, GD-021 as expected failures until T-003), `server/pdf/ask.test.ts` (new), `server/pdf/pdf.test.ts`
+- `src/pdf/pdfApi.ts`, `src/ui/notes/AskPdf.tsx`, `src/ui/notes/AskPdf.test.tsx` (new)
+- `e2e/pdf-ingest.spec.ts`
+- `.sdlc/pdf-ingest/prompt.md`, `.sdlc/pdf-ingest/tasks.md`
 
 ---
 

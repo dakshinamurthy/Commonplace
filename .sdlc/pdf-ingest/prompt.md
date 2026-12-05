@@ -21,8 +21,8 @@
 
 1. The question must be a non-empty string of at most 1,000 characters (else 400, Claude not called).
 2. The note's PDF must be `done` (else 409, Claude not called).
-3. `matchingParts(parts, question)`: each part is scored by how many of its words (3+ letters or digits, lowercase, heading path included) are words of the question, **ignoring stop words** (the app's list, `src/related/stopWords.ts`; R-009b, gap for build). The top 4 with a score above 0 are sent, best first.
-4. **When no part scores above 0, nothing is sent and Claude is not called**; the card says "No part of this PDF matches your question" (R-009a, the user's answer to OQ-3, 2026-12-05). Gap for build: today `server/pdf/ask.ts:38` sends the first 4 parts.
+3. `matchingParts(parts, question)`: each part is scored by how many of its words (3+ letters or digits, lowercase, heading path included) are words of the question, **ignoring stop words** from `server/pdf/stopWords.ts` (a short English list; the store server uses nothing in `src/`, D-8; R-009b, built in T-002). The top 4 with a score above 0 are sent, best first.
+4. **When no part scores above 0, nothing is sent and Claude is not called**: `POST /notes/:id/ask` answers `{kind: 'no-match'}` and the card says "No part of this PDF matches your question" (R-009a, D-7, built in T-002). Otherwise it answers `{kind: 'answered', answer, parts, sent}`: `sent` lists the part numbers Claude was given, `parts` the ones it cited (always among `sent`), and the card says "Sent N parts" (plan OQ-P2).
 
 ## System Prompt
 
@@ -94,8 +94,8 @@ Checked by `readAnswer` before it reaches the browser:
 
 ## Open Questions (forwarded to design + security review)
 
-- [x] OQ-3: no match → send nothing (user, 2026-12-05); R-009a, build gap.
-- [x] OQ-11: ignore stop words (orchestrator, moderate mode, 2026-12-05); R-009b, build gap.
+- [x] OQ-3: no match → send nothing (user, 2026-12-05); R-009a, built in T-002.
+- [x] OQ-11: ignore stop words (orchestrator, moderate mode, 2026-12-05); R-009b, built in T-002 (`server/pdf/stopWords.ts`).
 - [ ] Add explicit untrusted-content delimiters (SC-004).
 - [ ] Pin a model, or keep the user's Claude Code default.
 - [ ] Token / spend cap: none beyond one call per click; confirm that is enough.
