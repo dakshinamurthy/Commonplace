@@ -30,13 +30,15 @@ const recipeServer = (port: number) => ({
 // one at a time.
 export default defineConfig({
   testDir: 'e2e',
+  // The verify smoke flow runs against the user's own launched app, with its own config.
+  testIgnore: /smoke\//,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? 'github' : 'list',
   workers: 1,
   projects: [
     {
       name: 'dev',
-      testIgnore: [/headers\.spec\.ts/, /csp\.spec\.ts/],
+      testIgnore: [/headers\.spec\.ts/, /csp\.spec\.ts/, /smoke\//],
       use: { ...devices['Desktop Chrome'], baseURL: DEV_URL },
     },
     {

@@ -179,6 +179,6 @@ phases:
       - {id: T-011, approval: {by: agent, mode: moderate, evidence: ["2/2 criteria", "tsc+lint clean", "vitest 275 pass, re-run by orchestrator"]}}
       - {id: T-010, dod: "DoD-2 partly: prompt pipes run with no tools; offers come in T-003/T-011/T-013"}
       - {id: T-001, approval: {by: agent, mode: moderate, evidence: ["7/7 acceptance criteria ticked", "tsc + eslint clean", "vitest 266 + 26 port tests pass", "E2E-001 4/4 dev+preview"]}, dod: "DoD-1 met for content end to end (recipe/prompt set read and stored; their UI is T-003); DoD-2 not this task; DoD-3 partly (Retry is T-005)"}
-  verify: {status: pending}
+  verify: {status: completed, run: verify/20261206-run1, ci: green (47662697535 on 701fe82), launch: up, smoke: pass 5/5, definition_of_done: waived by the user}
   review: {status: pending}
   ship: {status: pending}
