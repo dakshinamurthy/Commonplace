@@ -6,14 +6,37 @@
 //   content, titled "About <first line>" with fixed tags. A text containing FAKE_CLAUDE_FAIL exits
 //   non-zero. FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
-//   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found.
+//   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found;
+// - a `prompt` pipe (server/recipes/prompts.ts argsFor), whose system line names a saved prompt.
 // Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
 import { appendFileSync } from 'node:fs'
 
 const args = process.argv.slice(2)
 
-if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
+// A prompt pipe's system line (prompt.md, Prompt 2) also says "Commonplace recipe", so it goes first.
+if (args.some((arg) => arg.includes('a prompt the user saved from a screenshot'))) answerPrompt()
+else if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
 else answerClassification()
+
+// The tools a session lists at init, from the flags like the real CLI: Read only for `--tools Read`,
+// Chrome only with `--chrome`. FAKE_CLAUDE_MODE=chrome-tools lists Chrome tools anyway, so a test can
+// prove the run stops a session offered tools it was not given (TC-SEC-AI-02).
+function toolsFromFlags() {
+  const chrome = ['navigate', 'get_page_text', 'read_page', 'find', 'tabs_context_mcp', 'tabs_create_mcp'].map((tool) => `mcp__claude-in-chrome__${tool}`)
+  const read = args[args.indexOf('--tools') + 1] === 'Read' ? ['Read'] : []
+  const browser = args.includes('--chrome') || process.env.FAKE_CLAUDE_MODE === 'chrome-tools'
+  return [...read, ...(browser ? chrome : [])]
+}
+
+function stream(tools, result) {
+  process.stdout.write([{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result }].map((event) => JSON.stringify(event)).join('\n'))
+}
+
+// A `prompt` pipe (Prompt 2): answers with the step's number.
+function answerPrompt() {
+  const prompt = args[args.indexOf('-p') + 1] ?? ''
+  stream(toolsFromFlags(), `Answered prompt ${prompt.match(/Now answer step (\d+)/)?.[1]}.`)
+}
 
 function answerClassification() {
   let input = ''
@@ -49,10 +72,7 @@ function answerRecipe() {
   if (args.includes('--json-schema')) return process.stdout.write(JSON.stringify({ structured_output: pipelineFor(prompt, pipeline) }))
   // A step streams (stream-json): first the tools the session was given, then the result.
   const result = `Did ${step}.${/Resume is the file at \S+resume\.txt/.test(prompt) ? ' Used your resume.' : ''}`
-  const chrome = ['navigate', 'get_page_text', 'read_page', 'find', 'tabs_context_mcp', 'tabs_create_mcp'].map((tool) => `mcp__claude-in-chrome__${tool}`)
-  // Like the real CLI, Read is listed only when the step is given it (a recipe with documents).
-  const tools = [...(args[args.indexOf('--tools') + 1] === 'Read' ? ['Read'] : []), ...chrome]
-  process.stdout.write([{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result }].map((event) => JSON.stringify(event)).join('\n'))
+  stream(toolsFromFlags(), result)
 }
 
 // The steps the test typed pick the answer: GD-002's LinkedIn recipe, with the posting pipe marked

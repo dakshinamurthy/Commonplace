@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classifyKinds } from './classify'
-import { fieldMessage, parsePipeline, type Pipeline, pipelineProblem, type Step } from './pipeline'
+import { fieldMessage, parsePipeline, PIPELINE_SCHEMA, type Pipeline, pipelineProblem, STEP_KINDS, type Step } from './pipeline'
 
 const step = { verb: 'read job ads', does: 'Read 10–15 job ads', kind: 'automatic', repeats: true, passes: '15 job ads' }
 const good = { title: 'Naukri', summary: 'Every Monday…', schedule: 'Every Monday', inputs: [{ name: 'Target role', question: 'Which role?', kind: 'text' }, { name: 'Resume', question: 'Upload your resume', kind: 'file' }], steps: [step] }
@@ -200,5 +200,29 @@ describe('fieldMessage', () => {
     ['steps.9.verb', "This isn't valid"],
   ])('%s → %s', (field, message) => {
     expect(fieldMessage(pipeline, field)).toBe(message)
+  })
+})
+
+// TC-025 (R-005, D-6, D-27): `prompt` is a fourth kind the user's prompt sets make; Claude Code's
+// generator never offers it, the keyword classifier leaves it alone, and only it may run 2000 characters.
+describe('TC-025 the prompt kind', () => {
+  const promptPipe = (does: string): Step => ({ verb: 'ask', does, kind: 'prompt', repeats: false, passes: '' })
+  const withPrompt = (does: string) => ({ title: 'P', summary: '', schedule: '', inputs: [], steps: [promptPipe(does)] })
+
+  it('is a step kind, but not one the generator schema offers', () => {
+    expect(STEP_KINDS).toContain('prompt')
+    expect(PIPELINE_SCHEMA.properties.steps.items.properties.kind.enum).toEqual(['automatic', 'asks', 'you'])
+  })
+
+  it.each(['Post it on LinkedIn.', 'Submit, pay, delete and send everything.'])('classifyKinds leaves a prompt pipe alone: %s', (does) => {
+    expect(classifyKinds(withPrompt(does)).steps[0]).toEqual(promptPipe(does))
+  })
+
+  it('allows a 2000-character does only on a prompt pipe', () => {
+    expect(pipelineProblem(withPrompt('x'.repeat(2000)))).toBeUndefined()
+    expect(pipelineProblem(withPrompt('x'.repeat(2001)))).toBe('steps.0.does')
+    const automatic = { ...withPrompt('x'.repeat(301)), steps: [{ ...promptPipe('x'.repeat(301)), kind: 'automatic' }] }
+    expect(pipelineProblem(automatic)).toBe('steps.0.does')
+    expect(pipelineProblem({ ...automatic, steps: [{ ...automatic.steps[0], verb: 'x'.repeat(301), kind: 'prompt' }] })).toBe('steps.0.verb')
   })
 })

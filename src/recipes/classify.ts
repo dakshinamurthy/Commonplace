@@ -103,14 +103,15 @@ function describesThing(word: string, before: string, after: string): boolean {
 }
 
 // Raises every automatic pipe with a changing word to `asks`, recording the word in `raisedBy` so
-// Allow once can say why (D-25). Never lowers a kind; leaves `you` pipes alone. `raisedBy` is always
+// Allow once can say why (D-25). Never lowers a kind; leaves `you` and `prompt` pipes alone (a prompt
+// pipe has no tools to change anything with, D-6). `raisedBy` is always
 // recomputed from the text, so a value sent by Claude Code or the browser is never shown.
 export function classifyKinds(pipeline: Pipeline): Pipeline {
   return { ...pipeline, steps: pipeline.steps.map(classifyStep) }
 }
 
 function classifyStep({ raisedBy, ...step }: Step): Step {
-  if (step.kind === 'you') return step
+  if (step.kind === 'you' || step.kind === 'prompt') return step
   const word = changingWord(step)
   if (step.kind === 'automatic') return word ? { ...step, kind: 'asks', raisedBy: word } : step
   return raisedBy && word ? { ...step, raisedBy: word } : step

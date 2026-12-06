@@ -57,7 +57,7 @@ graph LR
 | T-007 | Folder watch Sync names each file's outcome | T-006 | S | pending |
 | T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | pending |
 | T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | pending |
-| T-010 | A `prompt` pipe can never get tools | None | M | pending |
+| T-010 | A `prompt` pipe can never get tools | None | M | done |
 | T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | pending |
 | T-012 | Make a recipe from a recipe draft | T-003 | M | pending |
 | T-013 | Make a recipe from a prompt set | T-011, T-012 | M | pending |
@@ -239,7 +239,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Blocked by** none |
+| **Status** | done · **Size** M · **Blocked by** none |
 | **Requirements** | R-005 · **DoD-2** |
 | **Test cases** | TC-025, TC-026, TC-SEC-14, TC-SEC-AI-01, TC-SEC-AI-02, TC-SEC-AI-12 |
 | **Golden** | GD-021, GD-022, GD-025 |
@@ -247,12 +247,16 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** a fourth pipe kind, `prompt` ("Asks Claude"), that runs one prompt with no tools and no browser, by construction (D-6, D-29, F-1 High).
 
 **Acceptance criteria:**
-- [ ] `prompt` in `STEP_KINDS`; `GENERATED_KINDS` feeds `PIPELINE_SCHEMA` without it; `classifyStep` leaves it alone; `does` ≤ 2000 only for `prompt` (TC-025)
-- [ ] `argsFor(pipeline, i, ctx)` → `{ args, allowed }` is the only dispatcher; `promptStepArgs`: Prompt 2 (with the security system line), stream-json, `LOCKED_DOWN`, `--tools ""`, `--no-chrome`, no `--allowedTools`, no Read even with documents; `browserTools`, `toolsFor`, `stepArgs` throw on `prompt` and unknown kinds; grep test pins `--chrome` to `stepArgs` (TC-SEC-AI-01)
-- [ ] `runPipe` calls only `argsFor` and passes `allowed` to `watchStepTools`; Chrome tools at init stop a prompt pipe (TC-SEC-AI-02)
-- [ ] Editor: Prompt chip and label; Prompt → Automatic with a long `does` refused (TC-026, TC-SEC-14)
-- [ ] Stand-in: Prompt 2 branch; tools listed from flags; `chrome-tools` mode
-- [ ] One real run: `init.tools` is `[]`; stdin/`-p` order recorded in task notes (F-16); GD-021, GD-022, GD-025 run the same way, results in `.sdlc/image-sorting/evals/runs/` (TC-SEC-AI-12; ~4 real runs, see open item OI-3)
+- [x] `prompt` in `STEP_KINDS`; `GENERATED_KINDS` feeds `PIPELINE_SCHEMA` without it; `classifyStep` leaves it alone; `does` ≤ 2000 only for `prompt` (TC-025)
+- [x] `argsFor(pipeline, i, ctx)` → `{ args, allowed }` is the only dispatcher; `promptStepArgs`: Prompt 2 (with the security system line), stream-json, `LOCKED_DOWN`, `--tools ""`, `--no-chrome`, no `--allowedTools`, no Read even with documents; `browserTools`, `toolsFor`, `stepArgs` throw on `prompt` and unknown kinds; grep test pins `--chrome` to `stepArgs` (TC-SEC-AI-01)
+- [x] `runPipe` calls only `argsFor` and passes `allowed` to `watchStepTools`; Chrome tools at init stop a prompt pipe (TC-SEC-AI-02)
+- [x] Editor: Prompt chip and label; Prompt → Automatic with a long `does` refused (TC-026, TC-SEC-14)
+- [x] Stand-in: Prompt 2 branch; tools listed from flags; `chrome-tools` mode
+- [x] One real run: `init.tools` is `[]`; stdin/`-p` order recorded in task notes (F-16); GD-021, GD-022, GD-025 run the same way, results in `.sdlc/image-sorting/evals/runs/` (TC-SEC-AI-12; ~4 real runs, see open item OI-3)
+
+**Build notes (2026-12-06, headless):** criteria 1–5 built test-first. Criterion 6 (one real run, TC-SEC-AI-12, F-16 stdin/`-p` order, GD-021/022/025) is not run: the build sandbox allows no real `claude` calls (OI-3); it needs the user's yes and a run outside the sandbox. **2026-12-06:** run with the user's yes (3 real calls, Claude Code 2.1.331): GD-021, GD-022, GD-025 each had `init.tools` `[]`, no tool call, `--no-chrome` and no `--chrome`. F-16: a prompt pipe sends no stdin (spawned with stdin `ignore`); wrapper and instructions are both in `-p`. Answers await the user's labels. Results: `evals/runs/20261206T032735Z-t010-real.md`. TC-SEC-14 passed on first run (the 300 limit already held for every kind); it now pins F-15.
+
+**Files changed:** `src/recipes/pipeline.ts`, `src/recipes/classify.ts`, `src/recipes/pipeline.test.ts`, `server/recipes/prompts.ts`, `server/recipes/runs.ts`, `server/recipes/promptPipe.test.ts` (new), `server/recipes/routes.test.ts`, `src/ui/recipes/PipelineView.tsx`, `src/ui/recipes/PipelineEditor.tsx`, `src/ui/recipes/PipelineEditor.test.tsx`, `src/ui/Icon.tsx`, `e2e/fixtures/fake-claude.mjs`
 
 **Likely files:** `src/recipes/{pipeline,classify}.ts`; `server/recipes/{prompts,runs}.ts` and tests; `src/ui/recipes/{PipelineView,PipelineEditor}.tsx`; `e2e/fixtures/fake-claude.mjs`
 

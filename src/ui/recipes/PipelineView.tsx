@@ -1,7 +1,7 @@
 import type { Pipeline, Step } from '../../recipes/pipeline'
 import { Icon } from '../Icon'
 
-export const KIND_LABEL = { automatic: '', asks: 'Asks you first', you: 'You do this' } as const
+export const KIND_LABEL = { automatic: '', asks: 'Asks you first', you: 'You do this', prompt: 'Asks Claude' } as const
 
 // Prototype v5: pipes joined end to end. Each joint says what flows into the next pipe; a hand marks
 // a step that waits for a yes, a person a step only the user can do, arrows a step that repeats.
@@ -46,6 +46,7 @@ export function PipeContent({ step }: { step: Step }) {
       <strong className="pipe-verb">
         {step.kind === 'asks' && <Icon name="hand" />}
         {step.kind === 'you' && <Icon name="user" />}
+        {step.kind === 'prompt' && <Icon name="messageSquare" />}
         {step.repeats && <Icon name="repeat" />}
         {step.verb}
       </strong>

@@ -3,8 +3,11 @@
 // input and accept only this exact shape.
 
 // automatic: runs on its own. asks: a valve, the run waits for the user's yes. you: a gap the user
-// fills; the run only checks and tells them (it never handles codes or passwords).
-export const STEP_KINDS = ['automatic', 'asks', 'you'] as const
+// fills; the run only checks and tells them (it never handles codes or passwords). prompt: one of the
+// user's own saved prompts, answered by Claude with no tools at all (technical-design.md D-6, D-29).
+// Only the server builds prompt pipes from a prompt set, so Claude Code's generator never offers it.
+export const STEP_KINDS = ['automatic', 'asks', 'you', 'prompt'] as const
+const GENERATED_KINDS = ['automatic', 'asks', 'you'] as const
 export type StepKind = (typeof STEP_KINDS)[number]
 
 export interface Step {
@@ -38,6 +41,9 @@ export interface Pipeline {
 export const MAX_STEPS = 12
 const MAX_INPUTS = 8
 const MAX_TEXT = 300
+// A saved prompt may be longer than any other field (D-21); it stays a prompt pipe's `does` only, so
+// a pipe turned to another kind must fit MAX_TEXT again and is classified (security F-15).
+const MAX_PROMPT = 2000
 
 // The JSON Schema handed to `claude -p --json-schema`, so Claude Code answers in this shape.
 export const PIPELINE_SCHEMA = {
@@ -53,7 +59,7 @@ export const PIPELINE_SCHEMA = {
       items: {
         type: 'object',
         required: ['verb', 'does', 'kind', 'repeats', 'passes'],
-        properties: { verb: { type: 'string' }, does: { type: 'string' }, kind: { enum: [...STEP_KINDS] }, repeats: { type: 'boolean' }, passes: { type: 'string' } },
+        properties: { verb: { type: 'string' }, does: { type: 'string' }, kind: { enum: [...GENERATED_KINDS] }, repeats: { type: 'boolean' }, passes: { type: 'string' } },
       },
     },
   },
@@ -107,7 +113,7 @@ function inputProblem(value: unknown): string | undefined {
 
 function stepProblem(value: unknown): string | undefined {
   if (!isRecord(value)) return 'verb'
-  const text = (['verb', 'does', 'passes'] as const).find((field) => !isText(value[field]))
+  const text = (['verb', 'does', 'passes'] as const).find((field) => !isText(value[field], field === 'does' && value.kind === 'prompt' ? MAX_PROMPT : MAX_TEXT))
   if (text) return text
   // A pipe with no label or no sentence can't be read or run (R-006: an emptied field is rejected).
   const blank = (['verb', 'does'] as const).find((field) => !(value[field] as string).trim())
@@ -131,6 +137,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isText(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= MAX_TEXT
+function isText(value: unknown, max = MAX_TEXT): value is string {
+  return typeof value === 'string' && value.length <= max
 }

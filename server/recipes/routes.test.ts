@@ -254,6 +254,17 @@ describe('PUT /saved/:id', () => {
     expect((await helper.store.getRecipe(id))?.pipeline.title).toBe('Weekly LinkedIn post')
   })
 
+  // TC-SEC-14 (F-15): only a prompt pipe may hold a long prompt; turned Automatic it must fit 300
+  // characters, and then the keyword classifier runs on it.
+  it('TC-SEC-14: a prompt pipe turned Automatic with a long does is refused; short, it is classified', async () => {
+    const { helper, id } = await saved()
+    const long = step({ kind: 'automatic', does: 'x'.repeat(2000) })
+    expect(await route(request('PUT', { pipeline: { ...savedJobs, steps: [long] } }), `/saved/${id}`, helper)).toEqual([400, { error: 'pipeline', field: 'steps.0.does' }])
+    const short = step({ kind: 'automatic', verb: 'share', does: 'Share it with the team.' })
+    const [status, body] = await route(request('PUT', { pipeline: { ...savedJobs, steps: [short] } }), `/saved/${id}`, helper)
+    expect([status, (body as { pipeline: Pipeline }).pipeline.steps[0]?.kind]).toEqual([200, 'asks'])
+  })
+
   it('answers 404 for a recipe that is gone or an id that is not one', async () => {
     const { helper } = await saved()
     expect((await route(request('PUT', { pipeline: savedJobs }), '/saved/0f8fad5b-d9cb-469f-a165-70867728950e', helper))[0]).toBe(404)

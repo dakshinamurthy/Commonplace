@@ -8,6 +8,7 @@ const KIND_CHIPS: [StepKind, string][] = [
   ['automatic', 'Automatic'],
   ['asks', 'Asks you first'],
   ['you', 'You do this'],
+  ['prompt', 'Prompt'],
 ]
 
 // A saved recipe's pipes, each a button that opens an editor where it sits; + after each pipe inserts

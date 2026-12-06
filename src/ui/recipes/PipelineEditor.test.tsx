@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Pipeline, Step } from '../../recipes/pipeline'
 import type { Recipe } from '../../recipes/recipe'
 import { PipeButton, PipeForm, type PipeFormProps, PipelineEditor, UndoBar } from './PipelineEditor'
+import { PipelineView } from './PipelineView'
 
 const noop = () => undefined
 const listJobs: Step = { verb: 'list saved jobs', does: 'Open my saved jobs on Naukri and list them.', kind: 'automatic', repeats: false, passes: 'saved jobs' }
@@ -86,5 +87,21 @@ describe('insert, move, remove and Undo', () => {
     expect(renderToStaticMarkup(<UndoBar verb="list saved jobs" onUndo={noop} />)).toBe(
       '<p class="recipe-undo" role="status">Removed “list saved jobs”. <button type="button">Undo</button></p>',
     )
+  })
+})
+
+// TC-026 (R-005, D-6): a prompt pipe reads "Asks Claude" with its own icon, and the editor offers it.
+describe('the prompt kind', () => {
+  const ask: Step = { verb: 'summarise', does: 'Summarise this article.', kind: 'prompt', repeats: false, passes: '' }
+
+  it('PipelineView labels it Asks Claude with the message-square icon', () => {
+    const html = renderToStaticMarkup(<PipelineView pipeline={{ title: 'T', summary: '', schedule: '', inputs: [], steps: [ask] }} />)
+    expect(html).toContain('<span class="pipe-kind">Asks Claude</span>')
+    expect(html).toContain('d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"') // Lucide message-square
+  })
+
+  it('PipeButton names it, and PipeForm offers a Prompt chip', () => {
+    expect(renderToStaticMarkup(<PipeButton step={ask} index={0} count={1} onOpen={noop} onKeyDown={noop} />)).toContain('aria-label="Step 1 of 1: summarise. Asks Claude."')
+    expect(form({ draft: ask })).toContain('<button type="button" aria-pressed="true">Prompt</button>')
   })
 })

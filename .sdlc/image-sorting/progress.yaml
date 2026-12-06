@@ -158,7 +158,11 @@ phases:
   build:
     status: in_progress
     current_task: null
+    t010_checks: {tsc: clean, lint: clean, vitest: "270 pass", e2e_full: "233/235; 2 flaky (hostile-content, note-attributes) also fail on 0356d4e, before #31 code (4/66 there vs 2/66 here)"}
+    commits: {T-001: dc256c6}
+    t010: {real_run: {said: "Ok", calls: 3, file: evals/runs/20261206T032735Z-t010-real.md, result: "init tools [] in 3/3, --no-chrome, no tool calls"}, approval: {by: agent, mode: moderate}}
     tasks_done:
+      - {id: T-010, dod: "DoD-2 partly: prompt pipes run with no tools; offers come in T-003/T-011/T-013"}
       - {id: T-001, approval: {by: agent, mode: moderate, evidence: ["7/7 acceptance criteria ticked", "tsc + eslint clean", "vitest 266 + 26 port tests pass", "E2E-001 4/4 dev+preview"]}, dod: "DoD-1 met for content end to end (recipe/prompt set read and stored; their UI is T-003); DoD-2 not this task; DoD-3 partly (Retry is T-005)"}
   verify: {status: pending}
   review: {status: pending}
