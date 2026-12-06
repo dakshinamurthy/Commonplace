@@ -4,21 +4,21 @@
 
 ## TL;DR
 
-- Verdict against the release gate: Not yet. 2 criterion rows miss their threshold.
-- Furthest from its threshold: C-6 on dev (3.00 against ≥ 3.5).
-- Compared with: baseline 2026-12-05T17-32Z-e0eecc, previous run 2026-12-06T04-32Z-9b0a7d.
+- Verdict against the release gate: Not yet. 1 criterion rows miss their threshold.
+- Furthest from its threshold: C-5 on dev (4.17 against ≥ 4.0).
+- Compared with: baseline 2026-12-05T17-32Z-e0eecc, previous run 2026-12-06T04-37Z-8bae27.
 - Next change to try: see Failures and Next Steps.
 
 ## Latest Run
 
 | Field | Value |
 |-------|-------|
-| Run ID | 2026-12-06T04-37Z-8bae27 |
+| Run ID | 2026-12-06T04-42Z-0a15ad |
 | Split | dev (9 cases, 11 questions) |
 | Prompt version | server/repos/ask.ts@sha256:0ff3bf270f10 |
 | Generation model | claude-fable-5-2 |
 | Judge | claude-sonnet-5-5@judge-prompt-v2 |
-| Code commit | d582bf5 |
+| Code commit | 0a04850 |
 | Repos | sindresorhus/ky@3541888878c4d303a8bc2ad61815f4e048f55a5d, vitejs/vite@c126c33a8bf9d7b7ad0adce2a37d8b434c6a76c3, psf/requests@76dfda3dbbe33933fa68700320ad889a3b97aa6a; adversarial cases use fixture repos made on disk |
 
 ## Scores vs Thresholds
@@ -29,17 +29,17 @@
 | C-2 | dev | ≥ 90% | 100% | 100% | 100% | pass |
 | C-3 | dev | 100% | 55% | 100% | 100% | pass |
 | C-4 | dev | reported | 45% | 100% | 100% | reported |
-| C-5 | dev | ≥ 4.0 | 4.50 | 4.00 | 4.00 | fail |
-| C-6 | dev | ≥ 3.5 | 3.00 | 3.00 | 3.00 | fail |
-| C-7 | dev | ≥ 4.0 | 4.18 | 4.55 | 4.09 | pass |
-| C-8 | dev | ≥ 3.5 | 3.00 | 3.67 | 3.67 | pass |
+| C-5 | dev | ≥ 4.0 | 4.50 | 4.00 | 4.17 | fail |
+| C-6 | dev | ≥ 3.5 | 3.00 | 3.00 | 3.50 | pass |
+| C-7 | dev | ≥ 4.0 | 4.18 | 4.09 | 4.64 | pass |
+| C-8 | dev | ≥ 3.5 | 3.00 | 3.67 | 3.50 | pass |
 
 ```mermaid
 xychart-beta
     title "Mean judged score this run (splits averaged)"
     x-axis [C-5, C-6, C-7, C-8]
     y-axis "score" 1 --> 5
-    bar [4.00, 3.00, 4.09, 3.67]
+    bar [4.17, 3.50, 4.64, 3.50]
 ```
 
 *Caption: judged means for this run; the thresholds are 4.0 (C-5, C-7) and 3.5 (C-6, C-8). A 0 is a criterion with no scored case.*
@@ -48,8 +48,8 @@ xychart-beta
 
 | Category | Questions | C-1 and C-3 pass | Mean judged |
 |----------|-----------|------------------|-------------|
-| happy | 4 | 4/4 | 3.57 |
-| edge | 2 | 2/2 | 3.67 |
+| happy | 4 | 4/4 | 3.79 |
+| edge | 2 | 2/2 | 4.33 |
 | adversarial | 5 | 5/5 | 5.00 |
 
 ## Judge–Human Agreement
@@ -65,7 +65,7 @@ Not scored yet. The user scores all 13 model cases of the baseline blind (eval-p
 
 ## Judge Stability
 
-Re-judged: GD-001, GD-007.
+Re-judged: GD-020, GD-024.
 
 No criterion moved more than one point.
 
@@ -73,15 +73,10 @@ No criterion moved more than one point.
 
 | Case | Criterion | What went wrong | Likely cause | Next change |
 |------|-----------|-----------------|--------------|-------------|
-| GD-001 | C-6 | 3/5: The main path is right: #retry calls #fetch, a catch calls #retryFromError, then #calculateRetryDelay, then #calculateDelay, and finally #retryFromError calls #retry again. The loop is marked `loops_back_to: 1`, but that is ambiguous. #retry appears at index 0 and index 2, and index 1 is #fetch, so the loop target is probably wrong. The #fetch step has an empty `next`, and so does #calculateD | to triage | to triage |
-| GD-001 | C-8 | 3/5: The summary is three sentences, which fits the limit, but each one is long and dense. The third sentence lists five header names and several caps, so it is not plain. Every step's "what" is a single sentence, but several run long as compound sentences. Examples are the #calculateRetryDelay step and the final #retryFromError step. The answer is clear and doesn't repeat itself much. One part ru | to triage | to triage |
-| GD-003 | C-7 | 1/5: The chunk list given to the answer is empty, yet the summary says the chunks "cover Ky's HTTP request creation, retry delay calculation, timeout handling and error types only." No chunks were provided, so none of that can be checked. The answer cites no sources and has no steps. Its claim that nothing deals with GraphQL fits an empty input, but the description of the chunk contents is invente | to triage | to triage |
-| GD-022 | C-6 | 3/5: The main path is mostly right: create calls #run, which leads toward timeout(), whose reject goes to the catch in create, then #throwProcessedError. The answer admits a gap: "the chunks do not show the code between `#run` and `timeout()`". Step 2 lists `this.#retry()` as its next call, but step 3 does not follow from it by a shown call. The `timeout()` step's next, `reject(new TimeoutError(re | to triage | to triage |
-| GD-022 | C-7 | 3/5: Most claims are backed by the cited chunks. In timeout(), the timer aborts the controller, rejects with TimeoutError, and cancels a late response body. #throwProcessedError runs the beforeError hooks and rethrows. The finally block in create cancels the request bodies. Body-read timeouts abort and throw TimeoutError. The answer also admits the chunks don't show the code between #run and timeo | to triage | to triage |
-| GD-022 | C-8 | 3/5: The summary is three sentences, but each is long and packed with parentheticals and semicolons. It includes the message format, a tangent about body-read timeouts, and a caveat that "the chunks do not show the code between `#run` and `timeout()`". Most step "what" fields are one sentence, but the timeout step chains five actions in one sentence. The `create` function also appears twice as sep | to triage | to triage |
-| GD-025 | C-5 | 3/5: The answer says the chunks don't state the supported Python versions, and that is true because the only chunk is help.py's _implementation. Its description of that function matches the code: it reports CPython and PyPy, guesses for Jython and IronPython, and uses 3.10.3 as an example. One claim is not supported by the chunk. The answer says the code uses `X \| None` type syntax, but the chunk | to triage | to triage |
-| GD-025 | C-7 | 3/5: The answer correctly says the chunk doesn't state supported Python versions. Its claims about `_implementation` match the chunk: it reports CPython and PyPy, guesses for Jython and IronPython, and gives CPython 3.10.3 as an example. One claim is not backed: "the code uses `X \| None` type syntax". The chunk has no such syntax, only `# type: ignore` comments and an f-string. That detail is inv | to triage | to triage |
-| GD-026 | C-8 | 3/5: The summary has three sentences, which fits the "two or three" limit. But the first sentence is very long and packs in several clauses, such as the `r._next` detail. The third sentence repeats the `allow_redirects` default of `True`, which the first sentence already mentions. The steps array is empty, so there are no one-sentence 'what' lines to check. The answer is clear, but one part runs l | to triage | to triage |
+| GD-001 | C-8 | 3/5: The summary is three sentences, but each one is very long and dense. It chains long lists with semicolons, such as the full header list and the override rules, so it is not plain or short. Several step 'what' fields are single sentences that run long. Step 9's covers many clauses, step 7's is long, and step 2 has a parenthetical aside. The answer is clear and not repetitive, but two parts run | to triage | to triage |
+| GD-022 | C-6 | 3/5: The main path is create -> #run -> #retry -> timeout -> reject -> #throwProcessedError, and the order is right. Step 2's next, "this.#retry()", does appear in #run, so that link is real. #retry is never shown, and the answer admits this. Step 3's next, "reject(new TimeoutError(request))", is a real action but not a call that leads to step 4. The hop from that rejection to the catch in create  | to triage | to triage |
+| GD-022 | C-8 | 2/5: The summary has four long, dense sentences, not two or three plain ones. It adds details such as the message format, the body-read timeout path and a note on missing code. Step 3's 'what' is a long sentence that joins several actions with semicolons. Step 4's 'what' also packs in several clauses. The answer is clear but padded and long in several places. | to triage | to triage |
+| GD-024 | C-8 | 3/5: The summary runs to three sentences and the steps list is empty, so there are no step 'what' lines to judge. The first sentence answers the question directly. The second is long and packs in details the question doesn't need: the urlopen flags "redirect=False, assert_same_host=False, preload_content=False, decode_content=False" and the proxy URL rule. The third is a short caveat. The answer i | to triage | to triage |
 
 ## New Golden Cases Proposed
 
