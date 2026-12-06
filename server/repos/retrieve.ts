@@ -46,7 +46,61 @@ ORDER BY length(symbol), id LIMIT ?`
 export async function retrieve(db: IndexDb, repoId: string, question: string): Promise<Chunk[]> {
   const pool = await candidates(db, repoId, question)
   const top = rerank(pool, question).slice(0, TOP_CHUNKS).map(withoutScore)
-  return withinBudget(await followCalls(db, repoId, top))
+  const traced = await followCalls(db, repoId, top)
+  const packaging = await packagingChunks(db, repoId, question, traced)
+  const constants = await namedConstants(db, repoId, [...traced, ...packaging], questionStems(question))
+  // Packaging and constants are small and answer "which versions" and "what default" (C-5 gap,
+  // run 2026-12-06T08-47Z-e23a05: GD-025, GD-001), so they go before the hop's tail, which the
+  // 24-chunk budget cuts first.
+  return withinBudget([...top, ...packaging, ...constants, ...traced.slice(top.length)])
+}
+
+// Packaging and config files state supported versions, install steps and dependencies; no code
+// calls them, so neither BM25 on the question's words nor the call hop reaches them (GD-025).
+const PACKAGING_QUESTION = /\b(versions?|install\w*|dependenc\w*|requirements?|compatib\w*)\b/i
+const PACKAGING = `
+SELECT ${COLUMNS} FROM chunk
+WHERE repo_id = ? AND regexp_matches(file, '(^|/)(pyproject\\.toml|setup\\.cfg|setup\\.py|package\\.json)$')
+ORDER BY length(file) - length(replace(file, '/', '')), id LIMIT ?`
+const PACKAGING_CHUNKS = 3
+
+async function packagingChunks(db: IndexDb, repoId: string, question: string, chosen: Chunk[]): Promise<Chunk[]> {
+  if (!PACKAGING_QUESTION.test(question)) return []
+  const ids = new Set(chosen.map((chunk) => chunk.id))
+  const found = (await db.read(PACKAGING, [repoId, PACKAGING_CHUNKS])) as unknown as Chunk[]
+  return found.filter((chunk) => !ids.has(chunk.id))
+}
+
+// Constants and defaults (`const defaultRetryOptions = {…}`, `REDIRECT_STATI = (…)`) sit in lines
+// chunks between definitions, and are read rather than called, so the hop never adds them (GD-001).
+// Only the chosen chunks' own files are searched (a name like `defaults` is defined in many), and
+// only constants named for a question word, so they don't push the hop's definitions out of the
+// 24-chunk budget (probe of GD-001: ky's unrelated constants did).
+const FILE_LINES = `SELECT ${COLUMNS} FROM chunk WHERE repo_id = ? AND kind = 'lines' AND list_contains(?::VARCHAR[], file) ORDER BY id`
+const DECLARED = /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)|^([A-Z][A-Z0-9_]{2,})\s*[:=]/gm
+const MAX_CONSTANT_CHUNKS = 2
+
+async function namedConstants(db: IndexDb, repoId: string, chosen: Chunk[], stems: string[]): Promise<Chunk[]> {
+  const code = chosen.filter((chunk) => chunk.kind !== 'lines' && chunk.kind !== 'section')
+  const files = [...new Set(code.map((chunk) => chunk.file))].filter((file) => !TEST_FILE.test(file))
+  if (files.length === 0) return []
+  const ids = new Set(chosen.map((chunk) => chunk.id))
+  const candidates = (await db.read(FILE_LINES, [repoId, listValue(files)])) as unknown as Chunk[]
+  const named = (chunk: Chunk) => {
+    const users = code.filter((user) => user.file === chunk.file).map((user) => user.text)
+    const asked = declaredNames(chunk.text).filter((name) => stems.some((stem) => name.toLowerCase().includes(stem)))
+    return asked.some((name) => users.some((text) => mentions(text, name)))
+  }
+  return candidates.filter((chunk) => !ids.has(chunk.id) && named(chunk)).slice(0, MAX_CONSTANT_CHUNKS)
+}
+
+function declaredNames(text: string): string[] {
+  return [...text.matchAll(DECLARED)].map((match) => match[1] ?? match[2] ?? '').filter(Boolean)
+}
+
+function mentions(text: string, name: string): boolean {
+  const escaped = name.replace(/[$]/g, '\\$')
+  return new RegExp(`(^|[^\\w$])${escaped}($|[^\\w$])`).test(text)
 }
 
 // A trace runs through several functions (create → #run → #fetch → timeout, GD-022), so the hop is

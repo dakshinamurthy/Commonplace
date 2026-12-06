@@ -118,3 +118,53 @@ describe('retrieve by symbol', () => {
     expect(found[0]?.symbol).toBe('#retryFromError')
   })
 })
+
+describe('retrieve with what chosen chunks lean on', () => {
+  // C-5 gap (GD-001, run 2026-12-06T08-47Z-e23a05): normalizeRetryOptions was given but the
+  // `defaultRetryOptions` object it spreads, a lines chunk above it, was not.
+  it('adds a constant defined in a chosen chunk’s file and named in its text', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [
+      lines('src/normalize.ts', 'const defaultRetryOptions = { limit: 2 }\nconst unused = 1'),
+      fn('src/normalize.ts', 'normalizeRetryOptions', 'const normalizeRetryOptions = () => ({ ...defaultRetryOptions })'),
+      lines('src/other.ts', 'const defaultRetryOptions = { limit: 9 }'),
+    ])
+    const found = await retrieve(db, 'a/one', 'How are retry options normalized?')
+    expect(found.map((c) => c.text)).toEqual(['const normalizeRetryOptions = () => ({ ...defaultRetryOptions })', 'const defaultRetryOptions = { limit: 2 }\nconst unused = 1'])
+  })
+
+  it('adds an upper-case Python constant the chosen chunk names', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [
+      { ...lines('src/models.py', 'REDIRECT_STATI = (301, 302)'), language: 'python' },
+      { ...fn('src/models.py', 'is_redirect', 'def is_redirect(self): follow when self.status in REDIRECT_STATI'), language: 'python' },
+    ])
+    const found = await retrieve(db, 'a/one', 'When is a redirect followed?')
+    expect(found.map((c) => c.text)).toContain('REDIRECT_STATI = (301, 302)')
+  })
+
+  it('leaves out a constant not named for a question word, to keep the budget for definitions', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [lines('src/ky.ts', 'const startTime = 0'), fn('src/ky.ts', 'retryLater', 'function retryLater() { retry; wait(startTime) }')])
+    const found = await retrieve(db, 'a/one', 'How does it retry?')
+    expect(found.map((c) => c.symbol)).toEqual(['retryLater'])
+  })
+
+  // C-5 gap (GD-025): "Which Python versions…" got help.py and sessions.py, never pyproject.toml.
+  it('adds packaging files when the question is about versions, install or dependencies', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [
+      fn('src/help.py', 'python_version', 'def python_version(): platform python version'),
+      lines('pyproject.toml', 'classifiers = ["3.10"]'),
+    ])
+    const found = await retrieve(db, 'a/one', 'Which Python versions does it support?')
+    expect(found.map((c) => c.file)).toContain('pyproject.toml')
+  })
+
+  it('leaves packaging files out of other questions', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [fn('src/help.py', 'python_version', 'def python_version(): platform'), lines('pyproject.toml', 'classifiers = ["3.10"]')])
+    const found = await retrieve(db, 'a/one', 'How is the platform reported?')
+    expect(found.map((c) => c.file)).not.toContain('pyproject.toml')
+  })
+})
