@@ -30,13 +30,15 @@ const recipeServer = (port: number) => ({
 // one at a time.
 export default defineConfig({
   testDir: 'e2e',
+  // The verify smoke flow runs against the user's own launched app, with its own config.
+  testIgnore: /smoke\//,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? 'github' : 'list',
   workers: 1,
   projects: [
     {
       name: 'dev',
-      testIgnore: [/headers\.spec\.ts/, /csp\.spec\.ts/],
+      testIgnore: [/headers\.spec\.ts/, /csp\.spec\.ts/, /smoke\//],
       use: { ...devices['Desktop Chrome'], baseURL: DEV_URL },
     },
     {
@@ -48,7 +50,8 @@ export default defineConfig({
     {
       command: 'npm run store',
       url: STORE_URL,
-      env: { COMMONPLACE_CLAUDE: 'e2e/fixtures/fake-claude.mjs', COMMONPLACE_DB: 'data/e2e.duckdb', COMMONPLACE_STORE_PORT: '5181' },
+      // Docling is a stand-in too (pdf-ingest spike), so CI needs no Python.
+      env: { COMMONPLACE_CLAUDE: 'e2e/fixtures/fake-claude.mjs', COMMONPLACE_PYTHON: 'e2e/fixtures/fake-docling.mjs', COMMONPLACE_DB: 'data/e2e.duckdb', COMMONPLACE_STORE_PORT: '5181' },
       reuseExistingServer: !process.env.CI,
     },
     {

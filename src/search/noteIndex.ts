@@ -1,5 +1,5 @@
 import MiniSearch from 'minisearch'
-import { listNotes, type Note } from '../notes'
+import { listNotes, listPdfTexts, type Note } from '../notes'
 
 export type SearchHit = { note: Note; terms: string[] }
 
@@ -49,6 +49,17 @@ export async function buildSearchIndex(): Promise<SearchIndex> {
     return [...notes.values()].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
   }
 
-  for (const note of await listNotes()) upsert(note)
+  await addStoredNotes(upsert)
   return { search, all, upsert, remove }
+}
+
+// The list cuts PDF text short (design D-3), so the full text is read once more and replaces it:
+// search must find words anywhere in a PDF (D-4). Either read failing fails the whole build.
+async function addStoredNotes(upsert: (note: Note) => void): Promise<void> {
+  const notes = await listNotes()
+  const fullTexts = new Map((await listPdfTexts()).map(({ id, text }) => [id, text]))
+  for (const note of notes) {
+    const text = fullTexts.get(note.id)
+    upsert(text === undefined ? note : { ...note, text, textTrimmed: false })
+  }
 }

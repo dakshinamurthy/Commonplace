@@ -51,11 +51,18 @@ function NoteRow({ item, selectedId }: { item: Extract<YouItem, { kind: 'note' }
       </a>
       <span className="hint you-meta">
         {whenOf(note.capturedAt)} · {sourceLabel(note)}
+        {note.pdfStatus && note.pdfStatus !== 'done' && <span className="draft-tag"> · {PDF_STATUS[note.pdfStatus]}</span>}
       </span>
-      {note.text && <span className="hint you-snippet">{note.text}</span>}
+      {note.text && <span className="hint you-snippet">{note.text.slice(0, SNIPPET_LENGTH)}</span>}
     </div>
   )
 }
+
+// The index holds a PDF's full text (design D-4); a row shows no more than the list copy would (OQ-P4).
+const SNIPPET_LENGTH = 300
+
+// A PDF note is listed at once while it converts (pdf-ingest spike, prototype v1).
+const PDF_STATUS = { converting: 'Converting…', notext: 'This PDF has no text', failed: 'Could not convert' } as const
 
 type DraftRowProps = { item: Extract<YouItem, { kind: 'draft' }>; openId: string | undefined; onOpen: (id: string) => void }
 

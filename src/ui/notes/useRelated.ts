@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { addLink, backlinksOf, linksFrom, listNotes, type Note, removeLink } from '../../notes'
+import { addLink, backlinksOf, linksFrom, type Note, removeLink } from '../../notes'
 import { relatedFor, type Suggestion } from '../../related'
 import { logFailure } from '../logFailure'
+import { loadSearchIndex } from './noteSearch'
 
 type Loaded = { suggestions: Suggestion[]; links: Note[]; backlinks: Note[] }
 
@@ -61,8 +62,11 @@ function useReadAll(note: Note, version: number) {
   return [state, setState] as const
 }
 
-async function readAll(note: Note): Promise<Loaded> {
-  const [notes, links, backlinks] = await Promise.all([listNotes(), linksFrom(note.id), backlinksOf(note.id)])
+// Suggestions come from the search index's notes, not `listNotes()`: the list cuts PDF text short
+// and the index holds it whole (design D-4), so Related still sees words anywhere in a PDF.
+export async function readAll(note: Note): Promise<Loaded> {
+  const [index, links, backlinks] = await Promise.all([loadSearchIndex(), linksFrom(note.id), backlinksOf(note.id)])
+  const notes = index.all()
   const linkedIds = new Set([...links, ...backlinks].map((other) => other.id))
   return { suggestions: relatedFor(note, notes, linkedIds), links, backlinks }
 }

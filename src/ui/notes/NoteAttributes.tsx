@@ -24,7 +24,8 @@ export function NoteAttributes({ note, onSaved, links }: { note: Note; onSaved: 
   return (
     <dl className="attrs">
       <Attribute field="title" note={note} onSaved={onSaved} />
-      <Attribute field="text" note={note} onSaved={onSaved} />
+      {/* A PDF's text is its parts, shown and kept by PdfDocumentView, not edited here. */}
+      {note.source !== 'pdf' && <Attribute field="text" note={note} onSaved={onSaved} />}
       <Attribute field="tags" note={note} onSaved={onSaved} />
       {categoryOf(note.tags) && (
         <>

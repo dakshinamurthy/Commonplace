@@ -1126,3 +1126,76 @@ button.link {
   justify-content: flex-end;
   gap: var(--ui-space-1);
 }
+
+/* PDF notes (pdf-ingest spike, prototype v1): each part with its heading path; a table stays a table. */
+.pdf-parts {
+  list-style: none;
+  margin: var(--ui-space-4) 0;
+  padding: 0;
+}
+
+.pdf-part {
+  border-left: 3px solid var(--ui-card-border);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  margin-bottom: var(--ui-space-3);
+}
+
+.pdf-part.cited {
+  border-left-color: var(--ui-blue);
+  background: var(--ui-blue-tint);
+}
+
+.pdf-path {
+  font-family: var(--ui-mono);
+  font-size: var(--ui-type-small);
+  color: var(--ui-muted);
+  margin: 0 0 var(--ui-space-1);
+}
+
+.pdf-text {
+  white-space: pre-wrap;
+  margin: 0 0 var(--ui-space-2);
+}
+
+.pdf-table {
+  border-collapse: collapse;
+  margin: var(--ui-space-2) 0;
+  font-size: var(--ui-type-small);
+  display: block;
+  overflow-x: auto;
+}
+
+.pdf-table th,
+.pdf-table td {
+  border: 1px solid var(--ui-card-border);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  text-align: left;
+}
+
+.pdf-table th {
+  background: var(--ui-hover);
+}
+
+.pdf-ask form {
+  display: flex;
+  gap: var(--ui-space-2);
+  align-items: flex-start;
+}
+
+.pdf-ask textarea {
+  flex: 1;
+  font: inherit;
+  border: 1px solid var(--ui-card-border);
+  border-radius: var(--ui-radius);
+  padding: var(--ui-space-2);
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ui-blue);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

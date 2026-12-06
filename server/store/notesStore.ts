@@ -1,4 +1,5 @@
 import { type Row, type Store, type Tx } from './database.ts'
+import { RequestError } from './requestError.ts'
 import { isoOf } from './schema.ts'
 
 // The shapes the app sends and receives; they match src/notes/types.ts.
@@ -8,12 +9,15 @@ export type Note = {
   text: string
   tags: string[]
   urls: string[]
-  source: 'screenshot' | 'link' | 'markdown'
+  source: 'screenshot' | 'link' | 'markdown' | 'pdf'
   attachmentId?: string
   capturedAt: string
   updatedAt: string
   read: boolean
+  pdfStatus?: PdfStatus // PDF notes only: where their conversion is
+  textTrimmed?: boolean // set on a list copy whose text was cut (design D-3)
 }
+export type PdfStatus = 'converting' | 'done' | 'notext' | 'failed'
 export type NoteEdits = Pick<Note, 'title' | 'text' | 'tags' | 'urls'>
 export type Missing = { ok: false; reason: 'missing'; message: string }
 
@@ -24,7 +28,8 @@ const SELECT_NOTES = `
 SELECT n.id, n.title, n.body, n.source, n.attachment_id, n.read,
   ${isoOf('n.captured_at')} AS captured_at, ${isoOf('n.updated_at')} AS updated_at,
   coalesce((SELECT list(href ORDER BY position) FROM note_url WHERE note_id = n.id), []) AS urls,
-  coalesce((SELECT list(tag ORDER BY position) FROM note_tag WHERE note_id = n.id), []) AS tags
+  coalesce((SELECT list(tag ORDER BY position) FROM note_tag WHERE note_id = n.id), []) AS tags,
+  (SELECT status FROM pdf_document WHERE note_id = n.id) AS pdf_status
 FROM note n`
 
 // Lists travel as JSON text in $1: an empty list has no element type DuckDB can bind. Each item
@@ -43,6 +48,7 @@ function noteOf(row: Row): Note {
     capturedAt: String(row.captured_at),
     updatedAt: String(row.updated_at),
     read: row.read === true,
+    ...(row.pdf_status !== null && { pdfStatus: row.pdf_status as PdfStatus }),
   }
 }
 
@@ -55,8 +61,25 @@ export function readNoteById(store: Store, id: string): Promise<Note | undefined
   return store.transaction((tx) => readNote(tx, id))
 }
 
+// Design D-3: a long PDF made every list heavy, and Related re-lists on each note open. The list
+// carries a PDF's first characters only; search reads the full text from `pdfTexts` (D-4).
+export const LIST_TEXT_LENGTH = 300
+
+function listCopyOf(note: Note): Note {
+  if (note.source !== 'pdf' || note.text.length <= LIST_TEXT_LENGTH) return note
+  return { ...note, text: note.text.slice(0, LIST_TEXT_LENGTH), textTrimmed: true }
+}
+
 export function listNotes(store: Store): Promise<Note[]> {
-  return store.transaction(async (tx) => (await tx.rows(`${SELECT_NOTES} ORDER BY n.captured_at DESC`)).map(noteOf))
+  return store.transaction(async (tx) => (await tx.rows(`${SELECT_NOTES} ORDER BY n.captured_at DESC`)).map((row) => listCopyOf(noteOf(row))))
+}
+
+// The full text of every converted PDF note, for the search index (design D-4).
+export function pdfTexts(store: Store): Promise<Array<{ id: string; text: string }>> {
+  return store.transaction(async (tx) => {
+    const rows = await tx.rows(`SELECT n.id, n.body FROM note n JOIN pdf_document p ON p.note_id = n.id WHERE n.source = 'pdf' AND p.status = 'done'`)
+    return rows.map((row) => ({ id: String(row.id), text: String(row.body) }))
+  })
 }
 
 export function countNotes(store: Store): Promise<number> {
@@ -99,8 +122,13 @@ export function rewriteNote(store: Store, id: string, change: (note: Note) => No
   })
 }
 
+// A PDF note's text is made from its parts; a saved list copy would cut what search reads
+// (security F-11). Its title and tags stay editable.
 export function updateNote(store: Store, id: string, fields: Partial<NoteEdits>) {
-  return rewriteNote(store, id, (note) => ({ ...note, ...fields }))
+  return rewriteNote(store, id, (note) => {
+    if (note.source === 'pdf' && fields.text !== undefined) throw new RequestError(400, "A PDF's text cannot be edited.")
+    return { ...note, ...fields }
+  })
 }
 
 export function removeUrl(store: Store, id: string, url: string) {
@@ -125,6 +153,7 @@ export function deleteNote(store: Store, id: string) {
     await tx.run('DELETE FROM note_link WHERE from_id = $1 OR to_id = $1', [id])
     await tx.run('DELETE FROM note_url WHERE note_id = $1', [id])
     await tx.run('DELETE FROM note_tag WHERE note_id = $1', [id])
+    await tx.run('DELETE FROM pdf_document WHERE note_id = $1', [id])
     await tx.run('DELETE FROM note WHERE id = $1', [id])
     if (note.attachmentId) await tx.run('DELETE FROM attachment WHERE id = $1', [note.attachmentId])
     return { ok: true as const }
