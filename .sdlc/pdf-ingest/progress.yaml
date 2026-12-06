@@ -99,7 +99,7 @@ phases:
     runs: main (grill with the user)
     definition_of_done: waived
     artifacts: [technical-design.md, golden-data.md, golden-data.json]
-    sha256_16: {technical-design.md: 7e967d564149b017}  # D-16..D-21 added in security
+    sha256_16: {technical-design.md: 182fc25f25adb603}  # D-16..D-21 added in security
     grill: {rounds: 2, user_questions: 3, delegated: "module boundaries, upload guard, part wrapping, stop words, no-match contract, ADRs (moderate, cited code/spec)"}
     approval: {by: user, decision: approve, said: "Approve", at: 2026-12-05}
     adrs: [docs/adr/0012-pdfs-are-converted-by-local-docling-in-a-python-child-process.md, "docs/adr/0006 amended"]
@@ -135,7 +135,7 @@ phases:
       T-001: {status: done, commit: 895ae21, tests: "673 passed, lint and typecheck clean", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived; behaviour unchanged"}, notes: "External boundaries rows go with T-003, T-004, T-006"}
       T-002: {status: done, commit: 62632fa, tests: "vitest 713 passed + 4 expected failures (T-003 cases); playwright 245 passed", eval_baseline: "golden 2/21 before, 17/21 after", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived"}, golden_questions_added: {by: user, said: "Yes, add them (Recommended)"}}
       T-003: {status: done, commit: c478008, tests: "vitest 723 passed; playwright 249 passed; golden 21/21 (stand-in)", real_run: {file: evals/real-run-2026-12-06.json, by: orchestrator outside sandbox, user_said: "You run it, outside sandbox (Recommended)", result: "6/6 answered from the right parts; GD-010 injection ignored; no forbidden text"}, approval: {by: agent, mode: moderate, reason: "criteria met incl. real run"}}
-      T-004: {status: done, commit: 91fdba2, tests: "vitest 743 passed; playwright 251 passed (dev and preview)", approval: {by: agent, mode: moderate, reason: "criteria met with evidence"}, design_note: "Vite proxy set to changeOrigin false so Origin matches Host; not in D-19 (upstream note is the user's call)"}
+      T-004: {status: done, commit: 91fdba2, tests: "vitest 743 passed; playwright 251 passed (dev and preview)", approval: {by: agent, mode: moderate, reason: "criteria met with evidence"}, design_note: "changeOrigin false added to D-19 by the user"}
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
   base_branch: main

@@ -83,3 +83,9 @@ Applied GD-012 to GD-022 to `golden-data.md` and `.json` (`refined_in_phase: sec
 Upstream edits and security review: "Approve (Recommended)". Security completed; plan is next.
 
 ---
+
+## 2026-12-06 · User · upstream_edit
+
+D-19 gains the Vite proxy `changeOrigin: false` note found in T-004: "Add the note".
+
+---
