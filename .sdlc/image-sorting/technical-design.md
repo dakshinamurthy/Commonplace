@@ -16,7 +16,7 @@
 - **Shaping decisions**: one run at a time in the store server, 30 s each, polled every 2 s while busy (D-2, D-9). `classification` and `prompts` columns on `draft` and `note` (D-3). A tool-less `prompt` pipe kind amends ADR 0011 (D-6).
 - **Security review (D-29..D-36, approved 2026-12-05)**: `prompt` pipes are tool-less by construction and never feed later pipes; only the server writes `classification`; the classifier gets the recipes' lockdown flags; every `ignored` leaves an audit line.
 - **Failure**: no `claude`, a timeout, a wrong shape, `unclear` or a server restart → **Not classified** with **Retry**. `ignored` deletes the draft. A no-text image never stays a draft.
-- **Blocking open questions**: none for build. GD-017..GD-022 await the user's labels (Q-1, before `eval-plan`).
+- **Blocking open questions**: none for build. GD-001..GD-016 are labelled by the user; GD-017..GD-029 await the user's labels (Q-1, before `eval-plan`).
 
 ## MVP Scope
 
@@ -55,7 +55,7 @@ The user settled D-1 to D-14 in the grill (2026-12-05, rounds 1–3: "Yes to all
 | D-16 | Learning of Ignored | The classification read checks the draft, else an in-memory list of the last 200 ignored ids (lost on restart) | Store `ignored` | D-3. Route per D-35 |
 | D-17 | No text found | The client discards the draft after OCR. Every server discard also sets `folder_file.note_id` NULL | Server check | Reuses Discard. No Claude call |
 | D-18 | Who writes classification | Only the queue. PATCH keeps only ocrText, urls, ocrStatus, title, fetchStatus, tags | Trust the client | A tab can't fake a type past the guard (R-012). *Amended by D-31*: every writer |
-| D-19 | Not-classified wording | One message. The server logs the reason | Reason column | Prototype v1 has one line. *Amended by D-32*: reason codes |
+| D-19 | Not-classified wording | One message, "Not classified: Claude couldn't classify this image. Retry, or keep it as a plain note." The server logs the reason | Reason column | Prototype v1 has one line. *Amended by D-32*: reason codes |
 | D-20 | Title and tags | From any in-shape answer but `ignored`, with `suggest.ts`'s checks; edited fields stay (`useOcrFill`). `suggest_status` left unused | Drop column | No migration |
 | D-21 | Prompt pipe shape | `verb` "Prompt N", `does` = the prompt (≤ 2000 for `prompt`, else 300), `passes` "". First 12 prompts (`MAX_STEPS`), with a hint. `PIPELINE_SCHEMA` keeps three kinds | Raise `MAX_STEPS` | Claude can't generate `prompt` pipes |
 | D-22 | Make a recipe flow | `makePipeline` → New recipe's **Review** step (exported from `RecipeDialog.tsx`) → Save makes the recipe, keeps the draft → Recipes | Save blind | Inputs answered once. Cancel leaves the draft |
@@ -78,7 +78,7 @@ The user settled D-1 to D-14 in the grill (2026-12-05, rounds 1–3: "Yes to all
 
 | # | Question | Owner | Blocks |
 |---|----------|-------|--------|
-| Q-1 | Labels for GD-017..GD-022 | The user | `eval-plan` and the eval-gate task (not build) |
+| Q-1 | Labels for GD-017..GD-029 | The user | `eval-plan` and the eval-gate task (not build) |
 | Q-2 | Prototype questions 2–3 wording (OQ-7) | The user | `verify` sign-off |
 | Q-3 | ~~Sec-Fetch-Site on every store write?~~ Yes (D-36) | `security` | Closed |
 | Q-4 | Recovering a false Ignored (OQ-9) | The user, after use | Nothing (Deferred) |
@@ -268,7 +268,7 @@ ADR 0004 (local OCR) stands. Issue #31's planned image-sending ADR is not needed
 | Store routes (`server.test.ts` pattern) | Request tests, `:memory:` store, `COMMONPLACE_CLAUDE` stand-in | Every status. `classification` or `prompts` sent to `POST /drafts`, `/import`, PATCH or `/keep fields` is not written. Keep copies (D-12, D-23). Discard nulls `folder_file`. Restart sweep. `ignored` removes draft and image. Cross-site, bad Host, no header, text/plain refused on `/classify` and `/delete-all` |
 | `promptPipeline`, `classifyKinds`, `argsFor`, `runs.ts` | Unit, source grep | `prompt` never raised or paused; `--tools ""`, `--no-chrome`, no `--allowedTools` or Read even with documents; the three helpers throw on it; `--chrome` only in `stepArgs`. Chrome tools at init stop it. Mixed recipe passes no prompt answer. Prompt → Automatic with long `does` refused |
 | capture, `useDrafts`, `ClassificationLine`, `PromptBlocks`, Upload, Sync | Vitest + Testing Library | No-text discard. Phases. Cancel. Polling stops when idle. Retry PATCHes then POSTs. R-002 wording and roles |
-| E2E: `fake-claude.mjs` on "You classify items" and `FAKE_CLASSIFY=<type>`; tools listed from flags | Playwright | DoD-1..3: recipe → Make a recipe; prompt set → Keep as prompts; fail → Retry; Ignored in Upload and Sync, file left in place |
+| E2E: `fake-claude.mjs` on "You classify items" and trigger words in the screenshot text (`FAKERECIPE`, `FAKEPROMPTS`, `FAKEUNSAFE`, `FAKEUNCLEAR`, `FAKESHAPE`, `FAKESLOW`, `FAKESLEEP`, `FAKEFAIL`; anything else is content); tools listed from flags | Playwright | DoD-1..3: recipe → Make a recipe; prompt set → Keep as prompts; fail → Retry; Ignored in Upload and Sync, file left in place |
 | Build real run | One `prompt` pipe | Init lists no tools (D-29); stdin/`-p` order recorded (F-16) |
 | `npm run eval:classify` | Real `claude`, golden set | The R-011 gate. Unlabelled cases reported, not gated |
 

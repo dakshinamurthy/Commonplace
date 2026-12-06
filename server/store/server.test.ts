@@ -2,7 +2,7 @@
 // one-time browser import, against a real in-memory DuckDB behind the real HTTP server.
 import { request as httpRequest } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { Store } from './database.ts'
 import { storeServer } from './server.ts'
 
@@ -119,5 +119,43 @@ describe('the one-time browser import', () => {
     expect(answer.status).toBe(500)
     expect((await call('GET', '/counts')).body).toEqual({ drafts: 0, attachments: 0, notes: 0 })
     expect((await call('GET', '/import')).body).toEqual({ imported: false })
+  })
+})
+
+const DRAFT_ID = '5b1f4c2e-8a0d-4c55-9a51-0e6f3f1d2a10'
+
+async function screenshotDraft(ocrText: string) {
+  const draft = { id: DRAFT_ID, source: 'screenshot', ocrText, urls: [], ocrStatus: 'done', capturedAt: new Date().toISOString() }
+  expect((await call('POST', '/drafts', json({ draft }))).status).toBe(200)
+}
+
+// TC-002 (R-001, R-008): classify queues and answers 202; polling reads the column, never the text.
+// The store runs the stand-in claude (COMMONPLACE_CLAUDE), which answers content.
+describe('classifying a screenshot draft', () => {
+  test('POST classify queues it; GET classification reads only the column until it settles', async () => {
+    await screenshotDraft('Release notes\nVersion 2 is out')
+    expect(await call('POST', `/drafts/${DRAFT_ID}/classify`, json({}))).toEqual({ status: 202, body: { classification: 'waiting' } })
+    await vi.waitFor(async () => expect((await call('GET', `/drafts/classification?ids=${DRAFT_ID}`)).body).toEqual({ [DRAFT_ID]: 'content' }), { timeout: 10_000 })
+    const [draft] = (await call('GET', '/drafts')).body as Array<Record<string, unknown>>
+    expect(draft).toMatchObject({ classification: 'content', title: 'About Release notes', tags: ['screenshot', 'suggested'] })
+  })
+
+  test('a draft never classified reads null, and the answer never carries its text', async () => {
+    await screenshotDraft('private words')
+    const answer = await call('GET', `/drafts/classification?ids=${DRAFT_ID}`)
+    expect(answer).toEqual({ status: 200, body: { [DRAFT_ID]: null } })
+    expect(JSON.stringify(answer.body)).not.toContain('private')
+  })
+
+  // TC-SEC-11 (F-13, D-36).
+  test('a non-UUID id is a 400 on classify and in ids=', async () => {
+    expect((await call('POST', '/drafts/d1/classify', json({}))).status).toBe(400)
+    expect((await call('GET', `/drafts/classification?ids=${DRAFT_ID},nope`)).status).toBe(400)
+  })
+
+  test('a classify body over 64 KB is a 413, and any body field is a 400', async () => {
+    await screenshotDraft('text')
+    expect((await call('POST', `/drafts/${DRAFT_ID}/classify`, json({ text: 'x'.repeat(65 * 1024) }))).status).toBe(413)
+    expect((await call('POST', `/drafts/${DRAFT_ID}/classify`, json({ text: 'forged' }))).status).toBe(400)
   })
 })

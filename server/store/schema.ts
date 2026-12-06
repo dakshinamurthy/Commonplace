@@ -65,7 +65,18 @@ ALTER TABLE draft ADD COLUMN IF NOT EXISTS read BOOLEAN DEFAULT true;
 CREATE TABLE IF NOT EXISTS folder_file (path VARCHAR PRIMARY KEY, note_id VARCHAR NOT NULL, read_at TIMESTAMPTZ NOT NULL);
 -- Claude's suggestion for a screenshot draft: a title and 1 to 5 tags from its OCR text.
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS tags VARCHAR[];
-ALTER TABLE draft ADD COLUMN IF NOT EXISTS suggest_status VARCHAR;
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS suggest_status VARCHAR; -- unused since classification replaced it (D-20)
+-- Image classification (D-3): waiting, classifying, content, recipe, prompt-set or not-classified,
+-- written only by the store's queue; NULL on rows from before. Keep copies it to the note.
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS classification VARCHAR;
+ALTER TABLE draft ADD COLUMN IF NOT EXISTS prompts VARCHAR[];
+`
+
+// The note's classification columns are added after migrations.ts may have rebuilt the note
+// table, which copies only the columns it knows.
+export const NOTE_CLASSIFICATION = `
+ALTER TABLE note ADD COLUMN IF NOT EXISTS classification VARCHAR;
+ALTER TABLE note ADD COLUMN IF NOT EXISTS prompts VARCHAR[];
 `
 
 // Every data table, children first, for Delete all. `meta` and `folder_file` are left out on

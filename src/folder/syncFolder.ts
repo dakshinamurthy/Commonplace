@@ -56,5 +56,5 @@ function record(result: SyncResult, outcome: Read | Skipped): void {
   if ('reason' in outcome) return void result.skipped.push(outcome)
   if (outcome.noteId) result.added.push(outcome.noteId)
   result.drafts.push(...(outcome.draftId ? [outcome.draftId] : []), ...(outcome.draftIds ?? []))
-  if (outcome.reading) result.readings.push(outcome.reading.ocrDone, outcome.reading.suggestDone)
+  if (outcome.reading) result.readings.push(outcome.reading.ocrDone, outcome.reading.classifyQueued)
 }

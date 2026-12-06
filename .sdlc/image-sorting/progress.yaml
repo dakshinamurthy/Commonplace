@@ -29,7 +29,8 @@ source_control:   # Stage 1, before design (agent, moderate): one repo; branch c
   proposed_branch_name: feature/image-classification
   base_branch: main   # origin/main at cc91687 (PR #30 merged)
   repositories: [Commonplace]
-  note: "this worktree's branch claude/features-30-31-32-f6b4dd holds only #31's records; it is renamed or branched to the proposed name at build"
+  created: {at: 2026-12-05, how: "renamed this worktree's branch", records_commit: 0356d4e}
+  note: "was: this worktree's branch claude/features-30-31-32-f6b4dd holds only #31's records; it is renamed or branched to the proposed name at build"
 siblings:   # started in parallel at the user's request, 2026-12-05; one feature per branch
   - {issue: 32, lane: spike, session: pdf-ingest-spike}
   - {issue: 33, lane: spike, session: repo-qa-spike}
@@ -145,9 +146,20 @@ phases:
       security-review.md: 82866c4649c9f6ebb8e18b529012086935afa8c6796b1c017cba7ba284ba3957
       golden-data.md: 3deac69b45976ec32c36cfc609755e7001c766fd2e827d687f62bfaba6f5680f
       golden-data.json: 2edf8a88c991edeccfd4709ed2fabefbcf52bbdbee3fbf146072611923eb496f
-  plan: {status: pending}
+  plan:
+    status: completed
+    completed_at: 2026-12-05
+    files: [user-flows.md, test-plan.md, tasks.md, conversation-plan.md]
+    counts: {flows: 16, test_cases: 71, tasks: 17}
+    approval: {by: user, decision: approve, said: "Approved"}
+    back_propagation: "approved with the plan: fake-claude trigger words, tick OQ-1..5/OQ-8, golden label notes, poll route name, one Not classified sentence"
+    back_propagation_applied: {feature-spec.md: b5287930a35503402e135b2e93af30b209c70f9e8bf6431b503e8a50c1bd5288, technical-design.md: 755fd67742ff5f00adbb0751107fd1c26e1e4dcb757d0d5b7c7cc3d564a01768, security-review.md: ca073fc90a1bbee5aacc109da2453937e0b172e4728412779353fdb53cc8293a, prompt.md: 606762f84f9e20cc038110cf26573b86dda2dc4b2627c1f597426adfca03a2a6}
   eval-plan: {status: pending}
-  build: {status: pending}
+  build:
+    status: in_progress
+    current_task: null
+    tasks_done:
+      - {id: T-001, approval: {by: agent, mode: moderate, evidence: ["7/7 acceptance criteria ticked", "tsc + eslint clean", "vitest 266 + 26 port tests pass", "E2E-001 4/4 dev+preview"]}, dod: "DoD-1 met for content end to end (recipe/prompt set read and stored; their UI is T-003); DoD-2 not this task; DoD-3 partly (Retry is T-005)"}
   verify: {status: pending}
   review: {status: pending}
   ship: {status: pending}

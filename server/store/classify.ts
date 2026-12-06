@@ -1,0 +1,84 @@
+import type { Claude, ClaudeOptions } from './claude.ts'
+import { askClassifier, type ClassifyAnswer } from './classifyAnswer.ts'
+import type { ClassifyQueue } from './classifyQueue.ts'
+import type { Store, Tx } from './database.ts'
+import { type Classification, readDraftById } from './draftsStore.ts'
+import { Reply, RequestError } from './requestError.ts'
+
+// Classifying one screenshot draft (technical-design.md D-1, D-15, D-31): queue it, run it, and
+// write the answer. Only this module writes a draft's classification.
+
+// A draft may be queued when it has never been classified, or failed and is tried again.
+const CAN_START: Array<Classification | undefined> = [undefined, 'not-classified']
+
+// POST /drafts/:id/classify. The text sent is the draft's stored text, never a request's (D-31).
+export async function startClassifying(store: Store, queue: ClassifyQueue, id: string): Promise<Reply> {
+  const draft = await readDraftById(store, id)
+  if (!draft) throw new RequestError(404, 'This draft no longer exists.')
+  if (draft.source !== 'screenshot') throw new RequestError(400, 'Only a screenshot is classified.')
+  if (draft.ocrStatus === 'pending' || !CAN_START.includes(draft.classification)) throw new RequestError(409, 'This draft is not ready to classify.')
+  if (draft.ocrText.trim() === '') return settleAt(store, id, 'not-classified')
+  if (queue.isFull()) return new Reply(200, { classification: null, full: true })
+  await setClassification(store, id, 'waiting')
+  queue.enqueue(store, id)
+  return new Reply(202, { classification: 'waiting' })
+}
+
+async function settleAt(store: Store, id: string, classification: Classification): Promise<Reply> {
+  await setClassification(store, id, classification)
+  return new Reply(200, { classification })
+}
+
+function setClassification(store: Store, id: string, classification: Classification): Promise<void> {
+  return store.transaction((tx) => tx.run('UPDATE draft SET classification = $2 WHERE id = $1', [id, classification]))
+}
+
+// The queue's job: claim the waiting draft, ask Claude about its stored text, write the answer.
+export async function classifyNow(store: Store, id: string, claude: Claude, options: ClaudeOptions): Promise<void> {
+  const text = await claimWaiting(store, id)
+  if (text === undefined) return
+  const answer = await askClassifier(claude, text, options).catch((): ClassifyAnswer => ({ classification: 'not-classified', prompts: [], reason: 'exit' }))
+  // A reason code and the draft id only: never the text, the answer or Claude's stderr (D-32, F-9).
+  if (answer.reason) console.error('Not classified:', answer.reason, 'draft', id)
+  await applyClassification(store, id, answer)
+}
+
+// The draft's text, once it is marked classifying; nothing when it is gone or no longer waiting.
+function claimWaiting(store: Store, id: string): Promise<string | undefined> {
+  return store.transaction(async (tx) => {
+    const row = await tx.first("SELECT ocr_text FROM draft WHERE id = $1 AND classification = 'waiting'", [id])
+    if (!row) return undefined
+    await tx.run("UPDATE draft SET classification = 'classifying' WHERE id = $1", [id])
+    return String(row.ocr_text)
+  })
+}
+
+// Written only while the draft is still classifying, so a late answer cannot revive or overwrite it.
+export function applyClassification(store: Store, id: string, answer: ClassifyAnswer): Promise<void> {
+  return store.transaction(async (tx) => {
+    if (!(await tx.first("SELECT 1 FROM draft WHERE id = $1 AND classification = 'classifying'", [id]))) return
+    if (answer.classification === 'ignored') return dropIgnored(tx, id)
+    await tx.run(
+      `UPDATE draft SET classification = $2, prompts = from_json($3, '["VARCHAR"]'),
+        title = coalesce($4, title), tags = coalesce(from_json($5, '["VARCHAR"]'), tags) WHERE id = $1`,
+      [id, answer.classification, answer.prompts.length > 0 ? JSON.stringify(answer.prompts) : null, answer.title ?? null, answer.tags ? JSON.stringify(answer.tags) : null],
+    )
+  })
+}
+
+// Text Claude marks unsafe keeps no draft and no image (R-012). The audit line names the draft and
+// when, never its text or file, so a false Ignored can still be traced (D-33, security F-5).
+async function dropIgnored(tx: Tx, id: string): Promise<void> {
+  const row = await tx.first('SELECT attachment_id, source FROM draft WHERE id = $1', [id])
+  if (row?.attachment_id) await tx.run('DELETE FROM attachment WHERE id = $1', [String(row.attachment_id)])
+  await tx.run('DELETE FROM draft WHERE id = $1', [id])
+  console.error('Ignored as unsafe: draft', id, 'source', String(row?.source), 'at', new Date().toISOString())
+}
+
+// GET /drafts/classification?ids=: each draft's classification column, never its text (D-35).
+// `missing` means the draft is gone: discarded, kept or deleted.
+export async function readClassifications(store: Store, ids: string[]): Promise<Record<string, Classification | null | 'missing'>> {
+  const rows = await store.transaction((tx) => tx.rows("SELECT id, classification FROM draft WHERE id IN (SELECT unnest(from_json($1, '[\"VARCHAR\"]')))", [JSON.stringify(ids)]))
+  const found = new Map(rows.map((row) => [String(row.id), (row.classification ?? null) as Classification | null]))
+  return Object.fromEntries(ids.map((id) => [id, found.has(id) ? found.get(id)! : 'missing']))
+}

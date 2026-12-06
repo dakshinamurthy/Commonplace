@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Store } from './database.ts'
 import { readAttachment } from './draftsStore.ts'
-import { RequestError, decodedId } from './requestError.ts'
+import { Reply, RequestError, decodedId } from './requestError.ts'
 import { type Body, findRoute } from './routes.ts'
 
 const MAX_BODY = 25 * 1024 * 1024
@@ -26,13 +26,13 @@ function parseJson(text: string): Body {
   }
 }
 
-async function readBody(request: IncomingMessage): Promise<Body> {
-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY) throw new RequestError(413, 'The body is too large.')
+async function readBody(request: IncomingMessage, maxBody: number): Promise<Body> {
+  if (Number(request.headers['content-length'] ?? 0) > maxBody) throw new RequestError(413, 'The body is too large.')
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request) {
     size += (chunk as Buffer).length
-    if (size > MAX_BODY) throw new RequestError(413, 'The body is too large.')
+    if (size > maxBody) throw new RequestError(413, 'The body is too large.')
     chunks.push(chunk as Buffer)
   }
   return chunks.length === 0 ? {} : parseJson(Buffer.concat(chunks).toString('utf8'))
@@ -51,12 +51,15 @@ async function sendAttachment(store: Store, id: string, response: ServerResponse
 async function handle(store: Store, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const problem = refused(request)
   if (problem) return send(response, 403, { error: problem })
-  const path = new URL(request.url ?? '/', 'http://localhost').pathname
+  const url = new URL(request.url ?? '/', 'http://localhost')
+  const path = url.pathname
   const image = request.method === 'GET' ? ATTACHMENT.exec(path) : null
   if (image) return sendAttachment(store, decodedId(image[1]!), response)
   const found = findRoute(request.method ?? 'GET', path)
   if (!found) return send(response, 404, { error: 'Not found.' })
-  send(response, 200, await found.handle(store, found.params, await readBody(request)))
+  const answer = await found.handle(store, found.params, await readBody(request, found.maxBody ?? MAX_BODY), url.searchParams)
+  if (answer instanceof Reply) return send(response, answer.status, answer.body)
+  send(response, 200, answer)
 }
 
 // Every failure is answered, never swallowed: a refused request with its own status and reason,

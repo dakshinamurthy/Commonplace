@@ -1,6 +1,6 @@
 import { blobValue } from '@duckdb/node-api'
 import type { Row, Store, Tx } from './database.ts'
-import { type NoteEdits, writeNote } from './notesStore.ts'
+import { type Note, type NoteEdits, writeNote } from './notesStore.ts'
 import { isoOf } from './schema.ts'
 
 export type Draft = {
@@ -14,15 +14,17 @@ export type Draft = {
   ocrStatus: 'pending' | 'done' | 'failed'
   capturedAt: string
   read: boolean
-  tags?: string[] // Claude's suggestions for a screenshot (suggest.ts), or what an imported item arrived with (instagram-import D-5)
-  suggestStatus?: 'pending' | 'done' | 'failed'
+  tags?: string[] // Claude's for a screenshot (classifyAnswer.ts), or what an imported item arrived with (instagram-import D-5)
+  classification?: Classification // screenshots only; written by the classify queue (D-3)
+  prompts?: string[] // a prompt set's prompts, as found in the text
 }
-export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus' | 'tags' | 'suggestStatus'>>
+export type Classification = 'waiting' | 'classifying' | 'content' | 'recipe' | 'prompt-set' | 'not-classified'
+export type DraftFields = Partial<Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus' | 'tags'>>
 export type Attachment = { id: string; mime: string; data: Uint8Array }
 
 const DRAFT_MISSING = { ok: false as const, reason: 'missing' as const, message: 'This draft no longer exists.' }
 
-const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, read, tags, suggest_status,
+const SELECT_DRAFTS = `SELECT id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, read, tags, classification, prompts,
   ${isoOf('captured_at')} AS captured_at FROM draft`
 
 function draftOf(row: Row): Draft {
@@ -38,7 +40,8 @@ function draftOf(row: Row): Draft {
     capturedAt: String(row.captured_at),
     read: row.read === true,
     tags: (row.tags as string[] | null) ?? [], // NULL (an old or untagged draft) reads as no tags
-    ...(row.suggest_status !== null && row.suggest_status !== undefined && { suggestStatus: row.suggest_status as Draft['suggestStatus'] }),
+    ...(row.classification !== null && { classification: row.classification as Classification }),
+    ...(row.prompts !== null && { prompts: row.prompts as string[] }),
   }
 }
 
@@ -52,11 +55,11 @@ export function readDraftById(store: Store, id: string): Promise<Draft | undefin
 }
 
 export async function writeDraft(tx: Tx, draft: Draft): Promise<void> {
-  await tx.run(`INSERT OR REPLACE INTO draft (id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, captured_at, read, tags, suggest_status)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ, $10, from_json($11, '["VARCHAR"]'), $12)`, [
+  await tx.run(`INSERT OR REPLACE INTO draft (id, source, attachment_id, title, fetch_status, ocr_text, ocr_status, urls, captured_at, read, tags, classification, prompts)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, from_json($8, '["VARCHAR"]'), $9::TIMESTAMPTZ, $10, from_json($11, '["VARCHAR"]'), $12, from_json($13, '["VARCHAR"]'))`, [
     draft.id, draft.source, draft.attachmentId ?? null, draft.title ?? null, draft.fetchStatus ?? null,
     draft.ocrText, draft.ocrStatus, JSON.stringify(draft.urls), draft.capturedAt, draft.read,
-    draft.tags ? JSON.stringify(draft.tags) : null, draft.suggestStatus ?? null,
+    draft.tags ? JSON.stringify(draft.tags) : null, draft.classification ?? null, draft.prompts ? JSON.stringify(draft.prompts) : null,
   ])
 }
 
@@ -86,11 +89,18 @@ export function keepDraft(store: Store, id: string, fields: NoteEdits) {
     if (!draft || imageMissing) return DRAFT_MISSING
     const noteId = crypto.randomUUID()
     const { attachmentId, source, capturedAt } = draft
-    // The kept note starts unread (DoD-1); opening it, as Keep does next, marks it read.
-    await writeNote(tx, { ...fields, id: noteId, source, ...(attachmentId && { attachmentId }), capturedAt, updatedAt: new Date().toISOString(), read: false })
+    // The kept note starts unread (DoD-1); opening it, as Keep does next, marks it read. Its
+    // classification comes from the draft's column, after `fields`, so a request cannot set it (D-31).
+    const classification = settledClassification(draft.classification)
+    await writeNote(tx, { ...fields, id: noteId, source, ...(attachmentId && { attachmentId }), capturedAt, updatedAt: new Date().toISOString(), read: false, ...(classification && { classification }) })
     await tx.run('DELETE FROM draft WHERE id = $1', [id])
     return { ok: true as const, noteId }
   })
+}
+
+// A draft still waiting or classifying is kept with no classification (D-12).
+function settledClassification(value: Classification | undefined): Note['classification'] {
+  return value === 'waiting' || value === 'classifying' ? undefined : value
 }
 
 // Discard: the draft and its image go together.

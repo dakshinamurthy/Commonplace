@@ -23,7 +23,7 @@ Claude reads the OCR text of every Upload and Folder watch screenshot (text only
 | Surface | Entry point | Reachable by | Affects |
 |---|---|---|---|
 | Classify route (new) | `POST /api/store/drafts/:id/classify` | The app's own page (same-origin, JSON, Host) | Paid `claude` runs; the draft's classification |
-| Classification poll (new) | `GET /api/store/drafts/:id/classification` | Any caller that passes Host | Reads a state word or `ignored` |
+| Classification poll (new) | `GET /api/store/drafts/classification?ids=` | Any caller that passes Host | Reads a state word or `ignored` |
 | Draft writers (changed) | `PATCH /drafts/:id`, `POST /drafts`, `POST /drafts/import`, `POST /drafts/:id/keep` | Same page | Draft and note rows, incl. new `classification`, `prompts` (F-3) |
 | Classifier spawn | `claude -p` from `server/store/claude.ts` | Queue only; input is OCR text | Anthropic; deletes a draft on `ignored` |
 | Prompt builder (new) | `POST /api/recipes/pipeline { prompts }` | Same-origin page only | Pipes of kind `prompt` |

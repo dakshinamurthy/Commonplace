@@ -59,7 +59,7 @@ export function openKeptNote(noteId: string): void {
   window.location.hash = routeHash({ screen: 'note', id: noteId })
 }
 
-// Claude's suggested tags arrive with its title (suggestStatus), after OCR.
+// Claude's tags arrive with its title and classification, after OCR (D-20).
 function ocrValues(draft: Draft): DraftValues {
   return { title: draft.title ?? '', text: draft.ocrText, tags: withoutCategory(draft.tags).join(', '), urls: draft.urls.join('\n') }
 }

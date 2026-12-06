@@ -1,7 +1,7 @@
 import { base64Of, idPath, store } from './api'
 import { orStorageFull, type StorageFull } from './errors'
 import { prepareNoteFields } from './noteFields'
-import type { Attachment, Draft, NoteEdits } from './types'
+import type { Attachment, Classification, Draft, NoteEdits } from './types'
 
 export type KeepResult =
   | { ok: true; noteId: string }
@@ -40,7 +40,7 @@ export async function discardDraft(id: string): Promise<void> {
 }
 
 // What a background job may write into a draft: the OCR result, or a link's fetched title.
-export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus' | 'suggestStatus'>
+export type DraftOcrFields = Pick<Draft, 'ocrText' | 'urls' | 'ocrStatus' | 'title' | 'fetchStatus'>
 
 // Writes an OCR or fetch result into a draft only if the draft still exists (M-10). Without that,
 // a result arriving after Discard would bring the draft back.
@@ -56,9 +56,15 @@ export function importDrafts(drafts: Draft[]): Promise<ImportDraftsResult> {
   return orStorageFull(() => store<ImportDraftsResult>('POST', '/drafts/import', { drafts }))
 }
 
-// Asks the store to have Claude suggest the draft's title and tags from its OCR text; the store
-// writes them into the draft. Says whether it worked.
-type SuggestStatus = 'done' | 'failed' | 'missing' | 'running' | 'skipped'
-export async function suggestTitleAndTags(id: string): Promise<SuggestStatus> {
-  return (await store<{ status: SuggestStatus }>('POST', `/drafts${idPath(id)}/suggest`, {})).status
+// Queues the draft for Claude to classify from its stored text (D-9, D-31); the store writes the
+// type, title and tags into the draft later. `full` means the queue had no room.
+export type ClassifyStarted = { classification: Classification | null; full?: true }
+export function classifyDraft(id: string): Promise<ClassifyStarted> {
+  return store<ClassifyStarted>('POST', `/drafts${idPath(id)}/classify`, {})
+}
+
+// Each draft's classification and nothing else, for polling while one is busy (D-35).
+export type ClassificationRead = Classification | null | 'missing'
+export function readClassifications(ids: string[]): Promise<Record<string, ClassificationRead>> {
+  return store<Record<string, ClassificationRead>>('GET', `/drafts/classification?ids=${ids.map(encodeURIComponent).join(',')}`)
 }

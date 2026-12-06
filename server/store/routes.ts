@@ -1,23 +1,28 @@
 import type { Store } from './database.ts'
-import { decodedId, RequestError } from './requestError.ts'
+import { decodedId, RequestError, uuidOf } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
 import { importDrafts, importedDraftsOf } from './importDrafts.ts'
 import { claudeCli } from './claude.ts'
-import { suggestForDraft } from './suggest.ts'
+import { readClassifications, startClassifying } from './classify.ts'
+import { ClassifyQueue } from './classifyQueue.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
 import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
 export type Body = Record<string, unknown>
-type Handler = (store: Store, params: string[], body: Body) => Promise<unknown>
-type Route = { method: string; path: RegExp; handle: Handler }
+type Handler = (store: Store, params: string[], body: Body, query: URLSearchParams) => Promise<unknown>
+// `maxBody` caps a route's request body below the store's 25 MB (D-36).
+type Route = { method: string; path: RegExp; handle: Handler; maxBody?: number }
 
 const ID = '([^/]+)'
 
-function route(method: string, path: string, handle: Handler): Route {
-  return { method, path: new RegExp(`^/api/store${path.replaceAll(':id', ID)}$`), handle }
+function route(method: string, path: string, handle: Handler, maxBody?: number): Route {
+  return { method, path: new RegExp(`^/api/store${path.replaceAll(':id', ID)}$`), handle, maxBody }
 }
+
+const CLASSIFY_BODY = 64 * 1024
+const MAX_IDS = 200
 
 // Image bytes travel as base64 inside JSON; the store keeps them as a BLOB.
 type WireAttachment = { id: string; mime: string; base64: string }
@@ -28,6 +33,8 @@ function attachmentOf(wire: WireAttachment | undefined) {
 // The store's JSON API. Every write the app makes goes through one of these, into DuckDB only.
 // One Claude for the whole server: the real CLI, or the stand-in COMMONPLACE_CLAUDE names.
 const claude = claudeCli()
+// One classification at a time for the whole server, 30 s each, 20 waiting (D-2, D-32, D-35).
+const classifyQueue = new ClassifyQueue(claude, { timeoutMs: 30_000, maxPending: 20 })
 
 export const ROUTES: Route[] = [
   route('GET', '/notes', (store) => listNotes(store)),
@@ -46,7 +53,11 @@ export const ROUTES: Route[] = [
   route('POST', '/drafts/import', (store, _, body) => importDrafts(store, importedDraftsOf(body))),
   route('PATCH', '/drafts/:id', async (store, [id], body) => ({ updated: await updateDraftIfExists(store, id!, body.fields as never) })),
   route('POST', '/drafts/:id/read', async (store, [id], body) => ({ updated: await setDraftRead(store, id!, body.read === true) })),
-  route('POST', '/drafts/:id/suggest', (store, [id]) => suggestForDraft(store, id!, claude)),
+  route('GET', '/drafts/classification', (store, _, __, query) => readClassifications(store, idsOf(query))),
+  route('POST', '/drafts/:id/classify', async (store, [id], body) => {
+    emptyBody(body)
+    return startClassifying(store, classifyQueue, uuidOf(id!))
+  }, CLASSIFY_BODY),
   route('POST', '/drafts/:id/keep', (store, [id], body) => keepDraft(store, id!, body.fields as never)),
   route('DELETE', '/drafts/:id', (store, [id]) => discardDraft(store, id!)),
   route('POST', '/delete-all', (store) => deleteAll(store)),
@@ -61,6 +72,17 @@ export const ROUTES: Route[] = [
 function editsOf(body: Body): Partial<NoteEdits> {
   const { title, text, tags, urls } = (body.fields ?? {}) as Partial<NoteEdits>
   return Object.fromEntries(Object.entries({ title, text, tags, urls }).filter(([, value]) => value !== undefined))
+}
+
+// Classify takes no fields: the text sent is the draft's stored text, never the request's (D-31).
+function emptyBody(body: Body): void {
+  if (Object.keys(body).length > 0) throw new RequestError(400, 'Classify takes no fields.')
+}
+
+function idsOf(query: URLSearchParams): string[] {
+  const ids = (query.get('ids') ?? '').split(',').filter(Boolean)
+  if (ids.length > MAX_IDS) throw new RequestError(400, 'Ask for fewer drafts.')
+  return ids.map(uuidOf)
 }
 
 function stringsOf(value: unknown): string[] {
@@ -80,10 +102,10 @@ function importedOf(body: Body): BrowserData {
   return { ...(body as Omit<BrowserData, 'attachments'>), attachments }
 }
 
-export function findRoute(method: string, path: string): { handle: Handler; params: string[] } | undefined {
+export function findRoute(method: string, path: string): { handle: Handler; params: string[]; maxBody?: number } | undefined {
   for (const candidate of ROUTES) {
     const match = candidate.method === method ? candidate.path.exec(path) : null
-    if (match) return { handle: candidate.handle, params: match.slice(1).map(decodedId) }
+    if (match) return { handle: candidate.handle, params: match.slice(1).map(decodedId), maxBody: candidate.maxBody }
   }
   return undefined
 }

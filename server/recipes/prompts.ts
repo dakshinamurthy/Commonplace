@@ -19,7 +19,7 @@ export const RULES = [
 // user's settings or hooks, and no session saved to disk (F-9). claudeCli adds an empty folder.
 // --safe-mode also keeps out the user's CLAUDE.md, skills, plugins and hooks, which
 // --setting-sources "" alone let in; Chrome still loads with it (T-004 real runs 1 and 2).
-const LOCKED_DOWN = ['--strict-mcp-config', '--permission-mode', 'dontAsk', '--setting-sources', '', '--safe-mode', '--no-session-persistence', '--disable-slash-commands']
+export const LOCKED_DOWN = ['--strict-mcp-config', '--permission-mode', 'dontAsk', '--setting-sources', '', '--safe-mode', '--no-session-persistence', '--disable-slash-commands']
 
 // Browser tools by pipe kind (D-24, security F-2). Under dontAsk, --allowedTools does not stop a
 // Chrome tool: a read-only pipe still called one it wasn't allowed (T-004 real run 3). Only

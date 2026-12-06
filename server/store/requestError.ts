@@ -15,3 +15,22 @@ export function decodedId(raw: string): string {
     throw new RequestError(400, 'The address is not valid.')
   }
 }
+
+// A handler's answer with a status of its own, such as 202 for queued work (D-36); any other
+// value a handler returns is sent with 200.
+export class Reply {
+  status: number
+  body: unknown
+  constructor(status: number, body: unknown) {
+    this.status = status
+    this.body = body
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// The ids the app makes are UUIDs (crypto.randomUUID); anything else is refused before it is used (D-25).
+export function uuidOf(id: string): string {
+  if (!UUID.test(id)) throw new RequestError(400, 'The id is not valid.')
+  return id
+}

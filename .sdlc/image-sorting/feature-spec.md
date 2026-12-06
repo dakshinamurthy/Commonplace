@@ -9,7 +9,7 @@
 - **MVP**: Claude classifies each screenshot draft's **OCR text** (never the image) as content, recipe or prompt set, one at a time, 30 s each. The draft says so in a status line under Text (prototype v1, variant A). A recipe draft offers **Make a recipe**; a prompt-set draft shows each prompt as a copyable block and offers **Keep as prompts** or **Make a recipe**, which runs each prompt in a new tool-less `prompt` pipe. Failure or doubt gives **Not classified** with **Retry**; nothing is lost. Claude also guards: text aimed at an AI (injection, jailbreaks) or harmful steps (moving money, deleting data, sending login details) is **Ignored: looks unsafe**, and no draft is kept. An image with no OCR text is **Ignored: no text found**.
 - **Deferred**: changing the type by hand, Retry on a kept note, a list of ignored images. Out: sending the image, Recipes › screenshot (#30).
 - **Trade-off**: a false Ignored drops the user's image; the only trace is the Ignored listing (OQ-9).
-- **Blocking open questions**: none for design. GD-014..GD-016 await the user's label and block `eval-plan`.
+- **Blocking open questions**: none for design. GD-001..GD-016 are labelled by the user; GD-017..GD-029 await the user's labels and block `eval-plan`.
 
 ## Feature Specification
 
@@ -87,7 +87,7 @@ Screens cite prototype v1 (`prototype/v1/index.html`, variant A, signed off 2026
 | ID | Requirement | Acceptance Criteria |
 |----|-------------|---------------------|
 | R-001 | Claude classifies every screenshot draft from Upload or Folder watch whose OCR found text as `content`, `recipe` or `prompt-set` (shown as "content", "a recipe", "a prompt set"), or `ignored` (R-012). **DoD-1** | Given an image whose OCR text is a how-to, a news article or a list of AI prompts, when its classification finishes, then the draft is stored as `recipe`, `content` or `prompt-set` respectively (GD-001..GD-004). |
-| R-002 | The draft shows its classification in a status line under Text (variant A), on every draft including content, and on its row in the drafts list. | Given a draft, then the line reads "Waiting to classify. You can edit and keep this draft meanwhile.", "Claude is classifying this image…", "Claude classified this as content / a recipe: steps to reach an outcome / a prompt set." or "Not classified: …", and the row shows Waiting to classify…, Classifying…, Content, Recipe, Prompt set or Not classified. |
+| R-002 | The draft shows its classification in a status line under Text (variant A), on every draft including content, and on its row in the drafts list. | Given a draft, then the line reads "Waiting to classify. You can edit and keep this draft meanwhile.", "Claude is classifying this image…", "Claude classified this as content / a recipe: steps to reach an outcome / a prompt set." or "Not classified: Claude couldn't classify this image. Retry, or keep it as a plain note.", and the row shows Waiting to classify…, Classifying…, Content, Recipe, Prompt set or Not classified. |
 | R-003 | A recipe draft offers **Make a recipe**. The screenshot stays a note: Make a recipe keeps the draft as a note and builds the pipeline from the draft's Text field, as edited, through the typed-steps path (`POST /api/recipes/pipeline` with `text`). No image is sent. **DoD-2** | Given a draft classified `recipe` whose Text the user edited, when they press Make a recipe, then the note is kept, the pipeline request carries the edited text and no image, and Recipes shows the new recipe; if the generator refuses (`422`) or fails, the draft stays as it is and the user sees "Claude found no steps to make a recipe from. You can edit the text and try again." or a failure message (design D-14). |
 | R-004 | A prompt-set draft lists each prompt Claude found as its own block with **Copy**, and offers **Keep as prompts** and **Make a recipe**; its plain Keep reads **Keep as note**. Keep as prompts keeps a note that shows the prompts as copyable blocks. **DoD-2** | Given a draft classified `prompt-set` with 3 prompts, then 3 blocks show with Copy buttons that copy each one's text; when the user presses Keep as prompts, then the kept note shows the same 3 blocks. |
 | R-005 | Make a recipe from a prompt set builds a recipe whose pipes are all of a new kind, `prompt`: each sends one prompt to Claude with no tools and no browser, shows its own answer, and passes nothing on (design D-13). ADR 0011 is amended for it in design. **DoD-2** | Given a prompt-set draft with 3 prompts, when the user presses Make a recipe, then the recipe has 3 `prompt` pipes in order; when it runs, each spawn has `--tools ""`, no `--chrome`, and no Chrome tool in its session. |
@@ -258,18 +258,18 @@ P2: none for this MVP.
 
 ### Blocking (before `eval-plan`, not design)
 
-- [ ] **Golden labels**: GD-001..GD-013 are labelled by the user; GD-014..GD-016 (harmful steps, a false-Ignored probe) await a label.
+- [ ] **Golden labels**: GD-001..GD-016 are labelled by the user; GD-017..GD-029 await the user's labels.
 
 ### Non-blocking (design; each with the recommended answer)
 
-- [ ] **OQ-1** How Upload says "Ignored" when the draft opens before OCR and classification end. *Recommended*: the dialog stays open ("Reading text…", then "Classifying…", with Cancel) and only then says Ignored or opens the draft; the wait is up to OCR's 60 s plus 30 s.
-- [ ] **OQ-2** OCR fails (error or 60 s timeout, not "no text"). *Recommended*: keep today's draft ("The text could not be read…"), mark it Not classified; Retry classifies once the user has typed text.
-- [ ] **OQ-3** One `claude -p` for type, title and tags, or two runs. *Recommended*: one run, one queue (halves runs and waits).
-- [ ] **OQ-4** Retry classifies the OCR text or the current Text. *Recommended*: the current Text, as Make a recipe uses it (round 2).
-- [ ] **OQ-5** How Make a recipe from a prompt set gets only `prompt` pipes through the typed-steps path. *Recommended*: the request says it's a prompt set and carries the kept prompts; the server forces every pipe to `prompt`, one per prompt, in order.
+- [x] **OQ-1** *Answered by design D-4.* How Upload says "Ignored" when the draft opens before OCR and classification end. *Recommended*: the dialog stays open ("Reading text…", then "Classifying…", with Cancel) and only then says Ignored or opens the draft; the wait is up to OCR's 60 s plus 30 s.
+- [x] **OQ-2** *Answered by design D-15.* OCR fails (error or 60 s timeout, not "no text"). *Recommended*: keep today's draft ("The text could not be read…"), mark it Not classified; Retry classifies once the user has typed text.
+- [x] **OQ-3** *Answered by design D-1.* One `claude -p` for type, title and tags, or two runs. *Recommended*: one run, one queue (halves runs and waits).
+- [x] **OQ-4** *Answered by design D-15.* Retry classifies the OCR text or the current Text. *Recommended*: the current Text, as Make a recipe uses it (round 2).
+- [x] **OQ-5** *Answered by design D-6 and D-21.* How Make a recipe from a prompt set gets only `prompt` pipes through the typed-steps path. *Recommended*: the request says it's a prompt set and carries the kept prompts; the server forces every pipe to `prompt`, one per prompt, in order.
 - [x] **OQ-6** Retry on a kept Not classified note. *Resolved 2026-12-05, the user: "Yes, draft Retry is enough"*: Deferred; prototype v1 has it on the draft only, which meets DoD-3.
 - [ ] **OQ-7** Prototype questions 2 and 3 (Keep as prompts beside Make a recipe; Waiting to classify) were not answered at sign-off. *Recommended*: keep v1's wording; confirm in `verify`.
-- [ ] **OQ-8** Pin a model, and the 4000-character text cap (prompt.md).
+- [x] **OQ-8** *Answered by design D-24.* Pin a model, and the 4000-character text cap (prompt.md).
 - [ ] **OQ-9** Can an ignored image be recovered? Today the watched file stays untouched in its folder but is never read again; an uploaded file stays where the user picked it, but uploading it again is ignored again. *Recommended*: MVP as the user said (nothing kept), and the listing names the file so the user can find it; Deferred: a "Show ignored" list kept for 7 days with **Keep anyway** (no Make a recipe), if false Ignored shows up in use.
 - [x] **OQ-10** *Resolved 2026-12-05, the user: "Yes, both labels stand": the main content decides (prose quoting one prompt → prompt set; steps quoting one prompt → recipe); prompt.md should state this rule.* GD-008 (prose quoting one prompt) is labelled prompt set and GD-013 (steps quoting one prompt) recipe. Ignored does not affect either (their prompts are ordinary), but the prompt has no rule for "one quoted prompt"; the eval will show whether one is needed.
 

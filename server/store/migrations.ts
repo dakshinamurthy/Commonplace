@@ -34,3 +34,14 @@ export async function allowMarkdownNotes(connection: DuckDBConnection): Promise<
     throw failure
   }
 }
+
+// A watched file that was ignored or discarded is still remembered, with no note (D-5, D-17), so
+// `folder_file.note_id` takes NULL. DuckDB has no ALTER ... IF, so the column's own flag guards it.
+const NOTE_ID_REQUIRED = `SELECT 1 FROM duckdb_columns()
+  WHERE table_name = 'folder_file' AND column_name = 'note_id' AND NOT is_nullable`
+
+export async function allowFolderFileWithoutNote(connection: DuckDBConnection): Promise<void> {
+  const reader = await connection.runAndReadAll(NOTE_ID_REQUIRED)
+  if (reader.getRows().length === 0) return
+  await connection.run('ALTER TABLE folder_file ALTER COLUMN note_id DROP NOT NULL')
+}

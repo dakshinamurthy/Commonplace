@@ -48,7 +48,7 @@ graph LR
 
 | ID | Title | Blocked by | Size | Status |
 |----|-------|-----------|------|--------|
-| T-001 | An uploaded screenshot is classified as content and the draft says so (tracer) | None | M | pending |
+| T-001 | An uploaded screenshot is classified as content and the draft says so (tracer) | None | M | done |
 | T-002 | Every store write refuses other sites | T-001 | S | pending |
 | T-003 | Recipe and prompt-set drafts show their type; prompts copy and keep | T-001 | M | pending |
 | T-004 | Only the server writes a classification | T-003 | S | pending |
@@ -76,7 +76,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Stacks** frontend · **Blocked by** none |
+| **Status** | done · **Size** M · **Stacks** frontend · **Blocked by** none |
 | **Requirements** | R-001, R-002, R-008 (one at a time), R-010 · **DoD-1** |
 | **Test cases** | TC-001..TC-008, TC-SEC-05, TC-SEC-11, TC-SEC-13, E2E-001 |
 | **Golden** | GD-002, GD-005, GD-006 |
@@ -84,17 +84,19 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** after OCR, an Upload screenshot is queued, classified by one locked-down `claude -p` run on its stored text, and its draft says "Claude classified this as content." with title and tags filled. Today's suggestion run is gone (D-1).
 
 **Acceptance criteria:**
-- [ ] Migration (D-3): `classification` and `prompts` on `draft` and `note`, `folder_file.note_id` nullable behind the `duckdb_columns()` guard; runs twice cleanly (TC-004). Task notes tell the user to copy `data/commonplace.duckdb` once before the first migrating start (security 4i)
-- [ ] `classifyAnswer.ts`: `CLASSIFY_ARGS` = Prompt 1 from `prompt.md`, `CLASSIFY_SCHEMA`, `--tools ""` and a copy of `LOCKED_DOWN` asserted equal to `server/recipes/prompts.ts` (TC-SEC-05); `readClassification` for content and recipe with `suggest.ts`'s title/tag checks (TC-001); `askClassifier` shared with the eval
-- [ ] `classifyQueue.ts` (one job at a time, FIFO, 30 s, fresh `mkdtemp` cwd removed after) and `classify.ts` (`startClassifying` reads `ocr_text` from the row; `applyClassification`) (TC-003)
-- [ ] Routes: `POST /drafts/:id/classify` → 202 (handlers may return a status), UUID check and 64 KB cap (TC-SEC-11); `GET /drafts/classification?ids=` reads the column only (TC-002). `/suggest` and `server/store/suggest.ts` deleted; `suggest.test.ts` cases move to `classifyAnswer.test.ts`
-- [ ] Argv and stdin never hold image bytes or a path (TC-SEC-13)
-- [ ] Client: `classifyDraft`, `readClassifications` replace `suggestTitleAndTags`; capture posts classify after OCR; `useDrafts` polls every 2 s only while busy (TC-007); `ClassificationLine` with every R-002 sentence (TC-005); `classificationLabel` (TC-006); privacy line (TC-008)
-- [ ] `fake-claude.mjs` classify branch (default content, `FAKE_CLAUDE_RECORD`); `e2e/suggest.spec.ts` becomes E2E-001 in `e2e/classify.spec.ts`
+- [x] Migration (D-3): `classification` and `prompts` on `draft` and `note`, `folder_file.note_id` nullable behind the `duckdb_columns()` guard; runs twice cleanly (TC-004). Task notes tell the user to copy `data/commonplace.duckdb` once before the first migrating start (security 4i)
+- [x] `classifyAnswer.ts`: `CLASSIFY_ARGS` = Prompt 1 from `prompt.md`, `CLASSIFY_SCHEMA`, `--tools ""` and a copy of `LOCKED_DOWN` asserted equal to `server/recipes/prompts.ts` (TC-SEC-05); `readClassification` for content and recipe with `suggest.ts`'s title/tag checks (TC-001); `askClassifier` shared with the eval
+- [x] `classifyQueue.ts` (one job at a time, FIFO, 30 s, fresh `mkdtemp` cwd removed after) and `classify.ts` (`startClassifying` reads `ocr_text` from the row; `applyClassification`) (TC-003)
+- [x] Routes: `POST /drafts/:id/classify` → 202 (handlers may return a status), UUID check and 64 KB cap (TC-SEC-11); `GET /drafts/classification?ids=` reads the column only (TC-002). `/suggest` and `server/store/suggest.ts` deleted; `suggest.test.ts` cases move to `classifyAnswer.test.ts`
+- [x] Argv and stdin never hold image bytes or a path (TC-SEC-13)
+- [x] Client: `classifyDraft`, `readClassifications` replace `suggestTitleAndTags`; capture posts classify after OCR; `useDrafts` polls every 2 s only while busy (TC-007); `ClassificationLine` with every R-002 sentence (TC-005); `classificationLabel` (TC-006); privacy line (TC-008)
+- [x] `fake-claude.mjs` classify branch (default content, `FAKE_CLAUDE_RECORD`); `e2e/suggest.spec.ts` becomes E2E-001 in `e2e/classify.spec.ts`
 
 **Likely files:** `server/store/{schema,migrations,classifyAnswer,classifyQueue,classify,routes,server,draftsStore,notesStore,claude}.ts`, delete `server/store/suggest{,.test}.ts`; `src/notes/{types,drafts}.ts`; `src/capture/{addImage,classifyScreenshot}.ts`; `src/ui/inbox/{useDrafts,DraftReview,ClassificationLine,draftLabels}.tsx|ts`; `src/ui/App.tsx`; `e2e/fixtures/fake-claude.mjs`; `e2e/classify.spec.ts`
 
-**Files changed:** *(build)*
+**Build notes (2026-12-05):** code complete; status stays `in_progress` because the sandbox refused local port binding (EPERM), so `server/store/server.test.ts` (TC-002, TC-SEC-11), `src/capture/addImage.test.ts` and `e2e/classify.spec.ts` (E2E-001) were written but not run. Run them, then set `done`. **Before the first start on this branch, copy `data/commonplace.duckdb` once** (security 4i): the migration changes `folder_file.note_id` in place. **Run 2026-12-06 (orchestrator, outside the sandbox):** server.test.ts + addImage.test.ts 26/26, e2e/classify.spec.ts 4/4 (dev + preview). Status `done`.
+
+**Files changed:** `server/store/{classifyAnswer,classifyQueue,classify}.ts` (new), `server/store/{classifyAnswer,classify,migrations}.test.ts` (new), `server/store/{claude,database,draftsStore,migrations,notesStore,requestError,routes,schema,server}.ts`, `server/store/server.test.ts`, `server/recipes/prompts.ts` (exports `LOCKED_DOWN`), `server/store/suggest{,.test}.ts` (deleted); `src/notes/{types,drafts,index}.ts`; `src/capture/{addImage,failInterruptedOcr}.ts`; `src/folder/syncFolder.ts`; `src/ui/inbox/{ClassificationLine.tsx,pollClassifications.ts}` and tests (new), `src/ui/inbox/{DraftReview.tsx,useDrafts,useDraftForm,useUpload}.ts`; `src/ui/you/{draftLabels.ts,YouList.tsx}`, `src/ui/you/draftLabels.test.ts` (new); `src/ui/privacyNotice{,.test}.ts` (new), `src/ui/App.tsx`; `e2e/fixtures/fake-claude.mjs`, `e2e/classify.spec.ts` (new), `e2e/suggest.spec.ts` (deleted), `e2e/url-notes.spec.ts`; `docs/architecture.md`
 
 ### T-002: Every store write refuses other sites
 

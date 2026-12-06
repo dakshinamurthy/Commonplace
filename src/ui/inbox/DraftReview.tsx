@@ -5,6 +5,7 @@ import { SafeLink } from '../SafeLink'
 import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
 import { Thumbnail } from '../Thumbnail'
+import { ClassificationLine } from './ClassificationLine'
 import { RepeatedHint } from './RepeatedHint'
 import { useDraftForm } from './useDraftForm'
 import { useRepeated } from './useRepeated'
@@ -24,6 +25,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
           <TextField label="Title" value={values.title} onChange={(value) => setField('title', value)} />
           <TextField label="Text" value={values.text} onChange={(value) => setField('text', value)} rows={6} />
           {!isLink && <OcrStatus draft={draft} />}
+          {!isLink && <ClassificationLine classification={draft.classification} />}
           <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
           <Category tags={draft.tags} />
           {!isLink && (
@@ -94,8 +96,6 @@ function OcrStatus({ draft }: { draft: Draft }) {
 }
 
 function ocrMessage(draft: Draft): string | undefined {
-  if (draft.suggestStatus === 'pending') return 'Claude is suggesting a title and tags…'
-  if (draft.suggestStatus === 'failed') return 'Claude could not suggest a title and tags. You can type them in.'
   if (draft.ocrStatus === 'pending') return 'Reading text…'
   if (draft.ocrStatus === 'failed') return 'The text could not be read. You can type it in and still keep this.'
   return draft.ocrText === '' ? 'No text found' : undefined

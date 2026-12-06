@@ -1,4 +1,4 @@
-import { type DraftOcrFields, saveDraft, type StorageFull, suggestTitleAndTags, updateDraftIfExists } from '../notes'
+import { classifyDraft, type DraftOcrFields, saveDraft, type StorageFull, updateDraftIfExists } from '../notes'
 import { detectUrls } from './detectUrls'
 import { logFailure } from './logFailure'
 import type { OcrJob, OcrOutcome, OcrQueue } from './ocrQueue'
@@ -41,19 +41,19 @@ export function canReadScreenshot(queue: OcrQueue = sharedOcrQueue()): boolean {
   return queue.hasRoom()
 }
 
-// `ocrDone` settles once the text is in the draft; `suggestDone` once Claude's title and tags are
-// too, or it was not asked (no text) or failed. Neither rejects.
-export type ScreenshotReading = { ocrDone: Promise<void>; suggestDone: Promise<void> }
+// `ocrDone` settles once the text is in the draft; `classifyQueued` once the store has queued it for
+// Claude to classify, or it was not asked (no text) or failed. Neither rejects.
+export type ScreenshotReading = { ocrDone: Promise<void>; classifyQueued: Promise<void> }
 
-// Reads a saved screenshot draft's text into it, then has Claude suggest its title and tags.
+// Reads a saved screenshot draft's text into it, then queues it for Claude to classify (D-1).
 // Upload and folder Sync both end here, so a screenshot from either lands in the inbox the same way.
 export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue()): ScreenshotReading {
   const foundText = finishOcr(draftId, queue.enqueue(draftId, image))
   const ocrDone = foundText.then(() => undefined)
-  return { ocrDone, suggestDone: foundText.then((found) => (found ? suggest(draftId) : undefined)) }
+  return { ocrDone, classifyQueued: foundText.then((found) => (found ? classify(draftId) : undefined)) }
 }
 
-// Writes the outcome into the draft, and says whether it found text to suggest from. Nothing is
+// Writes the outcome into the draft, and says whether it found text to classify. Nothing is
 // written for a job that was cancelled or is stale (Discard, Delete all): the generation check is
 // the second guard after `updateDraftIfExists` (M-10).
 async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<boolean> {
@@ -61,7 +61,7 @@ async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<bool
     const outcome: OcrOutcome = job ? await job.result : { status: 'failed' }
     if (outcome.status === 'cancelled' || job?.isStale()) return false
     const fields = fieldsFor(outcome)
-    return (await updateDraftIfExists(draftId, fields)) && fields.suggestStatus === 'pending'
+    return (await updateDraftIfExists(draftId, fields)) && (fields.ocrText ?? '').trim() !== ''
   } catch (failure) {
     logFailure('Could not save the OCR result.', failure)
     return false
@@ -70,16 +70,14 @@ async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<bool
 
 function fieldsFor(outcome: OcrOutcome): Partial<DraftOcrFields> {
   if (outcome.status !== 'done') return { ocrStatus: 'failed' }
-  const found = outcome.text.trim() !== ''
-  return { ocrText: outcome.text, urls: detectUrls(outcome.text), ocrStatus: 'done' as const, ...(found && { suggestStatus: 'pending' as const }) }
+  return { ocrText: outcome.text, urls: detectUrls(outcome.text), ocrStatus: 'done' as const }
 }
 
-// A failed suggestion is logged and marked failed by the store; the reviewer types their own.
-export async function suggest(draftId: string): Promise<void> {
+// A refused request is logged; the draft keeps no classification and the reviewer can still keep it.
+async function classify(draftId: string): Promise<void> {
   try {
-    await suggestTitleAndTags(draftId)
+    await classifyDraft(draftId)
   } catch (failure) {
-    logFailure('Could not get a title and tags from Claude.', failure)
-    await updateDraftIfExists(draftId, { suggestStatus: 'failed' }).catch((error: unknown) => logFailure('Could not mark the suggestion failed.', error))
+    logFailure('Could not ask Claude to classify the screenshot.', failure)
   }
 }

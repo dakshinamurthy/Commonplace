@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { countNotes, type Draft, listDrafts } from '../../notes'
+import { countNotes, type Draft, listDrafts, readClassifications } from '../../notes'
+import { pollClassifications } from './pollClassifications'
 import { logFailure } from '../logFailure'
 
 export type DraftsState =
@@ -69,5 +70,22 @@ export function useDrafts(): DraftsState {
     }
   }, [])
 
+  useClassificationPolling(state.status === 'ready' ? state.drafts : undefined)
   return state
+}
+
+const POLL_MS = 2000
+
+// While a draft is waiting or classifying, its classification is read every 2 s; the drafts are
+// read again once one settles. Polling stops when nothing is busy and on unmount (D-35).
+function useClassificationPolling(drafts: Draft[] | undefined): void {
+  useEffect(() => {
+    if (!drafts) return undefined
+    const read = (ids: string[]) =>
+      readClassifications(ids).catch((failure: unknown) => {
+        logFailure('Could not read the classifications.', failure)
+        return {}
+      })
+    return pollClassifications(drafts, { read, onSettled: notifyDraftsChanged, everyMs: POLL_MS })
+  }, [drafts])
 }

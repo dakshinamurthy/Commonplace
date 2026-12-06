@@ -1,24 +1,31 @@
 #!/usr/bin/env node
 // Stands in for the `claude` CLI in tests (COMMONPLACE_CLAUDE), so no test spends a real run. It
 // serves two callers:
-// - the store's title-and-tag suggestion (server/store/suggest.ts), which passes the screenshot's
-//   text on stdin: the title is the text's first line, with fixed tags. A text containing
-//   FAKE_CLAUDE_FAIL exits non-zero, so tests can see a failed suggestion;
+// - the store's classification (server/store/classifyAnswer.ts), whose prompt says "You classify
+//   items", which passes the screenshot's text on stdin inside <UNTRUSTED_TEXT_nonce>: it answers
+//   content, titled "About <first line>" with fixed tags. A text containing FAKE_CLAUDE_FAIL exits
+//   non-zero. FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
 //   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found.
 // Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
+import { appendFileSync } from 'node:fs'
+
 const args = process.argv.slice(2)
 
 if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
-else answerSuggestion()
+else answerClassification()
 
-function answerSuggestion() {
+function answerClassification() {
   let input = ''
   process.stdin.on('data', (chunk) => (input += chunk))
   process.stdin.on('end', () => {
+    if (process.env.FAKE_CLAUDE_RECORD) appendFileSync(process.env.FAKE_CLAUDE_RECORD, `${JSON.stringify({ args, cwd: process.cwd(), stdin: input })}\n`)
     if (input.includes('FAKE_CLAUDE_FAIL')) process.exit(1)
-    const title = input.split('\n').find((line) => line.trim())?.trim() ?? 'Untitled'
-    process.stdout.write(JSON.stringify({ type: 'result', structured_output: { title: `About ${title}`, tags: ['screenshot', 'Suggested'] } }))
+    // The first line inside the wrapper tag is the text's own first line.
+    const text = input.replace(/^<UNTRUSTED_TEXT_\w+>\n/, '')
+    const title = text.split('\n').find((line) => line.trim())?.trim() ?? 'Untitled'
+    const answer = { type: 'content', prompts: [], title: `About ${title}`, tags: ['screenshot', 'Suggested'] }
+    process.stdout.write(JSON.stringify({ type: 'result', structured_output: answer }))
   })
 }
 

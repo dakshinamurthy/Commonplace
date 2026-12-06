@@ -94,7 +94,7 @@ and used in the wrapper, so the text cannot guess the closing tag (design D-34).
 Server checks (structural invariants the golden set asserts):
 
 - Not that shape, no answer, `claude` missing or 30 s passed → the draft is **Not classified**, with Retry (R-006).
-- `"unclear"` → **Not classified** ("Claude couldn't tell what this is"), with Retry. Never shown as a type. The
+- `"unclear"` → **Not classified** ("Not classified: Claude couldn't classify this image. Retry, or keep it as a plain note."), with Retry. Never shown as a type. The
   title and tags are still written.
 - Title and tags are written from any in-shape answer but `"ignored"`, with `suggest.ts`'s checks; fields the user
   has edited stay (design D-20).
