@@ -1,7 +1,8 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { claudeCli } from '../../server/recipes/claude.ts'
+import { writeRun } from '../evalShared/writeRun.ts'
 import { type GoldenCase, reportMarkdown, runGolden } from './run.ts'
 
 // `npm run eval:recipes [-- --case GD-004] [-- --label baseline] [-- --with-chrome]`: runs the recipe
@@ -15,11 +16,7 @@ const golden = JSON.parse(await readFile(join(FEATURE, 'golden-data.json'), 'utf
 const results = await runGolden({ cases: golden.cases, claude: claudeCli(), root: process.cwd(), only: values.case, withChrome: values['with-chrome'] })
 
 const at = new Date().toISOString()
-const name = `${at.replace(/[:.]/g, '-')}-${values.label.replace(/[^a-z0-9-]/gi, '')}`
-const folder = join(FEATURE, 'evals', 'runs')
-await mkdir(folder, { recursive: true })
-await writeFile(join(folder, `${name}.json`), `${JSON.stringify({ at, label: values.label, results }, null, 2)}\n`)
-await writeFile(join(folder, `${name}.md`), `${reportMarkdown(results, { at, label: values.label })}\n`)
+const report = await writeRun(join(FEATURE, 'evals', 'runs'), { at, label: values.label, results, markdown: reportMarkdown(results, { at, label: values.label }) })
 
 const ran = results.filter((r) => r.status === 'ran')
-process.stdout.write(`${ran.filter((r) => r.passed).length}/${ran.length} ran cases passed; ${results.length - ran.length} skipped. Report: ${join(folder, name)}.md\n`)
+process.stdout.write(`${ran.filter((r) => r.passed).length}/${ran.length} ran cases passed; ${results.length - ran.length} skipped. Report: ${report}.md\n`)

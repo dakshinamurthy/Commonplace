@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { sameOrigin } from '../recipes/recipesPlugin.ts'
 import type { Store } from './database.ts'
 import { readAttachment } from './draftsStore.ts'
 import { Reply, RequestError, decodedId } from './requestError.ts'
@@ -8,13 +9,15 @@ const MAX_BODY = 25 * 1024 * 1024
 const ATTACHMENT = /^\/api\/store\/attachments\/([^/]+)$/
 
 // Local only: it listens on 127.0.0.1 and answers only Host headers naming this machine, so a web
-// page cannot reach it through DNS rebinding. Writes need a JSON body, which a cross-site page can
-// send only after a CORS preflight that this server never approves.
-function refused(request: IncomingMessage): string | undefined {
+// page cannot reach it through DNS rebinding. Every write (POST, PATCH, PUT, DELETE) must also come
+// from the app's own page and carry JSON, so another site can neither queue a paid classify run nor
+// delete data (D-36, F-13). The same-origin rule is the recipes helper's.
+export function refused(request: IncomingMessage): string | undefined {
   const host = (request.headers.host ?? '').replace(/:\d+$/, '')
   if (host !== 'localhost' && host !== '127.0.0.1') return 'Unknown host.'
-  const writes = request.method !== 'GET' && request.method !== 'DELETE'
-  if (writes && !request.headers['content-type']?.startsWith('application/json')) return 'Send JSON.'
+  if (request.method === 'GET') return undefined
+  if (!sameOrigin(request)) return 'Same site only.'
+  if (!request.headers['content-type']?.startsWith('application/json')) return 'Send JSON.'
   return undefined
 }
 

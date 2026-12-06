@@ -11,7 +11,9 @@ export async function startTestStore(): Promise<() => Promise<void>> {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const origin = `http://localhost:${(server.address() as AddressInfo).port}`
   const realFetch = globalThis.fetch
-  vi.stubGlobal('fetch', (input: string, init?: RequestInit) => realFetch(input.startsWith('/') ? `${origin}${input}` : input, init))
+  // Node's fetch is not a browser, so it sends the same-origin header the app's page would (D-36).
+  const fromPage = (init?: RequestInit) => ({ ...init, headers: { ...(init?.headers as Record<string, string>), 'sec-fetch-site': 'same-origin' } })
+  vi.stubGlobal('fetch', (input: string, init?: RequestInit) => (input.startsWith('/') ? realFetch(`${origin}${input}`, fromPage(init)) : realFetch(input, init)))
   return async () => {
     await new Promise((resolve) => server.close(resolve))
     store.close()

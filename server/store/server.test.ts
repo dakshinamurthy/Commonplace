@@ -7,7 +7,7 @@ import { Store } from './database.ts'
 import { storeServer } from './server.ts'
 
 type Answer = { status: number; body: unknown }
-type Options = { body?: string; host?: string; contentType?: string }
+type Options = { body?: string; host?: string; contentType?: string; site?: string | null }
 
 let store: Store
 let port: number
@@ -29,7 +29,9 @@ afterEach(() => stop())
 
 // node:http rather than fetch, because fetch will not let a test set the Host header.
 function call(method: string, path: string, options: Options = {}): Promise<Answer> {
+  // A browser sends Sec-Fetch-Site; node:http does not, so the test sends the app page's value.
   const headers: Record<string, string> = { host: options.host ?? `localhost:${port}` }
+  if (options.site !== null) headers['sec-fetch-site'] = options.site ?? 'same-origin'
   if (options.body !== undefined) headers['content-type'] = options.contentType ?? 'application/json'
   return new Promise((resolve, reject) => {
     const sent = httpRequest({ host: '127.0.0.1', port, method, path: `/api/store${path}`, headers }, (response) => {
@@ -44,7 +46,7 @@ function call(method: string, path: string, options: Options = {}): Promise<Answ
 
 // Sends only the headers of an upload that says it is too large, and reads the store's answer.
 function declareLargeBody(size: number): Promise<number> {
-  const headers = { host: `localhost:${port}`, 'content-type': 'application/json', 'content-length': String(size) }
+  const headers = { host: `localhost:${port}`, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', 'content-length': String(size) }
   return new Promise((resolve, reject) => {
     const sent = httpRequest({ host: '127.0.0.1', port, method: 'POST', path: '/api/store/import', headers }, (response) => {
       resolve(response.statusCode ?? 0)
@@ -79,6 +81,24 @@ describe('who the store answers', () => {
   test('a write that is not JSON is refused, so a cross-site form cannot post to it', async () => {
     const answer = await call('POST', '/delete-all', { body: 'a=1', contentType: 'application/x-www-form-urlencoded' })
     expect(answer).toEqual({ status: 403, body: { error: 'Send JSON.' } })
+  })
+})
+
+// TC-SEC-10 (R-010, D-36, F-13): another site can neither queue a paid run nor delete data.
+describe('writes from another site', () => {
+  const classify = `/drafts/5b1f4c2e-8a0d-4c55-9a51-0e6f3f1d2a10/classify`
+
+  test.each([classify, '/delete-all'])('POST %s is a 403 cross-site, with no Sec-Fetch-Site, a foreign Host or text/plain', async (path) => {
+    expect(await call('POST', path, { ...json({}), site: 'cross-site' })).toEqual({ status: 403, body: { error: 'Same site only.' } })
+    expect(await call('POST', path, { ...json({}), site: null })).toEqual({ status: 403, body: { error: 'Same site only.' } })
+    expect(await call('POST', path, { ...json({}), host: 'evil.test' })).toEqual({ status: 403, body: { error: 'Unknown host.' } })
+    expect(await call('POST', path, { body: '{}', contentType: 'text/plain' })).toEqual({ status: 403, body: { error: 'Send JSON.' } })
+  })
+
+  test('a refused Delete all leaves the data there', async () => {
+    await call('POST', '/import', json(browserData([note('a', ['x'])])))
+    expect((await call('POST', '/delete-all', { ...json({}), site: 'cross-site' })).status).toBe(403)
+    expect((await call('GET', '/counts')).body).toEqual({ drafts: 0, attachments: 0, notes: 1 })
   })
 })
 

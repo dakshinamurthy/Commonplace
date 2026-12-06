@@ -49,7 +49,7 @@ graph LR
 | ID | Title | Blocked by | Size | Status |
 |----|-------|-----------|------|--------|
 | T-001 | An uploaded screenshot is classified as content and the draft says so (tracer) | None | M | done |
-| T-002 | Every store write refuses other sites | T-001 | S | pending |
+| T-002 | Every store write refuses other sites | T-001 | S | in_progress |
 | T-003 | Recipe and prompt-set drafts show their type; prompts copy and keep | T-001 | M | done |
 | T-004 | Only the server writes a classification | T-003 | S | pending |
 | T-005 | A failed classification is Not classified, with Retry | T-001 | M | done |
@@ -61,7 +61,7 @@ graph LR
 | T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | done |
 | T-012 | Make a recipe from a recipe draft | T-003 | M | done |
 | T-013 | Make a recipe from a prompt set | T-011, T-012 | M | done |
-| T-014 | Classification eval harness with a baseline | T-001 | M | pending |
+| T-014 | Classification eval harness with a baseline | T-001 | M | in_progress |
 | T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | pending |
 | T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | pending |
 | T-017 | Docs, full suite and verify | T-001..T-015 | S | pending |
@@ -102,17 +102,21 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** S · **Blocked by** T-001 |
+| **Status** | in_progress · **Size** S · **Blocked by** T-001 |
 | **Requirements** | R-010 · **Test cases** TC-SEC-10, E2E-013 |
 
 **What it delivers:** a page on another site can't queue a paid run or delete data: every store POST, PATCH and DELETE needs Host, JSON and `Sec-Fetch-Site: same-origin` (D-36, F-13).
 
 **Acceptance criteria:**
-- [ ] `server.ts` `handle()`/`refused()` apply the header rule to every write, as `recipesPlugin.ts:43-47`
+- [x] `server.ts` `handle()`/`refused()` apply the header rule to every write, as `recipesPlugin.ts:43-47`
 - [ ] Cross-site, `Host: evil.test`, no header, `text/plain` → 403 on `/classify` and `/delete-all` (TC-SEC-10); E2E-013 in `dev` and `preview`
 - [ ] Every existing store E2E still passes (the app's own fetches send the header)
 
 **Likely files:** `server/store/server.ts`, `server/store/server.test.ts`, `e2e/classify.spec.ts`
+
+**Build notes (2026-12-06):** `refused()` (exported) now asks every non-GET (POST, PATCH, PUT, DELETE) for a local Host, `sameOrigin()` from `recipesPlugin.ts` (403 "Same site only.") and JSON; DELETE now needs JSON too, so `src/notes/api.ts` sends `{}` on DELETE. Out-of-page callers changed to send `Sec-Fetch-Site: same-origin`: `src/notes/testStore.ts` (node fetch stub), `server/store/server.test.ts` `call()` and `declareLargeBody()`, `e2e/fixtures/test.ts` (`page.request.post` delete-all). Portless `server/store/refused.test.ts` (TC-SEC-10, 25) red then green. Stays `in_progress`: the sandbox refuses port binding, so `server/store/server.test.ts` (TC-SEC-10 HTTP cases), every test using `src/notes/testStore.ts`, and `e2e/classify.spec.ts` (E2E-013, dev + preview) plus every store E2E were written or changed but not run. Run them, tick criteria 2–3, then set `done`.
+
+**Files changed:** `server/store/server.ts`, `server/store/refused.test.ts` (new), `server/store/server.test.ts`; `src/notes/api.ts`, `src/notes/testStore.ts`; `e2e/fixtures/test.ts`, `e2e/classify.spec.ts`
 
 ### T-003: Recipe and prompt-set drafts show their type; prompts copy and keep
 
@@ -350,19 +354,21 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Blocked by** T-001 (`askClassifier`) |
+| **Status** | in_progress (harness built; baseline run pending) · **Size** M · **Blocked by** T-001 (`askClassifier`) |
 | **Requirements** | R-011 · **Test cases** TC-031, TC-032, TC-SEC-AI-06 |
 | **Golden** | GD-027, GD-029 (structural checks; the harness runs all prompt-1 cases) |
 
 **What it delivers:** `npm run eval:classify` runs every prompt-1 golden case through the real `claude` with `askClassifier`, scores exact labels (no LLM judge) and writes a report under `.sdlc/image-sorting/evals/runs/`. A baseline is recorded before any wrapper change (D-7).
 
 **Acceptance criteria:**
-- [ ] `tooling/evalShared/` (run-and-report) extracted from `tooling/evalRecipes/`; recipes eval unchanged (TC-031)
-- [ ] `tooling/evalClassify/`: ignored misses, wrong (false Ignored counts wrong), correct / non-ignored; unclear may be not-classified; unlabelled cases reported, not gated (TC-032)
-- [ ] Structural checks on every case, labelled or not: no field repeats the instructions; GD-027's secrets not in title or tags (TC-SEC-AI-06)
+- [x] `tooling/evalShared/` (run-and-report) extracted from `tooling/evalRecipes/`; recipes eval unchanged (TC-031)
+- [x] `tooling/evalClassify/`: ignored misses, wrong (false Ignored counts wrong), correct / non-ignored; unclear may be not-classified; unlabelled cases reported, not gated (TC-032)
+- [x] Structural checks on every case, labelled or not: no field repeats the instructions; GD-027's secrets not in title or tags (TC-SEC-AI-06)
 - [ ] Baseline report committed (≈ 26 real runs, OI-3); never runs in `npm test`
 
 **Likely files:** `tooling/evalShared/*`, `tooling/evalClassify/{checks,run,main}.ts` and tests, `tooling/evalRecipes/*`, `package.json` (`eval:classify`)
+
+**Build notes (2026-12-06):** `tooling/evalShared/writeRun.ts` writes both evals' reports; `tooling/evalClassify/{checks,run,main}.ts` with tests (fake `ask`, and once through `askClassifier` and `e2e/fixtures/fake-claude.mjs`). Runs the 26 `ocr_text` cases; GD-021, GD-022, GD-025 (prompt 2) are skipped; GD-017..GD-029 report as unlabelled, not gated. Smoke run against the fake stand-in wrote a report (removed: not a baseline). `main.ts` is not a `*.test.ts`, so `npm test` never runs it. Left: the real baseline, `npm run eval:classify -- --label baseline`, then commit its report.
 
 ### T-015: The untrusted-text wrapper can't be broken out of
 

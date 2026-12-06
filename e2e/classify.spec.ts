@@ -215,3 +215,18 @@ test('a reload during Classifying… does not interrupt it: the draft still sett
   const list = page.getByRole('list', { name: 'You' })
   await expect(list.getByRole('listitem').filter({ hasText: '· Content' })).toBeVisible({ timeout: 30_000 })
 })
+
+// E2E-013 (R-010, TC-SEC-10, D-36): page.request is outside the page, like another site. Without
+// the page's same-origin header, or with a foreign Host, the store refuses, and nothing is deleted.
+test('requests from another site are refused on the new routes', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'news.png', ['Release notes', 'Version 2 is out']))
+  await expect(page.getByText('Claude classified this as content.')).toBeVisible({ timeout: 30_000 })
+  const before = await storedCounts(page)
+  const classify = '/api/store/drafts/5b1f4c2e-8a0d-4c55-9a51-0e6f3f1d2a10/classify'
+
+  expect((await page.request.post(classify, { data: {}, headers: { 'sec-fetch-site': 'cross-site' } })).status()).toBe(403)
+  expect((await page.request.post(classify, { data: {}, headers: { 'sec-fetch-site': 'same-origin', host: 'evil.test' } })).status()).toBe(403)
+  expect((await page.request.post('/api/store/delete-all', { data: {} })).status()).toBe(403)
+  expect(await storedCounts(page)).toEqual(before)
+})

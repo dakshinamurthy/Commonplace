@@ -6,7 +6,8 @@ export * from '@playwright/test'
 // database. The tests share one store, so playwright.config.ts runs them one at a time.
 export const test = base.extend({
   page: async ({ page }, use) => {
-    const response = await page.request.post('/api/store/delete-all', { data: {} })
+    // page.request is not the page, so it sends the same-origin header the app's own fetches carry (D-36).
+    const response = await page.request.post('/api/store/delete-all', { data: {}, headers: { 'sec-fetch-site': 'same-origin' } })
     if (!response.ok()) throw new Error(`Could not empty the store: ${response.status()}`)
     // E2E_STORE_DELAY=<ms> slows every store answer, the way a loaded CI runner does. It found a lost
     // edit and two tests that raced the store; run it after changing anything that saves.
