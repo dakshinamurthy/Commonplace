@@ -131,6 +131,10 @@ phases:
     status: in_progress
     definition_of_done: waived  # user said "Waive", 2026-12-06
     current_task: null  # all tasks done
+  verify:
+    status: in_progress
+    definition_of_done: waived  # user said "Waive", 2026-12-06
+    push: {by: user, said: "Yes, push (Recommended)", at: 2026-12-06}
     tasks:
       T-001: {status: done, commit: 895ae21, tests: "673 passed, lint and typecheck clean", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived; behaviour unchanged"}, notes: "External boundaries rows go with T-003, T-004, T-006"}
       T-002: {status: done, commit: 62632fa, tests: "vitest 713 passed + 4 expected failures (T-003 cases); playwright 245 passed", eval_baseline: "golden 2/21 before, 17/21 after", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived"}, golden_questions_added: {by: user, said: "Yes, add them (Recommended)"}}
