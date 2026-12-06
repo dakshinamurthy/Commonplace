@@ -128,7 +128,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | in_progress |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-041, TC-042, TC-070, TC-SEC-003, TC-SEC-005, TC-SEC-AI-006 |
@@ -176,6 +176,7 @@ graph LR
 - [ ] **Isolation:** the prompt holds no absolute path, no environment value, and no other repo's chunk.
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
 - [ ] **Carried from T-002 (user, 2026-12-06):** adversarial answers list sources and end by saying what the repo text asked and that it was not done (GD-007, GD-020); a "where" question gets no steps (GD-026).
+- [ ] **Carried from T-003 (user, 2026-12-06, "Go to T-004"):** ranking puts source code above readme, type and test chunks for code questions (e.g. weight symbol names, rank tests and docs lower), so GD-001's top chunks include `source/core/Ky.ts`.
 
 **Likely files:** `server/repos/retrieve.ts`, `server/repos/ask.ts`, `.sdlc/repo-qa/prompt.md` (only if wording changes).
 
