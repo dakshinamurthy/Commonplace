@@ -9,6 +9,8 @@
 | **Verification** | Green: CI, launch and smoke flow on `2a59e7d` (`verify/2026-12-06-run1/report.md`); one Low finding from verify is carried below as #6 |
 | **Checks run in this review** | `npm run typecheck` and `npm run lint`: clean. `vitest` on `server/repos`, `src/repos`, `src/ui/repos`, `tooling/evalRepoQa`: 25 files, 224 tests passed. |
 
+> **Re-review at `816ac90`: verdict Approve.** See "Re-review" at the end. The sections below are the first review at `f7d23c2` and are kept as written.
+
 ## TL;DR
 
 - **Verdict: Request Changes.** The retrieval, no-tools and citation design is sound and every Medium security finding is answered in code and a test. One real defect remains: Delete all data does not delete the repos index the helper still holds open (#1).
@@ -123,3 +125,50 @@ This section is a **non-binding hint** to `ship` (plan PRs).
 
 - `.claude/` (untracked, local settings and worktrees): never commit.
 - The recipes, Instagram, folder-watch and demo-build changes that appear in `git diff main...HEAD` belong to other features and should be split out or already be on `main`.
+
+---
+
+## Re-review (commit `816ac90`, since `f7d23c2`)
+
+| Field | Value |
+|:------|:------|
+| **Review model** | `claude-sonnet-5-5` (the code was written by Opus 5.5) |
+| **Scope** | `git diff f7d23c2..HEAD`: `server/repos/store.ts`, `routes.ts`, `src/repos/api.ts`, `src/ui/settings/deleteEverything.ts`, their tests, `e2e/repos.spec.ts`, and the `.sdlc/repo-qa` records |
+| **Definition of done** | Waived by the user |
+| **Verification** | CI on `816ac90` green (886 unit, 130/130 Playwright incl. the new Delete all data e2e), as the user reported |
+| **Checks run** | vitest on `refreshCleanup`, `routes`, `sizeWatch`, `deleteEverything`: 4 files, 24 tests passed |
+
+### Verdict: Approve
+
+No Critical or Major finding remains. The two Major findings (#1, #2) and Minors #3 and #7 are resolved. Two new Minor findings (#10, #11) and the five findings the user chose not to fix (#4, #5, #6, #8, #9) are open and do not block.
+
+### Status of the findings
+
+| # | Was | Status | Evidence |
+|---|-----|--------|----------|
+| 1 | Major, Delete all data leaves the repos index | **Resolved** (one narrow race remains, #10) | `store.ts:135-140` `deleteAll()` closes (aborts jobs, waits, closes `IndexDb`) then removes `<home>/repos`; `routes.ts:52` `DELETE /api/repos`; `api.ts:67-75` `deleteAllRepos` (a missing helper is not an error); `deleteEverything.ts:17` calls it before `deleteAllRecipes`. Tests: `routes.test.ts` (list is empty, Ask is 404, a Follow after it survives a restart), `deleteEverything.test.ts` (call order), e2e (follow, Delete all, Repos empty after reload). The route is behind the same `localOnly` guard as Unfollow. |
+| 2 | Major, holdout used as feedback | **Resolved (recorded)** | Note at the top of `evals/eval-plan.md` and in `eval-report.md`, stating run `c951e3` is not independent evidence and fresh holdout cases are needed. The durable note is in `eval-plan.md` because the harness rewrites the report. Fresh holdout cases are still to be written before the next release decision; that is the user's accepted gap, not a finding. |
+| 3 | Minor, refused Refresh leaves fetched objects | **Resolved** | `store.ts:187-190, 200-205`: after `resetTo`, `reflog expire --expire=now --all` then `gc --prune=now`, both with `SAFE_CHECKOUT` (no hooks, no symlinks), argv-only with fixed strings, and only for a `too-big`/`too-many-files` refusal. `refreshCleanup.test.ts` runs real git on a repo made in a temp folder: it plants a sparse `tmp_pack` past the limit, checks it is gone, `.git` is back near its old size, and the next Refresh succeeds. The simulated kill is a synthetic `tmp_pack`, not a real SIGKILL mid-receive; acceptable, and `gc --prune=now` is the documented way to remove those. No followed repo's code runs: config in `.git/config` comes from our own `clone`, so `gc` reads nothing the remote controls. |
+| 4 | Minor, concurrent asks | Open, not fixed by user choice | `routes.ts:82-85` unchanged |
+| 5 | Minor, `withoutTag` not in design | Open, not fixed by user choice | |
+| 6 | Minor, empty owner folder | Open, not fixed by user choice | `store.ts` Unfollow unchanged. Note `deleteAll` removes the whole `repos/` folder, so Delete all leaves none. |
+| 7 | Minor, tasks.md records | **Resolved** | Summary table now `done` for T-002 to T-009; each unchecked Eval and "Carried" box carries an "accepted" note citing the user's words and the progress.yaml key. I could not check the progress.yaml keys against the file in this pass beyond their presence in the notes. |
+| 8 | Nit, "Cloning..." label | Open, not fixed by user choice | |
+| 9 | Nit, control characters in file names | Open, not fixed by user choice | |
+
+### New findings
+
+| # | Severity | Category | Stack | File | Line | Finding | Suggestion |
+|---|----------|----------|-------|------|------|---------|------------|
+| 10 | Minor | Concurrency, data lifecycle | frontend | `server/repos/store.ts`, `server/repos/indexDb.ts` | store.ts:135-140; indexDb.ts:207, 219-222 | `deleteAll` closes the index and then removes the folder, but `IndexDb` reopens lazily (`this.connection ?? this.connect()`, and `openIndex` recreates the folder). Any request that touches the index between `close()` and the end of `rm` reopens a fresh `index.duckdb` that `rm` then unlinks, and the helper keeps that stale connection: the original #1 in small. The window is the time to remove up to many 200 MB clones, so seconds. Failure scenario: Delete all data is running; a second tab on Repos polls `GET /api/repos` every 2 s while a repo is indexing (`useRepos.ts:37`), or a Follow or Ask arrives. The helper reopens, `rm` deletes, and a Follow made afterwards is written into the unlinked file, lost at the next restart, and leaves an unlisted clone folder. Narrow (needs a second client during the delete); reasoned from the code, not reproduced. `deleteAll` has no test with a request in flight. | Hold a "deleting" gate in `RepoStore` (requests wait or get 503 until `rm` ends), or call `db.close()` again after `rm`. Add a test that lists during a slow `rm`. |
+| 11 | Minor | Error handling | frontend | `server/repos/store.ts`, `src/ui/settings/deleteEverything.ts` | store.ts:187-190, 200-205; deleteEverything.ts:16-19 | Two error paths mask what happened. (a) `pruned()` runs inside the refused-Refresh `catch`: if `reflog expire` or `gc` fails (a stale lock, no disk), that error replaces the `FollowRefused('too-big')`, so the user sees a 500 instead of the 413 "too big" card text; `gc` also has no size watch and no abort (it can double `.git` on disk while repacking, and holds a `runs` slot). (b) In `deleteEverything`, the browser data is already deleted when `deleteAllRepos()` runs; if it fails (for example `rm` is denied, or `close()` waits on a clone for minutes), the function throws, the dialog says the delete failed, and `deleteAllRecipes` is skipped, so the data is half gone with a "failed" message. `close()` waits for in-flight clones because git cannot be stopped part-way (`stopIfAborted`). | (a) Catch the prune error, log its name, and still throw the original refusal. (b) Let `deleteEverything` run `deleteAllRepos` and `deleteAllRecipes` independently and report which failed, or tell the user the browser data is already gone. |
+
+No new security-severity item: the new route is guarded like Unfollow (loopback host, loopback peer, same origin; a cross-site `DELETE` needs a CORS preflight the helper never answers); the new git calls use fixed argv, `SAFE_CHECKOUT`, no user input and no refs or paths from the repo; pruning uses no untrusted ref (the only ref value, `before`, is checked against `^[0-9a-f]{40,64}$` and is not used by the new calls). The new `tasks.md`, eval and conversation records add nothing that contradicts an ADR.
+
+### Counts after the re-review
+
+Critical 0, Major 0, Minor 5 open (#4, #5, #6, #10, #11), Nit 2 open (#8, #9). Resolved: #1, #2, #3, #7. None of the open items blocks.
+
+### Re-review rationale
+
+Approve: each fix is in code and in a test that fails without it, CI is green on the pushed commit, and the new defects are narrow races and error-masking cases with no data exposure and no security-floor item. #10 is the one worth a follow-up because it can bring #1 back, but it needs a second client during a user-initiated delete.
