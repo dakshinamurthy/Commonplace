@@ -229,3 +229,6 @@ phases:
     gates: {ci: "green, run 47638212277 on 2a59e7d", launch: "green, npm run dev (user-given) on :5174", smoke: "green, follow/ask/refresh/unfollow sindresorhus/ky"}
     findings: ["Low: empty owner folder left after Unfollow"]
     definition_of_done: {waived: true, by: user, said: "Waive it"}
+  review:
+    status: in_progress
+    definition_of_done: {waived: true, by: user, said: "DoD waived"}
