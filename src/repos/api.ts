@@ -32,6 +32,8 @@ const FOLLOW_REFUSED: Record<string, string> = {
   already: 'You already follow this repo.',
   'not-found': 'Not found, or private. Only public repos can be followed.',
   offline: "Couldn't reach GitHub. Check your connection and try again.",
+  'too-many-files': 'This repo has over 100,000 files, over the limit. Not followed.',
+  'git-old': 'Commonplace needs git 2.45.1 or newer. Update git, then restart Commonplace.',
 }
 
 // What a refused question, refresh or list means (T-005's Ask outcomes; design D-10, D-16).

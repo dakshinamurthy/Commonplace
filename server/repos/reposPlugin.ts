@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
 import { type Claude, claudeCli } from '../recipes/claude.ts'
 import { sameOrigin } from '../recipes/recipesPlugin.ts'
-import { gitCli, type Git } from './git.ts'
+import { gitCli, type Git, versionChecked } from './git.ts'
 import { IndexDb } from './indexDb.ts'
 import { type Helper, route } from './routes.ts'
 import { RepoStore } from './store.ts'
@@ -16,7 +16,7 @@ const ROUTE = '/api/repos'
 // `home`/repos; tests point COMMONPLACE_HOME at a folder of their own. The helper is made inside the
 // server hooks and the index opens on the first request, so loading the config (vitest, vite build)
 // never creates index.duckdb (TC-033, security F-5); it closes with the server.
-export function reposPlugin(claude: Claude = claudeCli(), git: Git = gitCli(), home = process.env.COMMONPLACE_HOME ?? join(homedir(), '.commonplace')): Plugin {
+export function reposPlugin(claude: Claude = claudeCli(), git: Git = versionChecked(gitCli()), home = process.env.COMMONPLACE_HOME ?? join(homedir(), '.commonplace')): Plugin {
   const mount = (server: ViteDevServer | PreviewServer) => {
     const db = new IndexDb(join(home, 'repos', 'index.duckdb'))
     const store = new RepoStore(home, git, db)

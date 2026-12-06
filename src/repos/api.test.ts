@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { askRepo, listRepos, refreshRepo } from './api'
+import { askRepo, followRepo, listRepos, refreshRepo } from './api'
 
 // TC-048 (GD-010): the helper's fixed codes become the words the card shows (design API contracts).
 const json = (status: number, body: object) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -22,6 +22,18 @@ describe('askRepo', () => {
   ])('says what %i %s means', async (status, error, message) => {
     helperAnswers(status, { error })
     await expect(askRepo('octo-labs/httpkit', 'How?')).rejects.toThrow(message)
+  })
+})
+
+// E2E-006 / TC-021: every follow refusal said in words, including T-007's file-count and git-version ones.
+describe('followRepo refusals', () => {
+  it.each([
+    [413, { error: 'too-big', sizeBytes: 300 * 1024 * 1024 }, 'This repo is 300 MB, over the 200 MB limit. Not followed.'],
+    [413, { error: 'too-many-files' }, 'This repo has over 100,000 files, over the limit. Not followed.'],
+    [503, { error: 'git-old' }, 'Commonplace needs git 2.45.1 or newer. Update git, then restart Commonplace.'],
+  ])('says what %i %j means', async (status, body, message) => {
+    helperAnswers(status, body)
+    await expect(followRepo('octo-labs/httpkit')).rejects.toThrow(message)
   })
 })
 

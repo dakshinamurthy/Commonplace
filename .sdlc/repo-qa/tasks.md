@@ -256,7 +256,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | E2E-006, TC-021, TC-051, TC-SEC-002, TC-SEC-007, TC-SEC-012 |
@@ -266,20 +266,24 @@ graph LR
 **What it delivers:** a hostile repo can't fill the disk, git can't be steered, and no code from a repo ever runs. Refusals still explain themselves in the dialog.
 
 **Acceptance Criteria:**
-- [ ] **Size watch (F-2, D-9):**
+- [x] **Size watch (F-2, D-9):**
   - The scratch folder is watched every second, by disk blocks and file count.
   - git is killed past 200 MB or about 100k files, with a 413 and the scratch folder removed.
   - A refused Refresh resets to the old commit.
-- [ ] **git hardening (F-9):**
+- [x] **git hardening (F-9):**
   - `--` goes before the URL and the path.
   - Environment: `GIT_ALLOW_PROTOCOL=https`, `GIT_NO_LAZY_FETCH=1`.
   - Config: `protocol.file.allow=never`.
   - fetch and reset carry `-c core.symlinks=false -c core.hooksPath=/dev/null`.
   - git older than 2.45.1 is refused at start.
-- [ ] **No repo code runs:** the marker fixture (`postinstall`, a git hook, a Makefile, `setup.py`) leaves no marker after follow, index and ask, and `server/repos` spawns only `git` and `claude`.
-- [ ] **Refusal messages:** the dialog shows each one, as built.
+- [x] **No repo code runs:** the marker fixture (`postinstall`, a git hook, a Makefile, `setup.py`) leaves no marker after follow, index and ask, and `server/repos` spawns only `git` and `claude`.
+- [x] **Refusal messages:** the dialog shows each one, as built.
 
 **Likely files:** `server/repos/store.ts`, `server/repos/git.ts`, `src/repos/repoName.ts`, `e2e/fixtures/fake-git.mjs`.
+
+**Build note (2026-12-06):** all criteria met; no AI surface touched, so no eval ran and the C-5 gap (4.17, needs ≥ 4.20) stays carried. The watch lives in the new `server/repos/sizeWatch.ts` (`watched`, `folderUsage`): every second it counts entries (before any lstat, so a file-count bomb is caught fast) and bytes as the larger of apparent size and blocks × 512 (the existing sparse "huge" fixture still reads as 210 MB). The cap of 100,000 counts every entry, folders included. Too many files is a new refusal `too-many-files` (413, "This repo has over 100,000 files, over the limit. Not followed."); too old a git is `git-old` (503, "Commonplace needs git 2.45.1 or newer. Update git, then restart Commonplace."), checked once when the plugin mounts (`versionChecked`). `protocol.file.allow=never` is set through `GIT_CONFIG_COUNT`/`KEY_0`/`VALUE_0`, so it covers every git call. Refresh now runs `rev-parse --verify HEAD` first and, if fetch or reset goes over a limit, `reset --hard <old> --`; the pack git fetched may stay in `.git` until the next Refresh. TC-051: names of dots alone (`...`) are now refused. The existing refresh test in `routes.test.ts` now expects three hardened calls (rev-parse, fetch, reset). An Unfollow still waits for git rather than killing it (unchanged from T-006). Known flakes: `e2e/ocr.spec.ts` (Discard during OCR) and the OCR-dependent `e2e/repeated.spec.ts` failed once in the full preview run and passed on re-run.
+
+**Files changed:** `server/repos/git.ts`, `server/repos/git.test.ts` (new), `server/repos/sizeWatch.ts` (new), `server/repos/sizeWatch.test.ts` (new), `server/repos/noRepoCode.test.ts` (new), `server/repos/store.ts`, `server/repos/routes.ts`, `server/repos/reposPlugin.ts`, `server/repos/routes.test.ts`, `src/repos/api.ts`, `src/repos/api.test.ts`, `src/repos/repoName.ts`, `src/repos/repoName.test.ts`, `e2e/fixtures/fake-git.mjs`, `.sdlc/repo-qa/tasks.md`, `.sdlc/repo-qa/conversation-build.md`
 
 ### T-008: Failed or interrupted indexing says why, and Refresh retries
 

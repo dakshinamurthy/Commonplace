@@ -56,7 +56,7 @@ async function refused(work: () => Promise<object>, status: number): Promise<Ans
     return [status, await work()]
   } catch (error) {
     if (!(error instanceof FollowRefused)) throw error
-    const code = { already: 409, indexing: 409, 'not-found': 404, 'too-big': 413, offline: 502 }[error.problem]
+    const code = { already: 409, indexing: 409, 'not-found': 404, 'too-big': 413, 'too-many-files': 413, offline: 502, 'git-old': 503 }[error.problem]
     return [code, { error: error.problem, sizeBytes: error.sizeBytes }]
   }
 }

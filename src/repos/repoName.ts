@@ -7,7 +7,8 @@ export interface RepoName {
 }
 
 // GitHub's own rules: an owner is letters, digits and single hyphens; a repo name is letters,
-// digits, '.', '_' and '-'. '.' and '..' would climb out of the repos folder, so they never pass.
+// digits, '.', '_' and '-'. A name of dots alone ('.', '..', '...') would climb out of the repos
+// folder or read as a path, so it never passes (TC-051).
 const OWNER = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
 const NAME = /^[\w.-]{1,100}$/
 const URL_PREFIX = /^(?:https?:\/\/)?(?:www\.)?github\.com\//i
@@ -16,7 +17,7 @@ export function parseRepoName(input: string): RepoName | undefined {
   const path = input.trim().replace(URL_PREFIX, '').replace(/\/+$/, '').replace(/\.git$/i, '')
   const [owner, name, ...rest] = path.split('/')
   if (rest.length > 0 || !owner || !name) return undefined
-  if (!OWNER.test(owner) || !NAME.test(name) || name === '.' || name === '..') return undefined
+  if (!OWNER.test(owner) || !NAME.test(name) || /^\.+$/.test(name)) return undefined
   return { owner: owner.toLowerCase(), name: name.toLowerCase() }
 }
 

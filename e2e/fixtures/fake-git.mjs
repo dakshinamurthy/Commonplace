@@ -5,12 +5,14 @@
 // - "offline" fails as git does without a network;
 // - "huge" clones a sparse 210 MB file, so the size limit is tested without using the disk.
 // - "slow" adds many files, so indexing takes long enough for the card to show it (E2E-001, E2E-009).
-// fetch and reset (Refresh) succeed and change nothing.
+// fetch and reset (Refresh) succeed and change nothing; --version and rev-parse answer as git 2.47 does.
 import { closeSync, mkdirSync, openSync, ftruncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SLOW_FILES = 3000
 const args = process.argv.slice(2)
+if (args[0] === '--version') stop('git version 2.47.0')
+if (args.includes('rev-parse')) stop('0123456789abcdef0123456789abcdef01234567')
 if (args.includes('fetch') || args.includes('reset')) process.exit(0)
 if (args[0] !== 'clone') process.exit(2)
 
@@ -33,6 +35,11 @@ if (/huge/.test(url)) {
   const file = openSync(join(into, 'big.bin'), 'w')
   ftruncateSync(file, 210 * 1024 * 1024)
   closeSync(file)
+}
+
+function stop(printed) {
+  process.stdout.write(`${printed}\n`)
+  process.exit(0)
 }
 
 function fail(message) {

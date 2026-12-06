@@ -1,17 +1,19 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, mkdir, readdir, rename, rm } from 'node:fs/promises'
+import { mkdir, rename, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { type RepoName, repoId } from '../../src/repos/repoName.ts'
-import { type Git, GitError } from './git.ts'
+import { type Git, GitError, GitTooOld } from './git.ts'
 import type { IndexDb, Job, RepoView } from './indexDb.ts'
 import { indexRepo } from './indexer.ts'
 import { Limit } from './limit.ts'
+import { MAX_BYTES, MAX_FILES, type Usage, watched } from './sizeWatch.ts'
 
 // Followed repos are shallow clones under <home>/repos/<owner>/<name> (issue #33), listed from the
 // `repo` table of the chunk index (design D-15); the clone folder is the copy that gets indexed.
 export type { RepoView }
+export { MAX_BYTES, MAX_FILES }
 
-export type FollowProblem = 'already' | 'not-found' | 'too-big' | 'offline' | 'indexing'
+export type FollowProblem = 'already' | 'not-found' | 'too-big' | 'too-many-files' | 'offline' | 'indexing' | 'git-old'
 
 export class FollowRefused extends Error {
   readonly problem: FollowProblem
@@ -23,8 +25,6 @@ export class FollowRefused extends Error {
     this.sizeBytes = sizeBytes
   }
 }
-
-export const MAX_BYTES = 200 * 1024 * 1024 // spike decision, 2026-12-05
 
 // Security F-8: no hook runs and no symlink is checked out, on clone and on every later fetch and reset.
 const SAFE_CHECKOUT = ['-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null']
@@ -49,7 +49,11 @@ export class RepoStore {
 
   constructor(home: string, git: Git, db: IndexDb, now: () => Date = () => new Date()) {
     this.root = join(home, 'repos')
-    this.git = git
+    // Too old a git (checked once at start, security F-9) refuses every follow and refresh.
+    this.git = (args, signal) =>
+      git(args, signal).catch((error: unknown) => {
+        throw error instanceof GitTooOld ? new FollowRefused('git-old') : error
+      })
     this.db = db
     this.now = now
   }
@@ -163,20 +167,31 @@ export class RepoStore {
     return view ?? Promise.reject(new Error('the repo row vanished'))
   }
 
+  // Fetch and reset are watched like a clone (design D-9); a refused one resets to the commit the
+  // copy had, so the old files stay as they were.
   private async fetched(repo: RepoName): Promise<number> {
-    const folder = this.folder(repo)
-    await this.git([...SAFE_CHECKOUT, '-C', folder, 'fetch', '--depth', '1', '--no-tags', 'origin', 'HEAD']).catch(offlineOr)
-    await this.git([...SAFE_CHECKOUT, '-C', folder, 'reset', '--hard', 'FETCH_HEAD'])
-    return checkedSize(folder)
+    const inFolder = [...SAFE_CHECKOUT, '-C', this.folder(repo)]
+    const before = (await this.git([...inFolder, 'rev-parse', '--verify', 'HEAD'])).trim()
+    try {
+      checked(await watched(this.folder(repo), (signal) => this.git([...inFolder, 'fetch', '--depth', '1', '--no-tags', '--', 'origin', 'HEAD'], signal).catch(offlineOr)))
+      return checked(await watched(this.folder(repo), (signal) => this.git([...inFolder, 'reset', '--hard', 'FETCH_HEAD', '--'], signal)))
+    } catch (error) {
+      if (error instanceof FollowRefused && TOO_LARGE.has(error.problem)) await this.resetTo(inFolder, before)
+      throw error
+    }
+  }
+
+  private async resetTo(inFolder: string[], commit: string): Promise<void> {
+    if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new Error('git named no commit to go back to')
+    await this.git([...inFolder, 'reset', '--hard', commit, '--'])
   }
 
   // core.symlinks=false checks symlinks out as small text files, so no file in the clone points
   // outside it; no hooks run, and only the default branch's last commit comes.
   private async cloned(repo: RepoName, into: string): Promise<number> {
     const url = `https://github.com/${repo.owner}/${repo.name}.git`
-    const args = ['clone', '--depth', '1', '--single-branch', '--no-tags', ...SAFE_CHECKOUT, url, into]
-    await this.git(args).catch(offlineOr)
-    return checkedSize(into)
+    const args = ['clone', '--depth', '1', '--single-branch', '--no-tags', ...SAFE_CHECKOUT, '--', url, into]
+    return checked(await watched(into, (signal) => this.git(args, signal).catch(offlineOr)))
   }
 }
 
@@ -187,20 +202,11 @@ function offlineOr(error: unknown): never {
   throw new FollowRefused('not-found')
 }
 
-async function checkedSize(folder: string): Promise<number> {
-  const sizeBytes = await folderSize(folder)
-  if (sizeBytes > MAX_BYTES) throw new FollowRefused('too-big', sizeBytes)
-  return sizeBytes
-}
+const TOO_LARGE = new Set<FollowProblem>(['too-big', 'too-many-files'])
 
-// Adds up file sizes without following links, and stops counting once past the limit.
-async function folderSize(folder: string): Promise<number> {
-  let total = 0
-  for (const entry of await readdir(folder, { withFileTypes: true })) {
-    const path = join(folder, entry.name)
-    if (entry.isDirectory()) total += await folderSize(path)
-    else total += (await lstat(path)).size
-    if (total > MAX_BYTES) return total
-  }
-  return total
+// Over either limit is refused (413); otherwise the size the card shows.
+function checked(usage: Usage): number {
+  if (usage.bytes > MAX_BYTES) throw new FollowRefused('too-big', usage.bytes)
+  if (usage.files > MAX_FILES) throw new FollowRefused('too-many-files')
+  return usage.bytes
 }

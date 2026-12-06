@@ -188,7 +188,8 @@ describe('refresh and unfollow', () => {
     expect([status, body]).toEqual([202, expect.objectContaining({ status: 'indexing' })])
     await store.indexed(KIT)
     const safe = ['-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null']
-    expect(gitCalls.slice(1).map((args) => args.slice(0, 4))).toEqual([safe, safe])
+    // rev-parse (the commit to go back to, T-007), fetch and reset
+    expect(gitCalls.slice(1).map((args) => args.slice(0, 4))).toEqual([safe, safe, safe])
     expect(gitCalls[0]).toEqual(expect.arrayContaining(['core.symlinks=false', 'core.hooksPath=/dev/null']))
     expect(await store.view(KIT)).toMatchObject({ status: 'ready', chunks: 3 })
   })

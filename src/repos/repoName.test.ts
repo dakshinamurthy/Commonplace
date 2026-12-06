@@ -27,6 +27,13 @@ describe('parseRepoName', () => {
     'https://gitlab.com/owner/name',
     'owner/na me',
     '',
+    // TC-051 (security F-9): names that read as options, paths or encodings.
+    '-x/-y',
+    '..git',
+    'a/...',
+    'a/.git',
+    'a/b?x',
+    '%2e%2e/x',
   ])('refuses %j', (input) => {
     expect(parseRepoName(input)).toBeUndefined()
   })
