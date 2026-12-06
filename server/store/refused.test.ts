@@ -49,3 +49,10 @@ test('a read needs only a local Host', () => {
   expect(refused(request('GET', { host: 'localhost:5180' }))).toBeUndefined()
   expect(refused(request('GET', { host: 'evil.test' }))).toBe('Unknown host.')
 })
+
+// The Vite dev and preview proxy forwards the page's own Host (changeOrigin off in vite.config.ts).
+test('a write proxied from the page keeps its Host and is answered; a rewritten Host is not', () => {
+  const page = { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', origin: 'http://localhost:5173' }
+  expect(refused(request('POST', { ...page, host: 'localhost:5173' }))).toBeUndefined()
+  expect(refused(request('POST', { ...page, host: '127.0.0.1:5181' }))).toBe('Same site only.')
+})

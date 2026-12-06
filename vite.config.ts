@@ -43,8 +43,9 @@ const cspMetaTag: Plugin = {
 }
 
 // The DuckDB store runs as its own local process (server/store/main.ts); the app reaches it on its
-// own origin, so the CSP's connect-src 'self' still holds.
-const STORE_PROXY = { '/api/store': `http://127.0.0.1:${process.env.COMMONPLACE_STORE_PORT ?? 5180}` }
+// own origin, so the CSP's connect-src 'self' still holds. changeOrigin stays off (Vite's string
+// shorthand turns it on): the store compares the page's Origin with the Host it was sent (D-36).
+const STORE_PROXY = { '/api/store': { target: `http://127.0.0.1:${process.env.COMMONPLACE_STORE_PORT ?? 5180}`, changeOrigin: false } }
 
 export default defineConfig({
   plugins: [react(), cspMetaTag, pageMetaPlugin(), recipesPlugin()],

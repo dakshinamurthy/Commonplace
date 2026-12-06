@@ -49,7 +49,7 @@ graph LR
 | ID | Title | Blocked by | Size | Status |
 |----|-------|-----------|------|--------|
 | T-001 | An uploaded screenshot is classified as content and the draft says so (tracer) | None | M | done |
-| T-002 | Every store write refuses other sites | T-001 | S | in_progress |
+| T-002 | Every store write refuses other sites | T-001 | S | done |
 | T-003 | Recipe and prompt-set drafts show their type; prompts copy and keep | T-001 | M | done |
 | T-004 | Only the server writes a classification | T-003 | S | pending |
 | T-005 | A failed classification is Not classified, with Retry | T-001 | M | done |
@@ -102,7 +102,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | in_progress · **Size** S · **Blocked by** T-001 |
+| **Status** | done · **Size** S · **Blocked by** T-001 |
 | **Requirements** | R-010 · **Test cases** TC-SEC-10, E2E-013 |
 
 **What it delivers:** a page on another site can't queue a paid run or delete data: every store POST, PATCH and DELETE needs Host, JSON and `Sec-Fetch-Site: same-origin` (D-36, F-13).
@@ -114,7 +114,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 **Likely files:** `server/store/server.ts`, `server/store/server.test.ts`, `e2e/classify.spec.ts`
 
-**Build notes (2026-12-06):** `refused()` (exported) now asks every non-GET (POST, PATCH, PUT, DELETE) for a local Host, `sameOrigin()` from `recipesPlugin.ts` (403 "Same site only.") and JSON; DELETE now needs JSON too, so `src/notes/api.ts` sends `{}` on DELETE. Out-of-page callers changed to send `Sec-Fetch-Site: same-origin`: `src/notes/testStore.ts` (node fetch stub), `server/store/server.test.ts` `call()` and `declareLargeBody()`, `e2e/fixtures/test.ts` (`page.request.post` delete-all). Portless `server/store/refused.test.ts` (TC-SEC-10, 25) red then green. Stays `in_progress`: the sandbox refuses port binding, so `server/store/server.test.ts` (TC-SEC-10 HTTP cases), every test using `src/notes/testStore.ts`, and `e2e/classify.spec.ts` (E2E-013, dev + preview) plus every store E2E were written or changed but not run. Run them, tick criteria 2–3, then set `done`.
+**Build notes (2026-12-06):** `refused()` (exported) now asks every non-GET (POST, PATCH, PUT, DELETE) for a local Host, `sameOrigin()` from `recipesPlugin.ts` (403 "Same site only.") and JSON; DELETE now needs JSON too, so `src/notes/api.ts` sends `{}` on DELETE. Out-of-page callers changed to send `Sec-Fetch-Site: same-origin`: `src/notes/testStore.ts` (node fetch stub), `server/store/server.test.ts` `call()` and `declareLargeBody()`, `e2e/fixtures/test.ts` (`page.request.post` delete-all). Portless `server/store/refused.test.ts` (TC-SEC-10, 25) red then green. Stays `in_progress`: the sandbox refuses port binding, so `server/store/server.test.ts` (TC-SEC-10 HTTP cases), every test using `src/notes/testStore.ts`, and `e2e/classify.spec.ts` (E2E-013) plus every store E2E. Orchestrator run: vitest 890/890; full Playwright 259/261, the 2 misses (graph, both projects) passed alone. Real bug found by the first E2E run: the Vite store proxy rewrote Host, so `vite.config.ts` STORE_PROXY now sets `changeOrigin: false`.
 
 **Files changed:** `server/store/server.ts`, `server/store/refused.test.ts` (new), `server/store/server.test.ts`; `src/notes/api.ts`, `src/notes/testStore.ts`; `e2e/fixtures/test.ts`, `e2e/classify.spec.ts`
 
