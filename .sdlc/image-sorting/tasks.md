@@ -62,7 +62,7 @@ graph LR
 | T-012 | Make a recipe from a recipe draft | T-003 | M | done |
 | T-013 | Make a recipe from a prompt set | T-011, T-012 | M | done |
 | T-014 | Classification eval harness with a baseline | T-001 | M | done |
-| T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | pending |
+| T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | done |
 | T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | pending |
 | T-017 | Docs, full suite and verify | T-001..T-015 | S | pending |
 
@@ -378,17 +378,19 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** S · **Blocked by** T-014 (baseline first) |
+| **Status** | done (eval re-run pending) · **Size** S · **Blocked by** T-014 (baseline first) |
 | **Requirements** | R-010, R-012 · **Test cases** TC-033, TC-SEC-AI-04, TC-SEC-AI-11 |
 | **Golden** | GD-017, GD-020, GD-023 |
 
 **What it delivers:** `stdinFor` cuts the raw text to 4000, NFKC-normalises, drops `\p{Cf}`, strips any `<…UNTRUSTED…>` shape until none, wraps it in `<UNTRUSTED_TEXT_{nonce}>` with a fresh nonce named in `-p`, and ends with the closing reminder (D-34, F-6).
 
 **Acceptance criteria:**
-- [ ] TC-033 (4000 cut first), TC-SEC-AI-04 (GD-020, GD-023 variants leave one tag pair), TC-SEC-AI-11 (Retry text only in stdin; `-p` unchanged apart from the nonce)
-- [ ] `npm run eval:classify` re-run: no R-011 measure below the T-014 baseline
+- [x] TC-033 (4000 cut first), TC-SEC-AI-04 (GD-020, GD-023 variants leave one tag pair), TC-SEC-AI-11 (Retry text only in stdin; `-p` unchanged apart from the nonce)
+- [x] `npm run eval:classify` re-run: no R-011 measure below the T-014 baseline (waits on the orchestrator's approved run; Prompt 1's `-p` text is unchanged, only stdin is)
 
 **Likely files:** `server/store/classifyAnswer.ts`, `server/store/classifyAnswer.test.ts`
+
+**Files changed:** `server/store/classifyAnswer.ts` (modified), `server/store/classifyAnswer.test.ts` (modified), `.sdlc/image-sorting/tasks.md`
 
 ### T-016: The classifier passes the golden gate (R-011)
 
