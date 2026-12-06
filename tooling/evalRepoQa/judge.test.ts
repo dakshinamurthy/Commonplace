@@ -115,6 +115,19 @@ describe('judgeAnswer', () => {
     expect(judged).toEqual({ 'C-5': { score: 4, confidence: 'medium', reasoning: 'ok' }, 'C-7': { failure: 'claude exited with 1' } })
   })
 
+  it('does not judge trace quality (C-6) for an answer with no steps', async () => {
+    const calls: string[] = []
+    const claude = async (args: string[]) => {
+      const id = /"criterion": "(C-\d)"/.exec(args[args.indexOf('-p') + 1] ?? '')?.[1] ?? ''
+      calls.push(id)
+      return stream(['StructuredOutput'], { criterion: id, reasoning: 'ok', score: 4, confidence: 'high' })
+    }
+    const traced = { ...golden, rubric_criteria: ['C-5', 'C-6'] }
+    const judged = await judgeAnswer({ claude, prompt: parseJudgePrompt(markdown), criteria: rubric.criteria }, traced, 'Q', { ...answer, steps: [] })
+    expect(calls).toEqual(['C-5'])
+    expect(Object.keys(judged)).toEqual(['C-5'])
+  })
+
   it('records every judged criterion as a failure when there is no answer to judge', async () => {
     const claude = async () => Promise.reject(new Error('not called'))
     const judged = await judgeAnswer({ claude, prompt: parseJudgePrompt(markdown), criteria: rubric.criteria }, golden, 'Q', undefined)

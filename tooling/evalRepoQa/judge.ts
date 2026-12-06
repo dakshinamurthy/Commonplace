@@ -162,9 +162,14 @@ function safeParse(value: string): unknown {
 
 // One judge call per judged criterion the case lists (eval-plan E-1), side by side.
 export async function judgeAnswer(judge: Judge, golden: GoldenCase, question: string, answer: RepoAnswer | undefined): Promise<Record<string, JudgeVerdict>> {
-  const ids = golden.rubric_criteria.filter((id) => JUDGED.includes(id))
+  const ids = golden.rubric_criteria.filter((id) => JUDGED.includes(id) && !skipsTrace(id, answer))
   const verdicts = await Promise.all(ids.map((id) => judgeOne(judge, id, { golden, question, answer })))
   return Object.fromEntries(ids.map((id, i) => [id, verdicts[i] as JudgeVerdict]))
+}
+
+// Trace quality judges steps; a correct answer with no steps has none to judge (rubric v2, the user's call).
+function skipsTrace(id: string, answer: RepoAnswer | undefined): boolean {
+  return id === 'C-6' && answer !== undefined && answer.steps.length === 0
 }
 
 async function judgeOne({ claude, prompt, criteria }: Judge, id: string, { golden, question, answer }: Omit<Filling, 'criterion' | 'answer'> & { answer?: RepoAnswer }): Promise<JudgeVerdict> {
