@@ -318,7 +318,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks** | frontend |
 | **Test Cases** | TC-SEC-001, TC-SEC-008 |
@@ -328,11 +328,13 @@ graph LR
 **What it delivers:** another site, a rebound hostname or a LAN machine gets 403 from `/api/repos`. Repos' files are private to the user.
 
 **Acceptance Criteria:**
-- [ ] **Guard (F-1):** a repos guard runs before `route`. It checks that the Host hostname is loopback or `*.localhost`, that the peer address is loopback, and then `sameOrigin`.
-- [ ] **Config test:** a test fails if `server.host` or `allowedHosts: true` is set.
-- [ ] **Permissions (F-10):** `~/.commonplace/repos` is created 0700 and `index.duckdb` 0600.
-- [ ] **Logs (F-10):** `console.error` never receives git's printed output.
+- [x] **Guard (F-1):** a repos guard runs before `route`. It checks that the Host hostname is loopback or `*.localhost`, that the peer address is loopback, and then `sameOrigin`.
+- [x] **Config test:** a test fails if `server.host` or `allowedHosts: true` is set.
+- [x] **Permissions (F-10):** `~/.commonplace/repos` is created 0700 and `index.duckdb` 0600.
+- [x] **Logs (F-10):** `console.error` never receives git's printed output.
 
 **Likely files:** `server/repos/reposPlugin.ts`, `server/repos/git.ts`, `vite.config.ts` (test only).
 
-**Files changed:** *(filled in by build)*
+**Files changed:** `server/repos/reposPlugin.ts` (modified: `localOnly` guard), `server/repos/privateFiles.ts` (new), `server/repos/indexDb.ts` (modified), `server/repos/store.ts` (modified), `server/repos/guard.test.ts` (new)
+
+**Build note (2026-12-06):** `localOnly` (reposPlugin.ts) checks Host is `localhost`, `*.localhost`, `127.x.x.x` or `[::1]`, the peer is `::1`/`127.x`/`::ffff:127.x`, then `sameOrigin`; refusals stay 403 `origin`. `privateFolder` creates and chmods `repos` 0700 (indexDb and store); `index.duckdb` is chmodded 0600 after DuckDB creates it (the 0700 folder covers the `.wal`). The config and log tests passed on first run: they pin behaviour that already held (no `host`/`allowedHosts` set; errors are logged by name only). Two blank lines removed in indexDb.ts to stay at 300 lines. Live check on a dev server: same-origin 200, rebound Host 403, cross-site 403, folder `drwx------`, index `-rw-------`.
