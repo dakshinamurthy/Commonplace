@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { pageMetaPlugin } from './server/pageMetaPlugin.ts'
 import { recipesPlugin } from './server/recipes/recipesPlugin.ts'
+import { reposPlugin } from './server/repos/reposPlugin.ts'
 
 // Served-build CSP (technical-design security table plus M-2). `unsafe-inline` is never allowed.
 const CSP_DIRECTIVES = [
@@ -51,7 +52,7 @@ const STORE_PROXY = {
 }
 
 export default defineConfig({
-  plugins: [react(), cspMetaTag, pageMetaPlugin(), recipesPlugin()],
+  plugins: [react(), cspMetaTag, pageMetaPlugin(), recipesPlugin(), reposPlugin()],
   // `vite preview` stands in for the real host, which must send the same headers (M-2).
   // The Python venv (Docling, server/pdf) is not the app's code; watching it would be slow.
   // No CORS: Vite's default lets any localhost page read through the store proxy (F-6, D-19).

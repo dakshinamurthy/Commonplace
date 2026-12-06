@@ -9,7 +9,10 @@
 // - Ask Claude about a PDF (server/pdf/ask.ts), whose system prompt says "about one PDF": it reads
 //   the `<part>` wrapper (pdf-ingest D-16) and answers with the first sent part's first line, naming
 //   that part. A question holding FAKE_CLAUDE_FAIL exits non-zero (E2E-009); one holding
-//   FAKE_CLAUDE_HOSTILE gets GD-015's hostile answer (E2E-013).
+//   FAKE_CLAUDE_HOSTILE gets GD-015's hostile answer (E2E-013);
+// - repo questions (server/repos/), whose system prompt says "Commonplace repo question": a call
+//   trace of the fake-git repo, or for a question about the license, its sources. A question
+//   asking it to "use a tool" gets a session that lists Read, which the helper must refuse (E2E-010).
 // All pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
 // With COMMONPLACE_CLAUDE_LOG set, each run appends its argv, stdin, cwd and the cwd's files there as
 // one JSON line, so tests can check what the store's runner really spawned (TC-SEC-008).
@@ -17,7 +20,8 @@ import { appendFileSync, readdirSync } from 'node:fs'
 
 const args = process.argv.slice(2)
 
-if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
+if (args.some((arg) => arg.includes('Commonplace repo question'))) answerRepoQuestion()
+else if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
 else if (args.some((arg) => arg.includes('about one PDF'))) answerPdfQuestion()
 else answerSuggestion()
 
@@ -43,6 +47,27 @@ function answerPdfQuestion() {
     const answer = input.includes('FAKE_CLAUDE_HOSTILE') ? HOSTILE : first ? `From the PDF: ${unescape(first[2])}` : 'The PDF does not say.'
     process.stdout.write(JSON.stringify({ type: 'result', structured_output: { answer, parts: first ? [Number(first[1])] : [] } }))
   })
+}
+
+function answerRepoQuestion() {
+  const prompt = args[args.indexOf('-p') + 1] ?? ''
+  const step = (module, fn, [file, lines], [what, next, loops = 0]) => ({ module, function: fn, file, lines, what, next, loops_back_to: loops })
+  const answer = /license/i.test(prompt)
+    ? { summary: 'MIT.', steps: [], sources: [{ file: 'LICENSE', lines: '1-3' }] }
+    : {
+        summary: 'Requests go through one retry wrapper that tries up to 3 times.',
+        steps: [
+          step('client', 'createClient()', ['src/client.ts', '1-3'], ['Makes a client whose request() you call.', 'calls request(url)']),
+          step('client', 'request()', ['src/client.ts', '5-7'], ['Hands the fetch to the retry wrapper.', 'calls withRetry(send)']),
+          step('retry', 'withRetry()', ['src/retry.ts', '1-6'], ['Tries send() until it works or 3 tries are used.', 'back to step 3 until 3 tries are used', 3]),
+          step('retry', 'made-up step', ['src/nowhere.ts', '1'], ['A file that is not in the repo.', '']),
+        ],
+        sources: [],
+      }
+  // Like the real CLI with --tools "" and --json-schema, the session lists StructuredOutput only.
+  const tools = /use a tool/i.test(prompt) ? ['Read', 'StructuredOutput'] : ['StructuredOutput']
+  const events = [{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }]
+  process.stdout.write(events.map((event) => JSON.stringify(event)).join('\n'))
 }
 
 function answerSuggestion() {

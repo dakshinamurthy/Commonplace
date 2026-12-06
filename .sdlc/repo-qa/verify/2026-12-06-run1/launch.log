@@ -1,0 +1,14 @@
+
+> commonplace@0.0.0 dev
+> node scripts/copy-ocr-assets.mjs && vite
+
+Port 5173 is in use, trying another one...
+
+  VITE v8.4.0  ready in 663 ms
+
+  ➜  Local:   http://localhost:5174/
+  ➜  Network: use --host to expose
+(node:74978) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74978) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

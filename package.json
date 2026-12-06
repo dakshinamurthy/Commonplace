@@ -17,7 +17,8 @@
     "store": "node --no-warnings server/store/main.ts",
     "store:sample": "node --no-warnings server/store/sampleData.ts",
     "eval:recipes": "node --no-warnings tooling/evalRecipes/main.ts",
-    "eval:recipes:fixtures": "node --no-warnings tooling/evalRecipes/makeFixtures.ts"
+    "eval:recipes:fixtures": "node --no-warnings tooling/evalRecipes/makeFixtures.ts",
+    "eval:repo-qa": "node --no-warnings tooling/evalRepoQa/main.ts"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
@@ -29,7 +30,14 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "tesseract.js": "7.0.0",
-    "tesseract.js-core": "7.0.0"
+    "tesseract.js-core": "7.0.0",
+    "tree-sitter-go": "0.25.0",
+    "tree-sitter-java": "0.23.5",
+    "tree-sitter-javascript": "0.25.0",
+    "tree-sitter-python": "0.25.0",
+    "tree-sitter-rust": "0.24.0",
+    "tree-sitter-typescript": "0.23.2",
+    "web-tree-sitter": "0.27.2"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

@@ -7,6 +7,7 @@ import { Graph } from './graph/Graph'
 import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
 import { Recipes } from './recipes/Recipes'
+import { Repos } from './repos/Repos'
 import { recipesTabLabel, useWaitingCount } from './recipes/useWaiting'
 import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
@@ -20,13 +21,15 @@ const TABS = [
   { label: 'You', screen: 'you' },
   { label: 'Discover', screen: 'discover' },
   { label: 'Recipes', screen: 'recipes' },
+  { label: 'Repos', screen: 'repos' },
 ] as const
 
 // D-24: shown on every screen, because anyone who can open the store's file can read the notes. URL
 // notes R-009: it also says what goes online, so the promise stays true. Recipes (2026-12-04) are
 // files in ~/.commonplace and go online when run. PDFs (D-20): models come once from pdf:setup.
-const PRIVACY_NOTICE =
-  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, when you run a recipe, including scheduled runs, which Claude Code carries out in your browser, and when you ask Claude about a PDF, which sends the parts of it that match your question (never the file). PDFs are converted on this computer, offline: npm run pdf:setup downloads the converter\'s models once.'
+// Followed repos (repo-qa): copied and asked about online.
+export const PRIVACY_NOTICE =
+  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, when you run a recipe, including scheduled runs, which Claude Code carries out in your browser, and when you ask Claude about a PDF, which sends the parts of it that match your question (never the file). PDFs are converted on this computer, offline: npm run pdf:setup downloads the converter\'s models once. Followed GitHub repos are copies in ~/.commonplace/repos: Commonplace goes online to copy one when you follow it or press Refresh, and sends your question, with the chunks of the repo picked for it, to Claude through your claude command.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.
@@ -113,6 +116,7 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
 
 function Screen({ route }: { route: Route }) {
   if (route.screen === 'recipes') return <Recipes />
+  if (route.screen === 'repos') return <Repos />
   // One component for both routes, so the search keeps its query while a note is opened beside it.
   if (route.screen === 'you') return <You selectedId={undefined} />
   if (route.screen === 'note') return <You selectedId={route.id} />

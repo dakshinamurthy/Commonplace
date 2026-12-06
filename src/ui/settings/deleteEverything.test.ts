@@ -6,12 +6,14 @@ import { cancelAllOcr } from '../../capture'
 import { loadSearchIndex } from '../notes/noteSearch'
 import { createBlobUrl, liveBlobUrlCount } from '../blobUrls'
 import { deleteAllRecipes } from '../../recipes/api'
+import { deleteAllRepos } from '../../repos/api'
 import { deleteEverything } from './deleteEverything'
 
 // The OCR queue is the boundary here: this test only needs to know it was told to stop, and when.
 vi.mock('../../capture', () => ({ cancelAllOcr: vi.fn() }))
 // The helper is the boundary for recipes on disk; its own tests cover removing the folder.
 vi.mock('../../recipes/api', () => ({ deleteAllRecipes: vi.fn() }))
+vi.mock('../../repos/api', () => ({ deleteAllRepos: vi.fn() }))
 
 async function aKeptNote(): Promise<string> {
   const data = new Blob(['png bytes'], { type: 'image/png' })
@@ -63,5 +65,13 @@ describe('deleteEverything', () => {
     await aKeptNote()
     expect(await deleteEverything()).toEqual({ ok: true })
     expect(deleteAllRecipes).toHaveBeenCalled()
+  })
+
+  // Review #1: the repos helper lets go of its index before the recipes helper removes the folder.
+  it('clears the followed repos before the recipes helper removes ~/.commonplace', async () => {
+    await aKeptNote()
+    expect(await deleteEverything()).toEqual({ ok: true })
+    expect(deleteAllRepos).toHaveBeenCalled()
+    expect(vi.mocked(deleteAllRepos).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(deleteAllRecipes).mock.invocationCallOrder.at(-1)!)
   })
 })

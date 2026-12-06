@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Repo QA prototype v4</title>
+<style>
+:root {
+  --ui-sans: "Inter", "Source Sans 3", system-ui, sans-serif;
+  --ui-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --ui-canvas: #f7f8f5; --ui-surface: #fff; --ui-card-border: #d7e0d8; --ui-card-header: #daeadf;
+  --ui-text: #202923; --ui-muted: #526158; --ui-divider: #d7e0d8; --ui-blue: #23624f; --ui-on-blue: #fff;
+  --ui-blue-tint: #e5f2eb; --ui-hover: #f0f5f0; --ui-radius: 8px; --ui-card-radius: 14px;
+  --ui-card-shadow: 0 2px 6px rgb(17 17 17 / 7%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--ui-sans); background: var(--ui-canvas); color: var(--ui-text); }
+.proto { background: #fff3c4; padding: 6px 16px; font-size: .875rem; }
+.page { max-width: 960px; margin: 0 auto; padding: 16px; }
+.title-row { display: flex; align-items: center; justify-content: space-between; }
+h1 { font-size: 1.75rem; margin: 8px 0; }
+nav { display: flex; gap: 4px; border-bottom: 1px solid var(--ui-divider); margin: 8px 0 16px; }
+nav a { padding: 10px 14px; color: var(--ui-text); text-decoration: none; border-radius: 8px 8px 0 0; cursor: pointer; }
+nav a[aria-current] { background: var(--ui-card-header); font-weight: 600; }
+button { font: inherit; border-radius: var(--ui-radius); border: 1px solid var(--ui-card-border); background: var(--ui-surface); padding: 8px 14px; min-height: 40px; cursor: pointer; color: var(--ui-text); }
+button.primary { background: var(--ui-blue); color: var(--ui-on-blue); border-color: var(--ui-blue); }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; right: 0; top: 46px; background: var(--ui-surface); border: 1px solid var(--ui-card-border); border-radius: var(--ui-radius); box-shadow: var(--ui-card-shadow); display: flex; flex-direction: column; min-width: 220px; z-index: 5; }
+.menu[hidden] { display: none; }
+.menu button { border: 0; border-radius: 0; text-align: left; }
+.menu button:hover { background: var(--ui-hover); }
+.card { background: var(--ui-surface); border: 1px solid var(--ui-card-border); border-radius: var(--ui-card-radius); box-shadow: var(--ui-card-shadow); margin-bottom: 16px; overflow: hidden; }
+.card > header { background: var(--ui-card-header); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card > header h2 { font-size: 1.1rem; margin: 0; font-family: var(--ui-mono); }
+.card .body { padding: 16px; }
+.muted { color: var(--ui-muted); font-size: .875rem; }
+.actions { display: flex; gap: 8px; }
+input, textarea { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--ui-card-border); border-radius: var(--ui-radius); }
+textarea { min-height: 70px; }
+.dialog-back { position: fixed; inset: 0; background: rgb(0 0 0 / 30%); display: flex; align-items: center; justify-content: center; }
+.dialog { width: min(480px, 92vw); }
+.error { color: #9b1c1c; background: #fdecec; border-radius: var(--ui-radius); padding: 8px 10px; margin-top: 8px; }
+.answer { border-top: 1px solid var(--ui-divider); margin-top: 16px; padding-top: 12px; }
+.chip { font-family: var(--ui-mono); font-size: .8rem; background: var(--ui-blue-tint); border: 1px solid var(--ui-card-border); border-radius: 6px; padding: 1px 6px; min-height: 0; }
+pre { font-family: var(--ui-mono); font-size: .8rem; background: #f3f5f2; padding: 10px; border-radius: var(--ui-radius); overflow: auto; }
+.variant-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.variant-tabs button[aria-pressed="true"] { background: var(--ui-card-header); font-weight: 600; }
+.sources li { margin: 4px 0; }
+.trace { list-style: none; padding: 0; margin: 8px 0 0; }
+.trace > li { position: relative; padding-left: 40px; padding-bottom: 14px; }
+.trace > li::before { content: attr(data-step); position: absolute; left: 0; top: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--ui-blue); color: var(--ui-on-blue); font-size: .8rem; display: flex; align-items: center; justify-content: center; }
+.trace > li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 34px; bottom: 0; border-left: 2px solid var(--ui-card-border); }
+.hop { border: 1px solid var(--ui-card-border); border-radius: var(--ui-radius); padding: 8px 12px; background: var(--ui-surface); }
+.hop-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.hop-fn { font-family: var(--ui-mono); font-weight: 600; }
+.module { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-muted); }
+.edge { font-size: .8rem; color: var(--ui-blue); margin-top: 4px; }
+.edge.loop { color: #8a5a00; }
+.hop > summary { list-style: none; cursor: pointer; }
+.hop > summary::-webkit-details-marker { display: none; }
+.hop > summary .twisty { color: var(--ui-muted); width: 1em; display: inline-block; }
+.hop[open] > summary .twisty::before { content: "▾"; }
+.hop:not([open]) > summary .twisty::before { content: "▸"; }
+.hop .what { margin-top: 4px; }
+.trace > li { padding-bottom: 10px; }
+.trace-tools { display: flex; justify-content: space-between; align-items: baseline; }
+.trace-tools button { min-height: 0; padding: 3px 8px; font-size: .8rem; }
+.samples { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.samples button { font-size: .8rem; min-height: 0; padding: 4px 8px; }
+.empty { text-align: center; padding: 32px; }
+details.state { position: fixed; bottom: 8px; right: 8px; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 6px 10px; max-width: 360px; font-size: .75rem; }
+details.state pre { max-height: 240px; }
+</style>
+</head>
+<body>
+<div class="proto">Prototype v4: not the real app. Data is fake; nothing is cloned or sent.</div>
+<div class="page">
+  <div class="title-row">
+    <h1>Commonplace</h1>
+    <div class="menu-wrap">
+      <button class="primary" id="newBtn" aria-haspopup="menu">+ New</button>
+      <div class="menu" id="menu" role="menu" hidden>
+        <button role="menuitem" disabled>Upload</button>
+        <button role="menuitem" disabled>URL</button>
+        <button role="menuitem" disabled>Folder</button>
+        <button role="menuitem" disabled>Saved on Instagram</button>
+        <button role="menuitem" disabled>Recipe</button>
+        <button role="menuitem" id="newRepo">Repo</button>
+      </div>
+    </div>
+  </div>
+  <nav aria-label="Screens">
+    <a>You</a><a>Discover</a><a>Recipes</a><a aria-current="page">Repos</a>
+  </nav>
+  <main id="screen"></main>
+  <p class="muted">Followed repos are shallow copies in ~/.commonplace/repos on this computer. Commonplace goes online to clone or refresh a repo when you add it or press Refresh, and sends your question with the parts of the repo Claude reads to Claude, through your claude command.</p>
+</div>
+<div id="dialog"></div>
+<details class="state"><summary>State</summary><pre id="state"></pre></details>
+
+<script>
+const state = {
+  repos: [
+    { id: 'octo-labs/httpkit', pulled: '2 hours ago', size: '14 MB', refreshing: false, asking: false, question: '', answer: null },
+  ],
+  dialog: null,
+  lastAction: 'opened',
+}
+
+// Fake answers. A question about how something works gets a call trace; other questions get a plain
+// answer with sources. A trace is a list of steps; each folds to one line, and a long trace starts folded.
+const FLOW_Q = 'How does this repo handle retries?'
+const LONG_Q = 'What happens when I call client.get()?'
+const PLAIN_Q = 'What license is it under?'
+const hop = (module, fn, cite, what, extra = {}) => ({ module, fn, cite, what, ...extra })
+const TRACES = {
+  [FLOW_Q]: {
+    summary: 'A request goes through one retry wrapper: up to 3 tries with exponential backoff (200 ms, capped at 5 s). Only network errors and 429/503 are retried; a 429 with Retry-After waits that long instead.',
+    hops: [
+      hop('client', 'createClient()', 'src/client.ts:22-30', 'Reads the retry options (tries, base, cap) from the client config.', { edge: 'calls request() for every call you make' }),
+      hop('client', 'request()', 'src/client.ts:44-61', 'Builds the request and hands the send step to the retry wrapper.', { edge: 'calls withRetry(send)' }),
+      hop('retry', 'withRetry()', 'src/retry.ts:18-42', 'Runs send(); on an error asks whether to retry.', { edge: 'on error, calls retryable(error)' }),
+      hop('retry', 'retryable()', 'src/retry.ts:51-60', 'Yes for network errors and 429/503; anything else is thrown to your code.', { edge: 'if retryable, calls retryAfter(response)' }),
+      hop('headers', 'retryAfter()', 'src/headers.ts:7-15', 'Reads Retry-After of a 429, in seconds.', { edge: 'returns a wait (or none) to backoff()' }),
+      hop('retry', 'backoff() + sleep()', 'src/retry.ts:62-70', 'Waits Retry-After if given, else 200 ms × 2^attempt with jitter.', { loop: '↺ back to step 3, until 3 tries are used' }),
+    ],
+  },
+  [LONG_Q]: {
+    summary: 'get() builds a request, runs it through 4 middleware, then the retry wrapper, then the fetch transport, and parses the body on the way back. 14 steps in 5 modules.',
+    hops: [
+      hop('client', 'client.get()', 'src/client.ts:70-74', 'Shorthand for request("GET", path).', { edge: 'calls request()' }),
+      hop('client', 'request()', 'src/client.ts:44-61', 'Merges default headers and options.', { edge: 'calls buildUrl()' }),
+      hop('client', 'buildUrl()', 'src/client.ts:80-92', 'Joins baseUrl and path; adds query params.', { edge: 'passes the request to runMiddleware()' }),
+      hop('middleware', 'runMiddleware()', 'src/middleware/index.ts:10-34', 'Runs each registered middleware in order.', { edge: 'calls auth()' }),
+      hop('middleware', 'auth()', 'src/middleware/auth.ts:5-21', 'Adds the Authorization header from the token getter.', { edge: 'next(): calls userAgent()' }),
+      hop('middleware', 'userAgent()', 'src/middleware/ua.ts:3-9', 'Sets User-Agent.', { edge: 'next(): calls logRequest()' }),
+      hop('middleware', 'logRequest()', 'src/middleware/log.ts:12-30', 'Logs method and URL when debug is on.', { edge: 'last middleware; calls withRetry(send)' }),
+      hop('retry', 'withRetry()', 'src/retry.ts:18-42', 'Runs send(); on an error asks whether to retry.', { edge: 'calls send(); on error, retryable(error)' }),
+      hop('retry', 'retryable()', 'src/retry.ts:51-60', 'Yes for network errors and 429/503.', { edge: 'if retryable, calls backoff()' }),
+      hop('retry', 'backoff() + sleep()', 'src/retry.ts:62-70', 'Waits, then tries again.', { loop: '↺ back to step 8, up to 3 tries; else on to send()' }),
+      hop('transport', 'send()', 'src/transport/fetch.ts:8-40', 'Calls fetch with a timeout signal.', { edge: 'calls checkStatus(response)' }),
+      hop('transport', 'checkStatus()', 'src/transport/fetch.ts:42-55', 'Throws an HttpError for 4xx/5xx.', { edge: 'calls parseBody(response)' }),
+      hop('transport', 'parseBody()', 'src/transport/body.ts:4-28', 'Parses JSON when the content type says so, else text.', { edge: 'returns the body up through withRetry() and request()' }),
+      hop('client', 'return', 'src/client.ts:58-61', 'The parsed body is returned to your code.'),
+    ],
+  },
+}
+const PLAIN = { text: 'MIT. The license file is at the repo root, and package.json says the same.', cites: ['LICENSE:1-21', 'package.json:6'] }
+const SNIPPETS = {
+  'src/retry.ts:18-42': 'export async function withRetry(send, { tries = 3, base = 200, cap = 5000 } = {}) {\n  for (let attempt = 0; ; attempt++) {\n    try { return await send() }\n    catch (error) {\n      if (attempt + 1 >= tries || !retryable(error)) throw error\n      await sleep(backoff(attempt, base, cap, retryAfter(error.response)))\n    }\n  }\n}',
+  'src/retry.ts:51-60': 'const RETRYABLE = new Set([429, 503])\nexport function retryable(error) {\n  return error.network || RETRYABLE.has(error.status)\n}',
+  'LICENSE:1-21': 'MIT License\n\nCopyright (c) 2024 octo-labs ...',
+  'package.json:6': '  "license": "MIT",',
+}
+const snippet = (cite) => SNIPPETS[cite] ?? `// ${cite}\n// (fake code for the prototype)`
+
+const $ = (id) => document.getElementById(id)
+const el = (tag, attrs = {}, ...kids) => {
+  const node = document.createElement(tag)
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value)
+    else if (value !== false && value != null) node.setAttribute(key, value === true ? '' : value)
+  }
+  for (const kid of kids.flat()) if (kid != null) node.append(kid)
+  return node
+}
+function act(label, change) { change(); state.lastAction = label; render() }
+
+function render() {
+  $('screen').replaceChildren(state.repos.length ? el('div', {}, state.repos.map(repoCard)) : emptyCard())
+  $('dialog').replaceChildren(state.dialog ? addDialog() : '')
+  $('state').textContent = JSON.stringify({ ...state, repos: state.repos.map(({ answer, ...r }) => ({ ...r, answer: answer ? 'shown' : null })) }, null, 2)
+}
+
+function emptyCard() {
+  return el('section', { class: 'card' }, el('header', {}, el('h2', {}, 'No repos yet')),
+    el('div', { class: 'body empty' }, el('p', {}, 'Follow a public GitHub repo to ask questions answered from its code and docs.'),
+      el('button', { class: 'primary', onclick: openDialog }, '+ Follow a repo')))
+}
+
+function repoCard(repo) {
+  return el('section', { class: 'card' },
+    el('header', {},
+      el('div', {}, el('h2', {}, repo.id), el('div', { class: 'muted' }, repo.refreshing ? 'Pulling…' : `Pulled ${repo.pulled} · ${repo.size}`)),
+      el('div', { class: 'actions' },
+        el('button', { disabled: repo.refreshing, onclick: () => refresh(repo) }, 'Refresh'),
+        el('button', { onclick: () => act(`unfollow ${repo.id}`, () => { state.repos = state.repos.filter((r) => r !== repo) }) }, 'Unfollow'))),
+    el('div', { class: 'body' },
+      el('label', { for: `q-${repo.id}` }, 'Ask this repo'),
+      el('textarea', { id: `q-${repo.id}`, placeholder: 'How does this repo handle retries?', oninput: (e) => { repo.question = e.target.value } }, repo.question),
+      el('div', { class: 'actions', style: 'margin-top:8px' },
+        el('button', { class: 'primary', disabled: repo.asking, onclick: () => ask(repo) }, repo.asking ? 'Claude is reading the repo…' : 'Ask')),
+      el('div', { class: 'samples' }, el('span', { class: 'muted' }, 'Try:'), [FLOW_Q, LONG_Q, PLAIN_Q].map((q) =>
+        el('button', { onclick: () => { repo.question = q; ask(repo) } }, q))),
+      el('p', { class: 'muted' }, 'Claude reads only this repo\'s files. Answers are not saved.'),
+      repo.answer ? answerView(repo) : null))
+}
+
+function answerView(repo) {
+  const body = repo.answer.kind === 'trace' ? traceView(repo) : plainView(repo)
+  return el('div', { class: 'answer' }, el('p', { class: 'muted' }, `Q: ${repo.answer.question}`), body)
+}
+
+// A trace of up to 6 steps opens in full; a longer one starts folded to one line per step.
+const OPEN_LIMIT = 6
+
+function traceView(repo) {
+  const trace = TRACES[repo.answer.question] ?? TRACES[FLOW_Q]
+  repo.openSteps ??= new Set(trace.hops.length <= OPEN_LIMIT ? trace.hops.map((_, i) => i) : [])
+  const allOpen = repo.openSteps.size === trace.hops.length
+  return el('div', {}, el('p', {}, trace.summary),
+    el('div', { class: 'trace-tools' }, el('h3', { style: 'font-size:1rem;margin:0' }, `How control flows · ${trace.hops.length} steps`),
+      el('button', { onclick: () => act(allOpen ? 'collapse all' : 'expand all', () => { repo.openSteps = new Set(allOpen ? [] : trace.hops.map((_, i) => i)); repo.open = null }) }, allOpen ? 'Collapse all' : 'Expand all')),
+    el('ol', { class: 'trace' }, trace.hops.map((hop, i) => el('li', { 'data-step': String(i + 1) }, hopCard(repo, hop, i)))))
+}
+
+function hopCard(repo, hop, i) {
+  const open = repo.openSteps.has(i)
+  const card = el('details', { class: 'hop', open },
+    el('summary', {}, el('span', { class: 'hop-head' }, el('span', { class: 'twisty' }), el('span', { class: 'module' }, hop.module),
+      el('span', { class: 'hop-fn' }, hop.fn), el('span', { class: 'chip' }, hop.cite))),
+    el('div', { class: 'what' }, hop.what),
+    el('button', { class: 'chip', style: 'margin-top:6px', onclick: () => toggle(repo, hop.cite) }, repo.open === hop.cite ? 'Hide code' : 'Show code'),
+    repo.open === hop.cite ? el('pre', {}, snippet(hop.cite)) : null)
+  card.addEventListener('toggle', () => { card.open ? repo.openSteps.add(i) : repo.openSteps.delete(i); refreshTools(repo) })
+  const edge = hop.loop ?? (hop.edge ? `↓ ${hop.edge}` : null)
+  return el('div', {}, card, edge ? el('div', { class: hop.loop ? 'edge loop' : 'edge' }, edge) : null)
+}
+
+// Folding one step by hand changes only the Expand/Collapse all label, so the step keeps focus.
+function refreshTools(repo) {
+  const trace = TRACES[repo.answer.question] ?? TRACES[FLOW_Q]
+  const button = document.querySelector('.trace-tools button')
+  if (button) button.textContent = repo.openSteps.size === trace.hops.length ? 'Collapse all' : 'Expand all'
+}
+
+function plainView(repo) {
+  return el('div', {}, el('p', {}, PLAIN.text), el('p', { class: 'muted' }, 'Not a question about how something runs, so there is no call trace.'),
+    el('h3', { style: 'font-size:1rem' }, 'Sources'),
+    el('ul', { class: 'sources' }, PLAIN.cites.map((cite) => el('li', {},
+      el('button', { class: 'chip', onclick: () => toggle(repo, cite) }, cite), repo.open === cite ? el('pre', {}, snippet(cite)) : null))))
+}
+
+function toggle(repo, cite) { act(`open ${cite}`, () => { repo.open = repo.open === cite ? null : cite }) }
+
+function refresh(repo) {
+  act(`refresh ${repo.id}`, () => { repo.refreshing = true })
+  setTimeout(() => act(`refreshed ${repo.id}`, () => { repo.refreshing = false; repo.pulled = 'just now' }), 900)
+}
+
+function ask(repo) {
+  if (!repo.question.trim()) repo.question = FLOW_Q
+  act(`ask ${repo.id}`, () => { repo.asking = true; repo.answer = null; repo.open = null; repo.openSteps = null })
+  setTimeout(() => act(`answered ${repo.id}`, () => { repo.asking = false; repo.answer = { question: repo.question, kind: /licen[cs]e/i.test(repo.question) ? 'plain' : 'trace' } }), 1400)
+}
+
+function openDialog() { $('menu').hidden = true; act('open Follow a repo', () => { state.dialog = { value: '', error: '', busy: false } }) }
+
+function addDialog() {
+  const d = state.dialog
+  return el('div', { class: 'dialog-back' }, el('section', { class: 'card dialog', role: 'dialog', 'aria-label': 'Follow a repo' },
+    el('header', {}, el('h2', { style: 'font-family:var(--ui-sans)' }, 'Follow a repo')),
+    el('div', { class: 'body' },
+      el('label', { for: 'repoInput' }, 'owner/name or GitHub URL'),
+      el('input', { id: 'repoInput', value: d.value, placeholder: 'octo-labs/httpkit', oninput: (e) => { d.value = e.target.value } }),
+      el('p', { class: 'muted' }, 'Public repos only, up to 200 MB. Try: acme/widgets, acme/secret-stuff (private), acme/monorepo (too big), not a repo.'),
+      d.error ? el('p', { class: 'error', role: 'alert' }, d.error) : null,
+      el('div', { class: 'actions' },
+        el('button', { class: 'primary', disabled: d.busy, onclick: follow }, d.busy ? 'Cloning…' : 'Follow'),
+        el('button', { onclick: () => act('cancel', () => { state.dialog = null }) }, 'Cancel')))))
+}
+
+function follow() {
+  const d = state.dialog
+  const id = d.value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '')
+  const error = followError(id)
+  if (error) return act('follow refused', () => { d.error = error })
+  act(`clone ${id}`, () => { d.busy = true; d.error = '' })
+  setTimeout(() => act(`followed ${id}`, () => {
+    state.dialog = null
+    state.repos.unshift({ id, pulled: 'just now', size: '6 MB', refreshing: false, asking: false, question: '', answer: null })
+  }), 1000)
+}
+
+function followError(id) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(id)) return 'Enter owner/name, like octo-labs/httpkit, or a github.com URL.'
+  if (state.repos.some((r) => r.id === id)) return `You already follow ${id}.`
+  if (id === 'acme/secret-stuff') return 'Not found, or private. Only public repos can be followed.'
+  if (id === 'acme/monorepo') return 'acme/monorepo is 1.4 GB, over the 200 MB limit. Not followed.'
+  return ''
+}
+
+$('newBtn').addEventListener('click', () => { $('menu').hidden = !$('menu').hidden })
+$('newRepo').addEventListener('click', openDialog)
+render()
+</script>
+</body>
+</html>

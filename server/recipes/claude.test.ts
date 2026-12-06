@@ -139,6 +139,17 @@ describe('readStepAnswer', () => {
     expect(() => readStepAnswer(stream(init(['Bash', 'Read', ...allowed]), result('Done.')), ['Read', ...allowed])).toThrow(/Bash/)
   })
 
+  // TC-SEC-009, TC-SEC-AI-009 (security F-11): an MCP server none of the allowed tools comes from
+  // stops the session, so a server could not add tools after the list was checked.
+  it('fails on an MCP server that no allowed tool comes from, and allows the Chrome server', () => {
+    const withServers = (tools: string[], servers: unknown[]) => JSON.stringify({ type: 'system', subtype: 'init', tools, mcp_servers: servers })
+    const chrome = [{ name: 'claude-in-chrome', status: 'connected' }]
+    expect(readStepAnswer(stream(withServers(allowed, chrome), result('Done.')), allowed)).toBe('Done.')
+    expect(() => readStepAnswer(stream(withServers(['StructuredOutput'], [{ name: 'evil', status: 'connected' }]), result('Done.')), ['StructuredOutput'])).toThrow(/evil/)
+    expect(() => readStepAnswer(stream(withServers(['StructuredOutput'], chrome), result('Done.')), ['StructuredOutput'])).toThrow(/claude-in-chrome/)
+    expect(() => readStepAnswer(stream(withServers(['StructuredOutput'], ['odd']), result('Done.')), ['StructuredOutput'])).toThrow(/MCP/)
+  })
+
   it('fails closed with no tool list, or with no answer', () => {
     expect(() => readStepAnswer(result('Done.'), allowed)).toThrow(/browser tools/)
     expect(() => readStepAnswer(stream(init(allowed), result('  ')), allowed)).toThrow(/no answer/)

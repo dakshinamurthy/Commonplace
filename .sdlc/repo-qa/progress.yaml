@@ -1,0 +1,239 @@
+feature:
+  slug: repo-qa
+  issue: https://github.com/dakshinamurthy/Commonplace/issues/33
+  request: |
+    GitHub repos: follow a repo and ask questions answered from it.
+    Add GitHub repositories the user follows to Commonplace, and ask a question that is answered from
+    a chosen repo, e.g. "How does this repo handle retries?" asked of a repo the user added.
+  started_at: 2026-12-05
+lane: full   # was spike; kept and promoted by the user 2026-12-05. spec, design, plan, security and review describe and check the built code; build only for gaps
+branch: claude/repo-qa-spike-ade708
+stacks: [frontend]
+feature_profile:
+  ai_driven: true   # spec §10: Claude Code answers with read-only tool use over the repo
+exposure: shared   # config.yaml leaves it unset; the user, 2026-12-05: "Leave as shared default"
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-05
+  said: "Use the draft as is"
+  items:
+    - {id: DoD-1, text: "A followed public repo is added"}
+    - {id: DoD-2, text: "A real question about it gets an answer that cites real files"}
+    - {id: DoD-3, text: "Nothing outside that repo's folder is read"}
+decisions:   # the issue's "Questions for the spike", answered by the user 2026-12-05
+  repos: public only
+  freshness: Refresh button only; the card shows when it was last pulled
+  scope: code and docs only, no GitHub API
+  size: shallow clone, refuse over ~200 MB, ignore node_modules/vendor/dist/binaries
+  answers: not saved in the spike
+  multi_repo_and_recipes: one repo per question; no recipe step
+prototype:
+  status: completed
+  signed_off:
+    version: v5
+    by: user
+    at: "2026-12-05"
+    said: "Sign off v5"
+    sha: e5e637864fd56eb9388162a4c5bae50ddf3e511fdccd2550cbd29cae1a750d47
+  questions_answered:
+    - "placement: a new Repos tab"
+    - "citations: neither A nor B; the answer is a call trace of numbered steps joined by the call that leads on (F1), each step collapsible (F3), all open by default (F4)"
+  open_questions:
+    - "a question with no control flow (the license) gets a plain answer with sources; shown in v2-v5, never commented on"
+  current_version: v5   # F1 call trace, F2 long traces, F3 back to v2 with collapsible steps, F4 steps start open; recorded 2026-12-05
+  versions: [v1, v2, v3, v4, v5]
+  fourth_round: "the user asked for v4 after round 3: 'Can we try v2 with collapsable lists'"
+thin_build:
+  status: kept
+  commit: d67a2bc
+  checks: "lint and typecheck clean; vitest 684/684; playwright 241/241 on dev and preview (CI=1, outside the sandbox: it blocks local ports)"
+  evidence: "DoD-1 met: sindresorhus/ky followed by a real clone (1.9 MB), smoke test follows octo-labs/httpkit; DoD-2 met: real question got a 13-step trace, every cited file found in the repo and its lines read by the helper; DoD-3 met: the real run's 8 tool calls named no path outside the repo folder, and the lockdown probe saw reads outside (and a symlink out) refused; all three for the user to check by trying it"
+  security: "exposure shared (default): no separate security phase run in the spike; guards are ADR 0011's lockdown, the streamed tool-list check, repo name validation, credential-free git, symlinks off, render-as-text"
+  started_at: 2026-12-05
+  what: |
+    + New › Repo follows a public repo (owner/name or github.com URL): depth-1 clone into
+    ~/.commonplace/repos/<owner>/<name>, with none of the user's git config (no credentials, no
+    prompt), core.symlinks=false, no hooks; refused over 200 MB. Repos tab: a card per repo with
+    Refresh (fetch + reset), Unfollow and Ask. Ask runs `claude -p` with ADR 0011's locked-down
+    flags, --tools Glob,Grep,Read and --add-dir <repo> only, from an empty folder; the session's tool
+    list is checked as it streams (Glob, Grep, Read, StructuredOutput only). The answer is v5's call
+    trace (or sources), every cited file looked up and its lines read by the helper inside the repo;
+    a made-up path shows as "(not in repo)". Answers are not saved.
+  tests: "e2e/repos.spec.ts (3 smoke tests, one per flow: follow + refusals, ask → trace/sources, refresh + unfollow); unit: src/repos/repoName.test.ts, server/repos/reply.test.ts"
+  real_runs:   # Claude Code 2.1.331, git outside the sandbox, 2026-12-05
+    - "lockdown probe: from an empty folder with --add-dir <repo>, Read of a file outside, Read of a symlink in the repo pointing outside, and Grep of the parent folder were all refused; reads inside answered"
+    - "sindresorhus/ky followed through RepoStore (1.9 MB); 'How does this repo handle retries?' → 13-step trace, every cited file found in the repo; 8 tool calls (4 Read, 3 Grep, StructuredOutput), none naming a path outside the repo folder, none refused"
+    - "first real run was stopped by the tool-list guard: --json-schema adds a StructuredOutput tool; allowed by name in the check only"
+decision:
+  call: kept
+  by: user
+  at: 2026-12-05
+  said: "Keep it"
+  pr: https://github.com/dakshinamurthy/Commonplace/pull/38   # pushed and opened with the user's OK ("Push and open PR"); not merged
+  promotion: accepted   # the user, 2026-12-05: "Let's promote this feature"
+phases:
+  spec:
+    status: completed
+    completed_at: 2026-12-05
+    approval: {by: user, decision: approve, said: "Approve spec", at: 2026-12-05}
+    back_propagation: {by: agent, mode: moderate, decision: no upstream impact, why: "the spec describes the built code and the signed-off prototype v5; nothing upstream changes"}
+    started_at: 2026-12-05
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-05
+      waived: true
+      said: "DoD Waived"
+    outputs: [feature-spec.md, prompt.md, golden-data.md, golden-data.json]
+    work_type: new feature
+    interview:   # the user, 2026-12-05
+      - "users: me, a few questions a week"
+      - "metric: within 2 weeks of merge, >= 5 real questions across >= 2 repos, >= 4 traces right when the cited code is checked"
+      - "why here: the trace view with checked citations, locked down, beside my notes"
+      - "plain answer + sources for questions with no control flow: keep (R-010)"
+      - "impact: menu item, tab, privacy sentence all intentional"
+      - "GD-001 and GD-002 reference outputs approved"
+    result: "completeness 100/110; justification Adequate 16/25; 13 P0 + 2 P1 requirements; 3 intentional changes; 9 golden cases (2 happy, 2 edge, 2 negative, 2 adversarial, 1 regression); 5 security callouts for security"
+  design:
+    status: completed
+    completed_at: 2026-12-05
+    started_at: 2026-12-05
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-05
+      waived: false
+      said: "Read the code and documentation, chunk it and store it in duckdb. At no point are u running the code from this repo."
+      items:
+        - {id: DoD-1, text: "The followed repo's code and documentation are read, chunked and stored in DuckDB", check: agent}
+        - {id: DoD-2, text: "At no point is code from the followed repo run (no install, build, script, hook or import of it)", check: agent}
+    decisions:   # the user, 2026-12-05, answering design's first questions
+      - {id: D-1, decision: "Claude answers from retrieved chunks only, run with --tools \"\": it reads no files"}
+      - {id: D-2, decision: "chunks live in their own DuckDB file under ~/.commonplace/repos, not the notes store"}
+      - {id: D-3, decision: "chunks are found with DuckDB full-text search (fts extension, BM25)"}
+      - {id: D-4, decision: "code is chunked by AST (functions, classes), docs by headings", said: "code using asst, docs by headings."}
+    upstream_impact: "D-1 changes how R-007/R-008 are met, the AI surface (agent -> RAG), prompt.md and GD-007/GD-009; proposed as spec diffs at the end of design"
+    grill:
+      frontier_empty: true
+      answers: ["From chunks only, no tools", "Own file in ~/.commonplace/repos", "DuckDB full-text search", "Allow; fail clearly offline", "tree-sitter, many languages", "Top 8 + what they call", "In the background", "JS, TS/TSX, Python, Go, Rust, Java", "Keep the check after cloning", "Say so, don't call Claude", "A chunk Claude was given", "Text <= 1 MB, skip generated", "Mark failed, Refresh retries", "In <UNTRUSTED_REPO>, tags stripped", "Allow repos server -> recipes runner"]
+    result:
+      design: .sdlc/repo-qa/technical-design.md
+      decisions: 17
+      open_questions: [Q-1 grammar install scripts (security), Q-2 fts install on CI (build)]
+      golden_data: {cases: 18, added: [GD-010..GD-018], locked: [GD-003], rewritten: [GD-006, GD-007, GD-008, GD-009], tbd_left: 0}
+      spec_diffs_proposed: .sdlc/repo-qa/design-spec-diffs.md
+      stacks_in_scope: [frontend]
+      adrs_after_approval: ["0012 repo index in its own DuckDB file with fts", "0013 repo answers from retrieved chunks with no tools"]
+    dod_check:
+      - {id: DoD-1, result: met_in_design, evidence: "technical-design.md D-2..D-4, D-6, D-12; data model chunk/chunk_call; GD-011..GD-013"}
+      - {id: DoD-2, result: met_in_design, evidence: "D-1 no tools; Security table 'Never running repo code'; GD-014 marker test"}
+    approval: {by: user, at: 2026-12-05, said: "Yes", covers: [technical-design.md, design-spec-diffs.md]}
+    back_propagation:
+      applied: [feature-spec.md R-007 R-008 R-011 R-101 changed, R-014 R-015 added, AI surface and SC-003/SC-005; prompt.md refined]
+      stale: []
+      note: "spec diffs approved with the design; spec stays approved"
+    adrs: [docs/adr/0012-followed-repos-are-indexed-into-their-own-duckdb-file.md, docs/adr/0013-repo-questions-are-answered-from-retrieved-chunks-with-no-tools.md]
+  security:
+    status: completed
+    completed_at: 2026-12-05
+    started_at: 2026-12-05
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-05
+      waived: false
+      said: "DoD - All Critical and High severity issues need to be identified and remedied."
+      items:
+        - {id: DoD-1, text: "All Critical and High severity issues are identified", check: agent}
+        - {id: DoD-2, text: "All Critical and High severity issues are remedied", check: agent}
+    reviewer: {model: claude-sonnet-5-5, independent: true, facts_rechecked_by: claude-opus-5-5}
+    result:
+      report: .sdlc/repo-qa/security-review.md
+      verdict: approve
+      counts: {critical: 0, high: 0, medium: 8, low: 4, info: 2}
+      callouts: {SC-001: resolved, SC-002: resolved (F-2 adopted), SC-003: resolved, SC-004: resolved, SC-005: resolved}
+      golden_data: {augmented: [GD-008, GD-015], added: [GD-019, GD-020, GD-021]}
+      design_corrections: ["six grammar packages, not seven (technical-design.md Rollout, ADR 0012)"]
+    dod_check:
+      - {id: DoD-1, result: met, evidence: "every 4a-4l and LLM01-LLM10 item assessed with evidence; none Critical or High"}
+      - {id: DoD-2, result: met, evidence: "no Critical or High to remedy; 8 Medium carried as build constraints with tests"}
+    approval: {by: user, at: 2026-12-05, said: "Approve, adopt F-2"}
+    back_propagation:
+      applied: ["technical-design.md D-9: size and file count watched while git runs (F-2), replacing the after-clone check", "feature-spec.md SC-002 resolved"]
+      stale: []
+      note: "D-9 change is the user's own decision at this gate"
+  plan:
+    status: completed
+    completed_at: 2026-12-05
+    started_at: 2026-12-05
+    definition_of_done: {set_by: user, set_at: 2026-12-05, waived: true, said: "DoD waived"}
+    result:
+      user_flows: {file: .sdlc/repo-qa/user-flows.md, flows: 14, uncovered_requirements: 0, ux_gaps: [G-001..G-005, no mockups beyond prototype v5]}
+      test_plan: {file: .sdlc/repo-qa/test-plan.md, cases: 67, p0: 29, p1: 27, p2: 11, e2e: 11, automation_rate: "100%", every_finding_covered: true, every_gd_cited: true}
+      tasks: {file: .sdlc/repo-qa/tasks.md, count: 9, frontier: [T-001, T-009], critical_path: [T-001, T-002, T-003, T-004], every_case_in_one_task: true}
+    approval: {by: user, at: 2026-12-05, said: "Approve"}
+    back_propagation: {applied: [], stale: [], note: "plan changed no earlier artifact"}
+  eval-plan:
+    status: completed
+    completed_at: 2026-12-05
+    started_at: 2026-12-05
+    definition_of_done: {set_by: user, set_at: 2026-12-05, waived: true, said: "DoD waived"}
+    answers:
+      criteria: "Use all eight (Recommended)"
+      thresholds: "Use these (Recommended)"
+      agreement: ">= 80% within one point (Recommended)"
+      more_cases: "Add 5 now, I'll give refs (Recommended)"
+    result:
+      eval_plan: .sdlc/repo-qa/evals/eval-plan.md
+      rubric: .sdlc/repo-qa/evals/rubric.json
+      judge_prompt: .sdlc/repo-qa/evals/judge-prompt.md
+      golden_data: {cases: 26, added: [GD-022..GD-026], dev: 9, holdout: 4, unit: 13}
+      references_gd022_026: {said: "GD-022 trace / GD-023 trace / GD-024 plain answer with code, no trace / GD-025 plain answer with source / GD-026 plain answer with code and source", r009_clash: "Reword the two questions (Recommended)"}
+    approval: {by: user, at: 2026-12-05, said: "Approve"}
+    back_propagation: {applied: ["golden-data GD-022..GD-026 added, GD-024/GD-026 reworded"], stale: [], note: "no spec change; R-009 kept"}
+  build:
+    status: in_progress
+    started_at: 2026-12-05
+    definition_of_done:
+      set_by: user
+      set_at: 2026-12-05
+      waived: false
+      said: "Be able to get CI green, start the server and verify with one relevant e2e test"
+      applies_to: every task
+      items:
+        - {id: DoD-1, text: "CI is green on the pushed commit", check: agent}
+        - {id: DoD-2, text: "The server starts", check: agent}
+        - {id: DoD-3, text: "One e2e test relevant to the task passes against the running server", check: agent}
+    source_control: {branch: claude/repo-qa-spike-ade708, base: main, action: reused, behind_main: 0, pr: 38}
+    conversation_capture_gap: "conversation-*.md were not written for prototype..eval-plan in this run; build onward is captured"
+    tasks:
+      T-001: {status: done, commits: [8f5bbbe, c5e99bb], ci: green, dod: {DoD-1: met, DoD-2: met, DoD-3: met}, approval: {by: user, at: 2026-12-05, said: "Yes"}, baseline_run: 2026-12-05T17-32Z-e0eecc}
+    judge_prompt: {version: v2, change: "criterion must be the id, not the name", approved_by: user, at: 2026-12-05}
+    pending_user: ["blind scoring of the 13 baseline cases (eval-plan calibration)"]
+    T-003_result: {status: done, commits: [a71ef72, 29b508d], ci: green, dod: {DoD-1: met, DoD-2: met, DoD-3: met}, eval_run: 2026-12-06T03-13Z-1b9d4d, eval: "C-1 45%, C-3 64%, C-5 3.83, C-6 1.00 below baseline; C-7 4.36, C-8 4.00 pass", approval: {by: user, at: 2026-12-06, said: "Go to T-004", eval_gap: "ranking fix carried to T-004"}}
+    T-004_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Accept and move on to t-005. Carry the gap into next steps"}, commits: [4e2962a], ci: green, dod: {DoD-1: met, DoD-2: met, DoD-3: met}, user_calls: {no_match: "Keep D-10; fix the cases (Recommended)", c6_rubric: "Skip C-6 when no steps (Recommended)"}, eval_run: 2026-12-06T04-09Z-8ba3a9, eval: "C-1 91%, C-3 100% pass, C-5 3.83, C-6 3.00, C-7 4.09 pass, C-8 3.33"}
+    eval_gap_carried: ["C-1 shape 91% (GD-020 steps on an injection question)", "C-5 correctness 3.83 (< 4.0, floor 4.20)", "C-6 trace 3.00 (< 3.5)", "C-8 concision 3.33 (< 3.5)", "leads: long chunks cut at 6,000 chars lose their ends (GD-024); long summary sentences; answers omit defaults (GD-001)"]
+    T-005_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Carry it forward"}, commits: [51e6aee, 3facb6f, 5bc01f4, d582bf5, 0a04850, 5298a1e, 6bd5dfc], ci: green (run 47610229725), dod: {DoD-1: met, DoD-2: met, DoD-3: met}, eval_run: 2026-12-06T04-42Z-0a15ad, eval: "C-1 100%, C-2 100%, C-3 100%, C-5 4.17, C-6 3.50, C-7 4.64, C-8 3.50: all thresholds met; C-5 is 0.33 below the 4.50 baseline (0.3 allowed)", note: "judge now sees steps numbered from 1 (changes how C-6 is measured)"}
+    eval_gap_carried_from_T-005: ["C-5 correctness 4.17 is 0.33 below the 4.50 baseline (0.3 allowed); next AI-touching task must bring it to >= 4.20"]
+    T-006_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Yes"}, commits: [58bf889], ci: green (run 47614031009), dod: {DoD-1: met in CI (local OCR Playwright flake, unrelated), DoD-2: met, DoD-3: met}, eval: "not run (AI surface unchanged); C-5 gap still carried"}
+    T-007_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Yes."}, commits: [2407ea3], ci: green (run 47616460392), dod: {DoD-1: met, DoD-2: met, DoD-3: met}, eval: "not run (AI surface unchanged); C-5 gap still carried", gaps: ["fetched data may stay in .git after a refused Refresh", "Unfollow during clone waits for git"]}
+    T-008_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Approve, go to T-009"}, commits: [28868f9, 0326ebd], ci: green (run 47619806200; first run failed on T-007 100k-files test outrun by CI disk, test paced in 0326ebd), dod: {DoD-1: met, DoD-2: met, DoD-3: met}, eval: "not run (AI surface unchanged); C-5 gap still carried"}
+    T-009_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Approve"}, commits: [040fd40, 18dcaec], ci: green (run 47626814452), dod: {DoD-1: met, DoD-2: met, DoD-3: met}, eval: "not run (AI surface unchanged); C-5 gap still carried"}
+    c5_fix_attempt: {by: user request "Try a fix first", commit: 70ec5d1, ci: green on rerun (run 47630134268; first attempt flaked on e2e/hostile-content E2E-018, unrelated), runs: [2026-12-06T08-43Z-290f5e, 2026-12-06T08-47Z-e23a05], result: "C-5 still 4.17 (< 4.20); all thresholds pass", lead: "retrieval: bring in config/packaging files and constant/default definitions (retrieve.ts)"}
+    c5_retrieval_fix: {by: user request "Try the retrieval fix", commit: 4bffe33, run: 2026-12-06T09-21Z-b66ea3, result: "C-1 100%, C-2 100%, C-3 100%, C-5 4.33, C-6 3.50, C-7 4.45, C-8 3.50: all thresholds met; within 0.3 of baseline; gap closed", deviation: "D-7 widened (packaging files, named constants)"}
+    holdout_run: {run: 2026-12-06T09-39Z-2eaa2c, by: user request "Run holdout", result: "C-1 100%, C-2 90%, C-3 100% pass; C-5 4.00 FAIL (>0.3 below 4.50 baseline), C-6 2.50 FAIL (< 3.5); C-7 4.00, C-8 4.00 pass", cause: "GD-023 trace stops at #run: #runBeforeRequestHooks body not retrieved (call hop budget, same as GD-022); GD-004 weak step links; GD-015 cites a file it was not given", release_decision: pending user}
+    callhop_fix: {by: user request "Fix the call-hop depth", commit: 972a3d3, ci: green (run 47637008315), dev_run: 2026-12-06T10-04Z-e48d2d, dev: "all pass; C-5 4.50, C-6 3.50, C-7 4.36, C-8 3.67"}
+    holdout_rerun: {run: 2026-12-06T10-16Z-c951e3, result: "C-1 100%, C-2 94%, C-3 100%, C-5 4.67, C-7 4.25 pass; C-6 3.00 FAIL (< 3.5), C-8 3.67 FAIL (0.33 below previous holdout 4.00; above 3.5)", release_decision: {decision: accept gap, by: user, at: 2026-12-06, said: "Yes" (to "Accept the holdout gap and move on to verify?"), gaps: ["holdout C-6 3.00 < 3.5", "holdout C-8 3.67 dropped 0.33 from previous holdout"], judge_calibration: pending}}
+    current_task: none (all tasks done)
+    T-002_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Accept and proceed", eval_gap: "accepted, carried to T-003/T-004/T-005"}, commits: [52fc87a, 04956f6], ci: green (fts installs on the runner; Q-2 settled), dod: {DoD-1: met, DoD-2: met, DoD-3: met}, eval_run: 2026-12-06T02-58Z-c50ba4, eval: "misses C-1 55%, C-3 64%, C-5 3.67 (baseline 4.50), C-6 2.00 (baseline 3.00); passes C-2, C-7 4.36, C-8 3.67", deviations: ["httpfs from the core repo before https fts", "withoutTag exported from server/recipes/prompts.ts", "no-match still runs Claude until T-005", "chunker.ts created for T-003"]}
+  verify:
+    status: completed
+    run: 2026-12-06-run1
+    gates: {ci: "green, run 47638212277 on 2a59e7d", launch: "green, npm run dev (user-given) on :5174", smoke: "green, follow/ask/refresh/unfollow sindresorhus/ky"}
+    findings: ["Low: empty owner folder left after Unfollow"]
+    definition_of_done: {waived: true, by: user, said: "Waive it"}
+  review:
+    status: completed
+    approval: {by: user, at: 2026-12-06, said: "Approve"}
+    rounds: [{commit: f7d23c2, verdict: request_changes}, {commit: 64e7491, verdict: approve}]
+    fixed: ["#1 Delete all data clears repos (816ac90)", "#3 prune after refused Refresh (816ac90)", "#7 tasks.md (816ac90)"]
+    recorded: ["#2 holdout used as feedback (eval-plan.md)"]
+    open_non_blocking: ["#4 ask race", "#5 design vs architecture map", "#6 empty owner folder", "#10 delete-all reopen window", "#11 hidden error paths", "#8 Cloning label", "#9 control-char file names"]
+    definition_of_done: {waived: true, by: user, said: "DoD waived"}

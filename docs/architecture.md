@@ -8,7 +8,7 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 
 | Module | Path | Owns | ADRs |
 |--------|------|------|------|
-| ui | `src/ui/` | Screens (You, Discover, Graph, Recipes), routing, rendering as text | 0002, 0006 |
+| ui | `src/ui/` | Screens (You, Discover, Graph, Recipes, Repos), routing, rendering as text | 0002, 0006 |
 | capture | `src/capture/` | Upload validation, drafts, URL detection, Instagram export import | 0008, 0009 |
 | ocr | `src/ocr/` | The Tesseract worker | 0004 |
 | notes | `src/notes/` | Notes, links, backlinks, settings, delete-all; all storage access, through `/api/store` | 0008 |
@@ -20,13 +20,15 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta, and `scheduled.ts`, the entry launchd starts for a scheduled run with Commonplace closed (it runs to the first asking pipe and exits): turns steps or a screenshot into a pipeline and runs its pipes through the local `claude` CLI, each locked down to its kind's browser tools, and pauses a run on disk at an asking pipe until Allow once resumes it in any process; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010, 0011 |
 | pdf | `src/pdf/` | Upload, read, ask, part blocks: a PDF note's converted parts and questions about them, through the store's PDF routes | 0012 |
 | pdf server | `server/pdf/` | Docling runner, conversion queue, PDF notes, Ask Claude | 0012 |
+| repos | `src/repos/` | Repo names, the answer shape, and the calls to `/api/repos` | 0014 |
+| repos server | `server/repos/` | `/api/repos`, a Vite plugin beside recipes: clones followed repos under `~/.commonplace/repos`, indexes their text into the chunk index `index.duckdb` (DuckDB with full-text search), and answers questions through the local `claude` CLI from retrieved chunks, with no tools | 0013, 0014 |
 | store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; asks the local `claude` CLI for a screenshot's title and tags (`suggest.ts`) | 0008 |
 
 ## Allowed dependencies
 
 | From | May use |
 |------|---------|
-| ui | capture, folder, notes, pdf, search, related, recipes |
+| ui | capture, folder, notes, pdf, search, related, recipes, repos |
 | capture | ocr, notes, pagemeta |
 | folder | capture (URL finding, image checks, OCR), notes, pdf |
 | pdf | notes (through its index) |
@@ -36,6 +38,8 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | pdf server | store server (`database`, `notesStore`, `claude`, `requestError`); nothing in `src/` |
 | recipes | nothing in `src/` (calls the recipes server over `/api/recipes`) |
 | recipes server | `src/recipes/` (pipeline types and parsing only); nothing else in `src/`, and not the store server |
+| repos | nothing in `src/` (calls the repos server over `/api/repos`) |
+| repos server | `src/repos/`; from the recipes server only `server/recipes/claude.ts`, `sameOrigin` and `withoutTag` (`server/recipes/prompts.ts`); not the store server |
 
 Anything not listed is not allowed.
 
@@ -69,6 +73,7 @@ flowchart LR
 | IndexedDB `commonplace-folder` | The chosen folder's handle (a pointer, not note data) | folder |
 | IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
 | Files under `~/.commonplace` | Recipes, their runs and the documents given to them (a resume, say); not in DuckDB. Delete all removes them after emptying the store | recipes server |
+| DuckDB `index.duckdb`: `repo`, `chunk`, `chunk_call` + `fts` index | Followed repos (status, size, chunk count) and their chunks, in `~/.commonplace/repos/index.duckdb`, a file of its own beside the clones (ADR 0013); `fts` is downloaded once into `~/.duckdb` | repos server |
 | launchd LaunchAgents | `~/Library/LaunchAgents/com.commonplace.recipe.<uuid>.plist`, one per recipe whose schedule is on; written and removed only by the recipes server (`COMMONPLACE_LAUNCH_AGENTS` in tests); deleting the recipe, or Delete all, removes them before the files | recipes server |
 | `.venv/`, `.models/` (repo root, git-ignored, ~670 MB of models) | Docling's pinned Python packages; its models and tokenizer, checked against `server/pdf/SHA256SUMS`, and `.setup-complete`, the marker the store requires before it accepts a PDF. No user data | `scripts/pdf-setup.mjs` (`npm run pdf:setup`); read by pdf server (ADR 0012) |
 
