@@ -45,7 +45,7 @@ graph LR
 | T-005 | A failed or interrupted conversion says so and leaves nothing behind; the queue is bounded | None | M | frontend | done |
 | T-006 | Docling runs offline from a pinned, audited `.venv` made by `npm run pdf:setup`; before setup nothing is recorded | T-005 | M | frontend | done |
 | T-007 | The notes list carries a short PDF preview; search and Related still read all of it; a PDF's text can't be overwritten | None | M | frontend | done |
-| T-008 | Lists, figure captions and hostile text in a PDF show in their place, as text | T-006 | S | frontend | pending |
+| T-008 | Lists, figure captions and hostile text in a PDF show in their place, as text | T-006 | S | frontend | done |
 
 `frontend` is the only stack; by the project's practice it also runs the Node servers' tests (`server/**/*.test.ts`). `server/pdf/convert.py` has no stack and is proven by manual runs (M-001..M-003).
 
@@ -332,7 +332,7 @@ Opening notes stays quick with long PDFs: every notes list carries only the firs
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-006 (the fixture's Docling output is recorded with the pinned, offline stack) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks** | frontend |
 | **Test Cases** | TC-010, TC-044, TC-SEC-007 |
@@ -343,17 +343,26 @@ Opening notes stays quick with long PDFs: every notes list carries only the firs
 Proof for the last part of R-004 (spec OQ-9): a PDF's bulleted and numbered lists and a captioned figure stay in their section's part. And proof that a PDF's title, file name, headings and cells can't inject markup.
 
 **Acceptance Criteria:**
-- [ ] `e2e/fixtures/makePdfFixtures.mjs` makes `structure.pdf`: "1 Equipment" with a three-item bulleted list, "2 Site map" with a figure captioned "Figure 1: Transect at Long Meadow", "3 Notes" with a numbered list; the PDF carries a marker the stand-in can find.
-- [ ] Manual M-003 (TC-044): real Docling from the pinned `.venv` converts it; the output is committed as `e2e/fixtures/structure.docling.json`. If Docling splits a list or caption from its heading, that is reported to the user as an R-004 finding, not patched silently.
-- [ ] `fake-docling.mjs` replays a recording chosen by a marker in the PDF bytes (`structure`, `injected`), defaulting to `survey.docling.json`.
-- [ ] E2E-010: each list and the caption sit in their section's part.
-- [ ] `survey.injected.docling.json` puts `<img src=x onerror=alert(1)>` in the title, a heading and a cell; E2E-014 uploads it under that file name and finds every string rendered as text, no `img`, no dialog (TC-SEC-007).
+- [x] `e2e/fixtures/makePdfFixtures.mjs` makes `structure.pdf`: "1 Equipment" with a three-item bulleted list, "2 Site map" with a figure captioned "Figure 1: Transect at Long Meadow", "3 Notes" with a numbered list; the PDF carries a marker the stand-in can find.
+- [x] Manual M-003 (TC-044): real Docling from the pinned `.venv` converts it; the output is committed as `e2e/fixtures/structure.docling.json`. If Docling splits a list or caption from its heading, that is reported to the user as an R-004 finding, not patched silently.
+- [x] `fake-docling.mjs` replays a recording chosen by a marker in the PDF bytes (`structure`, `injected`), defaulting to `survey.docling.json`.
+- [x] E2E-010: each list and the caption sit in their section's part.
+- [x] `survey.injected.docling.json` puts `<img src=x onerror=alert(1)>` in the title, a heading and a cell; E2E-014 uploads it under that file name and finds every string rendered as text, no `img`, no dialog (TC-SEC-007).
 
 **Likely files:**
 - `e2e/fixtures/makePdfFixtures.mjs`, `e2e/fixtures/structure.pdf` (new), `e2e/fixtures/structure.docling.json` (new), `e2e/fixtures/survey.injected.docling.json` (new)
 - `e2e/fixtures/fake-docling.mjs`, `e2e/pdf-ingest.spec.ts`
 
-**Files changed:** *(filled in by the implement phase)*
+**Files changed:**
+- `e2e/fixtures/makePdfFixtures.mjs` (makes `structure.pdf`, marker `%STRUCTURE_FIXTURE` after `%%EOF`)
+- `e2e/fixtures/structure.pdf` (new), `e2e/fixtures/structure.docling.json` (new, real Docling 2.156.0 from the pinned `.venv`, offline)
+- `e2e/fixtures/survey.injected.docling.json` (new)
+- `e2e/fixtures/fake-docling.mjs` (recording chosen by marker)
+- `e2e/pdf-ingest.spec.ts` (E2E-010, E2E-014)
+- `server/pdf/fakeDocling.test.ts` (new: the stand-in replays the right recording)
+- `.sdlc/pdf-ingest/tasks.md`
+
+M-003 (TC-044): real Docling kept each list and the caption in its section's part (3 parts, no R-004 finding). It gave `title: null` for the `<h1>`, as it does for survey.pdf.
 
 ---
 

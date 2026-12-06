@@ -232,3 +232,41 @@ test('a PDF note can be renamed, and has no Text attribute', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Field survey 2025' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Parts' }).getByRole('listitem', { name: '4 Discussion' })).toBeVisible()
 })
+
+// E2E-010, TC-010 (R-004, spec OQ-9): the stand-in replays what real Docling made of structure.pdf
+// (M-003, TC-044), so lists and the caption are where Docling put them.
+test("a PDF's lists and figure caption stay in their section's part", async ({ page }) => {
+  await page.goto('/#/you')
+  await uploadPdf(page, 'structure.pdf')
+  const parts = page.getByRole('list', { name: 'Parts' })
+  await expect(parts.getByRole('listitem')).toHaveCount(3)
+  const equipment = parts.getByRole('listitem', { name: '1 Equipment' })
+  for (const item of ['Binoculars with 8x magnification', 'Waterproof notebook and pencil', 'Tally counter for flocks']) await expect(equipment).toContainText(item)
+  await expect(parts.getByRole('listitem', { name: '2 Site map' })).toContainText('Figure 1: Transect at Long Meadow')
+  const notes = parts.getByRole('listitem', { name: '3 Notes' })
+  for (const item of ['1. Write the time and the species', '2. Count the birds seen or heard', '3. Mark the place on the map']) await expect(notes).toContainText(item)
+})
+
+// E2E-014, TC-SEC-007 (ADR 0006): every string a PDF supplies is text, never markup.
+test("a PDF's hostile file name, title, heading and cell are shown as text", async ({ page }) => {
+  const hostile = '<img src=x onerror=alert(1)>'
+  let dialogs = 0
+  page.on('dialog', async (dialog) => {
+    dialogs += 1
+    await dialog.dismiss()
+  })
+  await page.goto('/#/you')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('menuitem', { name: /Upload/ }).click()
+  const marked = Buffer.concat([pdf('survey.pdf').buffer, Buffer.from('\n%INJECTED_FIXTURE\n')])
+  await page.getByLabel('Upload screenshot or PDF').setInputFiles({ name: `${hostile}.pdf`, mimeType: 'application/pdf', buffer: marked })
+  await page.getByRole('dialog', { name: 'Upload a screenshot or PDF' }).getByRole('button', { name: 'Upload', exact: true }).click()
+
+  const parts = page.getByRole('list', { name: 'Parts' })
+  await expect(parts.getByRole('listitem', { name: `1 Introduction ${hostile}` })).toContainText(`1 Introduction ${hostile}`)
+  await expect(page.getByRole('heading', { name: hostile })).toBeVisible()
+  await expect(page.getByText(`${hostile}.pdf ·`)).toBeVisible()
+  await expect(parts.getByRole('listitem', { name: '3 Results' }).first().getByRole('cell', { name: hostile })).toBeVisible()
+  await expect(page.getByRole('main').locator('img')).toHaveCount(0)
+  expect(dialogs).toBe(0)
+})
