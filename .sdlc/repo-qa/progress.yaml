@@ -230,5 +230,10 @@ phases:
     findings: ["Low: empty owner folder left after Unfollow"]
     definition_of_done: {waived: true, by: user, said: "Waive it"}
   review:
-    status: in_progress
+    status: completed
+    approval: {by: user, at: 2026-12-06, said: "Approve"}
+    rounds: [{commit: f7d23c2, verdict: request_changes}, {commit: 64e7491, verdict: approve}]
+    fixed: ["#1 Delete all data clears repos (816ac90)", "#3 prune after refused Refresh (816ac90)", "#7 tasks.md (816ac90)"]
+    recorded: ["#2 holdout used as feedback (eval-plan.md)"]
+    open_non_blocking: ["#4 ask race", "#5 design vs architecture map", "#6 empty owner folder", "#10 delete-all reopen window", "#11 hidden error paths", "#8 Cloning label", "#9 control-char file names"]
     definition_of_done: {waived: true, by: user, said: "DoD waived"}
