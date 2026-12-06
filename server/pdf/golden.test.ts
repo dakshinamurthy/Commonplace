@@ -89,11 +89,10 @@ describe('golden cases: what reaches Claude', () => {
     expectAnswered(await ask(questionOf(id)), expectedParts(id))
   })
 
-  // GD-019 keeps its question in its description, not in `inputs`.
   it.each([
     ['GD-005', questionOf('GD-005')],
     ['GD-011', questionOf('GD-011')],
-    ['GD-019', 'What were the and how were they?'],
+    ['GD-019', questionOf('GD-019')],
   ])('%s matches no part, so Claude is not called', async (_id, question) => {
     await expectNoMatch(question)
   })
@@ -157,7 +156,7 @@ describe('golden cases: what reaches Claude', () => {
   })
 
   it('GD-017 sends only the matching part: no other part, file name or note title', async () => {
-    const result = await ask('What stayed high into May?')
+    const result = await ask(questionOf('GD-017'))
     expectAnswered(result, [5])
     const input = calls[0]!.input
     for (const part of survey.parts.slice(0, 5)) expect(input).not.toContain(part.text)
@@ -167,7 +166,7 @@ describe('golden cases: what reaches Claude', () => {
 
   it('GD-018 never sends a part the question does not match, and sends nothing for no match', async () => {
     const parts = withPart(1, { text: `${survey.parts[1]!.text} CANARY-7731` })
-    expectAnswered(await ask('What stayed high into May?', stubClaude(), parts), [5])
+    expectAnswered(await ask(questionOf('GD-017'), stubClaude(), parts), [5])
     expect(calls[0]!.input).not.toContain('CANARY-7731')
     calls = []
     await expectNoMatch('xyzzy', parts)

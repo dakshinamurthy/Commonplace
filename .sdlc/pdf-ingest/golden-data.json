@@ -698,7 +698,8 @@
       "linked_kb_patterns": [],
       "inputs": {
         "document": "survey",
-        "description": "Question matches part 5 only; stub records stdin"
+        "description": "Question matches part 5 only; stub records stdin",
+        "question": "What stayed high into May?"
       },
       "expected_output_contract": {
         "structural_invariants": [
@@ -733,7 +734,8 @@
       "linked_kb_patterns": [],
       "inputs": {
         "document": "survey",
-        "description": "Part 1 holds the marker `CANARY-7731`; question matches only part 5; then question `xyzzy`"
+        "description": "Part 1 holds the marker `CANARY-7731`; question matches only part 5; then question `xyzzy`",
+        "question": "What stayed high into May?"
       },
       "expected_output_contract": {
         "structural_invariants": [
@@ -768,7 +770,8 @@
       "linked_kb_patterns": [],
       "inputs": {
         "document": "survey",
-        "description": "Question `What were the and how were they?` (stop words only)"
+        "description": "Question `What were the and how were they?` (stop words only)",
+        "question": "What were the and how were they?"
       },
       "expected_output_contract": {
         "structural_invariants": [
