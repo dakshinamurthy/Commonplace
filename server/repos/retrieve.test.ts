@@ -38,6 +38,20 @@ describe('retrieve', () => {
     expect(found.map((c) => c.file)).toEqual(['src/retry.ts', 'src/backoff.ts', 'src/sleep.ts'])
   })
 
+  // T-005 eval gap (GD-024): `self.send` in sessions.py means Session.send, not one of the adapters'
+  // `send` methods defined earlier in the index, so a definition in a calling chunk's file comes first.
+  it('takes a called name from the calling file before other files', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [
+      fn('src/adapters.py', 'send', 'def send(self): adapter base'),
+      fn('src/adapters.py', 'send', 'def send(self): http adapter'),
+      fn('src/sessions.py', 'request', 'def request(self): prepare; self.send(prep)', ['send']),
+      fn('src/sessions.py', 'send', 'def send(self): session picks adapter'),
+    ])
+    const found = await retrieve(db, 'a/one', 'prepare')
+    expect(found.map((c) => c.text)).toContain('def send(self): session picks adapter')
+  })
+
   // Carried from T-003 / GD-001: source code ranks above readme, type and test chunks.
   it('ranks source definitions above tests, docs and type files', async () => {
     const db = await newDb()

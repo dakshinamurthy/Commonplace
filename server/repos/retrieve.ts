@@ -68,8 +68,12 @@ async function calledDefinitions(db: IndexDb, repoId: string, top: Chunk[]): Pro
   const defined = (await db.read(DEFINITIONS, [repoId, listValue(names)])) as unknown as Chunk[]
   const order = new Map(names.map((name, index) => [name, index]))
   const rank = (chunk: Chunk) => order.get(chunk.symbol ?? '') ?? names.length
+  // A call most often means the definition in the caller's own file (`self.send` in sessions.py is
+  // Session.send, not an adapter's send; T-005, GD-024), so those come first for each name.
+  const callerFiles = new Set(top.map((chunk) => chunk.file))
+  const elsewhere = (chunk: Chunk) => (callerFiles.has(chunk.file) ? 0 : 1)
   const outside = defined.filter((chunk) => !ids.includes(chunk.id) && !TEST_FILE.test(chunk.file) && !TYPE_FILE.test(chunk.file))
-  return firstPerName(outside.sort((a, b) => rank(a) - rank(b)))
+  return firstPerName(outside.sort((a, b) => rank(a) - rank(b) || elsewhere(a) - elsewhere(b)))
 }
 
 // Test and type files are left out of the hop: they define stubs of the names source calls, and

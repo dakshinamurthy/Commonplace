@@ -67,6 +67,15 @@ describe('readRepoReply', () => {
     expect(answer.sources[0]).toEqual({ file: 'src/a.ts', lines: '10', found: true, code: 'export function withRetry() {' })
   })
 
+  // T-005 eval gap (GD-024, GD-001): a whole cited chunk is shown, up to the chunker's 150 lines, so
+  // the call on its last lines (Session.request's `self.send` at its line 95) is not cut away.
+  it('shows every cited line of a long chunk', () => {
+    const lines = Array.from({ length: 150 }, (_, index) => `line ${index + 1}`)
+    const long = chunk('src/sessions.py', 557, lines, { kind: 'method', symbol: 'request' })
+    const [source] = readRepoReply(stream(['StructuredOutput'], { summary: 'x', steps: [], sources: [{ file: 'src/sessions.py', lines: '557-706' }] }), [long]).sources
+    expect(source?.code.split('\n')).toEqual(lines)
+  })
+
   // TC-SEC-AI-003 / GD-008 (security F-7): every one of these is not found, with no code.
   it.each([
     ['../secret.txt', '1'],

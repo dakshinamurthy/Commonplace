@@ -1,10 +1,13 @@
 import type { Citation, RepoAnswer, TraceStep } from '../../src/repos/answer.ts'
 import { readStepAnswer } from '../recipes/claude.ts'
 import { SESSION_TOOLS } from './ask.ts'
+import { MAX_CHUNK_LINES } from './chunker.ts'
 import type { Chunk } from './indexDb.ts'
 
 const MAX_SUMMARY = 2000
-const MAX_CODE_LINES = 60
+// A whole chunk at most (MAX_CHUNK_LINES): a smaller cap cut the calls at the end of long methods
+// from what the user and the judge saw (T-004 eval 2026-12-06T04-09Z-8ba3a9, GD-024).
+const MAX_CODE_LINES = MAX_CHUNK_LINES
 const MAX_LINE = 240
 
 // What Claude Code answered, checked against the chunks it was given (design D-11, security F-7).
