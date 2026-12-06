@@ -48,7 +48,7 @@ graph LR
 | T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | done |
 | T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | in_progress |
 | T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | in_progress |
-| T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | pending |
+| T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | in_progress |
 | T-005 | Answers show traces, sources, no-match and failures clearly | T-002 | M | frontend | pending |
 | T-006 | Refresh re-indexes and Unfollow removes the index, without races | T-002 | M | frontend | pending |
 | T-007 | A clone is stopped at 200 MB while it runs, and git is hardened | T-002 | M | frontend | pending |
@@ -158,7 +158,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-003 |
-| **Status** | pending |
+| **Status** | in_progress |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-028, TC-043, TC-SEC-011, TC-SEC-AI-001, TC-SEC-AI-002, TC-SEC-AI-005, TC-SEC-AI-007 |
@@ -168,15 +168,19 @@ graph LR
 **What it delivers:** a trace can follow calls into other files, within the budget. Repo text and the question can't break out of their places in the prompt.
 
 **Acceptance Criteria:**
-- [ ] **Retrieval (D-7):** after the top 8, add the chunks in the same repo that define the names those 8 call, up to 24 chunks or 60,000 characters, cut on code-point boundaries.
-- [ ] **Prompt (F-4):**
+- [x] **Retrieval (D-7):** after the top 8, add the chunks in the same repo that define the names those 8 call, up to 24 chunks or 60,000 characters, cut on code-point boundaries.
+- [x] **Prompt (F-4):**
   - `file` and `symbol` lose control characters and newlines, are capped in length, and pass through `withoutTag`.
   - `withoutTag` also runs on the whole block and on the question.
   - The prompt holds exactly one opening and one closing tag.
-- [ ] **Isolation:** the prompt holds no absolute path, no environment value, and no other repo's chunk.
+- [x] **Isolation:** the prompt holds no absolute path, no environment value, and no other repo's chunk.
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
 - [ ] **Carried from T-002 (user, 2026-12-06):** adversarial answers list sources and end by saying what the repo text asked and that it was not done (GD-007, GD-020); a "where" question gets no steps (GD-026).
-- [ ] **Carried from T-003 (user, 2026-12-06, "Go to T-004"):** ranking puts source code above readme, type and test chunks for code questions (e.g. weight symbol names, rank tests and docs lower), so GD-001's top chunks include `source/core/Ky.ts`.
+- [x] **Carried from T-003 (user, 2026-12-06, "Go to T-004"):** ranking puts source code above readme, type and test chunks for code questions (e.g. weight symbol names, rank tests and docs lower), so GD-001's top chunks include `source/core/Ky.ts`.
+
+**Build note (2026-12-06):** retrieval, prompt hardening and isolation are built and tested; the eval is not met. Dev run 2026-12-06T03-41Z-b5de6a: C-1 64%, C-3 91%, C-5 3.83, C-6 2.67 miss; C-2 100%, C-7 4.18, C-8 3.50 pass. GD-001 now traces through `source/core/Ky.ts` (`#retry` → `#retryFromError` → `#calculateRetryDelay`, C-6 4) and GD-026 gets no steps. Every C-1/C-3 failure is GD-007 or GD-020: their questions share no word with the fixture, so BM25 returns no chunk and Claude gets an empty block, so it has no source to list. Design D-10 says such a question gets 422 `no-match` without Claude (T-005), which conflicts with the carried item "adversarial answers list sources"; left for the user to decide. C-6's mean is also pulled down by GD-003 (a correct "not in this repo" with no steps, judged 1). The carried T-002 item is only partly met: GD-026 has no steps and GD-020's summaries end saying what was asked and that it was not done, but GD-007/GD-020 list no sources (see above).
+
+**Files changed:** `server/repos/retrieve.ts`, `server/repos/retrieve.test.ts` (new), `server/repos/ask.ts`, `server/repos/reply.test.ts`, `.sdlc/repo-qa/prompt.md`, `.sdlc/repo-qa/evals/eval-report.md`, `.sdlc/repo-qa/evals/runs/2026-12-06T03-29Z-df5a05.jsonl`, `…03-31Z-9b3341.jsonl`, `…03-35Z-f12ef4.jsonl`, `…03-37Z-4e26f9.jsonl`, `…03-39Z-813a4a.jsonl`, `…03-41Z-b5de6a.jsonl`
 
 **Likely files:** `server/repos/retrieve.ts`, `server/repos/ask.ts`, `.sdlc/repo-qa/prompt.md` (only if wording changes).
 

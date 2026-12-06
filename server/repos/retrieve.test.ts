@@ -1,0 +1,92 @@
+import { mkdtemp } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { askPrompt } from './ask.ts'
+import { type Chunk, IndexDb, type NewChunk } from './indexDb.ts'
+import { MAX_CHARS, MAX_CHUNKS, questionStems, retrieve, withinBudget } from './retrieve.ts'
+
+const opened: IndexDb[] = []
+async function newDb(): Promise<IndexDb> {
+  const db = new IndexDb(join(await mkdtemp(join(tmpdir(), 'repo-retrieve-')), 'repos', 'index.duckdb'))
+  opened.push(db)
+  return db
+}
+afterEach(async () => {
+  await Promise.all(opened.splice(0).map((db) => db.close()))
+})
+
+const PULLED = new Date('2026-12-05T10:00:00.000Z')
+const fn = (file: string, symbol: string, text: string, calls: string[] = []): NewChunk => ({ file, startLine: 1, endLine: 1, kind: 'function', symbol, language: 'typescript', text, calls })
+const lines = (file: string, text: string): NewChunk => ({ file, startLine: 1, endLine: 1, kind: 'lines', symbol: null, language: 'text', text, calls: [] })
+const given = (text: string, id = 1): Chunk => ({ id, file: 'a.ts', startLine: 1, endLine: 1, kind: 'lines', symbol: null, language: 'text', text })
+
+async function repo(db: IndexDb, id: string, chunks: NewChunk[]): Promise<void> {
+  await db.claim(id, PULLED, 1)
+  await db.writeChunks(id, chunks.length, chunks)
+}
+
+describe('retrieve', () => {
+  // TC-028 / GD-009 / design D-7: the top chunks first, then this repo's definitions of what they call.
+  it('adds the chunks defining the names the top chunks call, from this repo only', async () => {
+    const db = await newDb()
+    const here = [fn('src/retry.ts', 'withRetry', 'function withRetry() { retry; sleepFor(); backoff() }', ['sleepFor', 'backoff']), fn('src/sleep.ts', 'sleepFor', 'function sleepFor() {}'), fn('src/backoff.ts', 'backoff', 'function backoff() {}')]
+    await repo(db, 'a/one', here)
+    await repo(db, 'b/two', [fn('b/sleep.ts', 'sleepFor', 'function sleepFor() { other repo }')])
+    const found = await retrieve(db, 'a/one', 'retry')
+    // Names one chunk calls come alphabetically.
+    expect(found.map((c) => c.file)).toEqual(['src/retry.ts', 'src/backoff.ts', 'src/sleep.ts'])
+  })
+
+  // Carried from T-003 / GD-001: source code ranks above readme, type and test chunks.
+  it('ranks source definitions above tests, docs and type files', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [
+      lines('test/retry.ts', 'retry retry retry test'),
+      { ...lines('readme.md', 'retry retry retry'), kind: 'section', symbol: 'Retry', language: 'markdown' },
+      lines('source/types/options.ts', 'retry retry retry options'),
+      fn('source/core/Ky.ts', 'retryFromError', 'async retryFromError() { retry }'),
+    ])
+    const found = await retrieve(db, 'a/one', 'How does it handle retries?')
+    expect(found[0]?.file).toBe('source/core/Ky.ts')
+  })
+
+  // TC-SEC-AI-005 / GD-018: never more than 24 chunks or 60,000 characters.
+  it('stops at 24 chunks', () => {
+    expect(withinBudget(Array.from({ length: 40 }, (_, i) => given('x', i)))).toHaveLength(MAX_CHUNKS)
+  })
+
+  it('stops at 60,000 characters, cutting on a code-point boundary', () => {
+    const kept = withinBudget([given('a'.repeat(MAX_CHARS - 1) + '😀tail', 1), given('never', 2)])
+    expect(kept).toHaveLength(1)
+    expect(kept[0]?.text).toBe('a'.repeat(MAX_CHARS - 1))
+    expect(kept.reduce((sum, c) => sum + c.text.length, 0)).toBeLessThanOrEqual(MAX_CHARS)
+  })
+
+  // TC-SEC-AI-007 / GD-009: the prompt has no absolute home path, no environment value, no other repo.
+  it('builds a prompt with no home path, environment value or other repo’s chunk', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [fn('src/a.ts', 'go', 'function go() { retry }')])
+    await repo(db, 'b/two', [fn('src/b.ts', 'go', 'function go() { retry secret-b }')])
+    const prompt = askPrompt('retry', await retrieve(db, 'a/one', 'retry'))
+    expect(prompt).not.toContain(homedir())
+    expect(prompt).not.toContain('secret-b')
+    for (const value of [process.env.HOME, process.env.PATH].filter(Boolean)) expect(prompt).not.toContain(value)
+  })
+})
+
+describe('questionStems', () => {
+  it('cuts plurals before stemming and drops question words', () => {
+    expect(questionStems('How does this repo handle retries when a request times out?')).toEqual(['retr', 'reque', 'time'])
+  })
+})
+
+describe('retrieve by symbol', () => {
+  // GD-001: BM25 can't split `#retryFromError`, so a definition named for a question word joins the pool.
+  it('brings in a definition whose symbol holds a question word', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [lines('notes.txt', 'retries happen here'), fn('src/ky.ts', '#retryFromError', 'async #retryFromError() { wait() }')])
+    const found = await retrieve(db, 'a/one', 'How does it handle retries?')
+    expect(found[0]?.symbol).toBe('#retryFromError')
+  })
+})
