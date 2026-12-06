@@ -92,3 +92,11 @@ T-008 built test-first and done. `IndexDb` opens without `fts` and retries it on
 ## 2026-12-06T13:45:00Z · Subagent (build) · subagent_summary
 
 T-009 built test-first and done. `/api/repos` now runs `localOnly` before `route`: Host must be loopback or `*.localhost`, the peer loopback, then `sameOrigin`, else 403. `~/.commonplace/repos` is created and tightened to 0700 (`server/repos/privateFiles.ts`, used by indexDb and store); `index.duckdb` is 0600. New `server/repos/guard.test.ts` (6 tests: TC-SEC-001 guard and config, TC-SEC-008 permissions and no git output in `console.error`). Local CI: lint, typecheck, 876 vitest, audit (moderate only), Playwright preview 129/129 (no OCR flake hit). Dev server: repos.spec 8/8; a curl check gave 200 same-origin, 403 rebound Host and cross-site. No AI surface touched; no eval; C-5 gap stays carried.
+
+## 2026-12-06 — Eval gap C-5 (dev) after T-009
+
+- Goal: C-5 dev ≥ 4.20 (baseline 4.50 − 0.3) from 4.17 (run 2026-12-06T04-42Z-0a15ad), no other threshold failing.
+- Cause read from the run: all C-5 4s are incomplete answers. GD-001 and GD-022 miss code the chunks don't hold (retry defaults, `#retry`), GD-025 gets no packaging metadata (retrieval); GD-026 named the caller `Session.send` as where redirects are decided (prompt); GD-003 listed chunk topics and overstated one (prompt).
+- Change 1 (run 2026-12-06T08-43Z-290f5e): where-question rule plus "don't list what the chunks do cover" on unanswered questions. C-5 3.83, C-1/C-3 91% (GD-025 gave no sources, GD-019 last sentence), C-8 3.33. Worse; the second clause was dropped.
+- Change 2 (run 2026-12-06T08-47Z-e23a05): where-question rule only. C-1 100%, C-2 100%, C-3 100%, C-5 4.17, C-6 3.50, C-7 4.55, C-8 3.50. GD-026 C-5 4→5 but GD-025 4→3.
+- Result: goal not met after the 2 allowed runs. The where-question rule is kept (no worse, GD-026 better). Next lead: retrieval of packaging/config files (pyproject.toml) and constant definitions (retry defaults) — the remaining C-5 gap is missing chunks, not the prompt.
