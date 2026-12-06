@@ -128,6 +128,22 @@ describe('judgeAnswer', () => {
     expect(Object.keys(judged)).toEqual(['C-5'])
   })
 
+  // T-005 (dev run 2026-12-06T04-37Z-8bae27): the judge read loops_back_to as a 0-based index. Each
+  // step carries its number from 1, as the user sees it, so "back to step 1" is checkable.
+  it('numbers the steps from 1 for the judge', async () => {
+    const prompts: string[] = []
+    const claude = async (args: string[]) => {
+      prompts.push(args[args.indexOf('-p') + 1] ?? '')
+      return stream(['StructuredOutput'], { criterion: 'C-6', reasoning: 'ok', score: 4, confidence: 'high' })
+    }
+    const cite = { file: 'a.ts', lines: '1', found: true, code: '' }
+    const step = (fn: string, loopsBackTo = 0) => ({ module: 'm', function: fn, what: 'w', next: '', loopsBackTo, cite })
+    const traced = { ...golden, rubric_criteria: ['C-6'] }
+    await judgeAnswer({ claude, prompt: parseJudgePrompt(markdown), criteria: rubric.criteria }, traced, 'Q', { ...answer, steps: [step('retry'), step('fetch', 1)] })
+    expect(prompts[0]?.replace(/\s+/g, '')).toContain('"step":1,"module":"m","function":"retry"')
+    expect(prompts[0]?.replace(/\s+/g, '')).toContain('"step":2,"module":"m","function":"fetch"')
+  })
+
   it('records every judged criterion as a failure when there is no answer to judge', async () => {
     const claude = async () => Promise.reject(new Error('not called'))
     const judged = await judgeAnswer({ claude, prompt: parseJudgePrompt(markdown), criteria: rubric.criteria }, golden, 'Q', undefined)

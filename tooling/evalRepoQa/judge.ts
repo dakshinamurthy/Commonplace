@@ -89,7 +89,8 @@ function answerForJudge({ summary, steps, sources }: RepoAnswer): object {
   const cite = ({ file, lines, found }: { file: string; lines: string; found: boolean }) => ({ file, lines, found })
   return {
     summary,
-    steps: steps.map((s) => ({ module: s.module, function: s.function, ...cite(s.cite), what: s.what, next: s.next, loops_back_to: s.loopsBackTo })),
+    // Numbered from 1 as the app shows them, so loops_back_to reads as a step number (T-005).
+    steps: steps.map((s, index) => ({ step: index + 1, module: s.module, function: s.function, ...cite(s.cite), what: s.what, next: s.next, loops_back_to: s.loopsBackTo })),
     sources: sources.map(cite),
   }
 }
