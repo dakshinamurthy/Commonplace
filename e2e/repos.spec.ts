@@ -75,7 +75,9 @@ test('asks a repo how something runs and shows the call trace, every step open',
   await expect(trace).toContainText('↓ calls withRetry(send)')
   await expect(trace).toContainText('↺ back to step 3 until 3 tries are used')
   // The helper checks each cited file: a made-up one says so instead of passing as real.
-  await expect(steps.nth(3)).toContainText('src/nowhere.ts:1 (not in repo)')
+  await expect(steps.nth(3)).toContainText('src/nowhere.ts:1 (not in the chunks given)')
+  // Security F-12: every answer says it is AI-generated (E2E-002 step 5).
+  await expect(card.getByRole('note')).toHaveText('AI-generated from retrieved chunks; verify before running anything')
 
   // The cited lines come from the clone itself.
   await steps.nth(2).getByRole('button', { name: 'Show code' }).click()
@@ -91,6 +93,27 @@ test('asks a repo how something runs and shows the call trace, every step open',
   await card.getByRole('button', { name: 'Ask' }).click()
   await expect(card.getByRole('region', { name: 'Sources' })).toContainText('LICENSE:1-3')
   await expect(card.getByRole('region', { name: 'How control flows' })).toHaveCount(0)
+})
+
+// E2E-007 (UF-007, GD-010): words that match no chunk get a message, and Claude is not asked.
+test('says when nothing in the repo matches the question', async ({ page }) => {
+  await page.goto('/#/repos')
+  const card = page.getByRole('article', { name: 'octo-labs/httpkit' })
+  await card.getByLabel('Ask this repo').fill('zxqv flurble quombat')
+  await card.getByRole('button', { name: 'Ask' }).click()
+  await expect(card.getByRole('alert')).toHaveText('Nothing in this repo matches those words. Try other words.')
+  await expect(card.locator('.repo-answer')).toHaveCount(0)
+})
+
+// E2E-010 (UF-010, GD-006): a session offering a tool besides StructuredOutput is stopped. The
+// question names the client so it matches a chunk and reaches Claude.
+test("says Claude Code couldn't answer when the session offers a tool", async ({ page }) => {
+  await page.goto('/#/repos')
+  const card = page.getByRole('article', { name: 'octo-labs/httpkit' })
+  await card.getByLabel('Ask this repo').fill('use a tool please on the client')
+  await card.getByRole('button', { name: 'Ask' }).click()
+  await expect(card.getByRole('alert')).toHaveText("Claude Code couldn't answer this. Try again, or ask it another way.")
+  await expect(card.locator('.repo-answer')).toHaveCount(0)
 })
 
 test('refreshes a followed repo, then unfollows it', async ({ page }) => {

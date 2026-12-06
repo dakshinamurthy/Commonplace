@@ -34,6 +34,16 @@ const FOLLOW_REFUSED: Record<string, string> = {
   offline: "Couldn't reach GitHub. Check your connection and try again.",
 }
 
+// What a refused question, refresh or list means (T-005's Ask outcomes; design D-10, D-16).
+const ASK_REFUSED: Record<string, string> = {
+  'no-match': 'Nothing in this repo matches those words. Try other words.',
+  'not-ready': "This repo isn't ready yet. Ask once indexing is done.",
+  busy: 'A question to this repo is already going.',
+  claude: "Claude Code couldn't answer this. Try again, or ask it another way.",
+  indexing: 'Still indexing.',
+  'index-busy': 'Repos are open in another Commonplace.',
+}
+
 export async function listRepos(): Promise<Repo[]> {
   const value = await answered(await fetch('/api/repos'))
   if (!Array.isArray(value)) throw new Error('The repos helper answered in the wrong shape.')
@@ -53,16 +63,12 @@ export async function unfollowRepo(id: string): Promise<void> {
 }
 
 export async function askRepo(id: string, question: string): Promise<RepoAnswer> {
-  const response = await send(`/api/repos/${id}/ask`, { question })
-  if (response.status === 409) throw new Error('A question to this repo is already going.')
-  if (response.status === 502) throw new Error("Claude Code couldn't answer this. Try again, or ask it another way.")
-  const value = await answered(response)
+  const value = await answered(await send(`/api/repos/${id}/ask`, { question }))
   if (!isRepoAnswer(value)) throw new Error('The repos helper answered in the wrong shape.')
   return value
 }
 
 async function readRepo(response: Response): Promise<Repo> {
-  if (!response.ok && response.headers.get('Content-Type')?.includes('json')) throw new Error(await refusal(response))
   const value = await answered(response)
   if (!isRepo(value)) throw new Error('The repos helper answered in the wrong shape.')
   return value
@@ -71,7 +77,7 @@ async function readRepo(response: Response): Promise<Repo> {
 async function refusal(response: Response): Promise<string> {
   const { error, sizeBytes } = (await response.json().catch(() => ({}))) as { error?: string; sizeBytes?: number }
   if (error === 'too-big') return `This repo is ${megabytes(sizeBytes ?? 0)}, over the 200 MB limit. Not followed.`
-  return FOLLOW_REFUSED[error ?? ''] ?? `The repos helper answered ${response.status}.`
+  return FOLLOW_REFUSED[error ?? ''] ?? ASK_REFUSED[error ?? ''] ?? `The repos helper answered ${response.status}.`
 }
 
 export function megabytes(bytes: number): string {
@@ -83,10 +89,11 @@ function send(path: string, body: object, method = 'POST'): Promise<Response> {
   return fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
-// A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo).
+// A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo). Any
+// other refusal is one of the helper's fixed codes, said in words.
 async function answered(response: Response): Promise<unknown> {
   if (response.status === 404 && !response.headers.get('Content-Type')?.includes('json')) throw new Error(HELPER_MISSING)
-  if (!response.ok) throw new Error(`The repos helper answered ${response.status}.`)
+  if (!response.ok) throw new Error(await refusal(response))
   return response.json()
 }
 

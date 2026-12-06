@@ -167,6 +167,17 @@ function checkTools(init: StreamEvent, allowed: string[]): void {
   const tools = init.tools as unknown[]
   const extra = tools.map(String).filter((tool) => !allowed.includes(tool))
   if (extra.length > 0) throw new Error(`Claude Code offers tools this step isn't allowed: ${extra.map((tool) => tool.replace(CHROME, '')).join(', ')}`)
+  checkMcpServers(init, allowed)
+}
+
+// Security F-11: an MCP server is connected only when an allowed tool comes from it (mcp__<server>__…),
+// so a session with no MCP tools allowed (a repo question) stops on any server at all. A server
+// entry that isn't a named object is refused too: nothing is assumed.
+function checkMcpServers(init: StreamEvent, allowed: string[]): void {
+  const servers = Array.isArray(init.mcp_servers) ? (init.mcp_servers as unknown[]) : []
+  const names = servers.map((server) => (typeof server === 'object' && server !== null ? String((server as StreamEvent).name ?? '') : ''))
+  const extra = names.filter((name) => !name || !allowed.some((tool) => tool.startsWith(`mcp__${name}__`)))
+  if (extra.length > 0) throw new Error(`Claude Code connected MCP servers this step isn't allowed: ${extra.map((name) => name || '(unnamed)').join(', ')}`)
 }
 
 function parseEvent(line: string): StreamEvent[] {

@@ -7,7 +7,8 @@
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
 //   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found.
 // - repo questions (server/repos/), whose system prompt says "Commonplace repo question": a call
-//   trace of the fake-git repo, or for a question about the license, its sources.
+//   trace of the fake-git repo, or for a question about the license, its sources. A question
+//   asking it to "use a tool" gets a session that lists Read, which the helper must refuse (E2E-010).
 // Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
 const args = process.argv.slice(2)
 
@@ -31,7 +32,8 @@ function answerRepoQuestion() {
         sources: [],
       }
   // Like the real CLI with --tools "" and --json-schema, the session lists StructuredOutput only.
-  const events = [{ type: 'system', subtype: 'init', tools: ['StructuredOutput'] }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }]
+  const tools = /use a tool/i.test(prompt) ? ['Read', 'StructuredOutput'] : ['StructuredOutput']
+  const events = [{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }]
   process.stdout.write(events.map((event) => JSON.stringify(event)).join('\n'))
 }
 

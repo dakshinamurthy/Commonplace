@@ -27,8 +27,8 @@ const TABS = [
 // D-24: shown on every screen, because anyone who can open the store's file can read the notes. URL
 // notes R-009: it also says what goes online, so the promise stays true. Recipes (2026-12-04) are
 // files in ~/.commonplace and go online when run.
-const PRIVACY_NOTICE =
-  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, and when you run a recipe, including scheduled runs, which Claude Code carries out in your browser. Followed GitHub repos are copies in ~/.commonplace/repos: Commonplace goes online to copy one when you follow it or press Refresh, and sends your question, with the parts of the repo Claude reads, to Claude through your claude command.'
+export const PRIVACY_NOTICE =
+  'Your notes, screenshots and tags stay on this computer, in a local DuckDB file — anyone who can open that file can read your notes. Recipes and the documents you give them stay on this computer in ~/.commonplace. Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, and when you run a recipe, including scheduled runs, which Claude Code carries out in your browser. Followed GitHub repos are copies in ~/.commonplace/repos: Commonplace goes online to copy one when you follow it or press Refresh, and sends your question, with the chunks of the repo picked for it, to Claude through your claude command.'
 
 export function App() {
   // M-15: crypto.randomUUID() and the File System Access API need a secure context.

@@ -9,6 +9,10 @@ export function RepoAnswerView({ question, answer }: { question: string; answer:
   return (
     <div className="repo-answer">
       <p className="hint">Q: {question}</p>
+      {/* Security F-12: an answer can be steered by the repo's own text, so every one says what it is. */}
+      <p className="repo-notice" role="note">
+        AI-generated from retrieved chunks; verify before running anything
+      </p>
       <p>{answer.summary}</p>
       {answer.steps.length > 0 ? <Trace steps={answer.steps} /> : <Sources sources={answer.sources} />}
     </div>
@@ -77,10 +81,11 @@ function Sources({ sources }: { sources: Citation[] }) {
 function CiteChip({ cite }: { cite: Citation }) {
   const where = `${cite.file}:${cite.lines}`
   if (cite.found) return <code className="repo-cite">{where}</code>
-  return <code className="repo-cite repo-cite-missing" title="This file is not in the repo">{where} (not in repo)</code>
+  // `found: false` means outside every chunk Claude was given (design, API contracts).
+  return <code className="repo-cite repo-cite-missing" title="Claude cited lines it was not given">{where} (not in the chunks given)</code>
 }
 
-// The cited lines, read by the helper from the clone; hidden until asked for, as in v5.
+// The cited lines, taken by the helper from the chunk Claude was given; hidden until asked for, as in v5.
 function Code({ cite }: { cite: Citation }) {
   const [shown, setShown] = useState(false)
   if (!cite.found || !cite.code) return null

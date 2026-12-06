@@ -62,6 +62,7 @@ async function refused(work: () => Promise<object>, status: number): Promise<Ans
 }
 
 // A question is answered only once the repo is indexed (GD-016), from the chunks retrieval picks.
+// Every refusal is a fixed code (TC-SEC-AI-011): no prompt or claude output ever goes back.
 async function ask(repo: RepoName, body: Record<string, unknown>, { claude, store, db, asking }: Helper): Promise<Answer> {
   const question = typeof body.question === 'string' ? body.question.trim() : ''
   if (!question || question.length > MAX_QUESTION) return [400, { error: 'question' }]
@@ -70,6 +71,7 @@ async function ask(repo: RepoName, body: Record<string, unknown>, { claude, stor
   if (view.status !== 'ready') return [409, { error: 'not-ready' }]
   if (asking.has(view.id)) return [409, { error: 'busy' }]
   const chunks = await retrieve(db, view.id, question)
+  if (chunks.length === 0) return [422, { error: 'no-match' }] // nothing to answer from, so Claude isn't run (design D-10)
   asking.add(view.id)
   try {
     const printed = await claude(askArgs(question, chunks), watchStepTools(SESSION_TOOLS))

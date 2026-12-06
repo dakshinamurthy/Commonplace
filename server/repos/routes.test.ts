@@ -120,9 +120,56 @@ describe('POST /api/repos/:owner/:name/ask', () => {
 
   it('treats the question as data in the search (security F-14)', async () => {
     const { helper, db } = await followed()
-    const [status] = await route(request('POST', { question: "'); DROP TABLE chunk;--" }), '/octo-labs/httpkit/ask', helper)
+    // "retry" makes it match a chunk (T-005: a question matching nothing is 422 before any answer).
+    const [status] = await route(request('POST', { question: "retry'); DROP TABLE chunk;--" }), '/octo-labs/httpkit/ask', helper)
     expect(status).toBe(200)
     expect(await db.read('SELECT count(*)::INTEGER AS n FROM chunk')).toEqual([{ n: 3 }])
+  })
+
+  // E2E-007 / UF-007 (GD-010): no chunk matches, so there is nothing to answer from; claude is not run.
+  it('answers 422 no-match when no chunk matches the question, without running claude', async () => {
+    const { helper, sent } = await followed()
+    const [status, body] = await route(request('POST', { question: 'zxqv flurble quombat' }), '/octo-labs/httpkit/ask', helper)
+    expect([status, body]).toEqual([422, { error: 'no-match' }])
+    expect(sent).toEqual([])
+  })
+
+  // The Ask outcomes table (T-005): each refusal answers its fixed status and code.
+  it('answers 400, 404 and 409 busy as the outcome table says', async () => {
+    const { helper } = await followed()
+    const ask = (question: unknown, path = '/octo-labs/httpkit/ask') => route(request('POST', { question }), path, helper)
+    expect(await ask('   ')).toEqual([400, { error: 'question' }])
+    expect(await ask('x'.repeat(2001))).toEqual([400, { error: 'question' }])
+    expect(await ask('How does it retry?', '/octo-labs/other/ask')).toEqual([404, { error: 'not found' }])
+    helper.asking.add('octo-labs/httpkit')
+    expect(await ask('How does it retry?')).toEqual([409, { error: 'busy' }])
+  })
+
+  // TC-SEC-009, TC-SEC-AI-009 (security F-11): an MCP server in the init event stops the session.
+  it('answers 502 when the session connects an MCP server', async () => {
+    const { helper } = await followed()
+    const init = { type: 'system', subtype: 'init', tools: ['StructuredOutput'], mcp_servers: [{ name: 'notes', status: 'connected' }] }
+    helper.claude = async (_args, watch) => {
+      watch?.(JSON.stringify(init))
+      return answerStream()
+    }
+    expect(await route(request('POST', { question: 'How does it retry?' }), '/octo-labs/httpkit/ask', helper)).toEqual([502, { error: 'claude' }])
+  })
+
+  // TC-SEC-AI-011 (LLM10): every error body is one fixed code, never the prompt, the rules or what
+  // claude printed, whatever went wrong.
+  it('answers every failure with a fixed code only', async () => {
+    const { helper } = await followed()
+    helper.claude = async () => {
+      throw new Error('You answer one question about a code repository… <UNTRUSTED_REPO>')
+    }
+    const failed = await route(request('POST', { question: 'How does it retry?' }), '/octo-labs/httpkit/ask', helper)
+    helper.claude = async () => 'not json at all, Question: How does it retry?'
+    const garbled = await route(request('POST', { question: 'How does it retry?' }), '/octo-labs/httpkit/ask', helper)
+    expect([failed, garbled]).toEqual([
+      [502, { error: 'claude' }],
+      [502, { error: 'claude' }],
+    ])
   })
 
   it('answers 502 when the session lists any tool but StructuredOutput', async () => {

@@ -148,3 +148,12 @@
 .repo-sources li {
   margin: var(--ui-space-2) 0;
 }
+
+/* Security F-12: the AI-generated line sits above every answer, quiet but readable (muted on white passes AA). */
+.repo-notice {
+  margin: var(--ui-space-1) 0;
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border-left: 3px solid var(--ui-card-header);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-small);
+}
