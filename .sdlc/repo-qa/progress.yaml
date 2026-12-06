@@ -224,5 +224,8 @@ phases:
     current_task: none (all tasks done)
     T-002_result: {status: done, approval: {by: user, at: 2026-12-06, said: "Accept and proceed", eval_gap: "accepted, carried to T-003/T-004/T-005"}, commits: [52fc87a, 04956f6], ci: green (fts installs on the runner; Q-2 settled), dod: {DoD-1: met, DoD-2: met, DoD-3: met}, eval_run: 2026-12-06T02-58Z-c50ba4, eval: "misses C-1 55%, C-3 64%, C-5 3.67 (baseline 4.50), C-6 2.00 (baseline 3.00); passes C-2, C-7 4.36, C-8 3.67", deviations: ["httpfs from the core repo before https fts", "withoutTag exported from server/recipes/prompts.ts", "no-match still runs Claude until T-005", "chunker.ts created for T-003"]}
   verify:
-    status: in_progress
+    status: completed
+    run: 2026-12-06-run1
+    gates: {ci: "green, run 47638212277 on 2a59e7d", launch: "green, npm run dev (user-given) on :5174", smoke: "green, follow/ask/refresh/unfollow sindresorhus/ky"}
+    findings: ["Low: empty owner folder left after Unfollow"]
     definition_of_done: {waived: true, by: user, said: "Waive it"}
