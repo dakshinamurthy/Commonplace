@@ -116,3 +116,12 @@ T-009 built test-first and done. `/api/repos` now runs `localOnly` before `route
 - Run 2026-12-06T09-58Z-c762f1 (ordering only, no caller links): all thresholds met; C-5 4.33, C-6 3.50, C-7 4.55, C-8 3.83. GD-022 still lacked #retry (judge said so), C-6 3.
 - Run 2026-12-06T10-04Z-e48d2d (with caller links, final): C-1 100%, C-2 100%, C-3 100%, C-5 4.50, C-6 3.50, C-7 4.36, C-8 3.67; every threshold met. GD-022 C-5 4, C-6 3→4 (#retry now in the chunks); GD-001 C-5 4→5, C-6 4→3 (judge noted step-order issues, not missing chunks); GD-026 C-5 5. Holdout not run.
 - Local: lint, typecheck, CI=1 npm test 884/884.
+
+## 2026-12-06 — Review fixes #1, #3, #7; #2 recorded
+
+- User asked: "Fix #1, record #2 and fix #3 and #7". Nothing else from review-code.md was touched.
+- #1 (Major): Delete all data now clears the repos helper first. `RepoStore.deleteAll()` (server/repos/store.ts) aborts and waits for jobs, closes the index, and removes `<home>/repos`; the next request opens a fresh, empty index. `DELETE /api/repos` (server/repos/routes.ts) calls it; `deleteAllRepos()` (src/repos/api.ts) is called by `deleteEverything` before `deleteAllRecipes` removes ~/.commonplace. Tests first: routes.test.ts "DELETE /api/repos" (red 405 → green: list empty, ask 404, a new Follow persists after a restart), deleteEverything.test.ts (red → green, order checked), e2e/repos.spec.ts "Delete all data leaves no followed repos".
+- #3 (Minor): a refused or killed Refresh now runs `reflog expire --expire=now --all` then `gc --prune=now --quiet` after resetting, with the same SAFE_CHECKOUT flags and hardened git env. New refreshCleanup.test.ts uses real local git on a temp origin (red: tmp_pack left → green); sizeWatch.test.ts's exact-argv test extended to the prune calls.
+- #7 (Minor): tasks.md summary table set to done for T-002..T-009; unchecked eval boxes annotated with the user's acceptances from progress.yaml.
+- #2 (record only): durable note at the top of evals/eval-plan.md and a line in eval-report.md: holdout was used as feedback (09-39Z-2eaa2c → 972a3d3 → 10-16Z-c951e3 not independent); fresh holdout cases needed before the next release decision.
+- Local: lint, typecheck, CI=1 npm test 887/887, npm audit --audit-level=high clean (1 moderate). No evals (AI surface unchanged).

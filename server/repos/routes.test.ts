@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -226,5 +226,25 @@ describe('reposPlugin', () => {
     const home = await mkdtemp(join(tmpdir(), 'repo-plugin-'))
     reposPlugin(async () => '', async () => '', home)
     expect(await readdir(home)).toEqual([])
+  })
+})
+
+// Review #1 (ADR 0012): Delete all data removes ~/.commonplace. The helper must let go of the
+// index first, or it keeps listing and answering from the deleted file and a later Follow is lost.
+describe('DELETE /api/repos (Delete all data)', () => {
+  it('forgets every repo, answers 404 to a question, and a Follow after it lasts past a restart', async () => {
+    const { home, helper } = await followed()
+    expect(await route(request('DELETE'), '', helper)).toEqual([200, {}])
+    await rm(home, { recursive: true, force: true }) // what the recipes helper does next
+    expect(await route(request('GET'), '', helper)).toEqual([200, []])
+    const [asked] = await route(request('POST', { question: 'How does it retry?' }), '/octo-labs/httpkit/ask', helper)
+    expect(asked).toBe(404)
+
+    const [followedAgain] = await route(request('POST', { repo: 'octo-labs/httpkit' }), '', helper)
+    expect(followedAgain).toBe(202)
+    await helper.store.close() // the server stops
+    const restarted = new IndexDb(join(home, 'repos', 'index.duckdb'))
+    opened.push(restarted)
+    expect((await restarted.list()).map((repo) => repo.id)).toEqual(['octo-labs/httpkit'])
   })
 })

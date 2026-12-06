@@ -64,6 +64,16 @@ export async function unfollowRepo(id: string): Promise<void> {
   await answered(await send(`/api/repos/${id}`, {}, 'DELETE'))
 }
 
+// Delete all data (review #1): the helper closes the index and removes every copy. Where there is
+// no helper there is nothing on disk to remove.
+export async function deleteAllRepos(): Promise<void> {
+  try {
+    await answered(await send('/api/repos', {}, 'DELETE'))
+  } catch (failure) {
+    if (!(failure instanceof Error && failure.message === HELPER_MISSING)) throw failure
+  }
+}
+
 export async function askRepo(id: string, question: string): Promise<RepoAnswer> {
   const value = await answered(await send(`/api/repos/${id}/ask`, { question }))
   if (!isRepoAnswer(value)) throw new Error('The repos helper answered in the wrong shape.')

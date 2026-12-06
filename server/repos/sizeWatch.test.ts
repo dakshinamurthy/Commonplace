@@ -107,7 +107,12 @@ describe('size watch while git runs', () => {
     await store.indexed(KIT)
     await expect(store.refresh(KIT)).rejects.toMatchObject({ problem: 'too-big' })
     const folder = store.folder(KIT)
-    expect(gitCalls.at(-1)).toEqual(['-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null', '-C', folder, 'reset', '--hard', OLD_COMMIT, '--'])
+    const inFolder = ['-c', 'core.symlinks=false', '-c', 'core.hooksPath=/dev/null', '-C', folder]
+    expect(gitCalls.slice(-3)).toEqual([
+      [...inFolder, 'reset', '--hard', OLD_COMMIT, '--'],
+      [...inFolder, 'reflog', 'expire', '--expire=now', '--all'], // review #3: what the fetch brought goes
+      [...inFolder, 'gc', '--prune=now', '--quiet'],
+    ])
     expect(await readdir(folder)).toEqual(['README.md'])
     expect(await readFile(join(folder, 'README.md'), 'utf8')).toBe('# httpkit\n')
     expect(await store.view(KIT)).toMatchObject({ status: 'ready' })

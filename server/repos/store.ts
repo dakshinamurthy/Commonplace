@@ -132,6 +132,13 @@ export class RepoStore {
     return true
   }
 
+  // Delete all data (review #1, ADR 0012): the index is closed before its folder goes, so nothing
+  // lists or answers from the deleted file; the next request opens a fresh, empty one.
+  async deleteAll(): Promise<void> {
+    await this.close()
+    await rm(this.root, { recursive: true, force: true })
+  }
+
   // Server shutdown: every job is aborted and waited for, then the index is closed.
   async close(): Promise<void> {
     const running = [...this.jobs.values()]
@@ -169,7 +176,8 @@ export class RepoStore {
   }
 
   // Fetch and reset are watched like a clone (design D-9); a refused one resets to the commit the
-  // copy had, so the old files stay as they were.
+  // copy had, so the old files stay as they were, and prunes what the fetch brought (review #3):
+  // left in .git, it would count toward the limit and refuse every later Refresh.
   private async fetched(repo: RepoName): Promise<number> {
     const inFolder = [...SAFE_CHECKOUT, '-C', this.folder(repo)]
     const before = (await this.git([...inFolder, 'rev-parse', '--verify', 'HEAD'])).trim()
@@ -177,7 +185,9 @@ export class RepoStore {
       checked(await watched(this.folder(repo), (signal) => this.git([...inFolder, 'fetch', '--depth', '1', '--no-tags', '--', 'origin', 'HEAD'], signal).catch(offlineOr)))
       return checked(await watched(this.folder(repo), (signal) => this.git([...inFolder, 'reset', '--hard', 'FETCH_HEAD', '--'], signal)))
     } catch (error) {
-      if (error instanceof FollowRefused && TOO_LARGE.has(error.problem)) await this.resetTo(inFolder, before)
+      if (!(error instanceof FollowRefused && TOO_LARGE.has(error.problem))) throw error
+      await this.resetTo(inFolder, before)
+      await this.pruned(inFolder)
       throw error
     }
   }
@@ -185,6 +195,13 @@ export class RepoStore {
   private async resetTo(inFolder: string[], commit: string): Promise<void> {
     if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new Error('git named no commit to go back to')
     await this.git([...inFolder, 'reset', '--hard', commit, '--'])
+  }
+
+  // The reflog still names the fetched commit, so it is expired first; prune=now also removes the
+  // half-received tmp_pack a killed fetch leaves.
+  private async pruned(inFolder: string[]): Promise<void> {
+    await this.git([...inFolder, 'reflog', 'expire', '--expire=now', '--all'])
+    await this.git([...inFolder, 'gc', '--prune=now', '--quiet'])
   }
 
   // core.symlinks=false checks symlinks out as small text files, so no file in the clone points

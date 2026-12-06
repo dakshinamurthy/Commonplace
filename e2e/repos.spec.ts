@@ -157,3 +157,21 @@ test('refreshes a followed repo, then unfollows it', async ({ page }) => {
   await expect(card).toHaveCount(0)
   await expect(page.getByText('No repos yet. Follow a public GitHub repo from + New › Repo.')).toBeVisible()
 })
+
+// Review #1 (ADR 0012): Delete all data removes the followed repos too, and the index with them.
+test('Delete all data leaves no followed repos', async ({ page }) => {
+  await page.goto('/')
+  await openFollowDialog(page)
+  await tryFollow(page, 'octo-labs/httpkit')
+  const card = page.getByRole('article', { name: 'octo-labs/httpkit' })
+  await expect(card).toContainText(/\d+ chunks/)
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Delete all data' }).click()
+  await page.getByRole('button', { name: 'Yes, delete everything' }).click()
+  await expect(page).toHaveURL(/#\/you$/) // Delete all reloads to the empty You screen when done
+  await page.goto('/#/repos')
+  await expect(page.getByText('No repos yet. Follow a public GitHub repo from + New › Repo.')).toBeVisible()
+  await page.reload() // the list comes from the helper, not the tab
+  await expect(card).toHaveCount(0)
+})

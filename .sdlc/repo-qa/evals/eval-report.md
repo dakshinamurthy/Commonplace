@@ -2,6 +2,8 @@
 
 > Rewritten by `npm run eval:repo-qa` (tooling/evalRepoQa) after every run. Each run's raw results are in `runs/<run-id>.jsonl`.
 
+> **Note (code review #2):** holdout run 2026-12-06T10-16Z-c951e3 is not independent evidence; holdout GD-023 informed commit 972a3d3 after run 2026-12-06T09-39Z-2eaa2c. See the note at the top of `eval-plan.md`; fresh holdout cases are needed before the next release decision. The harness rewrites this file, so the durable note lives in `eval-plan.md`.
+
 ## TL;DR
 
 - Verdict against the release gate: Not yet. 2 criterion rows miss their threshold.

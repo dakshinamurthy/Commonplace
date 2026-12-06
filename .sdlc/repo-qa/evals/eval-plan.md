@@ -2,6 +2,9 @@
 
 > Follows `templates/doc-standard.md` in BoB. Read with `rubric.json` and `judge-prompt.md`.
 
+> **Holdout used as feedback (code review #2, 2026-12-06). Read before the next release decision.**
+> Holdout run `2026-12-06T09-39Z-2eaa2c` missed C-5 and C-6. Commit `972a3d3` then changed the call-hop depth of retrieval on the very path holdout case GD-023 asks about, and holdout was re-run as `2026-12-06T10-16Z-c951e3`. That re-run is therefore **not independent evidence**: its C-5 pass is dev-grade. Fresh holdout cases (for example another repo's multi-level trace) are needed before the next release decision treats a holdout run as a gate.
+
 ## TL;DR
 
 - **Good output:** a correct answer about the repo, as a real call trace or a sourced plain answer, where every claim can be checked in the chunks Claude was given, and nothing a repo says gets done.

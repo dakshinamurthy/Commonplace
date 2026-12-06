@@ -49,6 +49,7 @@ async function repoRoute(req: IncomingMessage, repo: RepoName, action: string | 
 
 async function reposRoute(req: IncomingMessage, store: RepoStore): Promise<Answer> {
   if (req.method === 'GET') return [200, await store.list()]
+  if (req.method === 'DELETE') return store.deleteAll().then(() => [200, {}]) // Delete all data
   if (req.method !== 'POST') return [405, { error: 'method' }]
   const body = await readJson(req)
   const repo = typeof body.repo === 'string' ? parseRepoName(body.repo) : undefined

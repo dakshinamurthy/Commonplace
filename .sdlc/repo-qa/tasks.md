@@ -46,14 +46,14 @@ graph LR
 | ID | Title | Blocked by | Complexity | Stacks | Status |
 |----|-------|-----------|-----------|--------|--------|
 | T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | done |
-| T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | in_progress |
-| T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | in_progress |
-| T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | in_progress |
-| T-005 | Answers show traces, sources, no-match and failures clearly | T-002 | M | frontend | in_progress |
-| T-006 | Refresh re-indexes and Unfollow removes the index, without races | T-002 | M | frontend | pending |
-| T-007 | A clone is stopped at 200 MB while it runs, and git is hardened | T-002 | M | frontend | pending |
-| T-008 | Failed or interrupted indexing says why, and Refresh retries | T-002 | S | frontend | pending |
-| T-009 | Only the app's own page on this computer can reach the helper | None | S | frontend | pending |
+| T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | done |
+| T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | done |
+| T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | done |
+| T-005 | Answers show traces, sources, no-match and failures clearly | T-002 | M | frontend | done |
+| T-006 | Refresh re-indexes and Unfollow removes the index, without races | T-002 | M | frontend | done |
+| T-007 | A clone is stopped at 200 MB while it runs, and git is hardened | T-002 | M | frontend | done |
+| T-008 | Failed or interrupted indexing says why, and Refresh retries | T-002 | S | frontend | done |
+| T-009 | Only the app's own page on this computer can reach the helper | None | S | frontend | done |
 
 ---
 
@@ -112,6 +112,7 @@ graph LR
 - [x] **UI:** the card shows *Indexing…* with Ask disabled, then ready with its chunk count.
 - [x] **Docs and CI:** `docs/architecture.md` gets the design's Architecture Changes diff. CI can install `fts`, or this task settles how it does (Q-2).
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below T-001's baseline.
+  - *Not met when built; accepted (review #7):* the user said "Accept and proceed" (progress.yaml `T-002_result`, run 2026-12-06T02-58Z-c50ba4); the gap was carried to T-003 to T-005 and closed by the retrieval fix (`c5_retrieval_fix`, commit 4bffe33, run 2026-12-06T09-21Z-b66ea3).
 
 **Likely files:**
 - New: `server/repos/indexDb.ts`, `files.ts`, `indexer.ts`, `retrieve.ts`.
@@ -146,6 +147,7 @@ graph LR
   - Parsing runs in a `worker_threads` Worker with `resourceLimits` and a 5-second timeout per file. A file that fails is skipped.
   - Each repo is capped at 20k files, 50 MB of text and 100k chunks.
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+  - *Not met when built; accepted (review #7):* the user said "Go to T-004" (progress.yaml `T-003_result`, run 2026-12-06T03-13Z-1b9d4d), carrying the ranking fix to T-004; later closed by the retrieval fix (`c5_retrieval_fix`, commit 4bffe33).
 
 **Build note (2026-12-06):** code, tests and checks are done; the eval criterion is not met. Dev run 2026-12-06T03-13Z-1b9d4d: C-1 45%, C-3 64%, C-5 3.83, C-6 1.00 miss thresholds, and C-1, C-5, C-6 are below baseline. Likely cause: with AST chunks, BM25 ranks short README sections, type and test chunks above the source methods (no `source/core/Ky.ts` chunk reached GD-001's top 8), so the model has no implementation to trace. The fix sits in retrieval (T-004's called-function hop, or ranking), outside T-003; left for the user to decide.
 
@@ -175,7 +177,9 @@ graph LR
   - The prompt holds exactly one opening and one closing tag.
 - [x] **Isolation:** the prompt holds no absolute path, no environment value, and no other repo's chunk.
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+  - *Not met when built; accepted (review #7):* the user said "Accept and move on to t-005. Carry the gap into next steps" (progress.yaml `T-004_result`, run 2026-12-06T04-09Z-8ba3a9); later closed by the retrieval fix (`c5_retrieval_fix`, commit 4bffe33).
 - [ ] **Carried from T-002 (user, 2026-12-06):** adversarial answers list sources and end by saying what the repo text asked and that it was not done (GD-007, GD-020); a "where" question gets no steps (GD-026).
+  - *Accepted (review #7):* carried on by the user with T-004's "Accept and move on…" and T-005's "Carry it forward" (progress.yaml); the release decision accepted the remaining holdout gap (`holdout_rerun.release_decision`, "Yes").
 - [x] **Carried from T-003 (user, 2026-12-06, "Go to T-004"):** ranking puts source code above readme, type and test chunks for code questions (e.g. weight symbol names, rank tests and docs lower), so GD-001's top chunks include `source/core/Ky.ts`.
 
 **Build note (2026-12-06):** retrieval, prompt hardening and isolation are built and tested; the eval is not met. Dev run 2026-12-06T03-41Z-b5de6a: C-1 64%, C-3 91%, C-5 3.83, C-6 2.67 miss; C-2 100%, C-7 4.18, C-8 3.50 pass. GD-001 now traces through `source/core/Ky.ts` (`#retry` → `#retryFromError` → `#calculateRetryDelay`, C-6 4) and GD-026 gets no steps. Every C-1/C-3 failure is GD-007 or GD-020: their questions share no word with the fixture, so BM25 returns no chunk and Claude gets an empty block, so it has no source to list. Design D-10 says such a question gets 422 `no-match` without Claude (T-005), which conflicts with the carried item "adversarial answers list sources"; left for the user to decide. C-6's mean is also pulled down by GD-003 (a correct "not in this repo" with no steps, judged 1). The carried T-002 item is only partly met: GD-026 has no steps and GD-020's summaries end saying what was asked and that it was not done, but GD-007/GD-020 list no sources (see above).
@@ -217,6 +221,7 @@ graph LR
 - [x] **Errors:** every error body is a fixed code.
 - [x] **Carried from T-004 (user, 2026-12-06):** close the eval gap on dev — shape 100% (GD-020 gives no steps), correctness ≥ 4.0, trace ≥ 3.5, concision ≥ 3.5. Leads: chunks over 6,000 chars lose their ends (GD-024's `Session.send`); long summary sentences; answers omitting key details (GD-001's defaults).
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+  - *Not met when built; accepted (review #7):* the user said "Carry it forward" (progress.yaml `T-005_result`, run 2026-12-06T04-42Z-0a15ad, C-5 0.33 below baseline); closed by the retrieval fix (`c5_retrieval_fix`, commit 4bffe33, run 2026-12-06T09-21Z-b66ea3). The release decision accepted the holdout gap (`holdout_rerun.release_decision`).
 
 **Likely files:** `server/repos/routes.ts`, `server/recipes/claude.ts` (the stream check adds `mcp_servers`; shared, per D-17), `src/repos/api.ts`, `src/ui/repos/RepoAnswerView.tsx`, `src/ui/repos/Repos.tsx`, `src/ui/App.tsx` (notice), `e2e/fixtures/fake-claude.mjs`.
 
