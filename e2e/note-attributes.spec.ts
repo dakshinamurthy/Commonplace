@@ -1,10 +1,10 @@
+import { noteScreenshot, textScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankPng } from './fixtures/images'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
 
 async function keepScreenshotNote(page: Page, title: string): Promise<void> {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Tags', { exact: true }).fill('ai-coding')
   await page.getByLabel('URLs', { exact: true }).fill('https://example.com/guide')
@@ -174,7 +174,7 @@ test('E2E-006 Add link shows a failed save instead of staying silent', async ({ 
 test('E2E-007 a large screenshot is a fixed-size thumbnail in the draft review, not stretched', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/#/you')
-  await upload(page, { name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(blankPng(2400, 1600)) })
+  await upload(page, await textScreenshot(page, 'wide.png', ['Wide screenshot'], { width: 2400, height: 1600 })) // text, or it is Ignored
   const thumb = page.getByRole('button', { name: 'Open the uploaded screenshot' })
   const box = await thumb.boundingBox()
   expect(box?.width).toBeLessThanOrEqual(112)

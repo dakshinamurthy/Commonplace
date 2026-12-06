@@ -1,4 +1,6 @@
-import { classifyDraft, type DraftOcrFields, saveDraft, type StorageFull, updateDraftIfExists } from '../notes'
+import { type DraftOcrFields, saveDraft, type StorageFull, updateDraftIfExists } from '../notes'
+import { classifyAndWait, POLL_MS, type ReadingOutcome } from './classifyScreenshot'
+import { discardDraft } from './discardDraft'
 import { detectUrls } from './detectUrls'
 import { logFailure } from './logFailure'
 import type { OcrJob, OcrOutcome, OcrQueue } from './ocrQueue'
@@ -17,7 +19,7 @@ export type AddImageResult =
 
 // Upload: check the file, store it as a pending draft with its image, and queue it for OCR (D-18,
 // M-5). A refused file leaves nothing behind.
-export async function addImage(file: File, queue: OcrQueue = sharedOcrQueue()): Promise<AddImageResult> {
+export async function addImage(file: File, queue: OcrQueue = sharedOcrQueue(), everyMs = POLL_MS): Promise<AddImageResult> {
   // Checked before reading, so an oversized file is never loaded into memory.
   if (file.size > MAX_UPLOAD_BYTES) return { ok: false, message: NOT_AN_IMAGE_MESSAGE }
   const bytes = new Uint8Array(await file.arrayBuffer())
@@ -33,7 +35,7 @@ export async function addImage(file: File, queue: OcrQueue = sharedOcrQueue()): 
   const saved = await saveDraft({ id: draftId, source: 'screenshot', attachmentId, ocrText: '', urls: [], ocrStatus: 'pending', capturedAt }, image)
   if (!saved.ok) return saved
 
-  return { ok: true, draftId, ...readScreenshotText(draftId, image.data, queue) }
+  return { ok: true, draftId, ...readScreenshotText(draftId, image.data, queue, everyMs) }
 }
 
 // Whether another screenshot can be read now; when not, Sync leaves the image for the next Sync.
@@ -41,44 +43,54 @@ export function canReadScreenshot(queue: OcrQueue = sharedOcrQueue()): boolean {
   return queue.hasRoom()
 }
 
-// `ocrDone` settles once the text is in the draft; `classifyQueued` once the store has queued it for
-// Claude to classify, or it was not asked (no text) or failed. Neither rejects.
-export type ScreenshotReading = { ocrDone: Promise<void>; classifyQueued: Promise<void> }
+// `ocrDone` settles once the text is in the draft; `outcome` once the screenshot has ended as a
+// draft, been ignored, or gone (Discard, Delete all). Neither rejects.
+export type ScreenshotReading = { ocrDone: Promise<void>; outcome: Promise<ReadingOutcome> }
 
-// Reads a saved screenshot draft's text into it, then queues it for Claude to classify (D-1).
-// Upload and folder Sync both end here, so a screenshot from either lands in the inbox the same way.
-export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue()): ScreenshotReading {
-  const foundText = finishOcr(draftId, queue.enqueue(draftId, image))
-  const ocrDone = foundText.then(() => undefined)
-  return { ocrDone, classifyQueued: foundText.then((written) => (written ? classifyScreenshot(draftId) : undefined)) }
+// Reads a saved screenshot draft's text into it, then has Claude classify it and waits for the
+// answer (D-1, D-4). A screenshot with no text is discarded without asking Claude (D-17). Upload and
+// folder Sync both end here, so a screenshot from either lands in the inbox the same way.
+export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue(), everyMs = POLL_MS): ScreenshotReading {
+  const read = finishOcr(draftId, queue.enqueue(draftId, image))
+  return { ocrDone: read.then(() => undefined), outcome: read.then((found) => afterOcr(draftId, found, everyMs)) }
 }
 
-// Writes the outcome into the draft, and says whether it was written. A failed or empty reading is
-// classified too: the store settles it as Not classified, so the draft offers Retry (R-006). Nothing is
-// written for a job that was cancelled or is stale (Discard, Delete all): the generation check is
-// the second guard after `updateDraftIfExists` (M-10).
-async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<boolean> {
+async function afterOcr(draftId: string, found: Found, everyMs: number): Promise<ReadingOutcome> {
+  if (found === 'gone') return { status: 'gone' }
+  if (found === 'no-text') return discardWithoutText(draftId)
+  return classifyAndWait(draftId, everyMs)
+}
+
+async function discardWithoutText(draftId: string): Promise<ReadingOutcome> {
+  try {
+    await discardDraft(draftId)
+    return { status: 'ignored', reason: 'no-text' }
+  } catch (failure) {
+    logFailure('Could not discard a screenshot with no text.', failure)
+    return { status: 'draft' }
+  }
+}
+
+// What OCR left: no draft to go on with, a draft with no text, or one to classify. A failed reading
+// is classified too: the store settles it as Not classified, so the draft offers Retry (R-006).
+type Found = 'gone' | 'no-text' | 'classify'
+
+// Writes the outcome into the draft, and says what it found. Nothing is written for a job that was
+// cancelled or is stale (Discard, Delete all): the generation check is the second guard after
+// `updateDraftIfExists` (M-10).
+async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<Found> {
   try {
     const outcome: OcrOutcome = job ? await job.result : { status: 'failed' }
-    if (outcome.status === 'cancelled' || job?.isStale()) return false
-    const fields = fieldsFor(outcome)
-    return await updateDraftIfExists(draftId, fields)
+    if (outcome.status === 'cancelled' || job?.isStale()) return 'gone'
+    if (!(await updateDraftIfExists(draftId, fieldsFor(outcome)))) return 'gone'
+    return outcome.status === 'done' && outcome.text.trim() === '' ? 'no-text' : 'classify'
   } catch (failure) {
     logFailure('Could not save the OCR result.', failure)
-    return false
+    return 'gone'
   }
 }
 
 function fieldsFor(outcome: OcrOutcome): Partial<DraftOcrFields> {
   if (outcome.status !== 'done') return { ocrStatus: 'failed' }
   return { ocrText: outcome.text, urls: detectUrls(outcome.text), ocrStatus: 'done' as const }
-}
-
-// A refused request is logged; the draft keeps no classification and the reviewer can still keep it.
-export async function classifyScreenshot(draftId: string): Promise<void> {
-  try {
-    await classifyDraft(draftId)
-  } catch (failure) {
-    logFailure('Could not ask Claude to classify the screenshot.', failure)
-  }
 }

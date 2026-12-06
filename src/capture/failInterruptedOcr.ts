@@ -1,5 +1,5 @@
 import { listDrafts, updateDraftIfExists } from '../notes'
-import { classifyScreenshot } from './addImage'
+import { classifyScreenshot } from './classifyScreenshot'
 import type { OcrQueue } from './ocrQueue'
 import { sharedOcrQueue } from './sharedQueue'
 

@@ -1,10 +1,11 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
 
 // A kept note with two URLs and the tag ai-coding (so two such notes are suggested as related), made through the UI (upload, then Keep).
 async function keepNote(page: Page, title: string): Promise<void> {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Text', { exact: true }).fill('Body about agents')
   await page.getByLabel('Tags', { exact: true }).fill('ai-coding')
@@ -58,7 +59,7 @@ test('a deleted note leaves the list, search and its backlinks, and stays gone a
 
 test('web addresses in a note text are links; a split address is one link and a home page stays text', async ({ page }) => {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Colab launcher')
   await page.getByLabel('Text', { exact: true }).fill('Launcher: https://github.com/\nalesha-pro/tools and https://x.com')
   await page.getByRole('button', { name: 'Keep' }).click()
@@ -73,7 +74,7 @@ test('web addresses in a note text are links; a split address is one link and a 
 
 test('a detected URL can be removed from the draft before Keep, and the note never gets it', async ({ page }) => {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Draft links')
   await page.getByLabel('URLs', { exact: true }).fill('https://example.com/guide\nhttps://example.com/wrong')
 

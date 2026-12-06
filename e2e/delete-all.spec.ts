@@ -1,9 +1,10 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, storedCounts, upload } from './fixtures/upload'
+import { storedCounts, upload } from './fixtures/upload'
 
 async function keepNote(page: Page, title: string): Promise<void> {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByRole('button', { name: 'Keep' }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
@@ -33,7 +34,7 @@ test.describe('E2E-016 delete all data', () => {
   test('another tab of the app does not block it and finds the app empty afterwards', async ({ page, context }) => {
     await keepNote(page, 'Note A')
     await page.getByRole('link', { name: /^You/ }).click()
-    await upload(page, blankScreenshot()) // a draft as well, so drafts are covered too
+    await upload(page, await noteScreenshot(page)) // a draft as well, so drafts are covered too
     await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
     const other = await context.newPage()
     await other.goto('/#/you')

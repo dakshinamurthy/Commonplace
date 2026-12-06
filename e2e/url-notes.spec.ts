@@ -1,5 +1,6 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
 
 const LINK = 'https://example.com/blog/agent-loops'
 const TITLE = 'Agent loops explained'
@@ -102,7 +103,7 @@ const card = (page: Page, url: string) => page.getByRole('listitem').filter({ ha
 // E2E-006 (R-007, UF-004): every link is a card with edit and delete, on a kept note and on a draft.
 test('E2E-006 a link card edits its address in place, refuses a bad one, and deletes', async ({ page }) => {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Two links')
   await page.getByLabel('URLs', { exact: true }).fill('https://example.com/a\nhttps://example.com/b\nhttps://example.com/wrong')
 
@@ -135,7 +136,7 @@ test('E2E-006 a link card edits its address in place, refuses a bad one, and del
 // place on each attribute since note attributes R-002, so there is no Edit note button any more.
 test('E2E-007 the note has a Delete note icon and its fields edit in place', async ({ page }) => {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Iconic')
   await page.getByRole('button', { name: 'Keep' }).click()
 
@@ -164,7 +165,7 @@ test('E2E-003 + New › Upload takes a screenshot to a draft, and Cancel adds no
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/#\/you$/)
 
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await expect(page).toHaveURL(/#\/you$/)
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await expect(page.getByLabel('Title', { exact: true })).toBeVisible()
@@ -180,7 +181,7 @@ test('E2E-011 drafts show as cards; a card opens its review beside the others, a
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByLabel('Title', { exact: true })).toHaveValue(TITLE)
   }
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
 
   await page.getByRole('button', { name: 'Close draft' }).click()
   const cards = page.getByRole('list', { name: 'You' }).getByRole('listitem')

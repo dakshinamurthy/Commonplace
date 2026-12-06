@@ -1,10 +1,11 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
 
 // Pre-condition of E2E-003: a note made through the UI (upload, then Keep), left open.
 async function keepNote(page: Page, title: string, text: string, tags = 'ai-coding'): Promise<void> {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Text', { exact: true }).fill(text)
   await page.getByLabel('Tags', { exact: true }).fill(tags)

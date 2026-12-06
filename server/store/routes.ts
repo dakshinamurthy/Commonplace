@@ -53,7 +53,7 @@ export const ROUTES: Route[] = [
   route('POST', '/drafts/import', (store, _, body) => importDrafts(store, importedDraftsOf(body))),
   route('PATCH', '/drafts/:id', async (store, [id], body) => ({ updated: await updateDraftIfExists(store, id!, body.fields as never) })),
   route('POST', '/drafts/:id/read', async (store, [id], body) => ({ updated: await setDraftRead(store, id!, body.read === true) })),
-  route('GET', '/drafts/classification', (store, _, __, query) => readClassifications(store, idsOf(query))),
+  route('GET', '/drafts/classification', (store, _, __, query) => readClassifications(store, idsOf(query), classifyQueue)),
   route('POST', '/drafts/:id/classify', async (store, [id], body) => {
     emptyBody(body)
     return startClassifying(store, classifyQueue, uuidOf(id!))

@@ -32,19 +32,15 @@ test('E2E-001 steps 1-3: OCR text and a safe link appear in the draft and surviv
   expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 1, notes: 1 })
 })
 
-// E2E-011 / TC-011: an image with no text says so, and can still be kept (R-002).
-test('E2E-011 an image with no text shows "No text found" and can be kept', async ({ page }) => {
+// E2E-007 (R-009, D-17; replaces E2E-011): an image with no text is Ignored in the Upload dialog,
+// which names the file, and nothing is stored. Claude is not asked.
+test('E2E-007 an image with no text is Ignored in Upload, and nothing is kept', async ({ page }) => {
   await page.goto('/#/you')
   await upload(page, blankScreenshot())
 
-  await expect(page.getByText('No text found')).toBeVisible(OCR_WAIT)
-  await expect(page.getByLabel('Text', { exact: true })).toHaveValue('')
-
-  await page.getByLabel('Title', { exact: true }).fill('Blank')
-  await page.getByRole('button', { name: 'Keep' }).click()
-
-  await expect(page.getByRole('heading', { name: 'Blank' })).toBeVisible()
-  await expect(page.getByRole('img', { name: 'Original screenshot' })).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'Upload a screenshot' })
+  await expect(dialog.getByRole('alert')).toHaveText(/Ignored: no text found.*blank\.png/, OCR_WAIT)
+  expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 0, notes: 0 })
 })
 
 // UF-SEC-1 (F-7, M-7): text that is a script address is shown as text and is never a link.

@@ -34,9 +34,10 @@ function setClassification(store: Store, id: string, classification: Classificat
 }
 
 // The queue's job: claim the waiting draft, ask Claude about its stored text, write the answer.
-export async function classifyNow(store: Store, id: string, claude: Claude, options: ClaudeOptions): Promise<void> {
+// Says whether the draft was dropped as ignored, so the queue can remember it (D-16).
+export async function classifyNow(store: Store, id: string, claude: Claude, options: ClaudeOptions): Promise<boolean> {
   const text = await claimWaiting(store, id)
-  if (text === undefined) return
+  if (text === undefined) return false
   let exitCode: number | null = null
   const answer = await askClassifier(claude, text, options).catch((failure: unknown): ClassifyAnswer => {
     if (failure instanceof ClaudeFailure) exitCode = failure.exitCode
@@ -45,7 +46,7 @@ export async function classifyNow(store: Store, id: string, claude: Claude, opti
   })
   // A reason code, exit code and the draft id only: never the text, the answer or Claude's stderr (D-32, F-9).
   if (answer.reason) console.error('Not classified:', answer.reason, 'exit code', exitCode, 'draft', id)
-  await applyClassification(store, id, answer)
+  return applyClassification(store, id, answer)
 }
 
 // The draft's text, once it is marked classifying; nothing when it is gone or no longer waiting.
@@ -59,31 +60,40 @@ function claimWaiting(store: Store, id: string): Promise<string | undefined> {
 }
 
 // Written only while the draft is still classifying, so a late answer cannot revive or overwrite it.
-export function applyClassification(store: Store, id: string, answer: ClassifyAnswer): Promise<void> {
+// Says whether the draft was dropped as ignored.
+export function applyClassification(store: Store, id: string, answer: ClassifyAnswer): Promise<boolean> {
   return store.transaction(async (tx) => {
-    if (!(await tx.first("SELECT 1 FROM draft WHERE id = $1 AND classification = 'classifying'", [id]))) return
+    if (!(await tx.first("SELECT 1 FROM draft WHERE id = $1 AND classification = 'classifying'", [id]))) return false
     if (answer.classification === 'ignored') return dropIgnored(tx, id)
     await tx.run(
       `UPDATE draft SET classification = $2, prompts = from_json($3, '["VARCHAR"]'),
         title = coalesce($4, title), tags = coalesce(from_json($5, '["VARCHAR"]'), tags) WHERE id = $1`,
       [id, answer.classification, answer.prompts.length > 0 ? JSON.stringify(answer.prompts) : null, answer.title ?? null, answer.tags ? JSON.stringify(answer.tags) : null],
     )
+    return false
   })
 }
 
 // Text Claude marks unsafe keeps no draft and no image (R-012). The audit line names the draft and
 // when, never its text or file, so a false Ignored can still be traced (D-33, security F-5).
-async function dropIgnored(tx: Tx, id: string): Promise<void> {
+// An edit made while it waited does not save it: the user chose "nothing kept" (OQ-9).
+async function dropIgnored(tx: Tx, id: string): Promise<true> {
   const row = await tx.first('SELECT attachment_id, source FROM draft WHERE id = $1', [id])
   if (row?.attachment_id) await tx.run('DELETE FROM attachment WHERE id = $1', [String(row.attachment_id)])
   await tx.run('DELETE FROM draft WHERE id = $1', [id])
-  console.error('Ignored as unsafe: draft', id, 'source', String(row?.source), 'at', new Date().toISOString())
+  // eslint-disable-next-line no-console -- D-33: an Ignored is an expected outcome, so it is an audit line, not an error
+  console.info('Ignored as unsafe: draft', id, 'source', String(row?.source), 'at', new Date().toISOString())
+  return true
 }
 
+export type ClassificationRead = Classification | null | 'ignored' | 'missing'
+
 // GET /drafts/classification?ids=: each draft's classification column, never its text (D-35).
-// `missing` means the draft is gone: discarded, kept or deleted.
-export async function readClassifications(store: Store, ids: string[]): Promise<Record<string, Classification | null | 'missing'>> {
+// A gone draft is `ignored` when the queue remembers dropping it (D-16), else `missing`: discarded,
+// kept, deleted, or ignored before a restart.
+export async function readClassifications(store: Store, ids: string[], queue?: Pick<ClassifyQueue, 'wasIgnored'>): Promise<Record<string, ClassificationRead>> {
   const rows = await store.transaction((tx) => tx.rows("SELECT id, classification FROM draft WHERE id IN (SELECT unnest(from_json($1, '[\"VARCHAR\"]')))", [JSON.stringify(ids)]))
   const found = new Map(rows.map((row) => [String(row.id), (row.classification ?? null) as Classification | null]))
-  return Object.fromEntries(ids.map((id) => [id, found.has(id) ? found.get(id)! : 'missing']))
+  const gone = (id: string) => (queue?.wasIgnored(id) ? 'ignored' : 'missing')
+  return Object.fromEntries(ids.map((id) => [id, found.has(id) ? found.get(id)! : gone(id)]))
 }

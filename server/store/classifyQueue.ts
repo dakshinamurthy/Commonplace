@@ -11,11 +11,15 @@ import type { Store } from './database.ts'
 export type QueueOptions = { timeoutMs: number; maxPending: number }
 type Job = { store: Store; id: string }
 
+// How many ignored ids are remembered for the classification read; lost on restart (D-16).
+const IGNORED_KEPT = 200
+
 export class ClassifyQueue {
   private readonly claude: Claude
   private readonly options: QueueOptions
   private readonly pending: Job[] = []
   private running = false
+  private readonly ignored: string[] = []
 
   constructor(claude: Claude, options: QueueOptions) {
     this.claude = claude
@@ -31,6 +35,15 @@ export class ClassifyQueue {
     this.pending.push({ store, id })
     void this.next()
     return 'queued'
+  }
+
+  wasIgnored(id: string): boolean {
+    return this.ignored.includes(id)
+  }
+
+  recordIgnored(id: string): void {
+    this.ignored.push(id)
+    if (this.ignored.length > IGNORED_KEPT) this.ignored.shift()
   }
 
   private async next(): Promise<void> {
@@ -55,7 +68,8 @@ export class ClassifyQueue {
     const timeout = new AbortController()
     const timer = setTimeout(() => timeout.abort(), this.options.timeoutMs)
     try {
-      await classifyNow(job.store, job.id, this.claude, { cwd, timeoutMs: this.options.timeoutMs, signal: timeout.signal })
+      const dropped = await classifyNow(job.store, job.id, this.claude, { cwd, timeoutMs: this.options.timeoutMs, signal: timeout.signal })
+      if (dropped) this.recordIgnored(job.id)
     } finally {
       clearTimeout(timer)
       await rm(cwd, { recursive: true, force: true })

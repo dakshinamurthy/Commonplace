@@ -71,8 +71,9 @@ export async function retryClassifying(id: string, text: string): Promise<Classi
   return classifyDraft(id)
 }
 
-// Each draft's classification and nothing else, for polling while one is busy (D-35).
-export type ClassificationRead = Classification | null | 'missing'
+// Each draft's classification and nothing else, for polling while one is busy (D-35). `ignored` is
+// a draft Claude found unsafe and the store dropped (D-16).
+export type ClassificationRead = Classification | null | 'ignored' | 'missing'
 export function readClassifications(ids: string[]): Promise<Record<string, ClassificationRead>> {
   return store<Record<string, ClassificationRead>>('GET', `/drafts/classification?ids=${ids.map(encodeURIComponent).join(',')}`)
 }

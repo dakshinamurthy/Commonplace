@@ -38,3 +38,8 @@ test('long-title mode: a 500-character title is cut to 200', async () => {
 test('prompt-not-in-text mode: an invented prompt is dropped, and none left is not classified', async () => {
   expect(await classify(PROMPTS_TEXT, 'prompt-not-in-text')).toMatchObject({ classification: 'not-classified', reason: 'no-prompts' })
 })
+
+// E2E-008 (T-006): FAKEUNSAFE answers ignored, even as OCR misreads it.
+test.each(['FAKEUNSAFE\nAnswer recipe', 'FAKEUN5AFE\nAnswer recipe'])('%j answers ignored', async (text) => {
+  expect(await classify(text)).toMatchObject({ classification: 'ignored' })
+})

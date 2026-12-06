@@ -1,10 +1,11 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
 
 // Pre-condition of E2E-002: a note "Agent guide" made through the UI (upload, then Keep).
 async function keepAgentGuide(page: Page): Promise<void> {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Agent guide')
   await page.getByLabel('Text', { exact: true }).fill('Original body')
   await page.getByLabel('Tags', { exact: true }).fill('ai-coding')

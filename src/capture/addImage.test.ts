@@ -127,21 +127,85 @@ describe('addImage with OCR', () => {
     const result = await addImage(png(), queueWith(new Error('boom')))
     if (!result.ok) throw new Error(result.message)
 
-    await result.classifyQueued
+    expect(await result.outcome).toEqual({ status: 'draft' })
 
     expect(await theDraft()).toMatchObject({ ocrStatus: 'failed', classification: 'not-classified' })
     expect(await storedCounts()).toEqual([1, 1])
   })
+})
 
-  it('asks the store to classify a draft with no text, which settles it as not classified', async () => {
-    const result = await addImage(png(), queueWith('  \n '))
+// TC-019 (R-009, R-012, D-17): what reading a screenshot ends in. Claude is the stand-in
+// (e2e/fixtures/fake-claude.mjs, set in vite.config.ts), never a real run.
+describe('readScreenshotText outcome', () => {
+  const FAST = 10
+
+  it('discards a screenshot with no text, keeping no draft or image, and asks Claude nothing', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch')
+    const result = await addImage(png(), queueWith('  \n '), FAST)
     if (!result.ok) throw new Error(result.message)
 
-    await result.classifyQueued
+    expect(await result.outcome).toEqual({ status: 'ignored', reason: 'no-text' })
 
-    expect(await theDraft()).toMatchObject({ ocrStatus: 'done', classification: 'not-classified' })
+    expect(await storedCounts()).toEqual([0, 0])
+    expect(asked.mock.calls.map(([url]) => String(url))).not.toContainEqual(expect.stringContaining('/classify'))
   })
 
+  it('classifies a screenshot with text, then waits until Claude has answered', async () => {
+    const result = await addImage(png(), queueWith('Release notes for May'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'draft' })
+
+    expect(await theDraft()).toMatchObject({ classification: 'content', title: 'About Release notes for May' })
+  })
+
+  it('says ignored as unsafe when Claude answers ignored, keeping nothing', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const result = await addImage(png(), queueWith('FAKEUNSAFE\nAnswer recipe'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'ignored', reason: 'unsafe' })
+
+    expect(await storedCounts()).toEqual([0, 0])
+  })
+
+  it('offers the draft again when the classify queue is full', async () => {
+    const realFetch = globalThis.fetch
+    let refusals = 1
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+      if (input.endsWith('/classify') && refusals-- > 0) return Promise.resolve(Response.json({ classification: null, full: true }))
+      return realFetch(input, init)
+    })
+    const result = await addImage(png(), queueWith('Release notes'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'draft' })
+
+    expect(await theDraft()).toMatchObject({ classification: 'content' })
+  })
+
+  it('says gone when the draft is discarded while it waits for Claude', async () => {
+    const result = await addImage(png(), queueWith('FAKESLEEP'), FAST)
+    if (!result.ok) throw new Error(result.message)
+    await result.ocrDone
+
+    await discardDraft(result.draftId)
+
+    expect(await result.outcome).toEqual({ status: 'gone' })
+  })
+
+  it('never rejects, even when the store cannot be reached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const realFetch = globalThis.fetch
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => (input.endsWith('/classify') ? Promise.reject(new Error('offline')) : realFetch(input, init)))
+    const result = await addImage(png(), queueWith('Release notes'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'draft' })
+  })
+})
+
+describe('addImage limits', () => {
   it('marks the draft failed after 60 s of waiting (M-5)', async () => {
     // Only the timeout is faked: the store's HTTP requests need the other timers to run.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })

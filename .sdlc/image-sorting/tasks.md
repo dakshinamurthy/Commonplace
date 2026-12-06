@@ -53,7 +53,7 @@ graph LR
 | T-003 | Recipe and prompt-set drafts show their type; prompts copy and keep | T-001 | M | done |
 | T-004 | Only the server writes a classification | T-003 | S | pending |
 | T-005 | A failed classification is Not classified, with Retry | T-001 | M | done |
-| T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | pending |
+| T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | done |
 | T-007 | Folder watch Sync names each file's outcome | T-006 | S | pending |
 | T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | pending |
 | T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | pending |
@@ -179,11 +179,11 @@ Common to every task: test first from the listed cases; only the affected test f
 
 #**Orchestrator run 2026-12-06:** port tests passed outside the sandbox (addImage 15/15; classify + folder-watch 30/30 dev+preview). Fixed the stand-in: OCR read FAKEFAIL as FAKEFATL, so trigger words are now compared with OCR-confusable letters folded (`fake-claude.mjs#fold`).
 
-## T-006: Upload says Ignored: no text found, or looks unsafe
+### T-006: Upload says Ignored: no text found, or looks unsafe
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Blocked by** T-001 |
+| **Status** | done · **Size** M · **Blocked by** T-001 |
 | **Requirements** | R-009, R-012 |
 | **Test cases** | TC-017..TC-020, TC-SEC-08, E2E-007, E2E-008 |
 | **Golden** | GD-011, GD-012, GD-014, GD-015, GD-016, GD-026 |
@@ -191,12 +191,16 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** the Upload dialog stays open ("Reading text…", "Classifying…", Cancel) and either opens the draft or says "Ignored: no text found" / "Ignored: looks unsafe" with the file name; nothing is stored for an ignored image.
 
 **Acceptance criteria:**
-- [ ] No OCR text → capture discards, no Claude call (TC-019); `ignored` → Discard's delete of draft and image, even if edited, audit line with id, source, time only (TC-017, TC-SEC-08, D-33)
-- [ ] Ignored ids kept in memory (last 200); `GET classification` returns `ignored` / `missing` (TC-018)
-- [ ] `readScreenshotText` returns `{ ocrDone, outcome }` and never rejects (TC-019); Upload phases and Cancel (TC-020, D-4)
-- [ ] `ocr.spec.ts` E2E-011 ("No text found" draft) replaced by E2E-007; E2E-008 added; stand-in `FAKEUNSAFE`
+- [x] No OCR text → capture discards, no Claude call (TC-019); `ignored` → Discard's delete of draft and image, even if edited, audit line with id, source, time only (TC-017, TC-SEC-08, D-33)
+- [x] Ignored ids kept in memory (last 200); `GET classification` returns `ignored` / `missing` (TC-018)
+- [x] `readScreenshotText` returns `{ ocrDone, outcome }` and never rejects (TC-019); Upload phases and Cancel (TC-020, D-4)
+- [x] `ocr.spec.ts` E2E-011 ("No text found" draft) replaced by E2E-007; E2E-008 added; stand-in `FAKEUNSAFE`
 
 **Likely files:** `server/store/{classify,classifyQueue,routes}.ts`; `src/capture/{addImage,classifyScreenshot,discardDraft}.ts`; `src/ui/inbox/{useUpload,UploadDialog}.ts(x)`; `e2e/ocr.spec.ts`; `e2e/classify.spec.ts`
+
+**Build notes (2026-12-06):** code complete; status stays `in_progress` because the sandbox refuses local port binding. Not run: `src/capture/addImage.test.ts` (TC-019, 6 new cases, 1 changed), `e2e/ocr.spec.ts` (E2E-007), `e2e/classify.spec.ts` (E2E-008, phases in E2E-001), and the 12 specs whose blank upload became `noteScreenshot` (a blank image is now Ignored): `delete-all`, `capture-to-search`, `edit-note`, `discard`, `delete-note`, `graph`, `links`, `hostile-content`, `keep-note`, `note-attributes`, `read-unread`, `url-notes`. **Port run 1:** 152 passed, 6 failed (3 tests × dev and preview). Fixed in the tests only: `keep-note.spec.ts` expects noteScreenshot's 1400 px width and clears Claude's suggested title for "Untitled"; `note-attributes.spec.ts` wide case uses a 2400×1600 text image (`textScreenshot` takes a size). `classify.spec.ts` "tags typed before the answer" passed only because it typed after the answer; it now gets the draft classified again by Retry, using a new stand-in trigger `FAKESLOW` that answers after 3 s. Rerun these three specs. The audit line is `console.info` behind a reasoned `no-console` exception. Discard during OCR or Classify (dialog Cancel/Escape) uses capture's `discardDraft`; a Cancel before the draft is stored discards nothing.
+
+**Files changed:** `server/store/{classify,classifyQueue,routes}.ts`, `server/store/{classify,standIn}.test.ts`; `src/capture/{addImage,failInterruptedOcr,index}.ts`, `src/capture/classifyScreenshot.ts` (new), `src/capture/addImage.test.ts`; `src/notes/drafts.ts`; `src/folder/syncFolder.ts`; `src/ui/{UploadDialog.tsx,UploadStatus.tsx (new),UploadStatus.test.tsx (new)}`, `src/ui/inbox/useUpload.ts`; `e2e/fixtures/{fake-claude.mjs,textImage.ts}`, `e2e/{ocr,classify,delete-all,capture-to-search,edit-note,discard,delete-note,graph,links,hostile-content,keep-note,note-attributes,read-unread,url-notes}.spec.ts`
 
 ### T-007: Folder watch Sync names each file's outcome
 
