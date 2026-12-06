@@ -67,13 +67,31 @@ const VIEW_COLUMNS = `id, status, strftime(pulled_at, '%Y-%m-%dT%H:%M:%S.%gZ') A
 const INSERT_CHUNK = 'INSERT INTO chunk (repo_id, file, start_line, end_line, kind, symbol, language, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
 const INSERT_CALL = 'INSERT INTO chunk_call (chunk_id, name) VALUES (?, ?)'
 
+// Design D-16: DuckDB lets one process hold the file; another Commonplace holding it makes every
+// repo route answer 503 `index-busy`. The next request tries to open it again.
+export class IndexBusy extends Error {}
+// Design D-5 / TC-027: `fts` couldn't be loaded (offline before its first download). The repo fails
+// `fts-unavailable`; there is no fallback search. Each index job tries to load it again (Refresh).
+export class FtsUnavailable extends Error {}
+
+type LoadSearch = (connection: DuckDBConnection) => Promise<void>
+interface Opened {
+  instance: DuckDBInstance
+  connection: DuckDBConnection
+  search: boolean // whether fts loaded
+}
+
 export class IndexDb {
   private readonly path: string
-  private connection?: Promise<DuckDBConnection>
+  private readonly loadSearch: LoadSearch
+  private connection?: Promise<Opened>
+  private started = false // set once the index has opened; D-13 runs only on that first open
   private queue: Promise<unknown> = Promise.resolve()
 
-  constructor(path: string) {
+  // `loadSearch` is a seam for tests that need fts to fail to load.
+  constructor(path: string, loadSearch: LoadSearch = loadFts) {
     this.path = path
+    this.loadSearch = loadSearch
   }
 
   list(): Promise<RepoView[]> {
@@ -103,14 +121,18 @@ export class IndexDb {
   // Replaces a repo's chunks in one transaction, rebuilds the full-text index, and only then marks
   // the repo ready, so a question never searches a half-written or unindexed repo. Nothing is
   // written when the job's claim is no longer current (Unfollow, or a newer Refresh).
+  // Throws FtsUnavailable when fts still can't load.
   writeChunks(job: Job, files: number, chunks: NewChunk[]): Promise<boolean> {
-    return this.ifCurrent(job, async (c) => {
+    return this.alone(async (opened) => {
+      const c = await this.searchable(opened)
+      if (!(await isCurrent(c, job))) return false
       await inTransaction(c, async () => {
         await deleteChunks(c, job.id)
         await insertChunks(c, job.id, chunks)
       })
       await c.run("PRAGMA create_fts_index('chunk', 'id', 'text', 'symbol', 'file', overwrite = 1)")
       await c.run(`UPDATE repo SET status = 'ready', files = ?, chunks = ?, error = NULL WHERE id = ?`, [files, chunks.length, job.id])
+      return true
     })
   }
 
@@ -126,65 +148,109 @@ export class IndexDb {
         await deleteChunks(c, id)
         await c.run('DELETE FROM repo WHERE id = ?', [id])
       })
-    if (generation === undefined) await this.alone(removeAll)
+    if (generation === undefined) await this.alone((opened) => removeAll(opened.connection))
     else await this.ifCurrent({ id, generation }, removeAll)
   }
 
   // Rows of one read-only query, every value bound as a parameter (security F-14).
   read(sql: string, values: DuckDBValue[] = []): Promise<Row[]> {
-    return this.alone(async (c) => (await c.runAndReadAll(sql, values)).getRowObjectsJson() as Row[])
+    return this.alone(async ({ connection }) => (await connection.runAndReadAll(sql, values)).getRowObjectsJson() as Row[])
   }
 
   async close(): Promise<void> {
-    const opened = this.connection
+    const opening = this.connection
     this.connection = undefined
-    if (opened) (await opened).closeSync()
+    const opened = await opening?.catch(() => undefined) // one that never opened has nothing to close
+    if (opened) closeOpened(opened)
   }
 
   // The check and the work share one turn of the queue, so no other statement slips between them.
   private ifCurrent(job: Job, work: (connection: DuckDBConnection) => Promise<unknown>): Promise<boolean> {
-    return this.alone(async (c) => {
-      const rows = (await c.runAndReadAll('SELECT 1 FROM repo WHERE id = ? AND generation = ?', [job.id, job.generation])).getRows()
-      if (rows.length === 0) return false
-      await work(c)
+    return this.alone(async ({ connection }) => {
+      if (!(await isCurrent(connection, job))) return false
+      await work(connection)
       return true
     })
   }
 
+  // The connection with fts loaded. One opened without it is reopened, which tries fts again; this
+  // runs inside the queue's turn, so no other statement is using the old connection.
+  private async searchable(opened: Opened): Promise<DuckDBConnection> {
+    if (opened.search) return opened.connection
+    closeOpened(opened)
+    const reopened = await this.connect()
+    if (!reopened.search) throw new FtsUnavailable('fts is not available')
+    return reopened.connection
+  }
+
+  // Opens the file; a failed open is forgotten, so the next request tries again (index-busy).
+  private connect(): Promise<Opened> {
+    const opening = openIndex(this.path, this.loadSearch, !this.started).then((opened) => {
+      this.started = true
+      return opened
+    })
+    this.connection = opening
+    opening.catch(() => {
+      if (this.connection === opening) this.connection = undefined
+    })
+    return opening
+  }
+
   private async generationOf(sql: string, values: DuckDBValue[]): Promise<number | undefined> {
-    const rows = await this.alone(async (c) => (await c.runAndReadAll(sql, values)).getRows())
+    const rows = await this.alone(async ({ connection }) => (await connection.runAndReadAll(sql, values)).getRows())
     const generation = rows[0]?.[0]
     return generation === undefined ? undefined : Number(generation)
   }
 
   // One connection, one statement sequence at a time: a transaction never interleaves with another
   // request's statements (the pattern of server/store/database.ts).
-  private alone<T>(work: (connection: DuckDBConnection) => Promise<T>): Promise<T> {
-    this.connection ??= open(this.path)
-    const opened = this.connection
-    const run = this.queue.then(async () => work(await opened))
+  private alone<T>(work: (opened: Opened) => Promise<T>): Promise<T> {
+    const run = this.queue.then(async () => work(await (this.connection ?? this.connect())))
     this.queue = run.catch(() => undefined) // the caller sees the failure; the queue moves on
     return run
   }
 }
 
-async function open(path: string): Promise<DuckDBConnection> {
+async function isCurrent(connection: DuckDBConnection, job: Job): Promise<boolean> {
+  const rows = (await connection.runAndReadAll('SELECT 1 FROM repo WHERE id = ? AND generation = ?', [job.id, job.generation])).getRows()
+  return rows.length > 0
+}
+
+async function openIndex(path: string, loadSearch: LoadSearch, atStart: boolean): Promise<Opened> {
   await mkdir(dirname(path), { recursive: true })
-  const instance = await DuckDBInstance.create(path, EXTENSION_SETTINGS)
+  const instance = await DuckDBInstance.create(path, EXTENSION_SETTINGS).catch(busyOrThrow)
   const connection = await instance.connect()
-  await loadFts(connection)
+  const search = await loadSearch(connection).then(
+    () => true,
+    (error: unknown) => {
+      console.error('Could not load DuckDB full-text search.', error instanceof Error ? error.name : '') // name only (M-14)
+      return false
+    },
+  )
   // From here on no statement can read or write any other file, or loosen the settings above.
   await connection.run('SET enable_external_access = false')
   await connection.run('SET lock_configuration = true')
   await connection.run(SCHEMA)
-  return connection
+  // Design D-13: a job the last helper didn't finish is never resumed by itself.
+  if (atStart) await connection.run("UPDATE repo SET status = 'failed', error = 'interrupted' WHERE status = 'indexing'")
+  return { instance, connection, search }
+}
+
+function busyOrThrow(error: unknown): never {
+  if (error instanceof Error && /Could not set lock|Conflicting lock/.test(error.message)) throw new IndexBusy('the index is open in another process')
+  throw error
+}
+
+function closeOpened({ connection, instance }: Opened): void {
+  connection.closeSync()
+  instance.closeSync()
 }
 
 // Design D-5 and Q-2: `fts` is downloaded once into ~/.duckdb and loaded from there afterwards.
 // DuckDB fetches over https only through its httpfs extension, so httpfs comes first, from DuckDB's
 // built-in core repository (signature-checked like every extension here); fts then comes from the
 // https repository security F-6 names.
-async function loadFts(connection: DuckDBConnection): Promise<void> {
+export async function loadFts(connection: DuckDBConnection): Promise<void> {
   const loaded = await connection.run('LOAD fts').then(() => true, () => false) // not installed yet
   if (loaded) return
   await connection.run('INSTALL httpfs')

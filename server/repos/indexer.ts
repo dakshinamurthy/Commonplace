@@ -1,7 +1,7 @@
 import { ChunkPool } from './chunkPool.ts'
 import { readRepoFiles } from './files.ts'
 import type { RepoFile } from './files.ts'
-import type { IndexDb, Job, NewChunk } from './indexDb.ts'
+import { FtsUnavailable, type IndexDb, type Job, type NewChunk } from './indexDb.ts'
 
 // Security F-3: a repo is capped at 100k chunks (files and bytes are capped by readRepoFiles); past
 // the cap the rest is left out and the repo is still ready with what fits.
@@ -9,7 +9,8 @@ export const MAX_CHUNKS = 100_000
 
 // Indexes one followed repo's copy, off the request that followed or refreshed it (design D-8):
 // reads the files D-12 keeps, chunks each in the chunk worker (a file that fails or takes over 5 s
-// is skipped), and writes the chunks; the repo ends ready, or failed when anything throws. It only
+// is skipped), and writes the chunks; the repo ends ready, or failed when anything throws
+// (`fts-unavailable` when full-text search can't load, design D-5). It only
 // reads bytes; nothing in the copy is run (design DoD-2). An abort (Unfollow, shutdown) stops it
 // between files and writes nothing; every write is checked against the job's claim (security F-5).
 export async function indexRepo(db: IndexDb, job: Job, folder: string, signal: AbortSignal): Promise<void> {
@@ -21,7 +22,7 @@ export async function indexRepo(db: IndexDb, job: Job, folder: string, signal: A
   } catch (error) {
     if (signal.aborted) return
     console.error('Indexing a repo failed.', error instanceof Error ? error.name : '') // name only (M-14)
-    await db.settle(job, 'failed', 'failed')
+    await db.settle(job, 'failed', error instanceof FtsUnavailable ? 'fts-unavailable' : 'failed')
   } finally {
     await pool.close()
   }

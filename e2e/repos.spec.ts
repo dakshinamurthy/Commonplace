@@ -59,6 +59,36 @@ test('follows a repo and watches it index, with Ask disabled until it is ready',
   await expect(card).toHaveCount(0)
 })
 
+// E2E-008 (UF-008, GD-017): an index that fails says so with Ask disabled; Refresh retries it.
+// fake-git's "broken" repo has a file the indexer can't read until a fetch fixes it.
+test('says why indexing failed, and Refresh indexes the repo again', async ({ page }) => {
+  await page.goto('/')
+  await openFollowDialog(page)
+  await tryFollow(page, 'octo-labs/broken-index')
+
+  const card = page.getByRole('article', { name: 'octo-labs/broken-index' })
+  await expect(card.getByRole('alert')).toHaveText("Couldn't index this repo. Press Refresh to try again.")
+  await expect(card.getByRole('button', { name: 'Ask (after Refresh)' })).toBeDisabled()
+
+  await card.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect(card).toContainText(/Pulled just now · under 1 MB · \d+ chunks/)
+  await expect(card.getByRole('alert')).toHaveCount(0)
+
+  await card.getByRole('button', { name: 'Unfollow' }).click() // the later flows expect httpkit alone
+  await expect(card).toHaveCount(0)
+})
+
+// E2E-011 (design D-16): the helper's 503 index-busy is said in words, and other tabs still work.
+// Holding the preview server's real index file from the test runner isn't possible once earlier
+// tests have opened it, so the helper's answer is stood in here; the 503 itself is TC-025.
+test('says repos are open in another Commonplace, and other tabs still work', async ({ page }) => {
+  await page.route('**/api/repos', (request) => request.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'index-busy' }) }))
+  await page.goto('/#/repos')
+  await expect(page.getByRole('alert')).toHaveText('Repos are open in another Commonplace.')
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'New' })).toBeVisible()
+})
+
 test('asks a repo how something runs and shows the call trace, every step open', async ({ page }) => {
   await page.goto('/#/repos')
   const card = page.getByRole('article', { name: 'octo-labs/httpkit' })

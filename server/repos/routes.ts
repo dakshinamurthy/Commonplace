@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http'
 import { parseRepoName, type RepoName } from '../../src/repos/repoName.ts'
 import { type Claude, watchStepTools } from '../recipes/claude.ts'
 import { askArgs, SESSION_TOOLS } from './ask.ts'
-import type { IndexDb } from './indexDb.ts'
+import { IndexBusy, type IndexDb } from './indexDb.ts'
 import { readRepoReply } from './reply.ts'
 import { retrieve } from './retrieve.ts'
 import { FollowRefused, type RepoStore } from './store.ts'
@@ -21,7 +21,17 @@ const MAX_BODY = 16 * 1024
 const MAX_QUESTION = 2000
 const REPO_PATH = /^\/([^/]+)\/([^/]+)(?:\/(refresh|ask))?$/
 
+// Another Commonplace holding the index file gets a fixed code the tab says in words (design D-16).
 export async function route(req: IncomingMessage, path: string, helper: Helper): Promise<Answer> {
+  try {
+    return await routed(req, path, helper)
+  } catch (error) {
+    if (error instanceof IndexBusy) return [503, { error: 'index-busy' }]
+    throw error
+  }
+}
+
+async function routed(req: IncomingMessage, path: string, helper: Helper): Promise<Answer> {
   if (path === '' || path === '/') return reposRoute(req, helper.store)
   const [, owner = '', name = '', action] = path.match(REPO_PATH) ?? []
   const repo = parseRepoName(`${owner}/${name}`)

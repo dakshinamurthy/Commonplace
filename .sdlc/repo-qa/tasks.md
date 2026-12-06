@@ -290,7 +290,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | S |
 | **Stacks** | frontend |
 | **Test Cases** | E2E-008, E2E-011, TC-025, TC-026, TC-027, TC-075 |
@@ -300,14 +300,18 @@ graph LR
 **What it delivers:** a failed index shows the right message, and Refresh recovers it. A second Commonplace holding the index gets a clear message instead of an error.
 
 **Acceptance Criteria:**
-- [ ] **Failure codes:** each one gets its design message.
+- [x] **Failure codes:** each one gets its design message.
   - `fts-unavailable`: `fts` won't load.
   - `failed`: the indexer threw.
   - `interrupted`: set at helper start for a repo left *indexing* (D-13).
-- [ ] **Index busy (D-16):** a locked index file gives 503 `index-busy` and the tab message.
-- [ ] **Accessibility:** the disabled Ask has an accessible name, failure messages are in a live region, and focus is visible.
+- [x] **Index busy (D-16):** a locked index file gives 503 `index-busy` and the tab message.
+- [x] **Accessibility:** the disabled Ask has an accessible name, failure messages are in a live region, and focus is visible.
 
 **Likely files:** `server/repos/indexer.ts`, `indexDb.ts`, `routes.ts`, `src/ui/repos/Repos.tsx`, `src/repos/api.ts`.
+
+**Build note (2026-12-06):** all criteria met; no AI surface touched, so no eval ran and the C-5 gap (4.17, needs ≥ 4.20) stays carried. The card messages, the disabled Ask's name, the `role="alert"` live regions, `:focus-visible` and the `index-busy` words were already in place from T-002/T-005 (their tests in `Repos.test.tsx` and `api.test.ts` cover TC-075's name and live-region parts); this task added the server side. `IndexDb` now opens even when `fts` won't load, remembers that, and `writeChunks` reopens the connection to try `fts` again (so Refresh retries after going online) or throws `FtsUnavailable`, which the indexer records as `fts-unavailable`. D-13 runs once, on the first successful open of the helper. A lock error from DuckDB becomes `IndexBusy`, `route()` answers 503 `index-busy`, and the failed open is forgotten so the next request tries again. `close()` now closes the DuckDB instance too. Test seams: `IndexDb`'s optional `loadSearch` (TC-027) and fake-git's `broken` repo (an unreadable file that a fetch fixes, E2E-008). Deviation: E2E-011 stubs the helper's 503 with `page.route`, since the preview server's index is already open by earlier specs; the real lock is covered by TC-025 in `failures.test.ts` with a child process holding the file. `indexDb.ts` is at 300 lines.
+
+**Files changed:** `server/repos/indexDb.ts`, `server/repos/indexer.ts`, `server/repos/routes.ts`, `server/repos/failures.test.ts` (new), `e2e/fixtures/fake-git.mjs`, `e2e/repos.spec.ts`, `.sdlc/repo-qa/tasks.md`, `.sdlc/repo-qa/conversation-build.md`
 
 ### T-009: Only the app's own page on this computer can reach the helper
 
