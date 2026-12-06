@@ -15,7 +15,7 @@ const step = (file: string, lines: string) => ({ module: 'retry', function: 'wit
 const sourcesOf = (sources: { file: string; lines: string }[]) => readRepoReply(stream(['StructuredOutput'], { summary: 'x', steps: [], sources }), [RETRY]).sources
 
 describe('askArgs', () => {
-  // ADR 0013 / design D-1, with ADR 0011's lockdown: no tools, no folder, none of the user's or
+  // ADR 0014 / design D-1, with ADR 0011's lockdown: no tools, no folder, none of the user's or
   // the repo's settings.
   it('gives Claude Code no tools and no folder', () => {
     const args = askArgs('How?', [RETRY])

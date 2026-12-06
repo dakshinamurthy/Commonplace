@@ -229,7 +229,7 @@ describe('reposPlugin', () => {
   })
 })
 
-// Review #1 (ADR 0012): Delete all data removes ~/.commonplace. The helper must let go of the
+// Review #1 (ADR 0013): Delete all data removes ~/.commonplace. The helper must let go of the
 // index first, or it keeps listing and answering from the deleted file and a later Follow is lost.
 describe('DELETE /api/repos (Delete all data)', () => {
   it('forgets every repo, answers 404 to a question, and a Follow after it lasts past a restart', async () => {

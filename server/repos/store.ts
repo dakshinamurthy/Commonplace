@@ -132,7 +132,7 @@ export class RepoStore {
     return true
   }
 
-  // Delete all data (review #1, ADR 0012): the index is closed before its folder goes, so nothing
+  // Delete all data (review #1, ADR 0013): the index is closed before its folder goes, so nothing
   // lists or answers from the deleted file; the next request opens a fresh, empty one.
   async deleteAll(): Promise<void> {
     await this.close()

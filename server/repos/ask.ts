@@ -2,7 +2,7 @@ import { ANSWER_SCHEMA } from '../../src/repos/answer.ts'
 import { withoutTag } from '../recipes/prompts.ts'
 import type { Chunk } from './indexDb.ts'
 
-// One question to one followed repo, answered only from the chunks Commonplace chose (ADR 0013,
+// One question to one followed repo, answered only from the chunks Commonplace chose (ADR 0014,
 // design D-1): `claude -p` with no tools at all and no folder added, so Claude can open no file.
 // ADR 0011's lockdown is kept: claudeCli starts it in an empty folder of its own, so the repo's own
 // CLAUDE.md and .claude settings are never loaded, and --safe-mode keeps the user's out too.
