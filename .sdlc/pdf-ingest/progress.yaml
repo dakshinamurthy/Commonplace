@@ -137,7 +137,7 @@ phases:
     push: {by: user, said: "Yes, push (Recommended)", at: 2026-12-06}
     launch: {by: user, said: "Yes, README + test DB (Recommended)"}
     smoke_steps_ok: {by: user, said: "Yes, run it (Recommended)"}
-    latest_run: {id: , report: verify//report.md, ci: green, launch: up, smoke: pass, commit: dd5f213}
+    latest_run: {id: 20261206-1013, report: verify/20261206-1013/report.md, ci: green, launch: up, smoke: pass, commit: dd5f213}
     tasks:
       T-001: {status: done, commit: 895ae21, tests: "673 passed, lint and typecheck clean", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived; behaviour unchanged"}, notes: "External boundaries rows go with T-003, T-004, T-006"}
       T-002: {status: done, commit: 62632fa, tests: "vitest 713 passed + 4 expected failures (T-003 cases); playwright 245 passed", eval_baseline: "golden 2/21 before, 17/21 after", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived"}, golden_questions_added: {by: user, said: "Yes, add them (Recommended)"}}
