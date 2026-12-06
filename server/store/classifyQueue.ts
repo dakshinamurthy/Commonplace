@@ -45,7 +45,7 @@ export class ClassifyQueue {
   enqueue(store: Store, id: string): 'queued' | 'full' | 'paused' {
     if (this.isPaused()) return 'paused'
     if (this.isFull()) return 'full'
-    this.pending.push({ store, id, cancelled: false })
+    this.pending.push({ store, id, cancelled: false, token: crypto.randomUUID() })
     void this.next()
     return 'queued'
   }

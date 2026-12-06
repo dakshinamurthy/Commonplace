@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { counts, deleteAll } from './adminStore.ts'
 import { Store } from './database.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
-import { applyClassification } from './classify.ts'
+import { applyClassification, claimWaiting } from './classify.ts'
 import { discardDraft, listDrafts } from './draftsStore.ts'
 import { listNotes, readNoteById, writeNote } from './notesStore.ts'
 import { SCHEMA } from './schema.ts'
@@ -186,8 +186,9 @@ describe('a folder draft that ends without a note', () => {
   test('Ignored as unsafe: its note_id is NULL and the path is not read again', async () => {
     const store = await Store.open(':memory:')
     const { draftId } = await addFolderFile(store, screenshotFile('folder-1/odd.png'))
-    await store.transaction((tx) => tx.run("UPDATE draft SET classification = 'classifying' WHERE id = $1", [draftId!]))
-    expect(await applyClassification(store, draftId!, { classification: 'ignored', prompts: [] })).toBe(true)
+    await store.transaction((tx) => tx.run("UPDATE draft SET classification = 'waiting' WHERE id = $1", [draftId!]))
+    await claimWaiting(store, draftId!, 'job-1')
+    expect(await applyClassification(store, draftId!, { classification: 'ignored', prompts: [] }, 'job-1')).toBe(true)
     expect(await folderNoteId(store, 'folder-1/odd.png')).toBeNull()
     expect(await newPaths(store, ['folder-1/odd.png'])).toEqual([])
   })

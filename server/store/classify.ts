@@ -37,7 +37,12 @@ function setClassification(store: Store, id: string, classification: Classificat
 
 // One queued classification. `cancelled` is set by Keep, Discard, Delete all or stop: its answer
 // is then dropped, whatever the draft's state (D-26).
-export type ClassifyJob = { store: Store; id: string; cancelled: boolean }
+// `token` is fresh per job: only the job that claimed a draft may write its answer (D-31, F-7).
+export type ClassifyJob = { store: Store; id: string; cancelled: boolean; token: string }
+
+// Draft id → token of the job that claimed it. A row reading `classifying` with no claim here (a
+// forged row, or a run before a restart) never takes an answer.
+const claims = new Map<string, string>()
 
 // How a run ended, for the queue: `ignored` drafts are remembered (D-16), `failed` runs (Claude gave
 // no answer) count toward pausing the queue (D-35), and `answered` resets that count.
@@ -45,9 +50,9 @@ export type RunOutcome = 'answered' | 'failed' | 'ignored' | 'skipped'
 
 // The queue's job: claim the waiting draft, ask Claude about its stored text, write the answer.
 export async function classifyNow(job: ClassifyJob, claude: Claude, options: ClaudeOptions): Promise<RunOutcome> {
-  const { store, id } = job
+  const { store, id, token } = job
   if (job.cancelled) return 'skipped'
-  const text = await claimWaiting(store, id)
+  const text = await claimWaiting(store, id, token)
   if (text === undefined) return 'skipped'
   let failed = false
   let exitCode: number | null = null
@@ -58,9 +63,12 @@ export async function classifyNow(job: ClassifyJob, claude: Claude, options: Cla
     return { classification: 'not-classified', prompts: [], reason: failure instanceof ClaudeFailure ? failure.reason : 'exit' }
   })
   // A reason code, exit code and the draft id only: never the text, the answer or Claude's stderr (D-32, F-9).
-  if (job.cancelled) return 'skipped'
+  if (job.cancelled) {
+    releaseClaim(id, token)
+    return 'skipped'
+  }
   if (answer.reason) console.error('Not classified:', answer.reason, 'exit code', exitCode, 'draft', id)
-  if (await applyClassification(store, id, answer)) return 'ignored'
+  if (await applyClassification(store, id, answer, token)) return 'ignored'
   return failed ? 'failed' : 'answered'
 }
 
@@ -69,19 +77,27 @@ export function failWaiting(store: Store, id: string): Promise<void> {
   return store.transaction((tx) => tx.run("UPDATE draft SET classification = 'not-classified' WHERE id = $1 AND classification = 'waiting'", [id]))
 }
 
-// The draft's text, once it is marked classifying; nothing when it is gone or no longer waiting.
-function claimWaiting(store: Store, id: string): Promise<string | undefined> {
+// The draft's text, once it is marked classifying and claimed for `token`; nothing when it is gone
+// or no longer waiting.
+export function claimWaiting(store: Store, id: string, token: string): Promise<string | undefined> {
   return store.transaction(async (tx) => {
     const row = await tx.first("SELECT ocr_text FROM draft WHERE id = $1 AND classification = 'waiting'", [id])
     if (!row) return undefined
     await tx.run("UPDATE draft SET classification = 'classifying' WHERE id = $1", [id])
+    claims.set(id, token)
     return String(row.ocr_text)
   })
 }
 
-// Written only while the draft is still classifying, so a late answer cannot revive or overwrite it.
-// Says whether the draft was dropped as ignored.
-export function applyClassification(store: Store, id: string, answer: ClassifyAnswer): Promise<boolean> {
+function releaseClaim(id: string, token: string): void {
+  if (claims.get(id) === token) claims.delete(id)
+}
+
+// Written only when id, job token and `classifying` all match, so a late, stale or forged answer
+// cannot revive or overwrite a draft (D-31). Says whether the draft was dropped as ignored.
+export function applyClassification(store: Store, id: string, answer: ClassifyAnswer, token: string): Promise<boolean> {
+  if (claims.get(id) !== token) return Promise.resolve(false)
+  releaseClaim(id, token)
   return store.transaction(async (tx) => {
     if (!(await tx.first("SELECT 1 FROM draft WHERE id = $1 AND classification = 'classifying'", [id]))) return false
     if (answer.classification === 'ignored') return dropIgnored(tx, id)

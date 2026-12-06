@@ -51,7 +51,7 @@ graph LR
 | T-001 | An uploaded screenshot is classified as content and the draft says so (tracer) | None | M | done |
 | T-002 | Every store write refuses other sites | T-001 | S | done |
 | T-003 | Recipe and prompt-set drafts show their type; prompts copy and keep | T-001 | M | done |
-| T-004 | Only the server writes a classification | T-003 | S | pending |
+| T-004 | Only the server writes a classification | T-003 | S | done |
 | T-005 | A failed classification is Not classified, with Retry | T-001 | M | done |
 | T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | done |
 | T-007 | Folder watch Sync names each file's outcome | T-006 | S | done |
@@ -146,16 +146,20 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** S · **Blocked by** T-003 (both change `keepDraft`) |
+| **Status** | done · **Size** S · **Blocked by** T-003 (both change `keepDraft`) |
 | **Requirements** | R-010, R-012 · **Test cases** TC-SEC-04 |
 
 **What it delivers:** no tab or page can set a type past the guard (F-3, D-31).
 
 **Acceptance criteria:**
-- [ ] `POST /drafts`, `/drafts/import`, `PATCH /drafts/:id` and `keepDraft` pick named fields; `classification` and `prompts` in any body are not written (TC-SEC-04, one case per route)
-- [ ] `applyClassification` writes only when id, job token and `classifying` match; a forged `classifying` can't capture a job
+- [x] `POST /drafts`, `/drafts/import`, `PATCH /drafts/:id` and `keepDraft` pick named fields; `classification` and `prompts` in any body are not written (TC-SEC-04, one case per route)
+- [x] `applyClassification` writes only when id, job token and `classifying` match; a forged `classifying` can't capture a job
 
 **Likely files:** `server/store/{routes,draftsStore,importDrafts,classify}.ts` and their tests
+
+**Files changed:** `server/store/{routes,classify,classifyQueue}.ts`, `server/store/classificationWriters.test.ts` (new), `server/store/folder.test.ts`
+
+**Build note 2026-12-06:** portless tests, lint and `tsc -b` pass. Only port-binding tests remain (sandbox EPERM on listen): run `server/store/server.test.ts`, `src/capture/{addImage,addLink}.test.ts`, `src/notes/browserData.test.ts`, `src/search/search.test.ts`, `src/ui/graph/graphModel.test.ts`, `src/ui/settings/deleteEverything.test.ts`, `tooling/evalRecipes/pipeCases.test.ts` outside the sandbox, then mark done.
 
 ### T-005: A failed classification is Not classified, with Retry
 

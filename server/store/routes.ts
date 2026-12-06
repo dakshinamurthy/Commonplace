@@ -1,7 +1,7 @@
 import type { Store } from './database.ts'
 import { decodedId, RequestError, uuidOf } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
-import { type Draft, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
+import { type Draft, type DraftFields, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
 import { importDrafts, importedDraftsOf } from './importDrafts.ts'
 import { claudeCli } from './claude.ts'
 import { readClassifications, startClassifying } from './classify.ts'
@@ -49,9 +49,9 @@ export const ROUTES: Route[] = [
   route('POST', '/links', (store, _, body) => addLink(store, String(body.fromId), String(body.toId), String(body.reason))),
   route('DELETE', '/links/:id/:id', async (store, [from, to]) => removeLink(store, from!, to!)),
   route('GET', '/drafts', (store) => listDrafts(store)),
-  route('POST', '/drafts', (store, _, body) => saveDraft(store, body.draft as Draft, attachmentOf(body.attachment as WireAttachment | undefined))),
+  route('POST', '/drafts', (store, _, body) => saveDraft(store, draftOf(body.draft), attachmentOf(body.attachment as WireAttachment | undefined))),
   route('POST', '/drafts/import', (store, _, body) => importDrafts(store, importedDraftsOf(body))),
-  route('PATCH', '/drafts/:id', async (store, [id], body) => ({ updated: await updateDraftIfExists(store, id!, body.fields as never) })),
+  route('PATCH', '/drafts/:id', async (store, [id], body) => ({ updated: await updateDraftIfExists(store, id!, draftFieldsOf(body.fields)) })),
   route('POST', '/drafts/:id/read', async (store, [id], body) => ({ updated: await setDraftRead(store, id!, body.read === true) })),
   route('GET', '/drafts/classification', (store, _, __, query) => readClassifications(store, idsOf(query), classifyQueue)),
   route('POST', '/drafts/:id/classify', async (store, [id], body) => {
@@ -61,7 +61,7 @@ export const ROUTES: Route[] = [
   // Keep, Discard and Delete all cancel the draft's classification first, so no run outlives it (D-12, D-26).
   route('POST', '/drafts/:id/keep', (store, [id], body) => {
     classifyQueue.cancel(id!)
-    return keepDraft(store, id!, body.fields as never, body.asPrompts === true)
+    return keepDraft(store, id!, editsOf(body) as NoteEdits, body.asPrompts === true)
   }),
   route('DELETE', '/drafts/:id', (store, [id]) => {
     classifyQueue.cancel(id!)
@@ -82,6 +82,25 @@ export const ROUTES: Route[] = [
 function editsOf(body: Body): Partial<NoteEdits> {
   const { title, text, tags, urls } = (body.fields ?? {}) as Partial<NoteEdits>
   return Object.fromEntries(Object.entries({ title, text, tags, urls }).filter(([, value]) => value !== undefined))
+}
+
+// Only the queue writes `classification` and `prompts` (D-31): every draft writer below picks the
+// fields a client may set, so a body's copy of them is dropped.
+type SavedDraft = Omit<Draft, 'read' | 'classification' | 'prompts'>
+const DRAFT_KEYS = ['id', 'source', 'attachmentId', 'title', 'fetchStatus', 'ocrText', 'urls', 'ocrStatus', 'capturedAt', 'tags'] as const
+const DRAFT_FIELD_KEYS = ['ocrText', 'urls', 'ocrStatus', 'title', 'fetchStatus', 'tags'] as const
+
+function picked(value: unknown, keys: readonly string[]): Record<string, unknown> {
+  const source = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  return Object.fromEntries(keys.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]))
+}
+
+function draftOf(value: unknown): SavedDraft {
+  return picked(value, DRAFT_KEYS) as SavedDraft
+}
+
+function draftFieldsOf(value: unknown): DraftFields {
+  return picked(value, DRAFT_FIELD_KEYS) as DraftFields
 }
 
 // Classify takes no fields: the text sent is the draft's stored text, never the request's (D-31).
