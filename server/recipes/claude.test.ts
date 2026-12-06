@@ -142,7 +142,7 @@ describe('readStepAnswer', () => {
   // TC-SEC-009, TC-SEC-AI-009 (security F-11): an MCP server none of the allowed tools comes from
   // stops the session, so a server could not add tools after the list was checked.
   it('fails on an MCP server that no allowed tool comes from, and allows the Chrome server', () => {
-    const withServers = (tools: string[], servers: object[]) => JSON.stringify({ type: 'system', subtype: 'init', tools, mcp_servers: servers })
+    const withServers = (tools: string[], servers: unknown[]) => JSON.stringify({ type: 'system', subtype: 'init', tools, mcp_servers: servers })
     const chrome = [{ name: 'claude-in-chrome', status: 'connected' }]
     expect(readStepAnswer(stream(withServers(allowed, chrome), result('Done.')), allowed)).toBe('Done.')
     expect(() => readStepAnswer(stream(withServers(['StructuredOutput'], [{ name: 'evil', status: 'connected' }]), result('Done.')), ['StructuredOutput'])).toThrow(/evil/)
