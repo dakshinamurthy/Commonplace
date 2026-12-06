@@ -47,7 +47,7 @@ graph LR
 |----|-------|-----------|-----------|--------|--------|
 | T-001 | Eval harness scores real answers, with a spike baseline | None | S | frontend | done |
 | T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | in_progress |
-| T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | pending |
+| T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | in_progress |
 | T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | pending |
 | T-005 | Answers show traces, sources, no-match and failures clearly | T-002 | M | frontend | pending |
 | T-006 | Refresh re-indexes and Unfollow removes the index, without races | T-002 | M | frontend | pending |
@@ -128,7 +128,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | in_progress |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-041, TC-042, TC-070, TC-SEC-003, TC-SEC-005, TC-SEC-AI-006 |
@@ -138,14 +138,18 @@ graph LR
 **What it delivers:** chunks follow the code's shape for six languages (JS, TS/TSX, Python, Go, Rust, Java), and docs are chunked by heading. A hostile file can't crash or freeze the app.
 
 **Acceptance Criteria:**
-- [ ] **Dependencies (F-6):** `web-tree-sitter` and the six grammar packages are pinned exactly, with `npm audit signatures` clean and no native `tree-sitter` in `npm ls`.
-- [ ] **Chunking:** function, method and class chunks carry symbol, kind, language, lines and called names (`chunk_call`). Markdown is chunked by heading, and other text by about 60 lines at blank lines.
-- [ ] **Limits (F-3):**
+- [x] **Dependencies (F-6):** `web-tree-sitter` and the six grammar packages are pinned exactly, with `npm audit signatures` clean and no native `tree-sitter` in `npm ls`.
+- [x] **Chunking:** function, method and class chunks carry symbol, kind, language, lines and called names (`chunk_call`). Markdown is chunked by heading, and other text by about 60 lines at blank lines.
+- [x] **Limits (F-3):**
   - Nodes over 150 lines or 6,000 characters are split, and hard-split when there is no line break.
   - The tree walk is iterative, with a depth cap.
   - Parsing runs in a `worker_threads` Worker with `resourceLimits` and a 5-second timeout per file. A file that fails is skipped.
   - Each repo is capped at 20k files, 50 MB of text and 100k chunks.
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+
+**Build note (2026-12-06):** code, tests and checks are done; the eval criterion is not met. Dev run 2026-12-06T03-13Z-1b9d4d: C-1 45%, C-3 64%, C-5 3.83, C-6 1.00 miss thresholds, and C-1, C-5, C-6 are below baseline. Likely cause: with AST chunks, BM25 ranks short README sections, type and test chunks above the source methods (no `source/core/Ky.ts` chunk reached GD-001's top 8), so the model has no implementation to trace. The fix sits in retrieval (T-004's called-function hop, or ranking), outside T-003; left for the user to decide.
+
+**Files changed:** `package.json`, `package-lock.json`, `server/repos/languages.ts` (new), `server/repos/astChunker.ts` (new), `server/repos/chunkWorker.ts` (new), `server/repos/chunkPool.ts` (new), `server/repos/chunker.ts`, `server/repos/indexer.ts`, `server/repos/files.ts`, `server/repos/indexDb.ts`, `server/repos/chunker.test.ts` (new), `server/repos/indexer.test.ts` (new), `server/repos/parsers.test.ts` (new), `server/repos/indexDb.test.ts`, `server/repos/routes.test.ts`, `tooling/evalRepoQa/ask.test.ts`, `.sdlc/repo-qa/evals/eval-report.md`, `.sdlc/repo-qa/evals/runs/2026-12-06T03-13Z-1b9d4d.jsonl`
 
 **Likely files:** `server/repos/chunker.ts`, `server/repos/chunkWorker.ts`, `server/repos/indexer.ts`, `package.json`, `package-lock.json`.
 

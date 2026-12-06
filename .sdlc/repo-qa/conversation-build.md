@@ -50,3 +50,9 @@ T-001 is done. No questions were put to the user. The run was headless.
   - No 422 no-match yet (T-005): with no matching chunk Claude still runs on an empty block.
 - **Checks:** lint, typecheck, `vitest run` (778 tests), `npm audit --audit-level=high`, Playwright `--project=preview` (125) all pass locally; `npm run dev` serves `/api/repos`.
 - **Open items:** the dev-split eval could not run (Claude usage limit, 429); T-002 stays `in_progress` until it does. E2E-001 step 4 (privacy notice mentions chunks) belongs to T-005.
+
+---
+
+## 2026-12-06T03:17:49Z · Subagent (build) · subagent_summary
+
+T-003 built (commit a71ef72 plus records): tree-sitter wasm AST chunks for JS, TS/TSX, Python, Go, Rust and Java in a worker_threads Worker (resourceLimits, 5 s per-file timeout), iterative walk with a depth cap, chunk_call names, Markdown by heading, text by ~60 lines at blank lines, 150-line/6,000-char splits, per-repo caps of 20k files, 50 MB and 100k chunks. All seven grammars load with web-tree-sitter 0.27.2; npm audit signatures clean; no native tree-sitter. Lint, typecheck, 801 vitest tests and the preview Playwright suite pass (one OCR keep-note flake passed on re-run); E2E-001 passes on the dev server. Dev eval 2026-12-06T03-13Z-1b9d4d misses thresholds and regresses C-1, C-5, C-6 against the baseline; retrieval now ranks docs, types and tests above source methods. Status left in_progress for the user's decision.
