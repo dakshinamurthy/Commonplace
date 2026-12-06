@@ -611,17 +611,17 @@ See **Failure Test Cases** above: 5a 3, 5b 1, 5c 6, 5d 2, 5e 6, 5g 2, 5h 6, 5i 1
 | E2E-001 | Upload → parts, heading paths, table | P0 | UF-001 | Built | `e2e/pdf-ingest.spec.ts:22` | — |
 | E2E-002 | Folder Sync, once | P0 | UF-002 | Built | `e2e/pdf-ingest.spec.ts:57` | — |
 | E2E-003 | Ask: answer, label, Sent N parts | P0 | UF-003 | T-002 | `e2e/pdf-ingest.spec.ts:88` (update) | — |
-| E2E-004 | Ask: no match sends nothing | P0 | UF-004 | T-002 | pending | — |
-| E2E-005 | Search and Related past the preview | P0 | UF-005 | T-007 | pending | — |
+| E2E-004 | Ask: no match sends nothing | P0 | UF-004 | Built | `e2e/pdf-ingest.spec.ts:110` | Passed in verify run 20261206-1013 |
+| E2E-005 | Search and Related past the preview | P0 | UF-005 | Built | `e2e/pdf-ingest.spec.ts:196` | Passed in verify run 20261206-1013 |
 | E2E-006 | Scanned PDF | P0 | UF-006 | Built | `e2e/pdf-ingest.spec.ts:50` | — |
-| E2E-007 | Not a PDF, in the dialog | P1 | UF-007 | T-005 | pending | — |
-| E2E-008 | Conversion failed | P0 | UF-008 | T-005 | pending | — |
-| E2E-009 | Claude could not answer | P1 | UF-009 | T-003 | pending | — |
-| E2E-010 | Lists and caption in their part | P0 | UF-001 | T-008 | pending | — |
-| E2E-011 | Rename a PDF note; no Text field | P2 | UF-014 | T-007 | pending | — |
-| E2E-012 | Foreign local page refused | P0 | UF-017 | T-004 | pending (`e2e/pdf-origin.spec.ts`) | — |
-| E2E-013 | Hostile answer as text | P1 | UF-015 | T-003 | pending | — |
-| E2E-014 | Hostile names, headings, cells as text | P1 | UF-015 | T-008 | pending | — |
+| E2E-007 | Not a PDF, in the dialog | P1 | UF-007 | Built | `e2e/pdf-ingest.spec.ts:160` | Passed in verify run 20261206-1013 |
+| E2E-008 | Conversion failed | P0 | UF-008 | Built | `e2e/pdf-ingest.spec.ts:175` | Passed in verify run 20261206-1013 |
+| E2E-009 | Claude could not answer | P1 | UF-009 | Built | `e2e/pdf-ingest.spec.ts:133` | Passed in verify run 20261206-1013 |
+| E2E-010 | Lists and caption in their part | P0 | UF-001 | Built | `e2e/pdf-ingest.spec.ts:238` | Passed in verify run 20261206-1013 |
+| E2E-011 | Rename a PDF note; no Text field | P2 | UF-014 | Built | `e2e/pdf-ingest.spec.ts:221` | Passed in verify run 20261206-1013 |
+| E2E-012 | Foreign local page refused | P0 | UF-017 | Built | `e2e/pdf-origin.spec.ts` | Passed in verify run 20261206-1013 |
+| E2E-013 | Hostile answer as text | P1 | UF-015 | Built | `e2e/pdf-ingest.spec.ts:140` | Passed in verify run 20261206-1013 |
+| E2E-014 | Hostile names, headings, cells as text | P1 | UF-015 | Built | `e2e/pdf-ingest.spec.ts:251` | Passed in verify run 20261206-1013 |
 
 Plus TC-038 (update to `e2e/url-notes.spec.ts:215`, T-006), a Playwright case outside the PDF spec.
 

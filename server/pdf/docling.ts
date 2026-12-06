@@ -1,5 +1,6 @@
 import { type ChildProcess, execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
 
 // Runs Docling on one PDF through `convert.py` (issue #32: Docling is Python, the store is Node), the
@@ -26,9 +27,29 @@ export function pythonPath(): string {
   return resolvePath(REPO_ROOT, process.env.COMMONPLACE_PYTHON ?? '.venv/bin/python')
 }
 
-// Checked before an upload is read, so a PDF sent before setup records nothing (D-21, F-12).
+// Written by `npm run pdf:setup` as its very last step, after the models match SHA256SUMS. The .venv
+// is made first, so a setup that stopped at the install, audit or download leaves a Python that
+// cannot convert; only the marker says setup finished (review finding 2, F-12).
+export const SETUP_MARKER = '.models/.setup-complete'
+const REQUIREMENTS = new URL('./requirements.txt', import.meta.url).pathname
+
+// The requirements' hash, so changed pins mean setup must run again. scripts/pdf-setup.mjs writes
+// the same text; it is a script outside the server, so it computes it itself.
+export function setupMarkerText(): string {
+  return createHash('sha256').update(readFileSync(REQUIREMENTS)).digest('hex') + '\n'
+}
+
+export function pdfSetupIsComplete(root: string): boolean {
+  const marker = join(root, SETUP_MARKER)
+  if (!existsSync(join(root, '.venv/bin/python')) || !existsSync(join(root, '.models/docling')) || !existsSync(marker)) return false
+  return readFileSync(marker, 'utf8') === setupMarkerText()
+}
+
+// Checked before an upload is read, so a PDF sent before setup records nothing (D-21, F-12). A
+// COMMONPLACE_PYTHON stand-in (tests, e2e) needs no models, so only its existence is checked.
 export function doclingIsSetUp(): boolean {
-  return existsSync(pythonPath())
+  if (process.env.COMMONPLACE_PYTHON !== undefined) return existsSync(pythonPath())
+  return pdfSetupIsComplete(REPO_ROOT)
 }
 
 // Only what Python needs, and offline: a parser bug in a hostile PDF finds no keys or tokens in its

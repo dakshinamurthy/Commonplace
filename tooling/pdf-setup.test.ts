@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { checkRequirements, modelSums, verifyModels } from '../scripts/pdf-setup.mjs'
+import { setupMarkerText as serverMarkerText } from '../server/pdf/docling.ts'
+import { checkRequirements, modelSums, setupMarkerText, verifyModels } from '../scripts/pdf-setup.mjs'
 
 const ALLOWED = 'docling\nrequests\n'
 const read = (path: string): string => readFileSync(path, 'utf8')
@@ -83,4 +84,9 @@ describe('verifyModels', () => {
     rmSync(join(folder, 'docling', 'layout', 'model.safetensors'))
     expect(verifyModels(folder, sums)).toContain('docling/layout/model.safetensors is missing')
   })
+})
+
+// Review finding 2: the store accepts PDFs only when the marker pdf:setup wrote matches its own reading.
+it('pdf:setup writes the marker text the store expects', () => {
+  expect(setupMarkerText(readFileSync('server/pdf/requirements.txt'))).toBe(serverMarkerText())
 })

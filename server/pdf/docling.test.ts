@@ -1,9 +1,9 @@
 // How the store starts Docling: which Python, with which arguments and environment (D-18, F-4).
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { doclingCli, pythonPath } from './docling.ts'
+import { doclingCli, pdfSetupIsComplete, pythonPath, SETUP_MARKER, setupMarkerText } from './docling.ts'
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..')
 let temp: string
@@ -30,6 +30,31 @@ test('COMMONPLACE_PYTHON still overrides it, relative to the repo root', () => {
   expect(pythonPath()).toBe(join(REPO_ROOT, 'e2e/fixtures/fake-docling.mjs'))
   vi.stubEnv('COMMONPLACE_PYTHON', '/opt/python')
   expect(pythonPath()).toBe('/opt/python')
+})
+
+// Review finding 2 (F-12): a pdf:setup that stopped after making the .venv must not count as set up.
+function halfSetUpRepo(): string {
+  mkdirSync(join(temp, '.venv/bin'), { recursive: true })
+  writeFileSync(join(temp, '.venv/bin/python'), '')
+  mkdirSync(join(temp, '.models/docling'), { recursive: true })
+  return temp
+}
+
+test('a .venv and models without the setup marker are not set up', () => {
+  expect(pdfSetupIsComplete(halfSetUpRepo())).toBe(false)
+})
+
+test('the marker for the current requirements makes it set up', () => {
+  writeFileSync(join(halfSetUpRepo(), SETUP_MARKER), setupMarkerText())
+  expect(pdfSetupIsComplete(temp)).toBe(true)
+})
+
+test('a marker from older requirements, or no models folder, is not set up', () => {
+  writeFileSync(join(halfSetUpRepo(), SETUP_MARKER), 'an older hash\n')
+  expect(pdfSetupIsComplete(temp)).toBe(false)
+  writeFileSync(join(temp, SETUP_MARKER), setupMarkerText())
+  rmSync(join(temp, '.models/docling'), { recursive: true })
+  expect(pdfSetupIsComplete(temp)).toBe(false)
 })
 
 // A stand-in Python that reports, as one part's text, the arguments and environment it was given.

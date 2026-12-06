@@ -5,6 +5,8 @@
 //
 //   npm run pdf:setup              set up, then verify the models against SHA256SUMS
 //   npm run pdf:setup -- --update  set up, then rewrite SHA256SUMS (after a deliberate upgrade)
+//   npm run pdf:setup -- --verify  offline: check an existing setup against SHA256SUMS and, if it
+//                                  matches, write the marker (for a setup made before the marker)
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -16,6 +18,8 @@ const PDF_DIR = join(ROOT, 'server', 'pdf')
 const VENV_PYTHON = join(ROOT, '.venv', 'bin', 'python')
 const MODELS = join(ROOT, '.models')
 const SUMS_FILE = join(PDF_DIR, 'SHA256SUMS')
+// The store converts only once this exists and holds the requirements' hash (server/pdf/docling.ts).
+const SETUP_MARKER = join(MODELS, '.setup-complete')
 
 // `name==version` and nothing else: a URL, another index, an editable or VCS line, an included file
 // or a loose version could each install something nobody reviewed (security F-5, plan OQ-P7).
@@ -115,12 +119,31 @@ function checkModels(update) {
   if (problems.length > 0) throw new Error(`Docling's models do not match SHA256SUMS:\n  ${problems.join('\n  ')}`)
 }
 
-function main() {
-  try {
-    checkManifest()
+// Same text as setupMarkerText() in server/pdf/docling.ts: changed pins mean setup must run again.
+export function setupMarkerText(requirementsText) {
+  return createHash('sha256').update(requirementsText).digest('hex') + '\n'
+}
+
+// The very last step, so a setup that stopped anywhere earlier leaves no marker (review finding 2).
+function writeSetupMarker() {
+  writeFileSync(SETUP_MARKER, setupMarkerText(readFileSync(join(PDF_DIR, 'requirements.txt'))))
+}
+
+function setUp(argv) {
+  checkManifest()
+  if (argv.includes('--verify')) {
+    if (!existsSync(VENV_PYTHON)) throw new Error('There is no .venv; run npm run pdf:setup.')
+  } else {
     installPackages()
     downloadModels()
-    checkModels(process.argv.includes('--update'))
+  }
+  checkModels(argv.includes('--update'))
+  writeSetupMarker()
+}
+
+function main() {
+  try {
+    setUp(process.argv)
     process.stdout.write('pdf:setup: done. PDFs now convert on this computer, offline.\n')
   } catch (failure) {
     console.error(failure instanceof Error ? failure.message : String(failure))

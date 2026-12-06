@@ -70,6 +70,7 @@ flowchart LR
 | IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
 | Files under `~/.commonplace` | Recipes, their runs and the documents given to them (a resume, say); not in DuckDB. Delete all removes them after emptying the store | recipes server |
 | launchd LaunchAgents | `~/Library/LaunchAgents/com.commonplace.recipe.<uuid>.plist`, one per recipe whose schedule is on; written and removed only by the recipes server (`COMMONPLACE_LAUNCH_AGENTS` in tests); deleting the recipe, or Delete all, removes them before the files | recipes server |
+| `.venv/`, `.models/` (repo root, git-ignored, ~670 MB of models) | Docling's pinned Python packages; its models and tokenizer, checked against `server/pdf/SHA256SUMS`, and `.setup-complete`, the marker the store requires before it accepts a PDF. No user data | `scripts/pdf-setup.mjs` (`npm run pdf:setup`); read by pdf server (ADR 0012) |
 
 ## External boundaries
 

@@ -14,7 +14,8 @@ const port = Number(process.env.COMMONPLACE_STORE_PORT ?? 5180)
 if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
 const store = await Store.open(path)
 await failInterruptedPdfs(store)
-// Nothing converts yet, so any PDF temp folder is left over from a crash or kill (security F-7).
+// This store converts nothing yet, so its PDF temp folders are left over from a crash or kill
+// (security F-7); another store's are left alone (review finding 1).
 await sweepTempFolders()
 const server = storeServer(store).listen(port, '127.0.0.1', () => process.stdout.write(`Commonplace store: ${path} on http://127.0.0.1:${port}\n`))
 

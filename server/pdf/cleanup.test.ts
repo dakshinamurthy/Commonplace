@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { doclingCli } from './docling.ts'
-import { sweepTempFolders } from './tempFolders.ts'
+import { ownPrefix, sweepTempFolders } from './tempFolders.ts'
 
 const SURVEY = readFileSync('e2e/fixtures/survey.pdf')
 const SLEEP = Buffer.concat([SURVEY, Buffer.from('\n%FAKE_DOCLING_SLEEP\n')])
@@ -18,13 +18,28 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(temp, { recursive: true, force: true }))
 
-test('the start sweep removes commonplace-pdf-* folders and only those', async () => {
-  mkdirSync(join(temp, 'commonplace-pdf-abc'))
-  writeFileSync(join(temp, 'commonplace-pdf-abc', 'document.pdf'), SURVEY)
+test("the start sweep removes this store's folders and only those", async () => {
+  mkdirSync(join(temp, 'commonplace-pdf-5180-abc'))
+  writeFileSync(join(temp, 'commonplace-pdf-5180-abc', 'document.pdf'), SURVEY)
   mkdirSync(join(temp, 'other-folder'))
-  writeFileSync(join(temp, 'commonplace-pdf-file'), 'not a folder of ours')
-  await sweepTempFolders(temp)
-  expect(readdirSync(temp).sort()).toEqual(['commonplace-pdf-file', 'other-folder'])
+  writeFileSync(join(temp, 'commonplace-pdf-5180-file'), 'not a folder of ours')
+  await sweepTempFolders(temp, ownPrefix('5180'))
+  expect(readdirSync(temp).sort()).toEqual(['commonplace-pdf-5180-file', 'other-folder'])
+})
+
+// Review finding 1: the e2e store (5181) starting must not delete a PDF the user's store (5180) is converting.
+test('two stores sharing a temp folder each sweep only their own prefix', async () => {
+  mkdirSync(join(temp, 'commonplace-pdf-5180-converting'))
+  mkdirSync(join(temp, 'commonplace-pdf-5181-left-over'))
+  mkdirSync(join(temp, 'commonplace-pdf-51801-other'))
+  await sweepTempFolders(temp, ownPrefix('5181'))
+  expect(readdirSync(temp).sort()).toEqual(['commonplace-pdf-5180-converting', 'commonplace-pdf-51801-other'])
+})
+
+test('a store makes its temp folders under its own port', () => {
+  vi.stubEnv('COMMONPLACE_STORE_PORT', '5181')
+  expect(ownPrefix()).toBe('commonplace-pdf-5181-')
+  vi.unstubAllEnvs()
 })
 
 // TC-SEC-015 (F-8): stderr can carry the PDF's text and the temp path; neither reaches the error.
@@ -52,8 +67,7 @@ test('a conversion that runs past the timeout is stopped', async () => {
 // TC-SEC-017: the real store process, stopped mid-conversion, then started again.
 type Running = { child: ChildProcess; port: number }
 
-async function startStore(env: Record<string, string>): Promise<Running> {
-  const port = 20000 + Math.floor(Math.random() * 20000)
+async function startStore(env: Record<string, string>, port: number): Promise<Running> {
   const child = spawn(process.execPath, ['--no-warnings', 'server/store/main.ts'], { env: { ...process.env, ...env, COMMONPLACE_STORE_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] })
   await new Promise<void>((resolve, reject) => {
     child.stdout!.on('data', (chunk: Buffer) => chunk.toString().includes('Commonplace store') && resolve())
@@ -88,7 +102,9 @@ test('stopping the store kills Docling and removes its temp folder; the next sta
   // The stand-in writes it beside its temp folder, which is in `temp`.
   const pidFile = join(temp, 'docling.pid')
   const env = { TMPDIR: temp, COMMONPLACE_DB: join(temp, 'store.duckdb'), COMMONPLACE_PYTHON: 'e2e/fixtures/fake-docling.mjs' }
-  const first = await startStore(env)
+  // One port for both starts: the second sweeps only folders made under its own port.
+  const port = 20000 + Math.floor(Math.random() * 20000)
+  const first = await startStore(env, port)
   const { body } = await call(first.port, 'POST', '/pdfs', SLEEP)
   await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 5000 })
   const pid = Number(readFileSync(pidFile, 'utf8'))
@@ -98,10 +114,11 @@ test('stopping the store kills Docling and removes its temp folder; the next sta
   expect(alive(pid)).toBe(false)
   expect(readdirSync(temp).filter((name) => name.startsWith('commonplace-pdf-'))).toEqual([])
 
-  mkdirSync(join(temp, 'commonplace-pdf-left-by-a-crash'))
-  const second = await startStore(env)
+  mkdirSync(join(temp, `commonplace-pdf-${port}-left-by-a-crash`))
+  mkdirSync(join(temp, 'commonplace-pdf-1-another-store'))
+  const second = await startStore(env, port)
   try {
-    expect(readdirSync(temp).filter((name) => name.startsWith('commonplace-pdf-'))).toEqual([])
+    expect(readdirSync(temp).filter((name) => name.startsWith('commonplace-pdf-'))).toEqual(['commonplace-pdf-1-another-store'])
     expect((await call(second.port, 'GET', `/notes/${String(body.noteId)}/pdf`)).body).toMatchObject({ status: 'failed' })
   } finally {
     second.child.kill('SIGTERM')
