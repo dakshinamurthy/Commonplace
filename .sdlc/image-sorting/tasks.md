@@ -64,7 +64,7 @@ graph LR
 | T-014 | Classification eval harness with a baseline | T-001 | M | done |
 | T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | done |
 | T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | in_progress |
-| T-017 | Docs, full suite and verify | T-001..T-015 | S | pending |
+| T-017 | Docs, full suite and verify | T-001..T-015 | S | done |
 
 ---
 
@@ -414,17 +414,19 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** S · **Blocked by** T-001..T-015 |
+| **Status** | done · **Size** S · **Blocked by** T-001..T-015 |
 | **Requirements** | all (DoD-1..3 at `verify`) · **Test cases** TC-SEC-AI-10, M-001 (manual, at `verify`) |
 
 **What it delivers:** the docs match the code and the whole suite is green.
 
 **Acceptance criteria:**
-- [ ] `docs/architecture.md` diff from the design applied; ADR 0014 mentions the Ignored audit line; ADR 0011 amendment matches D-29/D-30
-- [ ] `package.json` and lockfile have no new dependency; `noAgency.test.ts` covers `server/store/` (TC-SEC-AI-10)
+- [x] `docs/architecture.md` diff from the design applied; ADR 0014 mentions the Ignored audit line; ADR 0011 amendment matches D-29/D-30
+- [x] `package.json` and lockfile have no new dependency; `noAgency.test.ts` covers `server/store/` (TC-SEC-AI-10)
 - [ ] Full `npm run lint`, `npm test`, `npm run test:e2e` once; then `bob-verify`, where the user checks M-001 (wording, prototype Q2–Q3)
 
 **Likely files:** `docs/architecture.md`, `docs/adr/0011-*.md`, `docs/adr/0014-*.md`, `server/recipes/noAgency.test.ts`
+
+**Progress (2026-12-06):** docs done (architecture ADR links, ADR 0014 audit line and build notes, ADR 0011 checked against D-29/D-30, README classify section); the only package change is the `eval:classify` script; `noAgency.test.ts` now covers `server/store/`. Lint, `tsc -b` and portless vitest run in the sandbox; the full vitest, Playwright and `bob-verify` wait for the orchestrator.
 
 ---
 

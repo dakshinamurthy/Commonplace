@@ -17,8 +17,8 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | folder | `src/folder/` | Folder watch: + → Folder chooses the folder; on Sync, images land in the inbox as screenshot drafts read by OCR (the upload's path), markdown becomes unread notes | 0008 |
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
 | recipes | `src/recipes/` | A recipe's pipeline (steps, inputs, runs) as data, and the calls to `/api/recipes` | — |
-| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta, and `scheduled.ts`, the entry launchd starts for a scheduled run with Commonplace closed (it runs to the first asking pipe and exits): turns steps or a screenshot into a pipeline and runs its pipes through the local `claude` CLI, each locked down to its kind's browser tools, and pauses a run on disk at an asking pipe until Allow once resumes it in any process; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010, 0011 |
-| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; classifies each screenshot draft's text with the local `claude` CLI (type, prompts, title, tags) in an in-memory queue, one at a time (`classify*.ts`), and drops a draft Claude marks unsafe | 0008 |
+| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta, and `scheduled.ts`, the entry launchd starts for a scheduled run with Commonplace closed (it runs to the first asking pipe and exits): turns steps or a screenshot into a pipeline and runs its pipes through the local `claude` CLI, each locked down to its kind's browser tools (a `prompt` pipe gets none), and pauses a run on disk at an asking pipe until Allow once resumes it in any process; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010, 0011 |
+| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; classifies each screenshot draft's text with the local `claude` CLI (type, prompts, title, tags) in an in-memory queue, one at a time (`classify*.ts`), and drops a draft Claude marks unsafe | 0008, 0014 |
 
 ## Allowed dependencies
 
@@ -68,7 +68,7 @@ flowchart LR
 
 | Boundary | Trust | Handling |
 |----------|-------|----------|
-| Claude's classification | Untrusted | Only OCR text (≤4000 chars) is sent, on stdin inside a per-run <UNTRUSTED_TEXT_nonce>, with no tools and the recipes' lockdown flags, 30 s; the answer is schema-checked, prompts must appear in the text, and only the server writes it; `ignored` deletes the new draft and its image, never a note or the source file |
+| Claude's classification | Untrusted | Only OCR text (≤4000 chars) is sent, on stdin inside a per-run <UNTRUSTED_TEXT_nonce>, with no tools and the recipes' lockdown flags, 30 s; the answer is schema-checked, prompts must appear in the text, and only the server writes it; `ignored` deletes the new draft and its image, never a note or the source file (ADR 0014) |
 | Folder files | Untrusted | Images pass the upload checks; markdown is stored and rendered as text (ADR 0006) |
 | Uploaded files | Untrusted | Magic-byte type check, 10 MB cap |
 | Instagram export file | Untrusted | Read in the browser only; 50 MB cap, only `saved_posts.json` and `saved_collections.json` unpacked (20 MB each), 5,000 items, instagram.com post/reel links only, rendered as text (ADR 0009) |
