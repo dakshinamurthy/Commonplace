@@ -44,7 +44,7 @@ graph LR
 | T-004 | Only the app's own page can use the store | None | S | frontend | done |
 | T-005 | A failed or interrupted conversion says so and leaves nothing behind; the queue is bounded | None | M | frontend | done |
 | T-006 | Docling runs offline from a pinned, audited `.venv` made by `npm run pdf:setup`; before setup nothing is recorded | T-005 | M | frontend | done |
-| T-007 | The notes list carries a short PDF preview; search and Related still read all of it; a PDF's text can't be overwritten | None | M | frontend | pending |
+| T-007 | The notes list carries a short PDF preview; search and Related still read all of it; a PDF's text can't be overwritten | None | M | frontend | done |
 | T-008 | Lists, figure captions and hostile text in a PDF show in their place, as text | T-006 | S | frontend | pending |
 
 `frontend` is the only stack; by the project's practice it also runs the Node servers' tests (`server/**/*.test.ts`). `server/pdf/convert.py` has no stack and is proven by manual runs (M-001..M-003).
@@ -296,7 +296,7 @@ On a fresh clone, `npm run pdf:setup` makes the project `.venv` from pinned vers
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None (can start immediately) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-005, TC-011, TC-039, TC-040, TC-041, TC-042, TC-SEC-016 |
@@ -307,15 +307,15 @@ On a fresh clone, `npm run pdf:setup` makes the project `.venv` from pinned vers
 Opening notes stays quick with long PDFs: every notes list carries only the first 300 characters of a PDF's text, while search and Related still find words anywhere in its parts. The list copy can never be saved back over a PDF's text. Design D-3, D-4, D-6 and F-11.
 
 **Acceptance Criteria:**
-- [ ] `GET /notes` returns a PDF note's `text` cut to 300 characters with `textTrimmed: true`; other notes unchanged (TC-SEC-016).
-- [ ] `GET /notes/pdf-text` returns `[{id, text}]` for `done` PDF notes, full text; registered before `/notes/:id` so it is never read as an id (TC-SEC-016).
-- [ ] `PUT /notes/:id` with `text` on a PDF note → 400 "A PDF's text cannot be edited."; a title or tag edit still saves (TC-SEC-016, E2E-011).
-- [ ] `buildSearchIndex` fetches `/notes/pdf-text` once after `listNotes()` and upserts each PDF note with its full text; its failure is the index's error state (TC-039, E2E-005).
-- [ ] Related reads notes from the loaded index, not `listNotes()` (`src/ui/notes/useRelated.ts:65`) (TC-040).
-- [ ] The edit cap (spec D-2) still reads the full note from `getNote`: a title edit on a PDF note over 100,000 chars shows "Text can be at most 100,000 characters." and saves nothing (TC-041).
-- [ ] The You row snippet shows at most 300 characters, also when the index holds full text (TC-042, OQ-P4). The repeated-idea hint keeps `listNotes()` (OQ-P1).
-- [ ] `Note` (`src/notes/types.ts`) gains `textTrimmed?: boolean`.
-- [ ] Readable-code limits: `notesStore.ts` stays under 300 lines (trim in one helper used by `listNotes`; `pdfTexts` beside it).
+- [x] `GET /notes` returns a PDF note's `text` cut to 300 characters with `textTrimmed: true`; other notes unchanged (TC-SEC-016).
+- [x] `GET /notes/pdf-text` returns `[{id, text}]` for `done` PDF notes, full text; registered before `/notes/:id` so it is never read as an id (TC-SEC-016).
+- [x] `PUT /notes/:id` with `text` on a PDF note → 400 "A PDF's text cannot be edited."; a title or tag edit still saves (TC-SEC-016, E2E-011).
+- [x] `buildSearchIndex` fetches `/notes/pdf-text` once after `listNotes()` and upserts each PDF note with its full text; its failure is the index's error state (TC-039, E2E-005).
+- [x] Related reads notes from the loaded index, not `listNotes()` (`src/ui/notes/useRelated.ts:65`) (TC-040).
+- [x] The edit cap (spec D-2) still reads the full note from `getNote`: a title edit on a PDF note over 100,000 chars shows "Text can be at most 100,000 characters." and saves nothing (TC-041).
+- [x] The You row snippet shows at most 300 characters, also when the index holds full text (TC-042, OQ-P4). The repeated-idea hint keeps `listNotes()` (OQ-P1).
+- [x] `Note` (`src/notes/types.ts`) gains `textTrimmed?: boolean`.
+- [x] Readable-code limits: `notesStore.ts` stays under 300 lines (trim in one helper used by `listNotes`; `pdfTexts` beside it).
 
 **Likely files:**
 - `server/store/notesStore.ts`, `server/store/routes.ts`, `server/store/read.test.ts` or `server/store/notes.test.ts`
@@ -323,7 +323,7 @@ Opening notes stays quick with long PDFs: every notes list carries only the firs
 - `src/search/noteIndex.ts`, `src/search/search.test.ts`, `src/ui/notes/useRelated.ts`, `src/ui/notes/noteSearch.ts`, `src/ui/you/YouList.tsx`
 - `e2e/pdf-ingest.spec.ts` (E2E-005, E2E-011)
 
-**Files changed:** *(filled in by the implement phase)*
+**Files changed:** `server/store/notesStore.ts`, `server/store/routes.ts`, `server/store/pdfText.test.ts` (new), `src/notes/types.ts`, `src/notes/notes.ts`, `src/notes/index.ts`, `src/notes/testStore.ts`, `src/notes/pdfNotes.test.ts` (new), `src/search/noteIndex.ts`, `src/search/search.test.ts`, `src/ui/notes/useRelated.ts`, `src/ui/notes/useRelated.test.ts` (new), `src/ui/you/YouList.tsx`, `src/ui/you/YouList.test.tsx` (new), `e2e/pdf-ingest.spec.ts`, `e2e/routes.spec.ts`, `.sdlc/pdf-ingest/tasks.md`
 
 ---
 

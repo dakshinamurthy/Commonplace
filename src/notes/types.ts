@@ -47,6 +47,7 @@ export type Note = {
   updatedAt: string
   read: boolean // false until the note is opened (read-unread DoD-1, DoD-2)
   pdfStatus?: PdfStatus // PDF notes only (pdf-ingest spike)
+  textTrimmed?: boolean // a list copy of a PDF note, its text cut to the first 300 characters (design D-3)
 }
 
 // A PDF note appears at once while Docling converts it, then fills in; a scan has no text.

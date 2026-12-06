@@ -183,3 +183,52 @@ test('a PDF that cannot be converted says so', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Could not convert this PDF.')
   await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem').filter({ hasText: 'broken' })).toContainText('Could not convert')
 })
+
+// A link note kept through the store API, as Keep makes one.
+async function keepLinkNote(page: Page, title: string, text: string): Promise<void> {
+  const id = crypto.randomUUID()
+  const draft = { id, source: 'link', ocrText: '', urls: [], ocrStatus: 'done', capturedAt: '2020-01-01T00:00:00.000Z' }
+  expect((await page.request.post('/api/store/drafts', { data: { draft } })).status()).toBe(200)
+  expect((await page.request.post(`/api/store/drafts/${id}/keep`, { data: { fields: { title, text, tags: [], urls: [] } } })).status()).toBe(200)
+}
+
+// E2E-005, TC-005 (R-008, design D-3, D-4): the list carries 300 characters; search and Related all of it.
+test('search and Related see words past the list preview of a PDF', async ({ page }) => {
+  await page.goto('/#/you')
+  await uploadPdf(page, 'survey.pdf')
+  await expect(page.getByRole('list', { name: 'Parts' }).getByRole('listitem', { name: '4 Discussion' })).toBeVisible()
+  await keepLinkNote(page, 'Wetland notes', 'Lapwing concentrated where the water table stays high')
+
+  const listed = page.waitForResponse((response) => response.url().endsWith('/api/store/notes'))
+  await page.goto('/#/you')
+  await page.reload()
+  const notes = (await (await listed).json()) as Array<{ title: string; text: string; textTrimmed?: boolean }>
+  const survey = notes.find((note) => note.title === 'survey')!
+  expect(survey.text.length).toBeLessThanOrEqual(300)
+  expect(survey.text).not.toContain('concentrated')
+  expect(survey.textTrimmed).toBe(true)
+
+  const list = page.getByRole('list', { name: 'You' })
+  await page.getByRole('searchbox').fill('concentrated')
+  await expect(list.getByRole('listitem').filter({ hasText: 'survey' })).toBeVisible()
+
+  await page.getByRole('searchbox').fill('')
+  await list.getByRole('link', { name: 'Wetland notes', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Related' })).toContainText('survey')
+})
+
+// E2E-011, TC-011 (spec D-2): a PDF note's title edits and lasts; its text is not an attribute.
+test('a PDF note can be renamed, and has no Text attribute', async ({ page }) => {
+  await page.goto('/#/you')
+  await uploadPdf(page, 'survey.pdf')
+  await expect(page.getByRole('list', { name: 'Parts' }).getByRole('listitem', { name: '4 Discussion' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit text' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Edit title' }).click()
+  await page.getByLabel('Title', { exact: true }).fill('Field survey 2025')
+  await page.getByLabel('Title', { exact: true }).press('Enter')
+  await expect(page.getByRole('heading', { name: 'Field survey 2025' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Field survey 2025' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Parts' }).getByRole('listitem', { name: '4 Discussion' })).toBeVisible()
+})

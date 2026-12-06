@@ -9,7 +9,7 @@ import { claudeCli } from './claude.ts'
 import { suggestForDraft } from './suggest.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
-import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
+import { type NoteEdits, countNotes, deleteNote, listNotes, pdfTexts, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
 export type Body = Record<string, unknown>
 type Handler = (store: Store, params: string[], body: Body) => Promise<unknown>
@@ -34,6 +34,8 @@ const claude = claudeCli()
 export const ROUTES: Route[] = [
   route('GET', '/notes', (store) => listNotes(store)),
   route('GET', '/notes/count', async (store) => ({ count: await countNotes(store) })),
+  // Before '/notes/:id', so 'pdf-text' is never read as a note id.
+  route('GET', '/notes/pdf-text', (store) => pdfTexts(store)),
   route('GET', '/notes/:id', async (store, [id]) => (await readNoteById(store, id!)) ?? null),
   route('PUT', '/notes/:id', (store, [id], body) => updateNote(store, id!, editsOf(body))),
   route('DELETE', '/notes/:id', (store, [id]) => deleteNote(store, id!)),
