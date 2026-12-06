@@ -79,6 +79,39 @@ describe('TC-006 POST /pipeline refuses', () => {
   })
 })
 
+// TC-030 (R-005, D-6, D-21): a prompt set's recipe is built on the server with no Claude call.
+describe('TC-030 POST /pipeline { prompts }', () => {
+  const noClaude = (): Helper => {
+    const claude: Claude = vi.fn(async () => { throw new Error('Claude Code must not be called') })
+    const store = new RecipeStore(home)
+    return { claude, store, runs: new Runs(claude, store), launchd: launchd(home) }
+  }
+
+  it('answers prompt pipes, left as prompt by classifying, and never calls Claude Code', async () => {
+    const helper = noClaude()
+    const prompts = ['Open my mail and post a summary to LinkedIn', 'Summarise my week']
+    const [status, body] = await route(request('POST', { prompts, title: 'Monday' }), '/pipeline', helper)
+
+    expect(status).toBe(200)
+    expect((body as Pipeline).title).toBe('Monday')
+    expect((body as Pipeline).steps.map((s) => [s.verb, s.kind, s.does, s.passes])).toEqual([
+      ['Prompt 1', 'prompt', prompts[0], ''],
+      ['Prompt 2', 'prompt', prompts[1], ''],
+    ])
+    expect(helper.claude).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['no prompts', { prompts: [] }],
+    ['a prompt over 2000', { prompts: ['x'.repeat(2001)] }],
+    ['a title that is not text', { prompts: ['ok'], title: 1 }],
+  ])('answers 400 prompts for %s', async (_case, body) => {
+    const helper = noClaude()
+    expect(await route(request('POST', body), '/pipeline', helper)).toEqual([400, { error: 'prompts' }])
+    expect(helper.claude).not.toHaveBeenCalled()
+  })
+})
+
 // TC-009 and TC-011 (R-008, D-5): Turn on writes one LaunchAgent and loads it; Turn off unloads and
 // removes it. A stand-in launchctl logs its calls in the test's own LaunchAgents folder.
 describe('schedule routes', () => {

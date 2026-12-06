@@ -37,7 +37,7 @@ test('tags typed before the answer arrives are kept', async ({ page }) => {
 })
 
 // E2E-003 (R-004, R-100; DoD-2; GD-003's shape): the stand-in answers a prompt set of the lines
-// after FAKEPROMPTS. Its Make a recipe is shown but disabled until T-013.
+// after FAKEPROMPTS.
 test('a prompt set lists its prompts, copies one, and is kept as prompts', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#/you')
@@ -105,6 +105,41 @@ test('a recipe draft makes a recipe from its edited Text, and is kept as a note'
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
   await expect(page.getByText('Classified as a recipe')).toBeVisible()
   expect(await storedCounts(page)).toMatchObject({ drafts: 0, notes: 1 })
+})
+
+// E2E-004 (R-005, D-6, D-13, D-21, D-29, D-30; DoD-2; TC-030): Make a recipe on a prompt set sends
+// only its prompts and title; each becomes a tool-less "Asks Claude" pipe that never asks Allow once,
+// answers on its own and passes nothing on. The draft is kept as prompts.
+test('a prompt set makes a recipe of prompt pipes that run with no tools', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'week.png', ['FAKEPROMPTS', 'Summarise my week', 'Open my mail and list it']))
+  await expect(page.getByText('Claude classified this as a prompt set.')).toBeVisible({ timeout: 30_000 })
+
+  const request = page.waitForRequest('**/api/recipes/pipeline')
+  await page.getByRole('button', { name: 'Make a recipe' }).click()
+  const body = (await request).postDataJSON() as Record<string, unknown>
+  expect(Object.keys(body).sort()).toEqual(['prompts', 'title'])
+  expect(body.prompts).toEqual(['Summarise my week', 'Open my mail and list it'])
+  await expect(page.getByText('Asks Claude')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Save as widget' }).click()
+  await expect(page).toHaveURL(/#\/recipes$/)
+
+  const card = page.getByRole('article').first()
+  const started = page.waitForResponse((response) => response.url().endsWith('/api/recipes/runs') && response.request().method() === 'POST')
+  await card.getByRole('button', { name: 'Run' }).click()
+  const runId = ((await (await started).json()) as { id: string }).id
+  for (const n of [1, 2]) await expect(card.getByText(`Answered prompt ${n}.`).first()).toBeVisible({ timeout: 30_000 })
+  await expect(card.getByText('nothing passed on').first()).toBeVisible()
+  await expect(card.getByRole('button', { name: /^Allow once/ })).toHaveCount(0)
+  // Read from the page: the helper refuses anything but a same-origin browser fetch (Sec-Fetch-Site).
+  const run = await page.evaluate(async (id) => (await fetch(`/api/recipes/runs/${id}`)).json(), runId) as { status: string; reason?: string }
+  expect(run.status).toBe('done')
+  expect(run.reason).toBeUndefined()
+
+  await page.goto('/#/you')
+  await page.getByRole('link', { name: /^About / }).click()
+  await expect(page.getByText('Classified as a prompt set')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Prompts' }).getByRole('button', { name: /^Copy prompt / })).toHaveCount(2)
 })
 
 // E2E-010 (R-003, D-14; TC-029): the generator finds no steps, so the draft stays as it was.

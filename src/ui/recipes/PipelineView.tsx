@@ -23,7 +23,7 @@ export function PipelineView({ pipeline, current, found = [] }: { pipeline: Pipe
 }
 
 // A prompt pipe passes nothing on, whatever its `passes` says (D-13, D-30).
-function jointText(step: Step): string {
+export function jointText(step: Step): string {
   return step.kind === 'prompt' ? 'nothing passed on' : step.passes
 }
 

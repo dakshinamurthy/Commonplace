@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HELPER_MISSING } from '../../recipes/api'
 import type { Pipeline } from '../../recipes/pipeline'
-import { makeRecipeFromText, MAKE_FAILED, NO_STEPS, RECIPE_SAVED, saveRecipeAndKeep } from './useMakeRecipe'
+import { makeRecipeFromPrompts, makeRecipeFromText, MAKE_FAILED, NO_STEPS, RECIPE_SAVED, saveRecipeAndKeep } from './useMakeRecipe'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -15,6 +15,7 @@ const savedJobs: Pipeline = {
   inputs: [],
   steps: [{ verb: 'list saved jobs', does: 'Open my saved jobs on Naukri and list them.', kind: 'automatic', repeats: false, passes: '' }],
 }
+const asNote = { id: ID, asPrompts: false }
 const edits = { title: 'About FAKERECIPE', text: 'FAKERECIPE\nOpen my saved jobs and summarise', tags: ['screenshot'], urls: [] }
 
 type Call = { method: string; path: string; body: unknown }
@@ -56,10 +57,30 @@ describe('makeRecipeFromText', () => {
   })
 })
 
+// TC-030 (R-005, D-21): a prompt set sends its prompts and title, never its Text or image.
+describe('makeRecipeFromPrompts', () => {
+  it('sends the prompts and the title, and answers the pipeline', async () => {
+    const calls = answer(() => json(savedJobs))
+    expect(await makeRecipeFromPrompts(['Summarise my week', 'Plan Monday'], 'Monday')).toEqual({ ok: true, pipeline: savedJobs })
+    expect(calls).toEqual([{ method: 'POST', path: '/api/recipes/pipeline', body: { prompts: ['Summarise my week', 'Plan Monday'], title: 'Monday' } }])
+  })
+
+  it('answers the failure message for a refused shape', async () => {
+    answer(() => json({ error: 'prompts' }, 400))
+    expect(await makeRecipeFromPrompts([], 'Monday')).toEqual({ ok: false, message: MAKE_FAILED })
+  })
+})
+
 describe('saveRecipeAndKeep', () => {
+  it('keeps a prompt set as prompts after saving its recipe', async () => {
+    const calls = answer((path) => (path === '/api/recipes/saved' ? json({ id: 'r1', pipeline: savedJobs, inputs: {} }) : json({ ok: true, noteId: 'n1' })))
+    expect(await saveRecipeAndKeep({ id: ID, asPrompts: true }, edits, savedJobs, {})).toEqual({ ok: true, noteId: 'n1' })
+    expect(calls[1]?.body).toMatchObject({ asPrompts: true })
+  })
+
   it('saves the recipe first, then keeps the draft as a note', async () => {
     const calls = answer((path) => (path === '/api/recipes/saved' ? json({ id: 'r1', pipeline: savedJobs, inputs: {} }) : json({ ok: true, noteId: 'n1' })))
-    expect(await saveRecipeAndKeep(ID, edits, savedJobs, {})).toEqual({ ok: true, noteId: 'n1' })
+    expect(await saveRecipeAndKeep(asNote, edits, savedJobs, {})).toEqual({ ok: true, noteId: 'n1' })
     expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual(['POST /api/recipes/saved', `POST /api/store/drafts/${ID}/keep`])
     expect(calls[0]?.body).toEqual({ pipeline: savedJobs, inputs: {} })
     expect(calls[1]?.body).toMatchObject({ asPrompts: false, fields: { text: edits.text } })
@@ -67,7 +88,7 @@ describe('saveRecipeAndKeep', () => {
 
   it('keeps nothing when the recipe could not be saved', async () => {
     const calls = answer(() => json({}, 500))
-    const result = await saveRecipeAndKeep(ID, edits, savedJobs, {})
+    const result = await saveRecipeAndKeep(asNote, edits, savedJobs, {})
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
   })
@@ -75,7 +96,7 @@ describe('saveRecipeAndKeep', () => {
   // F-14: the draft was discarded elsewhere while the user reviewed; the recipe still exists.
   it('says the recipe was saved when the draft is gone by the time it is kept', async () => {
     answer((path) => (path === '/api/recipes/saved' ? json({ id: 'r1', pipeline: savedJobs, inputs: {} }) : json({ ok: false, reason: 'missing', message: 'gone' })))
-    expect(await saveRecipeAndKeep(ID, edits, savedJobs, {})).toEqual({ ok: false, message: RECIPE_SAVED })
+    expect(await saveRecipeAndKeep(asNote, edits, savedJobs, {})).toEqual({ ok: false, message: RECIPE_SAVED })
     expect(RECIPE_SAVED).toBe('The recipe was saved.')
   })
 })

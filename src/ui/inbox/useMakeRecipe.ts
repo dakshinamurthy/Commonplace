@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { type Draft, keepDraft, type NoteEdits } from '../../notes'
-import { HELPER_MISSING, makePipeline, NOT_A_RECIPE, saveRecipe } from '../../recipes/api'
+import { HELPER_MISSING, makePipeline, NOT_A_RECIPE, saveRecipe, type Source } from '../../recipes/api'
 import type { Pipeline } from '../../recipes/pipeline'
 import { logFailure } from '../logFailure'
 import { notifyRecipesChanged } from '../recipes/useRecipes'
@@ -15,11 +15,21 @@ export const MAKE_FAILED = "Couldn't make a recipe: Claude Code didn't answer. T
 export const RECIPE_SAVED = 'The recipe was saved.'
 
 type Failed = { ok: false; message: string }
+type Made = { ok: true; pipeline: Pipeline } | Failed
 
 // Only the draft's Text, as edited, is sent; never its image (R-003, TC-SEC-AI-09).
-export async function makeRecipeFromText(text: string): Promise<{ ok: true; pipeline: Pipeline } | Failed> {
+export function makeRecipeFromText(text: string): Promise<Made> {
+  return makeRecipeFrom({ text })
+}
+
+// A prompt set sends only its prompts and title (R-005, D-21); the helper builds one pipe per prompt.
+export function makeRecipeFromPrompts(prompts: string[], title: string): Promise<Made> {
+  return makeRecipeFrom({ prompts, title })
+}
+
+async function makeRecipeFrom(source: Source): Promise<Made> {
   try {
-    return { ok: true, pipeline: await makePipeline({ text }) }
+    return { ok: true, pipeline: await makePipeline(source) }
   } catch (failure) {
     return { ok: false, message: makeFailureMessage(failure) }
   }
@@ -34,14 +44,15 @@ function makeFailureMessage(failure: unknown): string {
 }
 
 // The recipe is made first and the draft kept after, so a failed save leaves the draft untouched (D-14).
-export async function saveRecipeAndKeep(draftId: string, edits: NoteEdits, pipeline: Pipeline, inputs: Record<string, string>): Promise<{ ok: true; noteId: string } | Failed> {
+// A prompt set's draft is kept as prompts (R-005).
+export async function saveRecipeAndKeep(draft: { id: string; asPrompts: boolean }, edits: NoteEdits, pipeline: Pipeline, inputs: Record<string, string>): Promise<{ ok: true; noteId: string } | Failed> {
   try {
     await saveRecipe(pipeline, inputs)
   } catch (failure) {
     logFailure('Could not save the recipe.', failure)
     return { ok: false, message: failure instanceof Error ? failure.message : String(failure) }
   }
-  const kept = await keepDraft(draftId, edits)
+  const kept = await keepDraft(draft.id, edits, draft.asPrompts)
   if (kept.ok) return kept
   if (kept.reason === 'missing') return { ok: false, message: RECIPE_SAVED }
   return { ok: false, message: 'message' in kept ? kept.message : 'The recipe was saved, but the note is full: free some space and keep it again.' }
@@ -53,11 +64,12 @@ export function useMakeRecipe(draft: Draft, edits: () => NoteEdits) {
   const [pipeline, setPipeline] = useState<Pipeline>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
+  const isPromptSet = draft.classification === 'prompt-set'
 
   async function make(): Promise<void> {
     setBusy(true)
     setError(undefined)
-    const made = await makeRecipeFromText(edits().text)
+    const made = isPromptSet ? await makeRecipeFromPrompts(draft.prompts ?? [], edits().title) : await makeRecipeFromText(edits().text)
     setBusy(false)
     if (made.ok) setPipeline(made.pipeline)
     else setError(made.message)
@@ -66,7 +78,7 @@ export function useMakeRecipe(draft: Draft, edits: () => NoteEdits) {
   async function save(inputs: Record<string, string>): Promise<void> {
     if (!pipeline) return
     setError(undefined)
-    const result = await saveRecipeAndKeep(draft.id, edits(), pipeline, inputs)
+    const result = await saveRecipeAndKeep({ id: draft.id, asPrompts: isPromptSet }, edits(), pipeline, inputs)
     if (!result.ok) setError(result.message)
     // An unsaved recipe keeps Review open so Save can be pressed again.
     if (!result.ok && result.message !== RECIPE_SAVED) return

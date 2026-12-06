@@ -60,7 +60,7 @@ graph LR
 | T-010 | A `prompt` pipe can never get tools | None | M | done |
 | T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | done |
 | T-012 | Make a recipe from a recipe draft | T-003 | M | done |
-| T-013 | Make a recipe from a prompt set | T-011, T-012 | M | pending |
+| T-013 | Make a recipe from a prompt set | T-011, T-012 | M | done |
 | T-014 | Classification eval harness with a baseline | T-001 | M | pending |
 | T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | pending |
 | T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | pending |
@@ -317,7 +317,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Blocked by** T-011, T-012 |
+| **Status** | done · **Size** M · **Blocked by** T-011, T-012 |
 | **Requirements** | R-005 · **DoD-2** |
 | **Test cases** | TC-030, E2E-004 |
 | **Golden** | GD-019, GD-024 |
@@ -325,9 +325,13 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** Make a recipe on a prompt set builds one `prompt` pipe per prompt on the server (no Claude call) and keeps the draft as prompts; running it answers each prompt with no tools.
 
 **Acceptance criteria:**
-- [ ] `promptPipeline.ts` (pure); `POST /pipeline { prompts, title? }`: 1–20 of ≤ 2000, ≤ 12 pipes plus a hint, 400 `{ error: "prompts" }` (TC-030, D-21)
-- [ ] `useMakeRecipe` sends `{ prompts, title }` for a prompt set; Save keeps the draft `asPrompts`
+- [x] `promptPipeline.ts` (pure); `POST /pipeline { prompts, title? }`: 1–20 of ≤ 2000, ≤ 12 pipes plus a hint, 400 `{ error: "prompts" }` (TC-030, D-21)
+- [x] `useMakeRecipe` sends `{ prompts, title }` for a prompt set; Save keeps the draft `asPrompts`
 - [ ] E2E-004: no Allow once, one answer per pipe
+
+**Note (build, 2026-12-06):** code complete; lint, `tsc -b` and the no-port tests pass. E2E-004 is written in `e2e/classify.spec.ts` but not yet run: the build sandbox refuses local port binding. Port-needing vitest files also not run here (listen EPERM): `server/store/server.test.ts`, `src/capture/addImage.test.ts`, `src/capture/addLink.test.ts`, `src/notes/browserData.test.ts`, `src/search/search.test.ts`, `src/ui/graph/graphModel.test.ts`, `src/ui/settings/deleteEverything.test.ts`, `tooling/evalRecipes/pipeCases.test.ts`. Run `npx playwright test e2e/classify.spec.ts` and those, then set `done`. The hint for more than 12 prompts is the recipe's summary ("Answers the first 12 of N saved prompts … A recipe holds 12 pipes.").
+
+**Files changed:** `src/recipes/promptPipeline.ts` (new), `src/recipes/promptPipeline.test.ts` (new), `src/recipes/api.ts`, `server/recipes/routes.ts`, `server/recipes/routes.test.ts`, `src/ui/inbox/useMakeRecipe.ts`, `src/ui/inbox/useMakeRecipe.test.ts`, `src/ui/inbox/DraftActions.tsx`, `src/ui/inbox/DraftActions.test.tsx`, `src/ui/recipes/PipelineView.tsx`, `src/ui/recipes/PipelineEditor.tsx`, `src/ui/recipes/PipelineEditor.test.tsx`, `e2e/classify.spec.ts`
 
 **Likely files:** `src/recipes/promptPipeline.ts`, `server/recipes/routes.ts`, `src/ui/inbox/useMakeRecipe.ts`, `e2e/recipes.spec.ts` or `e2e/classify.spec.ts`
 

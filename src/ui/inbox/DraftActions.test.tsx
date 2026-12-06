@@ -1,5 +1,5 @@
 // What a classified draft offers (R-003, R-004, DoD-2; prototype v1 `offer` and `actions`). Make a
-// recipe works on a recipe draft (T-012); on a prompt set it waits for T-013.
+// recipe works on a recipe draft (T-012) and on a prompt set (T-013).
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Classification } from '../../notes'
@@ -21,6 +21,7 @@ describe('DraftActions', () => {
     const html = render('prompt-set', ['Summarise my week', 'List three wins'])
     expect(html).toContain('aria-label="Copy prompt 2"')
     expect(buttons(html).filter((label) => label !== 'Copy')).toEqual(['Keep as prompts', 'Make a recipe', 'Keep as note', 'Discard'])
+    expect(html).toMatch(/<button type="button">Make a recipe/)
   })
 
   it.each(['content', 'not-classified', 'waiting', undefined] as const)('a %s draft offers only Keep and Discard', (classification) => {

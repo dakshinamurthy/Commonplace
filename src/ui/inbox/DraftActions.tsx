@@ -11,8 +11,7 @@ type Props = {
 }
 
 // The draft's buttons, by what Claude classified it as (R-003, R-004; prototype v1). A recipe or a
-// prompt set is offered more, but stays a note unless the user asks (DoD-2). A prompt set's Make a
-// recipe stays disabled until tasks.md T-013 wires it.
+// prompt set is offered more, but stays a note unless the user asks (DoD-2).
 export function DraftActions({ classification, prompts, onKeep, onDiscard, onMakeRecipe, makingRecipe }: Props) {
   const isPromptSet = classification === 'prompt-set'
   const offersMore = isPromptSet || classification === 'recipe'
@@ -31,7 +30,7 @@ export function DraftActions({ classification, prompts, onKeep, onDiscard, onMak
           <button type="button" className="primary" onClick={() => onKeep(true)}>
             Keep as prompts
           </button>
-          <MakeRecipe primary={false} />
+          <MakeRecipe primary={false} onClick={makingRecipe ? undefined : onMakeRecipe} />
         </div>
       )}
       <button type="button" className={offersMore ? undefined : 'primary'} onClick={() => onKeep(false)}>

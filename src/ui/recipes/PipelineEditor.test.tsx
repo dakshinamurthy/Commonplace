@@ -105,3 +105,13 @@ describe('the prompt kind', () => {
     expect(form({ draft: ask })).toContain('<button type="button" aria-pressed="true">Prompt</button>')
   })
 })
+
+// D-13, D-30 (E2E-004): a saved card's prompt pipes read "nothing passed on" between them, as the
+// running view does, whatever their `passes` says.
+describe('PipelineEditor joints', () => {
+  it('reads "nothing passed on" after each prompt pipe but the last', () => {
+    const prompt = (n: number): Step => ({ verb: `Prompt ${n}`, does: `Prompt text ${n}`, kind: 'prompt', repeats: false, passes: '' })
+    const html = renderToStaticMarkup(<PipelineEditor recipe={recipeOf([prompt(1), prompt(2)])} />)
+    expect(html.match(/<span class="joint">nothing passed on<\/span>/g)).toHaveLength(1)
+  })
+})
