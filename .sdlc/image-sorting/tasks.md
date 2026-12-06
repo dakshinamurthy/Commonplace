@@ -56,7 +56,7 @@ graph LR
 | T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | done |
 | T-007 | Folder watch Sync names each file's outcome | T-006 | S | pending |
 | T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | done |
-| T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | pending |
+| T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | done |
 | T-010 | A `prompt` pipe can never get tools | None | M | done |
 | T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | done |
 | T-012 | Make a recipe from a recipe draft | T-003 | M | done |
@@ -245,16 +245,20 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** S · **Blocked by** T-005, T-007 |
+| **Status** | done · **Size** S · **Blocked by** T-005, T-007 |
 | **Requirements** | R-008 · **Test cases** TC-SEC-09, TC-SEC-AI-08 |
 
 **What it delivers:** a Sync of 30 images queues 20 and offers the rest as room frees; three failures in a row pause the queue 60 s and mark waiting drafts Not classified (D-35, F-10).
 
 **Acceptance criteria:**
-- [ ] `enqueue` → `'full'` past 20; `/classify` answers 200 `{ full: true }`; capture re-offers (TC-SEC-09)
-- [ ] Breaker with fake timers (TC-SEC-AI-08); `'paused'` → 200 not-classified
+- [x] `enqueue` → `'full'` past 20; `/classify` answers 200 `{ full: true }`; capture re-offers (TC-SEC-09)
+- [x] Breaker with fake timers (TC-SEC-AI-08); `'paused'` → 200 not-classified
 
 **Likely files:** `server/store/classifyQueue.ts`, `src/capture/classifyScreenshot.ts`
+
+**Files changed:** `server/store/{classifyQueue,classify}.ts`, `server/store/classifyQueue.test.ts` (new), `src/capture/classifyScreenshot.test.ts`
+
+**Notes:** a failure is a run where Claude gave no answer (`ClaudeFailure` or any thrown error); a wrong-shape or `unclear` answer is an answer and resets the count. `maxPending` counts waiting drafts only (TC-022 pins it), so 20 wait beside the running one; TC-SEC-09's test uses 23 drafts for its two `full` answers. The capture re-offer already existed (T-007); its tests passed on first run.
 
 ### T-010: A `prompt` pipe can never get tools
 

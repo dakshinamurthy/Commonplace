@@ -18,6 +18,8 @@ export async function startClassifying(store: Store, queue: ClassifyQueue, id: s
   if (draft.source !== 'screenshot') throw new RequestError(400, 'Only a screenshot is classified.')
   if (draft.ocrStatus === 'pending' || !CAN_START.includes(draft.classification)) throw new RequestError(409, 'This draft is not ready to classify.')
   if (draft.ocrText.trim() === '') return settleAt(store, id, 'not-classified')
+  // A paused queue answers at once rather than letting drafts pile up behind a failing Claude (D-35).
+  if (queue.isPaused()) return settleAt(store, id, 'not-classified')
   if (queue.isFull()) return new Reply(200, { classification: null, full: true })
   await setClassification(store, id, 'waiting')
   queue.enqueue(store, id)
@@ -37,23 +39,34 @@ function setClassification(store: Store, id: string, classification: Classificat
 // is then dropped, whatever the draft's state (D-26).
 export type ClassifyJob = { store: Store; id: string; cancelled: boolean }
 
+// How a run ended, for the queue: `ignored` drafts are remembered (D-16), `failed` runs (Claude gave
+// no answer) count toward pausing the queue (D-35), and `answered` resets that count.
+export type RunOutcome = 'answered' | 'failed' | 'ignored' | 'skipped'
+
 // The queue's job: claim the waiting draft, ask Claude about its stored text, write the answer.
-// Says whether the draft was dropped as ignored, so the queue can remember it (D-16).
-export async function classifyNow(job: ClassifyJob, claude: Claude, options: ClaudeOptions): Promise<boolean> {
+export async function classifyNow(job: ClassifyJob, claude: Claude, options: ClaudeOptions): Promise<RunOutcome> {
   const { store, id } = job
-  if (job.cancelled) return false
+  if (job.cancelled) return 'skipped'
   const text = await claimWaiting(store, id)
-  if (text === undefined) return false
+  if (text === undefined) return 'skipped'
+  let failed = false
   let exitCode: number | null = null
   const answer = await askClassifier(claude, text, options).catch((failure: unknown): ClassifyAnswer => {
+    failed = true
     if (failure instanceof ClaudeFailure) exitCode = failure.exitCode
     // Any other error is a run that gave no answer too; its message is not logged, as it may hold the text.
     return { classification: 'not-classified', prompts: [], reason: failure instanceof ClaudeFailure ? failure.reason : 'exit' }
   })
   // A reason code, exit code and the draft id only: never the text, the answer or Claude's stderr (D-32, F-9).
-  if (job.cancelled) return false
+  if (job.cancelled) return 'skipped'
   if (answer.reason) console.error('Not classified:', answer.reason, 'exit code', exitCode, 'draft', id)
-  return applyClassification(store, id, answer)
+  if (await applyClassification(store, id, answer)) return 'ignored'
+  return failed ? 'failed' : 'answered'
+}
+
+// The queue paused (D-35): a draft still waiting is not classified, with Retry.
+export function failWaiting(store: Store, id: string): Promise<void> {
+  return store.transaction((tx) => tx.run("UPDATE draft SET classification = 'not-classified' WHERE id = $1 AND classification = 'waiting'", [id]))
 }
 
 // The draft's text, once it is marked classifying; nothing when it is gone or no longer waiting.

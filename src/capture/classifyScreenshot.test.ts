@@ -32,3 +32,21 @@ test('says queued even when the store refuses, so nothing waits on it forever', 
   expect(await classifyAndWait('d1', 1, queued)).toEqual({ status: 'draft' })
   expect(queued).toHaveBeenCalledTimes(1)
 })
+
+// TC-SEC-09 (D-35): a full queue is asked again after a wait, so the draft settles once there is room.
+test('re-offers a draft the store found full until the queue takes it', async () => {
+  store.classifyDraft
+    .mockResolvedValueOnce({ classification: null, full: true })
+    .mockResolvedValueOnce({ classification: null, full: true })
+    .mockResolvedValueOnce({ classification: 'waiting' })
+  store.readClassifications.mockResolvedValue({ d1: 'recipe' })
+  expect(await classifyAndWait('d1', 1)).toEqual({ status: 'draft' })
+  expect(store.classifyDraft).toHaveBeenCalledTimes(3)
+})
+
+// TC-SEC-AI-08 (D-35): a paused queue answers not classified at once; nothing is polled.
+test('a paused queue settles the draft as not classified without polling', async () => {
+  store.classifyDraft.mockResolvedValue({ classification: 'not-classified' })
+  expect(await classifyAndWait('d1', 1)).toEqual({ status: 'draft' })
+  expect(store.readClassifications).not.toHaveBeenCalled()
+})

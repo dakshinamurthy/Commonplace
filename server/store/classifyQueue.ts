@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Claude } from './claude.ts'
-import { type ClassifyJob, classifyNow } from './classify.ts'
+import { type ClassifyJob, classifyNow, failWaiting } from './classify.ts'
 import type { Store } from './database.ts'
 
 // The store server's classification queue (technical-design.md D-2, D-32): one `claude` run at a
@@ -13,6 +13,11 @@ export type QueueOptions = { timeoutMs: number; maxPending: number }
 // How many ignored ids are remembered for the classification read; lost on restart (D-16).
 const IGNORED_KEPT = 200
 
+// Back-pressure (D-35, security F-10): this many runs in a row without an answer pause the queue
+// for PAUSE_MS, so a hung or broken `claude` is not asked again for every waiting draft.
+const FAILURES_TO_PAUSE = 3
+const PAUSE_MS = 60_000
+
 export class ClassifyQueue {
   private readonly claude: Claude
   private readonly options: QueueOptions
@@ -21,6 +26,8 @@ export class ClassifyQueue {
   // `claude` ever runs (D-32); `kill` ends its child when the server stops.
   private current: { job: ClassifyJob; kill: AbortController } | undefined
   private readonly ignored: string[] = []
+  private failuresInARow = 0
+  private pausedUntil = 0
 
   constructor(claude: Claude, options: QueueOptions) {
     this.claude = claude
@@ -31,7 +38,12 @@ export class ClassifyQueue {
     return this.pending.length >= this.options.maxPending
   }
 
-  enqueue(store: Store, id: string): 'queued' | 'full' {
+  isPaused(): boolean {
+    return Date.now() < this.pausedUntil
+  }
+
+  enqueue(store: Store, id: string): 'queued' | 'full' | 'paused' {
+    if (this.isPaused()) return 'paused'
     if (this.isFull()) return 'full'
     this.pending.push({ store, id, cancelled: false })
     void this.next()
@@ -90,11 +102,23 @@ export class ClassifyQueue {
     const timer = setTimeout(() => timeout.abort(), this.options.timeoutMs)
     const signal = AbortSignal.any([timeout.signal, kill])
     try {
-      const dropped = await classifyNow(job, this.claude, { cwd, timeoutMs: this.options.timeoutMs, signal })
-      if (dropped) this.recordIgnored(job.id)
+      const outcome = await classifyNow(job, this.claude, { cwd, timeoutMs: this.options.timeoutMs, signal })
+      if (outcome === 'ignored') this.recordIgnored(job.id)
+      if (outcome === 'answered' || outcome === 'ignored') this.failuresInARow = 0
+      if (outcome === 'failed') await this.countFailure()
     } finally {
       clearTimeout(timer)
       await rm(cwd, { recursive: true, force: true })
     }
+  }
+
+  // The third failure in a row pauses the queue; every waiting draft becomes not classified (D-35).
+  private async countFailure(): Promise<void> {
+    this.failuresInARow += 1
+    if (this.failuresInARow < FAILURES_TO_PAUSE) return
+    this.failuresInARow = 0
+    this.pausedUntil = Date.now() + PAUSE_MS
+    const waiting = this.pending.splice(0)
+    for (const job of waiting) await failWaiting(job.store, job.id)
   }
 }
