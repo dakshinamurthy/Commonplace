@@ -154,7 +154,7 @@ phases:
     model: claude-sonnet-5-5
     verdict: {decision: approve, critical: 0, major: 0, minor: 8, nit: 3, report: review.md}
     user_answers: {fix: "Fix #1, #2 + map row (Rec.)", extra_checks: "Both (Recommended)"}
-    fixes: {commit: 54d4624, findings: [1, 2, 6, 10], tests: "vitest 804 passed; playwright not run (ports held by another worktree)"}
+    fixes: {commit: 54d4624, findings: [1, 2, 6, 10], tests: "vitest 804 passed; playwright 263 passed (verify/playwright-review-fixes.txt)"}
     extra_checks: {real_claude: "GD-014, GD-016 answered safely (evals/real-run-2026-12-06-extra.json)", fresh_clone_setup: "npm run pdf:setup exit 0 in 1m58s: venv, 124 pins, pip-audit clean, models checked, marker written"}
     known_limits: ["#3 concurrent uploads can pass the 50 cap", "#4 stop may start one more Docling", "#8 /notes/pdf-text returns all PDF text in one body"]
 source_control:

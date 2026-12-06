@@ -1,0 +1,333 @@
+
+Running 263 tests using 1 worker
+
+[1/263] [dev] › e2e/app-icon.spec.ts:5:1 › E2E-ICON-001 the page has the Commonplace icon, and it loads
+[2/263] [dev] › e2e/capture-to-search.spec.ts:28:1 › E2E-001 a kept screenshot is found by search after a reload and opens with its image
+[3/263] [dev] › e2e/capture-to-search.spec.ts:60:1 › search finds a note by its title, text, tag and link
+[4/263] [dev] › e2e/capture-to-search.spec.ts:76:1 › the matching part of a title is marked, and clearing the search lists every note again
+[5/263] [dev] › e2e/capture-to-search.spec.ts:90:1 › a search with no matches says "No notes match", not the first-use message
+[6/263] [dev] › e2e/capture-to-search.spec.ts:100:1 › the Notes tab says "No notes yet" only while there are no notes
+[7/263] [dev] › e2e/capture-to-search.spec.ts:111:1 › choosing a result opens the note beside the search, which keeps its query
+[8/263] [dev] › e2e/capture-to-search.spec.ts:126:1 › an edited note is found by its new words and no longer by its old ones
+[9/263] [dev] › e2e/capture-to-search.spec.ts:140:1 › a note kept after the Notes tab was first opened is found too
+[10/263] [dev] › e2e/capture-to-search.spec.ts:151:1 › hostile text in a title is shown as text in the results, not run
+[11/263] [dev] › e2e/delete-all.spec.ts:20:3 › E2E-016 delete all data › a single click only asks; Cancel keeps everything
+[12/263] [dev] › e2e/delete-all.spec.ts:33:3 › E2E-016 delete all data › another tab of the app does not block it and finds the app empty afterwards
+[13/263] [dev] › e2e/delete-note.spec.ts:18:1 › removing one URL from a note keeps the others, and the change survives a reload
+[14/263] [dev] › e2e/delete-note.spec.ts:30:1 › Delete note asks first, and Cancel keeps the note
+[15/263] [dev] › e2e/delete-note.spec.ts:41:1 › a deleted note leaves the list, search and its backlinks, and stays gone after a reload
+[16/263] [dev] › e2e/delete-note.spec.ts:59:1 › web addresses in a note text are links; a split address is one link and a home page stays text
+[17/263] [dev] › e2e/delete-note.spec.ts:74:1 › a detected URL can be removed from the draft before Keep, and the note never gets it
+[18/263] [dev] › e2e/discard.spec.ts:5:1 › E2E-007 discarding a draft removes it and its image for good
+[WebServer] 10:46:58 AM [vite] (client) [Unhandled rejection] TypeError: Cannot read properties of null (reading 'postMessage')
+[WebServer]  > module.exports node_modules/tesseract.js/src/worker/browser/send.js:11:9
+[WebServer]  > node_modules/tesseract.js/src/createWorker.js:57:6
+[WebServer]  > startJob node_modules/tesseract.js/src/createWorker.js:52:4
+[WebServer]  > Object.recognize node_modules/tesseract.js/src/createWorker.js:171:4
+[WebServer]  > Object.recognize src/ocr/worker.ts:34:33
+[WebServer]     32 |  function wrap(worker: Awaited<ReturnType<typeof createWorker>>): OcrWorker {
+[WebServer]     33 |    return {
+[WebServer]     34 |      recognize: async (image) => (await worker.recognize(image)).data.text,
+[WebServer]        |                                   ^
+[WebServer]     35 |      terminate: async () => {
+[WebServer]     36 |        await worker.terminate()
+[WebServer] 
+
+[19/263] [dev] › e2e/edit-note.spec.ts:25:1 › an edited note keeps its changes after a reload
+[20/263] [dev] › e2e/edit-note.spec.ts:55:1 › a title over 200 characters is refused and the saved note is unchanged
+[21/263] [dev] › e2e/edit-note.spec.ts:67:1 › a URL that is not http or https is refused and the saved note is unchanged
+[22/263] [dev] › e2e/edit-note.spec.ts:79:1 › Escape leaves the note as it was
+[23/263] [dev] › e2e/edit-note.spec.ts:90:1 › hostile text is shown as text, not run
+[24/263] [dev] › e2e/empty-state.spec.ts:6:3 › E2E-014 first-use empty states › opening / redirects to You with its empty state and the notice
+[25/263] [dev] › e2e/empty-state.spec.ts:17:5 › E2E-014 first-use empty states › #/notes shows its empty state with no console errors
+[26/263] [dev] › e2e/empty-state.spec.ts:17:5 › E2E-014 first-use empty states › #/graph shows its empty state with no console errors
+[27/263] [dev] › e2e/empty-state.spec.ts:34:3 › E2E-014 first-use empty states › the three tabs navigate between the screens, and Graph is hidden in this version
+[28/263] [dev] › e2e/empty-state.spec.ts:48:3 › E2E-014 first-use empty states › an unknown route falls back to You
+[29/263] [dev] › e2e/empty-state.spec.ts:53:3 › E2E-014 first-use empty states › a well-formed note id that does not exist says so
+[30/263] [dev] › e2e/empty-state.spec.ts:60:1 › an insecure context shows "Open over HTTPS or localhost" (M-15)
+[31/263] [dev] › e2e/empty-state.spec.ts:72:1 › a failed import says so instead of opening an empty app
+[WebServer] 10:47:03 AM [vite] (client) [console.error] Could not move the notes kept in this browser. ImportFailedError
+
+[32/263] [dev] › e2e/folder-watch.spec.ts:63:1 › A folder added with + → Folder is read on Sync: markdown becomes an unread note, an image an inbox draft like an upload, and it never reads a file twice
+[WebServer] 10:47:03 AM [vite] (client) [console.error] OCR failed. UnknownError
+
+[33/263] [dev] › e2e/folder-watch.spec.ts:107:1 › when the browser no longer lets the app read the folder, Sync asks for permission
+[34/263] [dev] › e2e/folder-watch.spec.ts:124:1 › a file that cannot become a note is named, and is tried again on the next Sync
+[35/263] [dev] › e2e/folder-watch.spec.ts:134:1 › a browser that cannot open folders says so
+[36/263] [dev] › e2e/folder-watch.spec.ts:142:1 › after a refusal, Choose another folder opens the picker and reads that folder
+[37/263] [dev] › e2e/folder-watch.spec.ts:156:1 › two folders with the same name are two folders: each one is read
+[38/263] [dev] › e2e/folder-watch.spec.ts:171:1 › a file too large to read is named, and the files after it are still read
+[39/263] [dev] › e2e/folder-watch.spec.ts:181:1 › cancelling the folder picker adds no folder and says so
+[40/263] [dev] › e2e/folder-watch.spec.ts:191:1 › a digest file puts one link draft per article in the inbox, with its title, why, text and tags from the digest
+[41/263] [dev] › e2e/graph.spec.ts:32:1 › the Graph shows the linked notes and a node opens its note
+[42/263] [dev] › e2e/graph.spec.ts:53:1 › removing a link removes its edge from the Graph
+[43/263] [dev] › e2e/graph.spec.ts:64:1 › a hostile title is shown as text in the list and never becomes markup
+[44/263] [dev] › e2e/graph.spec.ts:74:1 › the Graph is empty with no notes
+[45/263] [dev] › e2e/graph.spec.ts:80:1 › clicking a node on the canvas opens its note
+[46/263] [dev] › e2e/hostile-content.spec.ts:80:1 › E2E-018 OCR text, title, tags and URLs of a kept note are text, and a script address is never a link
+[47/263] [dev] › e2e/hostile-content.spec.ts:91:1 › E2E-018 a script address in the URL field of an edit is refused and the note is unchanged
+[48/263] [dev] › e2e/hostile-content.spec.ts:110:1 › E2E-018 note text, search results, related and backlinks, the repeated hint and the graph show hostile text as text
+[49/263] [dev] › e2e/instagram-import.spec.ts:29:1 › E2E-01 an export becomes drafts with fallback titles, tags and a read-only category
+[50/263] [dev] › e2e/instagram-import.spec.ts:44:1 › E2E-02 importing the same export again adds nothing
+[51/263] [dev] › e2e/instagram-import.spec.ts:53:1 › E2E-03 a file that is not an Instagram export is refused and adds nothing
+[52/263] [dev] › e2e/instagram-import.spec.ts:62:1 › E2E-04 keeping an imported draft keeps its tags and category through a tag edit
+[53/263] [dev] › e2e/instagram-import.spec.ts:80:1 › E2E-05 rows with links that are not Instagram posts are counted, the rest import
+[54/263] [dev] › e2e/keep-note.spec.ts:6:1 › uploading, editing and keeping a screenshot makes a note that survives a reload
+[55/263] [dev] › e2e/keep-note.spec.ts:48:1 › an empty title keeps the note as "Untitled"
+[56/263] [dev] › e2e/keep-note.spec.ts:57:1 › a title over 200 characters is refused and the draft stays
+[57/263] [dev] › e2e/keep-note.spec.ts:69:1 › a URL that is not http or https is refused and the draft stays
+[58/263] [dev] › e2e/links.spec.ts:24:1 › a related note is linked, shows a backlink, and removing the link clears both
+[59/263] [dev] › e2e/links.spec.ts:54:1 › a link is still there after a reload
+[60/263] [dev] › e2e/links.spec.ts:67:1 › Dismiss hides a suggestion for this view only
+[61/263] [dev] › e2e/links.spec.ts:83:1 › notes with nothing in common suggest nothing, and shared words are named
+[62/263] [dev] › e2e/links.spec.ts:95:1 › hostile titles in suggestions and links are shown as text
+[63/263] [dev] › e2e/note-attributes.spec.ts:16:1 › E2E-001 a saved screenshot is a thumbnail that opens full size, and a link note has none
+[64/263] [dev] › e2e/note-attributes.spec.ts:49:1 › E2E-002 title, text and tags edit in place beside their labels, and survive a reload
+[65/263] [dev] › e2e/note-attributes.spec.ts:92:1 › E2E-003 Add link adds a link card and refuses a script address
+[66/263] [dev] › e2e/note-attributes.spec.ts:110:1 › E2E-005 every action on the note page is an icon with a name and a tooltip
+[67/263] [dev] › e2e/note-attributes.spec.ts:137:1 › E2E-006 focus returns to the pencil after an edit is saved or cancelled
+[68/263] [dev] › e2e/note-attributes.spec.ts:146:1 › E2E-006 Add link has Save and Cancel icons, and the capture time shows once
+[69/263] [dev] › e2e/note-attributes.spec.ts:162:1 › E2E-006 Add link shows a failed save instead of staying silent
+[WebServer] 10:47:28 AM [vite] (client) [console.error] Could not add the link. Error
+
+[70/263] [dev] › e2e/note-attributes.spec.ts:174:1 › E2E-007 a large screenshot is a fixed-size thumbnail in the draft review, not stretched
+[71/263] [dev] › e2e/ocr.spec.ts:11:1 › E2E-001 steps 1-3: OCR text and a safe link appear in the draft and survive Keep
+[72/263] [dev] › e2e/ocr.spec.ts:36:1 › E2E-011 an image with no text shows "No text found" and can be kept
+[73/263] [dev] › e2e/ocr.spec.ts:51:1 › a screenshot whose text is javascript:alert(1) shows it as text, with no link
+[74/263] [dev] › e2e/ocr.spec.ts:62:1 › E2E-020 only this origin is contacted during upload and OCR, with no CSP violations
+[75/263] [dev] › e2e/ocr.spec.ts:91:1 › Discard during OCR leaves nothing behind, even after the reading would have finished
+[WebServer] 10:47:32 AM [vite] (client) [Unhandled rejection] TypeError: Cannot read properties of null (reading 'postMessage')
+[WebServer]  > module.exports node_modules/tesseract.js/src/worker/browser/send.js:11:9
+[WebServer]  > node_modules/tesseract.js/src/createWorker.js:57:6
+[WebServer]  > startJob node_modules/tesseract.js/src/createWorker.js:52:4
+[WebServer]  > Object.recognize node_modules/tesseract.js/src/createWorker.js:171:4
+[WebServer]  > Object.recognize src/ocr/worker.ts:34:33
+[WebServer]     32 |  function wrap(worker: Awaited<ReturnType<typeof createWorker>>): OcrWorker {
+[WebServer]     33 |    return {
+[WebServer]     34 |      recognize: async (image) => (await worker.recognize(image)).data.text,
+[WebServer]        |                                   ^
+[WebServer]     35 |      terminate: async () => {
+[WebServer]     36 |        await worker.terminate()
+[WebServer] 
+
+[76/263] [dev] › e2e/pdf-ingest.spec.ts:22:1 › an uploaded PDF becomes one note, converting at first, whose parts show their heading path and whose table is still a table
+[77/263] [dev] › e2e/pdf-ingest.spec.ts:50:1 › a scanned PDF with no text says so
+[78/263] [dev] › e2e/pdf-ingest.spec.ts:57:1 › a PDF in the watched folder is read on Sync, once
+[79/263] [dev] › e2e/pdf-ingest.spec.ts:88:1 › Claude answers a question about a PDF from the parts that match it, and names them
+[80/263] [dev] › e2e/pdf-ingest.spec.ts:110:1 › a question no part of the PDF matches sends nothing to Claude and says so
+[81/263] [dev] › e2e/pdf-ingest.spec.ts:133:1 › Claude failing to answer says so and shows no answer
+[WebServer] Store request failed: POST /api/store/notes/094ff940-cb32-4254-820b-b681f28f3137/ask Error: claude exited with 1: 
+[WebServer]     at ChildProcess.<anonymous> (file:///Users/dakshinamurthybm/Commonplace/.claude/worktrees/pdf-ingest-spike-0fbc00/server/store/claude.ts:59:77)
+[WebServer]     at ChildProcess.emit (node:events:507:28)
+[WebServer]     at maybeClose (node:internal/child_process:1101:16)
+[WebServer]     at ChildProcess._handle.onexit (node:internal/child_process:305:5)
+
+[WebServer] 10:47:56 AM [vite] (client) [console.error] Could not ask Claude about the PDF. Error
+
+[82/263] [dev] › e2e/pdf-ingest.spec.ts:140:1 › Claude's hostile answer is shown as text, with no script, link or image
+[83/263] [dev] › e2e/pdf-ingest.spec.ts:160:1 › a file named .pdf that is not a PDF is refused in the dialog, with no request
+[84/263] [dev] › e2e/pdf-ingest.spec.ts:175:1 › a PDF that cannot be converted says so
+[WebServer] PDF conversion failed: Docling failed (exit code 1).
+
+[85/263] [dev] › e2e/pdf-ingest.spec.ts:196:1 › search and Related see words past the list preview of a PDF
+[86/263] [dev] › e2e/pdf-ingest.spec.ts:221:1 › a PDF note can be renamed, and has no Text attribute
+[87/263] [dev] › e2e/pdf-ingest.spec.ts:238:1 › a PDF's lists and figure caption stay in their section's part
+[88/263] [dev] › e2e/pdf-ingest.spec.ts:251:1 › a PDF's hostile file name, title, heading and cell are shown as text
+[89/263] [dev] › e2e/pdf-origin.spec.ts:25:1 › another local page cannot use the store through the app server
+[90/263] [dev] › e2e/read-unread.spec.ts:8:1 › read and unread: opening reads, the note page marks it unread, and the flag lasts
+[91/263] [dev] › e2e/recipes-origin.spec.ts:20:1 › refuses recipe requests from another site or under a foreign Host
+[92/263] [dev] › e2e/recipes.spec.ts:20:1 › turns steps into a recipe widget, runs it, and asks before the step that changes things
+[93/263] [dev] › e2e/recipes.spec.ts:54:1 › a no at the asking step stops the run
+[94/263] [dev] › e2e/recipes.spec.ts:81:1 › a pipe that posts is shown as asking you first, whatever Claude Code marked it
+[95/263] [dev] › e2e/recipes.spec.ts:102:1 › runs with an informed Allow once, and a waiting run survives a reload
+[96/263] [dev] › e2e/recipes.spec.ts:121:1 › a failed status poll keeps the run on the card
+[97/263] [dev] › e2e/recipes.spec.ts:158:1 › a run that is gone stops polling and leaves the card
+[98/263] [dev] › e2e/recipes.spec.ts:180:1 › a scheduled run waits at the asking pipe and is answered later in the app
+[dev] › e2e/recipes.spec.ts:180:1 › a scheduled run waits at the asking pipe and is answered later in the app
+
+
+[99/263] [dev] › e2e/recipes.spec.ts:194:1 › a scheduled run with Chrome closed says it did not start
+[dev] › e2e/recipes.spec.ts:194:1 › a scheduled run with Chrome closed says it did not start
+
+
+[100/263] [dev] › e2e/recipes.spec.ts:203:1 › text that is not steps toward an outcome is refused and kept
+[101/263] [dev] › e2e/recipes.spec.ts:218:1 › a pipe is edited in place and the edit is classified
+[102/263] [dev] › e2e/recipes.spec.ts:257:1 › an emptied field is refused by name and the edit stays open
+[WebServer] 10:48:35 AM [vite] (client) [console.error] Could not save the recipe edit. Error
+
+[103/263] [dev] › e2e/recipes.spec.ts:274:1 › pipes are inserted, removed with Undo and reordered, and focus follows
+[104/263] [dev] › e2e/recipes.spec.ts:333:1 › a schedule turns on as one launchd job and off again
+[105/263] [dev] › e2e/recipes.spec.ts:365:1 › deleting a recipe, or all data, removes its schedule job too
+[106/263] [dev] › e2e/repeated.spec.ts:11:1 › E2E-006 a draft that repeats a kept note shows a link to it, and Keep still works
+[107/263] [dev] › e2e/repeated.spec.ts:40:1 › a hostile note title is shown as text in the hint
+[108/263] [dev] › e2e/routes.spec.ts:18:3 › E2E-017 crafted note routes › a script tag in the address is not found, not shown, not run, not looked up
+[109/263] [dev] › e2e/routes.spec.ts:35:3 › E2E-017 crafted note routes › a number is not found
+[110/263] [dev] › e2e/routes.spec.ts:43:3 › E2E-017 crafted note routes › a well-formed id that is not stored is not found, and the page does not repeat it
+[111/263] [dev] › e2e/routes.spec.ts:51:3 › E2E-017 crafted note routes › the tabs still work from the not-found screen
+[112/263] [dev] › e2e/settings-in-header.spec.ts:17:1 › E2E-SET-001 Settings is at the top right on Inbox, Notes and a note, and opens there
+[113/263] [dev] › e2e/settings-in-header.spec.ts:28:1 › E2E-SET-002 + and Settings are matching icon buttons, and + has no words
+[114/263] [dev] › e2e/settings-in-header.spec.ts:50:1 › E2E-SET-003 the + menu lists Upload and URL one below the other, each an icon and a label
+[115/263] [dev] › e2e/suggest.spec.ts:8:1 › an uploaded screenshot gets a title and tags from Claude, which the reviewer can keep
+[116/263] [dev] › e2e/suggest.spec.ts:18:1 › what the reviewer typed is kept when the suggestion arrives later
+[117/263] [dev] › e2e/upload-rejected.spec.ts:9:1 › E2E-010 rejected uploads show their message and store nothing
+[118/263] [dev] › e2e/upload-rejected.spec.ts:28:1 › E2E-010 a text file named .png is refused by its bytes, not its name
+[119/263] [dev] › e2e/url-notes.spec.ts:20:1 › E2E-001 + opens a menu with Upload, URL, Folder and Saved on Instagram on the Inbox and Notes
+[120/263] [dev] › e2e/url-notes.spec.ts:41:1 › E2E-002 a URL is fetched into a draft and kept as a link note that survives reload
+[121/263] [dev] › e2e/url-notes.spec.ts:66:1 › E2E-004 when the title cannot be fetched the user types it and keeps the note
+[122/263] [dev] › e2e/url-notes.spec.ts:82:1 › E2E-005 the URL dialog refuses a non-link and a home page and Cancel adds nothing
+[123/263] [dev] › e2e/url-notes.spec.ts:103:1 › E2E-006 a link card edits its address in place, refuses a bad one, and deletes
+[124/263] [dev] › e2e/url-notes.spec.ts:136:1 › E2E-007 the note has a Delete note icon and its fields edit in place
+[125/263] [dev] › e2e/url-notes.spec.ts:157:1 › E2E-003 + New › Upload takes a screenshot to a draft, and Cancel adds nothing
+[126/263] [dev] › e2e/url-notes.spec.ts:174:1 › E2E-011 drafts show as cards; a card opens its review beside the others, and Close returns
+[127/263] [dev] › e2e/url-notes.spec.ts:210:1 › E2E-008 the notice says notes stay on this computer and only link titles are fetched
+[128/263] [dev] › e2e/url-notes.spec.ts:223:1 › E2E-009 a URL draft for a link already saved says so and can still be kept
+[129/263] [preview] › e2e/app-icon.spec.ts:5:1 › E2E-ICON-001 the page has the Commonplace icon, and it loads
+[130/263] [preview] › e2e/capture-to-search.spec.ts:28:1 › E2E-001 a kept screenshot is found by search after a reload and opens with its image
+[131/263] [preview] › e2e/capture-to-search.spec.ts:60:1 › search finds a note by its title, text, tag and link
+[132/263] [preview] › e2e/capture-to-search.spec.ts:76:1 › the matching part of a title is marked, and clearing the search lists every note again
+[133/263] [preview] › e2e/capture-to-search.spec.ts:90:1 › a search with no matches says "No notes match", not the first-use message
+[134/263] [preview] › e2e/capture-to-search.spec.ts:100:1 › the Notes tab says "No notes yet" only while there are no notes
+[135/263] [preview] › e2e/capture-to-search.spec.ts:111:1 › choosing a result opens the note beside the search, which keeps its query
+[136/263] [preview] › e2e/capture-to-search.spec.ts:126:1 › an edited note is found by its new words and no longer by its old ones
+[137/263] [preview] › e2e/capture-to-search.spec.ts:140:1 › a note kept after the Notes tab was first opened is found too
+[138/263] [preview] › e2e/capture-to-search.spec.ts:151:1 › hostile text in a title is shown as text in the results, not run
+[139/263] [preview] › e2e/csp.spec.ts:7:3 › TC-SEC-001 served build CSP › the app loads and works with zero CSP violations and no console errors
+[140/263] [preview] › e2e/csp.spec.ts:23:3 › TC-SEC-001 served build CSP › the served policy has no unsafe-inline or unsafe-eval, and the page has no inline blocks
+[141/263] [preview] › e2e/csp.spec.ts:35:3 › TC-SEC-001 served build CSP › an insecure context shows "Open over HTTPS or localhost"
+[142/263] [preview] › e2e/delete-all.spec.ts:20:3 › E2E-016 delete all data › a single click only asks; Cancel keeps everything
+[143/263] [preview] › e2e/delete-all.spec.ts:33:3 › E2E-016 delete all data › another tab of the app does not block it and finds the app empty afterwards
+[144/263] [preview] › e2e/delete-note.spec.ts:18:1 › removing one URL from a note keeps the others, and the change survives a reload
+[145/263] [preview] › e2e/delete-note.spec.ts:30:1 › Delete note asks first, and Cancel keeps the note
+[146/263] [preview] › e2e/delete-note.spec.ts:41:1 › a deleted note leaves the list, search and its backlinks, and stays gone after a reload
+[147/263] [preview] › e2e/delete-note.spec.ts:59:1 › web addresses in a note text are links; a split address is one link and a home page stays text
+[148/263] [preview] › e2e/delete-note.spec.ts:74:1 › a detected URL can be removed from the draft before Keep, and the note never gets it
+[149/263] [preview] › e2e/discard.spec.ts:5:1 › E2E-007 discarding a draft removes it and its image for good
+[150/263] [preview] › e2e/edit-note.spec.ts:25:1 › an edited note keeps its changes after a reload
+[151/263] [preview] › e2e/edit-note.spec.ts:55:1 › a title over 200 characters is refused and the saved note is unchanged
+[152/263] [preview] › e2e/edit-note.spec.ts:67:1 › a URL that is not http or https is refused and the saved note is unchanged
+[153/263] [preview] › e2e/edit-note.spec.ts:79:1 › Escape leaves the note as it was
+[154/263] [preview] › e2e/edit-note.spec.ts:90:1 › hostile text is shown as text, not run
+[155/263] [preview] › e2e/empty-state.spec.ts:6:3 › E2E-014 first-use empty states › opening / redirects to You with its empty state and the notice
+[156/263] [preview] › e2e/empty-state.spec.ts:17:5 › E2E-014 first-use empty states › #/notes shows its empty state with no console errors
+[157/263] [preview] › e2e/empty-state.spec.ts:17:5 › E2E-014 first-use empty states › #/graph shows its empty state with no console errors
+[158/263] [preview] › e2e/empty-state.spec.ts:34:3 › E2E-014 first-use empty states › the three tabs navigate between the screens, and Graph is hidden in this version
+[159/263] [preview] › e2e/empty-state.spec.ts:48:3 › E2E-014 first-use empty states › an unknown route falls back to You
+[160/263] [preview] › e2e/empty-state.spec.ts:53:3 › E2E-014 first-use empty states › a well-formed note id that does not exist says so
+[161/263] [preview] › e2e/empty-state.spec.ts:60:1 › an insecure context shows "Open over HTTPS or localhost" (M-15)
+[162/263] [preview] › e2e/empty-state.spec.ts:72:1 › a failed import says so instead of opening an empty app
+[163/263] [preview] › e2e/folder-watch.spec.ts:63:1 › A folder added with + → Folder is read on Sync: markdown becomes an unread note, an image an inbox draft like an upload, and it never reads a file twice
+[164/263] [preview] › e2e/folder-watch.spec.ts:107:1 › when the browser no longer lets the app read the folder, Sync asks for permission
+[165/263] [preview] › e2e/folder-watch.spec.ts:124:1 › a file that cannot become a note is named, and is tried again on the next Sync
+[166/263] [preview] › e2e/folder-watch.spec.ts:134:1 › a browser that cannot open folders says so
+[167/263] [preview] › e2e/folder-watch.spec.ts:142:1 › after a refusal, Choose another folder opens the picker and reads that folder
+[168/263] [preview] › e2e/folder-watch.spec.ts:156:1 › two folders with the same name are two folders: each one is read
+[169/263] [preview] › e2e/folder-watch.spec.ts:171:1 › a file too large to read is named, and the files after it are still read
+[170/263] [preview] › e2e/folder-watch.spec.ts:181:1 › cancelling the folder picker adds no folder and says so
+[171/263] [preview] › e2e/folder-watch.spec.ts:191:1 › a digest file puts one link draft per article in the inbox, with its title, why, text and tags from the digest
+[172/263] [preview] › e2e/graph.spec.ts:32:1 › the Graph shows the linked notes and a node opens its note
+[173/263] [preview] › e2e/graph.spec.ts:53:1 › removing a link removes its edge from the Graph
+[174/263] [preview] › e2e/graph.spec.ts:64:1 › a hostile title is shown as text in the list and never becomes markup
+[175/263] [preview] › e2e/graph.spec.ts:74:1 › the Graph is empty with no notes
+[176/263] [preview] › e2e/graph.spec.ts:80:1 › clicking a node on the canvas opens its note
+[177/263] [preview] › e2e/headers.spec.ts:11:3 › E2E-019 headers and framing › GET / sends the CSP, nosniff and no-referrer headers
+[178/263] [preview] › e2e/headers.spec.ts:37:3 › E2E-019 headers and framing › the README documents exactly the headers the served build sends
+[179/263] [preview] › e2e/headers.spec.ts:45:3 › E2E-019 headers and framing › the built page carries the same CSP in a meta tag, without script or style blocks
+[180/263] [preview] › e2e/headers.spec.ts:53:3 › E2E-019 headers and framing › a hostile page cannot show the app in a frame
+[181/263] [preview] › e2e/hostile-content.spec.ts:80:1 › E2E-018 OCR text, title, tags and URLs of a kept note are text, and a script address is never a link
+[182/263] [preview] › e2e/hostile-content.spec.ts:91:1 › E2E-018 a script address in the URL field of an edit is refused and the note is unchanged
+[183/263] [preview] › e2e/hostile-content.spec.ts:110:1 › E2E-018 note text, search results, related and backlinks, the repeated hint and the graph show hostile text as text
+[184/263] [preview] › e2e/instagram-import.spec.ts:29:1 › E2E-01 an export becomes drafts with fallback titles, tags and a read-only category
+[185/263] [preview] › e2e/instagram-import.spec.ts:44:1 › E2E-02 importing the same export again adds nothing
+[186/263] [preview] › e2e/instagram-import.spec.ts:53:1 › E2E-03 a file that is not an Instagram export is refused and adds nothing
+[187/263] [preview] › e2e/instagram-import.spec.ts:62:1 › E2E-04 keeping an imported draft keeps its tags and category through a tag edit
+[188/263] [preview] › e2e/instagram-import.spec.ts:80:1 › E2E-05 rows with links that are not Instagram posts are counted, the rest import
+[189/263] [preview] › e2e/keep-note.spec.ts:6:1 › uploading, editing and keeping a screenshot makes a note that survives a reload
+[190/263] [preview] › e2e/keep-note.spec.ts:48:1 › an empty title keeps the note as "Untitled"
+[191/263] [preview] › e2e/keep-note.spec.ts:57:1 › a title over 200 characters is refused and the draft stays
+[192/263] [preview] › e2e/keep-note.spec.ts:69:1 › a URL that is not http or https is refused and the draft stays
+[193/263] [preview] › e2e/links.spec.ts:24:1 › a related note is linked, shows a backlink, and removing the link clears both
+[194/263] [preview] › e2e/links.spec.ts:54:1 › a link is still there after a reload
+[195/263] [preview] › e2e/links.spec.ts:67:1 › Dismiss hides a suggestion for this view only
+[196/263] [preview] › e2e/links.spec.ts:83:1 › notes with nothing in common suggest nothing, and shared words are named
+[197/263] [preview] › e2e/links.spec.ts:95:1 › hostile titles in suggestions and links are shown as text
+[198/263] [preview] › e2e/note-attributes.spec.ts:16:1 › E2E-001 a saved screenshot is a thumbnail that opens full size, and a link note has none
+[199/263] [preview] › e2e/note-attributes.spec.ts:49:1 › E2E-002 title, text and tags edit in place beside their labels, and survive a reload
+[200/263] [preview] › e2e/note-attributes.spec.ts:92:1 › E2E-003 Add link adds a link card and refuses a script address
+[201/263] [preview] › e2e/note-attributes.spec.ts:110:1 › E2E-005 every action on the note page is an icon with a name and a tooltip
+[202/263] [preview] › e2e/note-attributes.spec.ts:137:1 › E2E-006 focus returns to the pencil after an edit is saved or cancelled
+[203/263] [preview] › e2e/note-attributes.spec.ts:146:1 › E2E-006 Add link has Save and Cancel icons, and the capture time shows once
+[204/263] [preview] › e2e/note-attributes.spec.ts:162:1 › E2E-006 Add link shows a failed save instead of staying silent
+[205/263] [preview] › e2e/note-attributes.spec.ts:174:1 › E2E-007 a large screenshot is a fixed-size thumbnail in the draft review, not stretched
+[206/263] [preview] › e2e/ocr.spec.ts:11:1 › E2E-001 steps 1-3: OCR text and a safe link appear in the draft and survive Keep
+[207/263] [preview] › e2e/ocr.spec.ts:36:1 › E2E-011 an image with no text shows "No text found" and can be kept
+[208/263] [preview] › e2e/ocr.spec.ts:51:1 › a screenshot whose text is javascript:alert(1) shows it as text, with no link
+[209/263] [preview] › e2e/ocr.spec.ts:62:1 › E2E-020 only this origin is contacted during upload and OCR, with no CSP violations
+[210/263] [preview] › e2e/ocr.spec.ts:91:1 › Discard during OCR leaves nothing behind, even after the reading would have finished
+[211/263] [preview] › e2e/pdf-ingest.spec.ts:22:1 › an uploaded PDF becomes one note, converting at first, whose parts show their heading path and whose table is still a table
+[212/263] [preview] › e2e/pdf-ingest.spec.ts:50:1 › a scanned PDF with no text says so
+[213/263] [preview] › e2e/pdf-ingest.spec.ts:57:1 › a PDF in the watched folder is read on Sync, once
+[214/263] [preview] › e2e/pdf-ingest.spec.ts:88:1 › Claude answers a question about a PDF from the parts that match it, and names them
+[215/263] [preview] › e2e/pdf-ingest.spec.ts:110:1 › a question no part of the PDF matches sends nothing to Claude and says so
+[216/263] [preview] › e2e/pdf-ingest.spec.ts:133:1 › Claude failing to answer says so and shows no answer
+[WebServer] Store request failed: POST /api/store/notes/ee92dc40-dbe6-4d2e-84cb-85da6f8beb0a/ask Error: claude exited with 1: 
+[WebServer]     at ChildProcess.<anonymous> (file:///Users/dakshinamurthybm/Commonplace/.claude/worktrees/pdf-ingest-spike-0fbc00/server/store/claude.ts:59:77)
+[WebServer]     at ChildProcess.emit (node:events:507:28)
+[WebServer]     at maybeClose (node:internal/child_process:1101:16)
+[WebServer]     at ChildProcess._handle.onexit (node:internal/child_process:305:5)
+
+[217/263] [preview] › e2e/pdf-ingest.spec.ts:140:1 › Claude's hostile answer is shown as text, with no script, link or image
+[218/263] [preview] › e2e/pdf-ingest.spec.ts:160:1 › a file named .pdf that is not a PDF is refused in the dialog, with no request
+[219/263] [preview] › e2e/pdf-ingest.spec.ts:175:1 › a PDF that cannot be converted says so
+[WebServer] PDF conversion failed: Docling failed (exit code 1).
+
+[220/263] [preview] › e2e/pdf-ingest.spec.ts:196:1 › search and Related see words past the list preview of a PDF
+[221/263] [preview] › e2e/pdf-ingest.spec.ts:221:1 › a PDF note can be renamed, and has no Text attribute
+[222/263] [preview] › e2e/pdf-ingest.spec.ts:238:1 › a PDF's lists and figure caption stay in their section's part
+[223/263] [preview] › e2e/pdf-ingest.spec.ts:251:1 › a PDF's hostile file name, title, heading and cell are shown as text
+[224/263] [preview] › e2e/pdf-origin.spec.ts:25:1 › another local page cannot use the store through the app server
+[225/263] [preview] › e2e/read-unread.spec.ts:8:1 › read and unread: opening reads, the note page marks it unread, and the flag lasts
+[226/263] [preview] › e2e/recipes-origin.spec.ts:20:1 › refuses recipe requests from another site or under a foreign Host
+[227/263] [preview] › e2e/recipes.spec.ts:20:1 › turns steps into a recipe widget, runs it, and asks before the step that changes things
+[228/263] [preview] › e2e/recipes.spec.ts:54:1 › a no at the asking step stops the run
+[229/263] [preview] › e2e/recipes.spec.ts:81:1 › a pipe that posts is shown as asking you first, whatever Claude Code marked it
+[230/263] [preview] › e2e/recipes.spec.ts:102:1 › runs with an informed Allow once, and a waiting run survives a reload
+[231/263] [preview] › e2e/recipes.spec.ts:121:1 › a failed status poll keeps the run on the card
+[232/263] [preview] › e2e/recipes.spec.ts:158:1 › a run that is gone stops polling and leaves the card
+[233/263] [preview] › e2e/recipes.spec.ts:180:1 › a scheduled run waits at the asking pipe and is answered later in the app
+[preview] › e2e/recipes.spec.ts:180:1 › a scheduled run waits at the asking pipe and is answered later in the app
+
+
+[234/263] [preview] › e2e/recipes.spec.ts:194:1 › a scheduled run with Chrome closed says it did not start
+[preview] › e2e/recipes.spec.ts:194:1 › a scheduled run with Chrome closed says it did not start
+
+
+[235/263] [preview] › e2e/recipes.spec.ts:203:1 › text that is not steps toward an outcome is refused and kept
+[236/263] [preview] › e2e/recipes.spec.ts:218:1 › a pipe is edited in place and the edit is classified
+[237/263] [preview] › e2e/recipes.spec.ts:257:1 › an emptied field is refused by name and the edit stays open
+[238/263] [preview] › e2e/recipes.spec.ts:274:1 › pipes are inserted, removed with Undo and reordered, and focus follows
+[239/263] [preview] › e2e/recipes.spec.ts:333:1 › a schedule turns on as one launchd job and off again
+[240/263] [preview] › e2e/recipes.spec.ts:365:1 › deleting a recipe, or all data, removes its schedule job too
+[241/263] [preview] › e2e/repeated.spec.ts:11:1 › E2E-006 a draft that repeats a kept note shows a link to it, and Keep still works
+[242/263] [preview] › e2e/repeated.spec.ts:40:1 › a hostile note title is shown as text in the hint
+[243/263] [preview] › e2e/routes.spec.ts:18:3 › E2E-017 crafted note routes › a script tag in the address is not found, not shown, not run, not looked up
+[244/263] [preview] › e2e/routes.spec.ts:35:3 › E2E-017 crafted note routes › a number is not found
+[245/263] [preview] › e2e/routes.spec.ts:43:3 › E2E-017 crafted note routes › a well-formed id that is not stored is not found, and the page does not repeat it
+[246/263] [preview] › e2e/routes.spec.ts:51:3 › E2E-017 crafted note routes › the tabs still work from the not-found screen
+[247/263] [preview] › e2e/settings-in-header.spec.ts:17:1 › E2E-SET-001 Settings is at the top right on Inbox, Notes and a note, and opens there
+[248/263] [preview] › e2e/settings-in-header.spec.ts:28:1 › E2E-SET-002 + and Settings are matching icon buttons, and + has no words
+[249/263] [preview] › e2e/settings-in-header.spec.ts:50:1 › E2E-SET-003 the + menu lists Upload and URL one below the other, each an icon and a label
+[250/263] [preview] › e2e/suggest.spec.ts:8:1 › an uploaded screenshot gets a title and tags from Claude, which the reviewer can keep
+[251/263] [preview] › e2e/suggest.spec.ts:18:1 › what the reviewer typed is kept when the suggestion arrives later
+[252/263] [preview] › e2e/upload-rejected.spec.ts:9:1 › E2E-010 rejected uploads show their message and store nothing
+[253/263] [preview] › e2e/upload-rejected.spec.ts:28:1 › E2E-010 a text file named .png is refused by its bytes, not its name
+[254/263] [preview] › e2e/url-notes.spec.ts:20:1 › E2E-001 + opens a menu with Upload, URL, Folder and Saved on Instagram on the Inbox and Notes
+[255/263] [preview] › e2e/url-notes.spec.ts:41:1 › E2E-002 a URL is fetched into a draft and kept as a link note that survives reload
+[256/263] [preview] › e2e/url-notes.spec.ts:66:1 › E2E-004 when the title cannot be fetched the user types it and keeps the note
+[257/263] [preview] › e2e/url-notes.spec.ts:82:1 › E2E-005 the URL dialog refuses a non-link and a home page and Cancel adds nothing
+[258/263] [preview] › e2e/url-notes.spec.ts:103:1 › E2E-006 a link card edits its address in place, refuses a bad one, and deletes
+[259/263] [preview] › e2e/url-notes.spec.ts:136:1 › E2E-007 the note has a Delete note icon and its fields edit in place
+[260/263] [preview] › e2e/url-notes.spec.ts:157:1 › E2E-003 + New › Upload takes a screenshot to a draft, and Cancel adds nothing
+[261/263] [preview] › e2e/url-notes.spec.ts:174:1 › E2E-011 drafts show as cards; a card opens its review beside the others, and Close returns
+[262/263] [preview] › e2e/url-notes.spec.ts:210:1 › E2E-008 the notice says notes stay on this computer and only link titles are fetched
+[263/263] [preview] › e2e/url-notes.spec.ts:223:1 › E2E-009 a URL draft for a link already saved says so and can still be kept
+  263 passed (4.2m)
