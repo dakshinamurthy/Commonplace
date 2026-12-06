@@ -152,6 +152,9 @@ phases:
     status: in_progress
     definition_of_done: waived  # promotion waiver, 2026-12-05
     model: claude-sonnet-5-5
+    verdict: {decision: approve, critical: 0, major: 0, minor: 8, nit: 3, report: review.md}
+    user_answers: {fix: "Fix #1, #2 + map row (Rec.)", extra_checks: "Both (Recommended)"}
+    known_limits: ["#3 concurrent uploads can pass the 50 cap", "#4 stop may start one more Docling", "#8 /notes/pdf-text returns all PDF text in one body"]
 source_control:
   proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
   base_branch: main
