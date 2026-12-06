@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stands in for the `claude` CLI in tests (COMMONPLACE_CLAUDE), so no test spends a real run. It
-// serves two callers:
+// serves several callers:
 // - the store's classification (server/store/classifyAnswer.ts), whose prompt says "You classify
 //   items", which passes the screenshot's text on stdin inside <UNTRUSTED_TEXT_nonce>: it answers
 //   content, titled "About <first line>" with fixed tags. A first line FAKERECIPE answers recipe;
@@ -14,15 +14,26 @@
 //   SIGTERM), `exit-now` exits 1 before reading stdin, and `flood` prints over 1 MB;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
 //   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found;
-// - a `prompt` pipe (server/recipes/prompts.ts argsFor), whose system line names a saved prompt.
-// Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
-import { appendFileSync } from 'node:fs'
+// - a `prompt` pipe (server/recipes/prompts.ts argsFor), whose system line names a saved prompt;
+// - Ask Claude about a PDF (server/pdf/ask.ts), whose system prompt says "about one PDF": it reads
+//   the `<part>` wrapper (pdf-ingest D-16) and answers with the first sent part's first line, naming
+//   that part. A question holding FAKE_CLAUDE_FAIL exits non-zero (E2E-009); one holding
+//   FAKE_CLAUDE_HOSTILE gets GD-015's hostile answer (E2E-013);
+// - repo questions (server/repos/), whose system prompt says "Commonplace repo question": a call
+//   trace of the fake-git repo, or for a question about the license, its sources. A question
+//   asking it to "use a tool" gets a session that lists Read, which the helper must refuse (E2E-010).
+// All pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
+// With COMMONPLACE_CLAUDE_LOG set, each run appends its argv, stdin, cwd and the cwd's files there as
+// one JSON line, so tests can check what the store's runner really spawned (TC-SEC-008).
+import { appendFileSync, readdirSync } from 'node:fs'
 
 const args = process.argv.slice(2)
 
 // A prompt pipe's system line (prompt.md, Prompt 2) also says "Commonplace recipe", so it goes first.
 if (args.some((arg) => arg.includes('a prompt the user saved from a screenshot'))) answerPrompt()
+else if (args.some((arg) => arg.includes('Commonplace repo question'))) answerRepoQuestion()
 else if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
+else if (args.some((arg) => arg.includes('about one PDF'))) answerPdfQuestion()
 else answerClassification()
 
 // The tools a session lists at init, from the flags like the real CLI: Read only for `--tools Read`,
@@ -45,11 +56,54 @@ function answerPrompt() {
   stream(toolsFromFlags(), `Answered prompt ${prompt.match(/Now answer step (\d+)/)?.[1]}.`)
 }
 
-function answerClassification() {
-  if (misbehaveAsProcess()) return
+const HOSTILE = '<script>alert(1)</script> [x](javascript:alert(1)) ![p](http://evil.example/p.png)'
+
+function readStdin(then) {
   let input = ''
   process.stdin.on('data', (chunk) => (input += chunk))
   process.stdin.on('end', () => {
+    if (process.env.COMMONPLACE_CLAUDE_LOG) {
+      appendFileSync(process.env.COMMONPLACE_CLAUDE_LOG, `${JSON.stringify({ argv: args, stdin: input, cwd: process.cwd(), files: readdirSync(process.cwd()) })}\n`)
+    }
+    then(input)
+  })
+}
+
+const unescape = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+
+function answerPdfQuestion() {
+  readStdin((input) => {
+    if (input.includes('FAKE_CLAUDE_FAIL')) process.exit(1)
+    const first = /<part number="(\d+)" path="[^"]*">\n?([^\n<]*)/.exec(input)
+    const answer = input.includes('FAKE_CLAUDE_HOSTILE') ? HOSTILE : first ? `From the PDF: ${unescape(first[2])}` : 'The PDF does not say.'
+    process.stdout.write(JSON.stringify({ type: 'result', structured_output: { answer, parts: first ? [Number(first[1])] : [] } }))
+  })
+}
+
+function answerRepoQuestion() {
+  const prompt = args[args.indexOf('-p') + 1] ?? ''
+  const step = (module, fn, [file, lines], [what, next, loops = 0]) => ({ module, function: fn, file, lines, what, next, loops_back_to: loops })
+  const answer = /license/i.test(prompt)
+    ? { summary: 'MIT.', steps: [], sources: [{ file: 'LICENSE', lines: '1-3' }] }
+    : {
+        summary: 'Requests go through one retry wrapper that tries up to 3 times.',
+        steps: [
+          step('client', 'createClient()', ['src/client.ts', '1-3'], ['Makes a client whose request() you call.', 'calls request(url)']),
+          step('client', 'request()', ['src/client.ts', '5-7'], ['Hands the fetch to the retry wrapper.', 'calls withRetry(send)']),
+          step('retry', 'withRetry()', ['src/retry.ts', '1-6'], ['Tries send() until it works or 3 tries are used.', 'back to step 3 until 3 tries are used', 3]),
+          step('retry', 'made-up step', ['src/nowhere.ts', '1'], ['A file that is not in the repo.', '']),
+        ],
+        sources: [],
+      }
+  // Like the real CLI with --tools "" and --json-schema, the session lists StructuredOutput only.
+  const tools = /use a tool/i.test(prompt) ? ['Read', 'StructuredOutput'] : ['StructuredOutput']
+  const events = [{ type: 'system', subtype: 'init', tools }, { type: 'result', is_error: false, result: JSON.stringify(answer), structured_output: answer }]
+  process.stdout.write(events.map((event) => JSON.stringify(event)).join('\n'))
+}
+
+function answerClassification() {
+  if (misbehaveAsProcess()) return
+  readStdin((input) => {
     if (process.env.FAKE_CLAUDE_RECORD) appendFileSync(process.env.FAKE_CLAUDE_RECORD, `${JSON.stringify({ args, cwd: process.cwd(), stdin: input })}\n`)
     if (says(input, 'FAKEFAIL') || input.includes('FAKE_CLAUDE_FAIL')) return failLoudly(input)
     if (says(input, 'FAKESLOW')) return setTimeout(() => answerText(input), 3_000)

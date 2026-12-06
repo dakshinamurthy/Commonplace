@@ -7,7 +7,7 @@ import { Store } from './database.ts'
 import { storeServer } from './server.ts'
 
 type Answer = { status: number; body: unknown }
-type Options = { body?: string; host?: string; contentType?: string; site?: string | null }
+type Options = { body?: string; host?: string; contentType?: string; headers?: Record<string, string> }
 
 let store: Store
 let port: number
@@ -29,9 +29,7 @@ afterEach(() => stop())
 
 // node:http rather than fetch, because fetch will not let a test set the Host header.
 function call(method: string, path: string, options: Options = {}): Promise<Answer> {
-  // A browser sends Sec-Fetch-Site; node:http does not, so the test sends the app page's value.
-  const headers: Record<string, string> = { host: options.host ?? `localhost:${port}` }
-  if (options.site !== null) headers['sec-fetch-site'] = options.site ?? 'same-origin'
+  const headers: Record<string, string> = { host: options.host ?? `localhost:${port}`, ...options.headers }
   if (options.body !== undefined) headers['content-type'] = options.contentType ?? 'application/json'
   return new Promise((resolve, reject) => {
     const sent = httpRequest({ host: '127.0.0.1', port, method, path: `/api/store${path}`, headers }, (response) => {
@@ -88,17 +86,53 @@ describe('who the store answers', () => {
 describe('writes from another site', () => {
   const classify = `/drafts/5b1f4c2e-8a0d-4c55-9a51-0e6f3f1d2a10/classify`
 
-  test.each([classify, '/delete-all'])('POST %s is a 403 cross-site, with no Sec-Fetch-Site, a foreign Host or text/plain', async (path) => {
-    expect(await call('POST', path, { ...json({}), site: 'cross-site' })).toEqual({ status: 403, body: { error: 'Same site only.' } })
-    expect(await call('POST', path, { ...json({}), site: null })).toEqual({ status: 403, body: { error: 'Same site only.' } })
+  test.each([classify, '/delete-all'])('POST %s is a 403 cross-site, with a foreign Host or text/plain', async (path) => {
+    expect(await call('POST', path, { ...json({}), headers: { 'sec-fetch-site': 'cross-site' } })).toEqual({ status: 403, body: { error: 'Not from this app.' } })
     expect(await call('POST', path, { ...json({}), host: 'evil.test' })).toEqual({ status: 403, body: { error: 'Unknown host.' } })
     expect(await call('POST', path, { body: '{}', contentType: 'text/plain' })).toEqual({ status: 403, body: { error: 'Send JSON.' } })
   })
 
   test('a refused Delete all leaves the data there', async () => {
     await call('POST', '/import', json(browserData([note('a', ['x'])])))
-    expect((await call('POST', '/delete-all', { ...json({}), site: 'cross-site' })).status).toBe(403)
+    expect((await call('POST', '/delete-all', { ...json({}), headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403)
     expect((await call('GET', '/counts')).body).toEqual({ drafts: 0, attachments: 0, notes: 1 })
+  })
+})
+
+// TC-SEC-003: every PDF route is refused under a foreign Host, as /notes is above.
+test.each([
+  ['POST', '/pdfs'],
+  ['GET', '/notes/pdf-text'],
+  ['GET', '/notes/n1/pdf'],
+  ['POST', '/notes/n1/ask'],
+])('a foreign Host is refused on %s %s', async (method, path) => {
+  const body = method === 'POST' ? '{}' : undefined
+  expect(await call(method, path, { host: 'evil.example', body })).toEqual({ status: 403, body: { error: 'Unknown host.' } })
+})
+
+// F-6, OQ-P6: another local page (another dev server, a preview) is refused; the app's own page,
+// and a client that sends neither header (curl, these tests), is answered.
+describe('which pages the store answers', () => {
+  const refusedAs = { status: 403, body: { error: 'Not from this app.' } }
+
+  test.each([
+    ['another port', { origin: 'http://localhost:9999' }],
+    ['another host name for this machine', { origin: 'http://127.0.0.1:PORT' }],
+    ['an opaque origin', { origin: 'null' }],
+    ['a malformed origin', { origin: 'not a url' }],
+    ['a cross-site fetch', { 'sec-fetch-site': 'cross-site' }],
+    ['a same-site fetch', { 'sec-fetch-site': 'same-site' }],
+  ])('%s is refused', async (_, sent) => {
+    const headers = Object.fromEntries(Object.entries(sent).map(([key, value]) => [key, value.replace('PORT', String(port))]))
+    expect(await call('GET', '/notes', { headers })).toEqual(refusedAs)
+    expect(await call('POST', '/delete-all', { body: '{}', headers })).toEqual(refusedAs)
+  })
+
+  test('the app page, same-origin or with no fetch metadata, is answered', async () => {
+    const own = { origin: `http://localhost:${port}`, 'sec-fetch-site': 'same-origin' }
+    expect((await call('GET', '/notes', { headers: own })).status).toBe(200)
+    expect((await call('GET', '/notes', { headers: { 'sec-fetch-site': 'none' } })).status).toBe(200)
+    expect((await call('GET', '/notes')).status).toBe(200)
   })
 })
 

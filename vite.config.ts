@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { pageMetaPlugin } from './server/pageMetaPlugin.ts'
 import { recipesPlugin } from './server/recipes/recipesPlugin.ts'
+import { reposPlugin } from './server/repos/reposPlugin.ts'
 
 // Served-build CSP (technical-design security table plus M-2). `unsafe-inline` is never allowed.
 const CSP_DIRECTIVES = [
@@ -43,15 +44,20 @@ const cspMetaTag: Plugin = {
 }
 
 // The DuckDB store runs as its own local process (server/store/main.ts); the app reaches it on its
-// own origin, so the CSP's connect-src 'self' still holds. changeOrigin stays off (Vite's string
-// shorthand turns it on): the store compares the page's Origin with the Host it was sent (D-36).
-const STORE_PROXY = { '/api/store': { target: `http://127.0.0.1:${process.env.COMMONPLACE_STORE_PORT ?? 5180}`, changeOrigin: false } }
+// own origin, so the CSP's connect-src 'self' still holds.
+// The proxy keeps the page's own Host (Vite's string form would rewrite it to the store's), so the
+// store's Origin-must-match-Host check passes for the app and fails for any other page (D-19).
+const STORE_PROXY = {
+  '/api/store': { target: `http://127.0.0.1:${process.env.COMMONPLACE_STORE_PORT ?? 5180}`, changeOrigin: false },
+}
 
 export default defineConfig({
-  plugins: [react(), cspMetaTag, pageMetaPlugin(), recipesPlugin()],
+  plugins: [react(), cspMetaTag, pageMetaPlugin(), recipesPlugin(), reposPlugin()],
   // `vite preview` stands in for the real host, which must send the same headers (M-2).
-  server: { proxy: STORE_PROXY },
-  preview: { headers: SECURITY_HEADERS, proxy: STORE_PROXY },
+  // The Python venv (Docling, server/pdf) is not the app's code; watching it would be slow.
+  // No CORS: Vite's default lets any localhost page read through the store proxy (F-6, D-19).
+  server: { cors: false, proxy: STORE_PROXY, watch: { ignored: ['**/.venv/**'] } },
+  preview: { cors: false, headers: SECURITY_HEADERS, proxy: STORE_PROXY },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'tooling/**/*.test.ts'],
     // Tests never run the real `claude` CLI (server/store/claude.ts).

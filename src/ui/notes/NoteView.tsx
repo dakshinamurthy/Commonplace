@@ -9,6 +9,7 @@ import { Thumbnail } from '../Thumbnail'
 import { useAttachmentUrl } from '../useAttachmentUrl'
 import { DeleteNote } from './DeleteNote'
 import { NoteAttributes } from './NoteAttributes'
+import { PdfDocumentView } from './PdfDocumentView'
 import { reindexNote } from './noteSearch'
 import { NoteClassification } from './NoteClassification'
 import { RelatedPanels } from './RelatedPanels'
@@ -81,6 +82,7 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
       </div>
       <NoteClassification classification={note.classification} prompts={note.prompts} />
       <NoteAttributes note={note} onSaved={onSaved} links={<UrlList note={note} onSaved={onSaved} />} />
+      {note.source === 'pdf' && <PdfDocumentView note={note} onSaved={onSaved} />}
       <RelatedPanels note={note} />
     </article>
   )

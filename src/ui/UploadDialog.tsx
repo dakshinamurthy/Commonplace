@@ -9,10 +9,11 @@ import { type UploadProgress, UploadStatus } from './UploadStatus'
 
 const LINK_DROPPED = 'That is a link. Use + › URL to add it.'
 
-// + New › Upload (R-002): choose, drop or paste one screenshot, then Upload. Upload stays disabled
-// until there is a file; a refusal is shown here and the dialog stays open. It stays open while the
-// text is read and classified, then opens the draft or says Ignored (R-009, R-012, D-4); Cancel
-// then discards the draft. The demo has no OCR, so the control is disabled with the reason (D-6, D-13).
+// + New › Upload (R-002): choose, drop or paste one screenshot or PDF (pdf-ingest spike), then
+// Upload. Upload stays disabled until there is a file; a refusal is shown here and the dialog stays
+// open. A screenshot keeps it open while the text is read and classified, then opens the draft or
+// says Ignored (R-009, R-012, D-4); Cancel then discards the draft. A PDF opens its note. The demo
+// has no OCR, so the control is disabled with the reason (D-6, D-13).
 export function UploadDialog({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [file, setFile] = useState<File>()
@@ -31,7 +32,7 @@ export function UploadDialog({ onClose }: { onClose: () => void }) {
   const close = () => void cancel().then(onClose)
   return (
     <dialog ref={dialog} aria-labelledby="upload-dialog-title" onClose={close} className="dialog">
-      <h2 id="upload-dialog-title">Upload a screenshot</h2>
+      <h2 id="upload-dialog-title">Upload a screenshot or PDF</h2>
       <DropZone onFile={choose} onLink={() => setProblem({ message: LINK_DROPPED, storageFull: false })} />
       {file && <p className="hint">Chosen: {file.name}</p>}
       {problem?.storageFull ? <StorageFull /> : problem && <p role="alert">{problem.message}</p>}
@@ -50,7 +51,7 @@ export function UploadDialog({ onClose }: { onClose: () => void }) {
 
 type DropZoneProps = { onFile: (file: File | undefined) => void; onLink: () => void }
 
-// A dropped or pasted image is the file; dropped text is a link, which belongs in + New › URL.
+// A dropped or pasted image or PDF is the file; dropped text is a link, which belongs in + New › URL.
 function DropZone({ onFile, onLink }: DropZoneProps) {
   const [over, setOver] = useState(false)
   const drop = (event: DragEvent) => {
@@ -66,10 +67,10 @@ function DropZone({ onFile, onLink }: DropZoneProps) {
   return (
     <div className={over ? 'drop-zone over' : 'drop-zone'} onDragOver={(event) => (event.preventDefault(), setOver(true))} onDragLeave={() => setOver(false)} onDrop={drop} onPaste={paste}>
       <label>
-        <span>Upload screenshot</span>
-        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={isDemo()} onChange={(event) => onFile(event.target.files?.[0])} />
+        <span>Upload screenshot or PDF</span>
+        <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={isDemo()} onChange={(event) => onFile(event.target.files?.[0])} />
       </label>
-      <p className="hint">{isDemo() ? UPLOAD_DISABLED_MESSAGE : 'Drop or paste a screenshot here. PNG, JPEG or WebP, up to 10 MB.'}</p>
+      <p className="hint">{isDemo() ? UPLOAD_DISABLED_MESSAGE : 'Drop or paste a screenshot or PDF here. PNG, JPEG or WebP up to 10 MB, or a PDF of any size.'}</p>
     </div>
   )
 }
@@ -88,9 +89,12 @@ function useStoreUpload(onDone: () => void) {
     const cancelled = waitingFor.current === undefined
     waitingFor.current = undefined
     if (!outcome.ok) return (setProgress(undefined), setProblem(outcome))
-    if (cancelled || outcome.reading.status === 'gone') return
-    if (outcome.reading.status === 'ignored') return setProgress({ phase: 'ignored', reason: outcome.reading.reason })
-    window.location.hash = routeHash({ screen: 'you' })
+    const { reading, pdfNoteId } = outcome
+    // A PDF has no reading: it opens its note, or the Inbox when the store gave no id.
+    if (!reading) window.location.hash = routeHash(pdfNoteId ? { screen: 'note', id: pdfNoteId } : { screen: 'you' })
+    else if (cancelled || reading.status === 'gone') return
+    else if (reading.status === 'ignored') return setProgress({ phase: 'ignored', reason: reading.reason })
+    else window.location.hash = routeHash({ screen: 'you' })
     onDone()
   }
   // Cancel while waiting discards the draft and its image; a late answer then finds it gone.

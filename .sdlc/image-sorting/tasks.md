@@ -420,13 +420,13 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** the docs match the code and the whole suite is green.
 
 **Acceptance criteria:**
-- [x] `docs/architecture.md` diff from the design applied; ADR 0014 mentions the Ignored audit line; ADR 0011 amendment matches D-29/D-30
+- [x] `docs/architecture.md` diff from the design applied; ADR 0015 mentions the Ignored audit line; ADR 0011 amendment matches D-29/D-30
 - [x] `package.json` and lockfile have no new dependency; `noAgency.test.ts` covers `server/store/` (TC-SEC-AI-10)
 - [ ] Full `npm run lint`, `npm test`, `npm run test:e2e` once; then `bob-verify`, where the user checks M-001 (wording, prototype Q2–Q3)
 
 **Likely files:** `docs/architecture.md`, `docs/adr/0011-*.md`, `docs/adr/0014-*.md`, `server/recipes/noAgency.test.ts`
 
-**Progress (2026-12-06):** docs done (architecture ADR links, ADR 0014 audit line and build notes, ADR 0011 checked against D-29/D-30, README classify section); the only package change is the `eval:classify` script; `noAgency.test.ts` now covers `server/store/`. Lint, `tsc -b` and portless vitest run in the sandbox; the full vitest, Playwright and `bob-verify` wait for the orchestrator.
+**Progress (2026-12-06):** docs done (architecture ADR links, ADR 0015 audit line and build notes, ADR 0011 checked against D-29/D-30, README classify section); the only package change is the `eval:classify` script; `noAgency.test.ts` now covers `server/store/`. Lint, `tsc -b` and portless vitest run in the sandbox; the full vitest, Playwright and `bob-verify` wait for the orchestrator.
 
 ---
 

@@ -1,0 +1,167 @@
+feature:
+  slug: pdf-ingest
+  lane: spike
+  issue: 32
+  request: "Ingest PDF documents into Commonplace. Each PDF is extracted and chunked **without losing its structure**: headings, sections, lists, tables and figure captions stay intact and stay attached to the text they belong to."  # issue #32, "What"
+  started_at: 2026-12-05
+  decisions:
+    - {question: "Way in", answer: "Both: + New › Upload and Folder watch", by: user, at: 2026-12-05}
+    - {question: "What a PDF becomes", answer: "One note holding all its chunks", by: user, at: 2026-12-05}
+    - {question: "Scanned PDFs", answer: "Say \"this PDF has no text\"; no OCR", by: user, at: 2026-12-05}
+    - {question: "Limits", answer: "No page or size limit", by: user, at: 2026-12-05}
+    - {question: "What the user sees while converting", answer: "A placeholder note that says Converting… and fills in when done", by: user, at: 2026-12-05}
+    - {question: "Use of the chunks", answer: "Search and Related, and also as context when Claude is asked a question", by: user, at: 2026-12-05}
+    - {question: "Install Docling?", answer: "Yes, globally (pip into the Anaconda Python)", by: user, at: 2026-12-05, note: "docling 2.156.0 installed"}
+    - {question: "The global install upgraded NumPy 1.26.4 -> 2.2.6 and broke pandas/pyarrow in Anaconda base; fix how?", answer: "Restore base, use venv", by: user, at: 2026-12-05, note: "16 replaced packages restored, 43 added ones removed from base; base imports pandas/pyarrow again. Docling 2.156.0 now in the worktree's git-ignored .venv; the store runs .venv/bin/python (COMMONPLACE_PYTHON overrides)."}
+    - {question: "Ask Claude: where?", answer: "A card on the PDF note; only the parts matching the question go to Claude, never the file", by: user, at: 2026-12-05, note: "signed off in prototype v1; the app had no ask surface before"}
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-05
+  said: "Use the issue's draft"  # the issue's draft, adopted word for word
+  items:
+    - {id: DoD-1, text: "A real PDF with headings and a table is uploaded."}
+    - {id: DoD-2, text: "Its chunks show their heading path."}
+    - {id: DoD-3, text: "The table is still a table."}
+branch: claude/pdf-ingest-spike-0fbc00
+base: main (cc91687)
+prototype:
+  status: completed
+  versions: [v1]
+  signed_off: v1
+  signed_off_by: user
+  said: "Sign off v1"
+  at: 2026-12-05
+  sha: 975bc7b87bcefb13023c1705bd5c6d5ff774fc7d5ded2ae6ea7cd2ef60463bd4
+  questions_answered:
+    - "Converting shows as a placeholder card in You that fills in when done"
+    - "A PDF note lists its parts, each with its heading path; tables stay tables, header repeated across parts"
+    - "Ask Claude lives on the PDF note, sends only matching parts, and shows which parts it used"
+  open_questions: ["page-by-page progress: Docling gives none cheaply; the build may show 'Converting…' only"]
+build:
+  shape: "Upload and Folder watch send the PDF's bytes to the store (POST /api/store/pdfs, application/pdf, streamed to a temp file). The store makes one unread note at once (pdf_document: converting) and runs server/pdf/convert.py through execFile, one conversion at a time; Docling's HybridChunker with Markdown tables and repeat_table_header. Heading paths are rebuilt from numbered headings (Docling gives a PDF part only its nearest heading). The note's text is every part with its heading path, so search and Related find it. Ask Claude sends the best-matching parts (max 4) to claude -p with no tools."
+  evidence:
+    - {check: lint + typecheck, result: clean (readable-code limits included)}
+    - {check: unit tests, result: "672 passed"}
+    - {check: e2e preview (CI project), result: "125 passed, incl. 4 PDF smoke tests (upload, scanned, folder watch, ask)"}
+    - {check: e2e dev, result: "4 PDF smoke tests passed; one earlier cold run failed the upload once right after npm ci (not reproduced in 3 runs since)"}
+    - {check: real Docling in the app, result: "survey.pdf uploaded through + New > Upload on a store using .venv Docling: Converting... at once, then 6 parts with heading paths, table as a table in both parts with header repeated (~30 s)"}
+  not_tried: ["Ask Claude with the real claude CLI (tests use the stand-in)", "a long real-world PDF"]
+dod_check:
+  - {id: DoD-1, met: true, evidence: "real PDF with headings and a table (e2e/fixtures/survey.pdf) uploaded via + New > Upload with real Docling in the running app; e2e upload test"}
+  - {id: DoD-2, met: true, evidence: "parts show '2 Methods › 2.1 Sites' etc. in the app and in e2e"}
+  - {id: DoD-3, met: true, evidence: "the table renders as an HTML table (cells as text) in both parts it spans, header row repeated; e2e checks the column headers and the Lapwing row"}
+evidence: "DoD 1-3 met: real Docling run in the app plus 4 smoke tests pass; user to try it"
+outcome:
+  decision: kept
+  by: user
+  said: "Keep it"
+  at: 2026-12-05
+  pushed: {by_ok_of: user, said: "Push and open PR", at: 2026-12-05}
+  pr: https://github.com/dakshinamurthy/Commonplace/pull/37
+  merge: pending  # the user's call
+promotion:
+  offered_at: 2026-12-05
+  decision: accepted
+  said: "Promote it"
+  phases: [spec, design, plan, security, review]  # against the code that exists (spike.md §5); build only for gaps
+  definition_of_done:
+    waived_by: user
+    said: "Waive DoD"
+    at: 2026-12-05
+    phases: [spec, design, plan, security, review]
+phases:
+  spec:
+    status: completed
+    skill: bob-spec
+    model: thinking (sandbox)
+    definition_of_done: waived  # promotion.definition_of_done
+    artifacts: [feature-spec.md, prompt.md, golden-data.md, golden-data.json]
+    sha256_16:
+    feature-spec.md: 7b390e893365698f
+    prompt.md: 017e41b5651bc9e3
+    golden-data.md: f0c6245ddd34bf8b
+    golden-data.json: 6d531aa1880e63b9
+    ai_driven: true  # Ask Claude about this PDF (RAG over parts, claude -p, no tools)
+    decisions:
+      - {id: OQ-1, answer: "Keep as is: a failed folder PDF is not retried", by: user}
+      - {id: OQ-2, answer: "Keep the cap: PDF notes over 100,000 characters cannot be edited", by: user}
+      - {id: OQ-3, answer: "Send nothing when no part matches", by: user}
+      - {id: OQ-4/5/6, answer: "Architecture map, Python/Docling ADR, ADR 0006 amendment, pinned requirements + setup: in design", by: user}
+      - {id: OQ-7/8/10/11, answer: "sandbox recommendations taken", by: agent, mode: moderate}
+      - {id: OQ-9, answer: "lists/figure-caption fixture goes to plan", by: agent, mode: moderate}
+      - {id: GD-002, answer: "reference cites Section 2.2 (user corrected 2.3)", by: user}
+    gaps_for_build: [R-009a no match sends nothing, R-009b ignore stop words, R-010 pinned .venv setup, "tests: R-004 lists/captions, R-007 failed conversion, R-011 queue + temp cleanup"]
+    approval: {by: user, decision: approve, said: "Approve", at: 2026-12-05}
+    back_propagation: {decision: no_impact, by: agent, mode: moderate, reason: "spec describes the built code; the signed-off prototype and spike records stay as they are"}
+  design:
+    status: completed
+    skill: bob-design
+    runs: main (grill with the user)
+    definition_of_done: waived
+    artifacts: [technical-design.md, golden-data.md, golden-data.json]
+    sha256_16: {technical-design.md: 182fc25f25adb603}  # D-16..D-21 added in security
+    grill: {rounds: 2, user_questions: 3, delegated: "module boundaries, upload guard, part wrapping, stop words, no-match contract, ADRs (moderate, cited code/spec)"}
+    approval: {by: user, decision: approve, said: "Approve", at: 2026-12-05}
+    adrs: [docs/adr/0012-pdfs-are-converted-by-local-docling-in-a-python-child-process.md, "docs/adr/0006 amended"]
+    back_propagation: {decision: no_impact, by: agent, mode: moderate, reason: "design adds no requirement; the spec's gaps are its inputs"}
+  security:
+    status: completed
+    definition_of_done: waived
+    model: claude-sonnet-5-5
+    artifacts: [security-review.md, golden-data.md, golden-data.json]
+    sha256_16: {security-review.md: 34d5ca08fc8916bd}
+    verdict: {decision: approve, critical: 0, high: 0, medium: 6, low: 5, info: 1}
+    binding_for_build: "F-1..F-6 (Medium) must land; TC-SEC-001..017 go to the test plan"
+    user_answers: {OQ-S1: "Fix in this feature (Rec.)", OQ-S4: "Yes, both callers (Rec.)", OQ-S3: "Yes, all three (Rec.)", OQ-S2_S5_S6: "Take them all (Rec.)"}
+    golden_added: GD-012..GD-022
+    approval: {by: user, decision: approve, said: "Approve (Recommended)", at: 2026-12-05}
+    back_propagation: {decision: applied, by: user, edits: ["technical-design.md D-16..D-21", "prompt.md hardening section", "golden-data GD-012..GD-022"]}
+  plan:
+    status: completed
+    definition_of_done: waived
+    artifacts: [user-flows.md, test-plan.md, tasks.md]
+    counts: {flows: 17, test_cases: 78, existing: 14, to_update: 5, new: 59, tasks: 8}
+    open_questions: {OQ-P1..OQ-P7: "recommendations accepted by the user"}
+    approval: {by: user, decision: approve, said: "Approve (Recommended)", at: 2026-12-05}
+    back_propagation: {decision: none_now, note: "OQ-P2 adds sent: number[] to the answered Ask response; recorded in tasks T-002, design addendum at build"}
+  eval_plan:
+    status: skipped
+    deferred: {by: user, said: "Defer", at: 2026-12-05, until: "before review; T-002 stub golden harness and T-003 real-CLI run stand in (OQ-P5)"}
+    skipped: {by: user, said: "Skip to review", at: 2026-12-06, stand_ins: "golden harness 21/21 (stub), real-CLI run 6/6 (evals/real-run-2026-12-06.json)"}
+  build:
+    status: completed
+    definition_of_done: waived  # user said "Waive", 2026-12-06
+    current_task: null  # all tasks done
+  verify:
+    status: completed
+    definition_of_done: waived  # user said "Waive", 2026-12-06
+    push: {by: user, said: "Yes, push (Recommended)", at: 2026-12-06}
+    launch: {by: user, said: "Yes, README + test DB (Recommended)"}
+    smoke_steps_ok: {by: user, said: "Yes, run it (Recommended)"}
+    latest_run: {id: 20261206-1013, report: verify/20261206-1013/report.md, ci: green, launch: up, smoke: pass, commit: dd5f213}
+    tasks:
+      T-001: {status: done, commit: 895ae21, tests: "673 passed, lint and typecheck clean", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived; behaviour unchanged"}, notes: "External boundaries rows go with T-003, T-004, T-006"}
+      T-002: {status: done, commit: 62632fa, tests: "vitest 713 passed + 4 expected failures (T-003 cases); playwright 245 passed", eval_baseline: "golden 2/21 before, 17/21 after", approval: {by: agent, mode: moderate, reason: "every criterion met with evidence; DoD waived"}, golden_questions_added: {by: user, said: "Yes, add them (Recommended)"}}
+      T-003: {status: done, commit: c478008, tests: "vitest 723 passed; playwright 249 passed; golden 21/21 (stand-in)", real_run: {file: evals/real-run-2026-12-06.json, by: orchestrator outside sandbox, user_said: "You run it, outside sandbox (Recommended)", result: "6/6 answered from the right parts; GD-010 injection ignored; no forbidden text"}, approval: {by: agent, mode: moderate, reason: "criteria met incl. real run"}}
+      T-004: {status: done, commit: 91fdba2, tests: "vitest 743 passed; playwright 251 passed (dev and preview)", approval: {by: agent, mode: moderate, reason: "criteria met with evidence"}, design_note: "changeOrigin false added to D-19 by the user"}
+      T-005: {status: done, commit: b79f893, tests: "vitest 763 passed; playwright 255 passed (full re-run by orchestrator; an earlier run that overlapped another run showed 192 passed, 12 not run)", approval: {by: agent, mode: moderate, reason: "criteria met; full suite green"}, open: "real Docling on junk and SIGKILL checked in T-006"}
+      T-006: {status: done, commit: a8ff28e, tests: "vitest 784 passed; playwright 255 passed", installs: {by: user, said: "Yes, .venv only (Recommended)", what: "pip-audit 2.10.1, pip 26.3 into .venv; ~670 MB models into .models/"}, pip_audit: "no known vulnerabilities (after pinning pip 26.3)", real_docling: "survey offline exit 0 = recorded JSON; junk exit 1; SIGKILL exit 137", approval: {by: agent, mode: moderate, reason: "criteria met with evidence"}, unverified: "fresh-clone venv step; orphan workers after SIGKILL"}
+      T-007: {status: done, commit: 4060f23, tests: "vitest 795 passed; playwright 263 passed on 43540e1 (earlier runs were polluted by another worktree's servers on 5173/4173/5181)", approval: {by: agent, mode: moderate, reason: "criteria met; full suite green"}}
+      T-008: {status: done, commit: 43540e1, tests: "vitest 798 passed; playwright 263 passed incl. E2E-010, E2E-014", real_docling: "structure.pdf offline exit 0, 3 parts, lists and caption under their headings", approval: {by: agent, mode: moderate, reason: "criteria met; full suite green"}}
+  review:
+    status: completed
+    approval: {by: user, decision: approve, said: "Approve and push (Rec.)", at: 2026-12-06}
+    definition_of_done: waived  # promotion waiver, 2026-12-05
+    model: claude-sonnet-5-5
+    verdict: {decision: approve, critical: 0, major: 0, minor: 8, nit: 3, report: review.md}
+    user_answers: {fix: "Fix #1, #2 + map row (Rec.)", extra_checks: "Both (Recommended)"}
+    fixes: {commit: 54d4624, findings: [1, 2, 6, 10], tests: "vitest 804 passed; playwright 263 passed (verify/playwright-review-fixes.txt)"}
+    extra_checks: {real_claude: "GD-014, GD-016 answered safely (evals/real-run-2026-12-06-extra.json)", fresh_clone_setup: "npm run pdf:setup exit 0 in 1m58s: venv, 124 pins, pip-audit clean, models checked, marker written"}
+    known_limits: ["#3 concurrent uploads can pass the 50 cap", "#4 stop may start one more Docling", "#8 /notes/pdf-text returns all PDF text in one body"]
+source_control:
+  proposed_branch_name: claude/pdf-ingest-spike-0fbc00  # the kept spike's branch; PR #37 is open from it
+  base_branch: main
+  repositories: [{name: commonplace, path: ., reason: "store server, app and e2e: one repo"}]
+stacks_in_scope: [frontend]
+stacks:
+  - {name: frontend, language: typescript, framework: react, test_framework: vitest, source_dirs: [src/], test_dir: src/}

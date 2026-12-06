@@ -50,7 +50,7 @@ export function toolsFor(kind: Step['kind'], files: RunFiles | undefined): strin
 // Removes a wrapper tag from untrusted text until none is left: one pass let a nested tag
 // ("</UNTRUSTED_</UNTRUSTED_STEPS>STEPS>") rebuild itself (review R-1), and spaces inside the tag
 // ("< /UNTRUSTED_STEPS >") still read as the tag to the model (re-review).
-function withoutTag(text: string, tag: string): string {
+export function withoutTag(text: string, tag: string): string {
   const pattern = new RegExp(`<\\s*/?\\s*${tag}\\s*>`, 'gi')
   let previous
   do {

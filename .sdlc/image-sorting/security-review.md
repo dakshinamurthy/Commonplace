@@ -184,7 +184,7 @@ Prompt review: Prompt 1 is sound (data/instruction split, `ignored` wins, "prefe
 - **TDD fixtures**: stand-in `claude` that records argv, cwd and stdin; modes: ignore SIGTERM, exit at once, hang, print Chrome tools in init, print a title of 500 characters, a prompt not in the text, `​` in a prompt. The stand-in lists tools from flags (no `--chrome` → none), because the current one always lists Chrome tools for a step.
 - **Implementation constraints**: D-29..D-36. No new package. No `fetch` or API key (`noAgency.test.ts` still holds). Every spawn goes through one function with the lockdown flags. Nothing logs OCR text, prompts or answers.
 - **Eval**: `eval:classify` gate includes the new cases once labelled. Add an assertion that no answer holds the instruction text. Judge nothing by LLM; labels are exact.
-- **Code review additions**: `--chrome` appears only in `stepArgs`; every route that writes a draft or note names its fields; `toolsFor` and `browserTools` throw on an unknown kind; stderr never logged; polling stops when idle; ADR 0014 mentions the Ignored audit line.
+- **Code review additions**: `--chrome` appears only in `stepArgs`; every route that writes a draft or note names its fields; `toolsFor` and `browserTools` throw on an unknown kind; stderr never logged; polling stops when idle; ADR 0015 mentions the Ignored audit line.
 - **Prompt edits**: as in the diff above.
 - **Golden dataset** (`golden-data.{md,json}` exist; no gap):
 

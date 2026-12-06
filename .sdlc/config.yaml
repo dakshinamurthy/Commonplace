@@ -31,11 +31,12 @@ autonomy:
 
 models:
   review: claude-sonnet-5-5   # the user, 2026-12-05: reviews run on a different model from the author (Opus 5.5)
-verify:  # set by the user, 2026-12-06 ("Yes, README + test DB"), as on main
+
+verify:  # set by the user, 2026-12-06 ("Yes, README + test DB")
   launch:
     command: "COMMONPLACE_DB=data/verify.duckdb npm run store & npm run dev"
     ready_check: ["http://127.0.0.1:5180/api/store/notes/count", "http://localhost:5173"]
     base_url: http://localhost:5173
     startup_timeout_seconds: 120
   ci: {auto_push: false, timeout_minutes: 30}
-  smoke: {path: e2e/smoke/image-classification.spec.ts}
+  smoke: {path: e2e/smoke/}  # image-classification.spec.ts and pdf-ingest.spec.ts

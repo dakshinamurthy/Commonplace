@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { finishPdfNote, startPdfNote } from '../../server/pdf/pdfStore.ts'
+import type { Store } from '../../server/store/database.ts'
 import { type Attachment, getNote, keepDraft, type Note, type NoteEdits, saveDraft } from '../notes'
 import { startTestStore } from '../notes/testStore'
 import { buildSearchIndex, highlightSegments } from './index'
@@ -162,5 +164,37 @@ describe('highlightSegments', () => {
 
   it('returns no segments for empty text', () => {
     expect(highlightSegments('', ['agent'])).toEqual([])
+  })
+})
+
+// TC-039 (R-008, design D-4): the list carries 300 characters of a PDF; the index holds all of it.
+describe('TC-039 PDF notes in the index', () => {
+  let store: Store
+  beforeEach(async () => {
+    await stopStore()
+    stopStore = await startTestStore((opened) => (store = opened))
+  })
+
+  async function pdfNote(text: string): Promise<string> {
+    const { noteId } = await startPdfNote(store, 'survey.pdf')
+    await finishPdfNote(store, noteId!, { kind: 'parts', title: undefined, pages: 1, parts: [{ headings: [], text }] })
+    return noteId!
+  }
+
+  it('finds a word that comes only after the first 300 characters', async () => {
+    const id = await pdfNote(`${'Breeding birds at three wetland sites. '.repeat(10)}Lapwing were concentrated at Long Meadow.`)
+
+    const index = await buildSearchIndex()
+
+    expect(index.search('concentrated').map((hit) => hit.note.id)).toEqual([id])
+    expect(index.all()[0]!.text).toContain('concentrated')
+  })
+
+  it('fails to build when the full text cannot be read', async () => {
+    await pdfNote('Lapwing')
+    const realFetch = globalThis.fetch
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => (input.endsWith('/notes/pdf-text') ? Promise.resolve(new Response('{}', { status: 500 })) : realFetch(input, init)))
+
+    await expect(buildSearchIndex()).rejects.toThrow('The store answered 500 to GET /notes/pdf-text.')
   })
 })

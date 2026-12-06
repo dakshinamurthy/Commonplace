@@ -239,13 +239,13 @@ Everything is rendered as text (ADR 0006).
 -| DuckDB `folder_file` | Every folder file already read, with the draft or note it became, …
 +| DuckDB `folder_file` | Every folder file already read, with the draft or note it became (NULL when it was ignored or discarded), …
 -| Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, with no tools; the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
-+| Claude's classification | Untrusted | Only OCR text (≤4000 chars) is sent, on stdin inside a per-run <UNTRUSTED_TEXT_nonce>, with no tools and the recipes' lockdown flags, 30 s; the answer is schema-checked, prompts must appear in the text, and only the server writes it; `ignored` deletes the new draft and its image, never a note or the source file (ADR 0014) |
++| Claude's classification | Untrusted | Only OCR text (≤4000 chars) is sent, on stdin inside a per-run <UNTRUSTED_TEXT_nonce>, with no tools and the recipes' lockdown flags, 30 s; the answer is schema-checked, prompts must appear in the text, and only the server writes it; `ignored` deletes the new draft and its image, never a note or the source file (ADR 0015) |
 ```
 
 | ADR | Decision | From Decision Log | Supersedes |
 |-----|----------|-------------------|------------|
 | 0011 (amend) | `prompt` pipe kind: no tools, `--no-chrome`, `watchStepTools([])`, never raised by the classifier, never asks, never fed on. Dispatch is fail-closed. Generator schema excludes it | D-6, D-13, D-21, D-27, D-29, D-30 | — (it narrows tools, so it is an amendment) |
-| 0014 (new) | Claude classifies screenshot text in a store-server queue, and its `ignored` answer drops a new draft. Text only, stdin, no tools, schema-checked, 30 s, restart → Not classified | D-1, D-2, D-3, D-9, D-10, D-16, D-18; amended by D-31, D-32, D-33, D-35 | — |
+| 0015 (new; was 0014 before the merge with main) | Claude classifies screenshot text in a store-server queue, and its `ignored` answer drops a new draft. Text only, stdin, no tools, schema-checked, 30 s, restart → Not classified | D-1, D-2, D-3, D-9, D-10, D-16, D-18; amended by D-31, D-32, D-33, D-35 | — |
 
 ADR 0004 (local OCR) stands. Issue #31's planned image-sending ADR is not needed (spec §7a #7). ADRs 0012–0013 belong to #33.
 

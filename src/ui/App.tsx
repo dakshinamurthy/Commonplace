@@ -8,6 +8,7 @@ import { NOTE_NOT_FOUND } from './messages'
 import { NewMenu } from './NewMenu'
 import { PRIVACY_NOTICE } from './privacyNotice'
 import { Recipes } from './recipes/Recipes'
+import { Repos } from './repos/Repos'
 import { recipesTabLabel, useWaitingCount } from './recipes/useWaiting'
 import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
@@ -21,6 +22,7 @@ const TABS = [
   { label: 'You', screen: 'you' },
   { label: 'Discover', screen: 'discover' },
   { label: 'Recipes', screen: 'recipes' },
+  { label: 'Repos', screen: 'repos' },
 ] as const
 
 
@@ -109,6 +111,7 @@ function isActiveTab(route: Route, screen: Route['screen']): boolean {
 
 function Screen({ route }: { route: Route }) {
   if (route.screen === 'recipes') return <Recipes />
+  if (route.screen === 'repos') return <Repos />
   // One component for both routes, so the search keeps its query while a note is opened beside it.
   if (route.screen === 'you') return <You selectedId={undefined} />
   if (route.screen === 'note') return <You selectedId={route.id} />

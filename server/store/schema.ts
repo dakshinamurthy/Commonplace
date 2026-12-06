@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS note (
   id VARCHAR PRIMARY KEY,
   title VARCHAR NOT NULL,
   body VARCHAR NOT NULL,
-  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown')),
+  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown', 'pdf')),
   attachment_id VARCHAR,
   captured_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
@@ -70,10 +70,19 @@ ALTER TABLE draft ADD COLUMN IF NOT EXISTS suggest_status VARCHAR; -- unused sin
 -- written only by the store's queue; NULL on rows from before. Keep copies it to the note.
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS classification VARCHAR;
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS prompts VARCHAR[];
+-- A PDF note's conversion (pdf-ingest spike): converting, then done with its parts as JSON, or
+-- notext (a scan) or failed. The note row holds the title and the parts' text, for search.
+CREATE TABLE IF NOT EXISTS pdf_document (
+  note_id VARCHAR PRIMARY KEY,
+  file_name VARCHAR NOT NULL,
+  status VARCHAR NOT NULL CHECK (status IN ('converting', 'done', 'notext', 'failed')),
+  pages INTEGER,
+  parts VARCHAR
+);
 `
 
-// The note's classification columns are added after migrations.ts may have rebuilt the note
-// table, which copies only the columns it knows.
+// The note's classification columns, added before migrations.ts may rebuild the note table, which
+// copies them across.
 export const NOTE_CLASSIFICATION = `
 ALTER TABLE note ADD COLUMN IF NOT EXISTS classification VARCHAR;
 ALTER TABLE note ADD COLUMN IF NOT EXISTS prompts VARCHAR[];
@@ -82,7 +91,7 @@ ALTER TABLE note ADD COLUMN IF NOT EXISTS prompts VARCHAR[];
 // Every data table, children first, for Delete all. `meta` and `folder_file` are left out on
 // purpose: they record what was already imported or read, and losing them would bring deleted
 // notes back from the browser or the folder.
-export const TABLES = ['note_link', 'note_url', 'note_tag', 'note', 'url', 'tag', 'draft', 'attachment']
+export const TABLES = ['note_link', 'note_url', 'note_tag', 'pdf_document', 'note', 'url', 'tag', 'draft', 'attachment']
 
 // ISO-8601 in UTC with milliseconds, the form the app has always stored (`new Date().toISOString()`).
 export function isoOf(column: string): string {

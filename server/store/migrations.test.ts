@@ -17,3 +17,24 @@ test('runs twice cleanly; old rows read NULL and folder_file.note_id takes NULL'
   await second.transaction((tx) => tx.run("INSERT INTO folder_file VALUES ('/x.png', NULL, now())"))
   second.close()
 })
+
+// Merge of main (pdf-ingest) and image classification: a store made on this branch before 'pdf'
+// joined the note CHECK is rebuilt once, and its notes keep their classification and prompts, while
+// a PDF note can now be stored beside them.
+test('the note rebuild for PDFs keeps a kept screenshot’s classification and prompts', async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'commonplace-migrate-')), 'store.duckdb')
+  const first = await Store.open(path)
+  await first.transaction(async (tx) => {
+    await tx.run('DROP TABLE note')
+    await tx.run(`CREATE TABLE note (id VARCHAR PRIMARY KEY, title VARCHAR NOT NULL, body VARCHAR NOT NULL,
+      source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown')), attachment_id VARCHAR,
+      captured_at TIMESTAMPTZ NOT NULL, updated_at TIMESTAMPTZ NOT NULL, read BOOLEAN DEFAULT true,
+      classification VARCHAR, prompts VARCHAR[])`)
+    await tx.run("INSERT INTO note (id, title, body, source, captured_at, updated_at, classification, prompts) VALUES ('n', 't', 'b', 'screenshot', now(), now(), 'prompt-set', ['Summarise this'])")
+  })
+  first.close()
+  const second = await Store.open(path)
+  expect(await second.transaction((tx) => tx.first("SELECT classification, prompts FROM note WHERE id = 'n'"))).toEqual({ classification: 'prompt-set', prompts: ['Summarise this'] })
+  await second.transaction((tx) => tx.run("INSERT INTO note (id, title, body, source, captured_at, updated_at) VALUES ('p', 't', 'b', 'pdf', now(), now())"))
+  second.close()
+})

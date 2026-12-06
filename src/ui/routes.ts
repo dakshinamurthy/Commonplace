@@ -7,6 +7,7 @@ export type Route =
   | { screen: 'discover' }
   | { screen: 'graph' }
   | { screen: 'recipes' }
+  | { screen: 'repos' }
   | { screen: 'note'; id: string }
   // A note address that is not exactly one UUID. It carries no id, so a crafted address can neither
   // reach the database nor be shown back (TC-SEC-015, M-11).
@@ -34,6 +35,7 @@ function parseTab(name: string | undefined): Route {
   if (name === 'discover') return { screen: 'discover' }
   if (name === 'graph') return { screen: 'graph' }
   if (name === 'recipes') return { screen: 'recipes' }
+  if (name === 'repos') return { screen: 'repos' }
   return YOU
 }
 

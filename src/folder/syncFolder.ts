@@ -1,9 +1,10 @@
 import { BUSY_MESSAGE, canReadScreenshot, logFailure, readScreenshotText, type ScreenshotReading } from '../capture'
 import { addFolderFile, newFolderPaths } from '../notes'
+import { uploadPdf } from '../pdf'
 import type { ChosenFolder } from './folderAccess'
-import { folderNote, isFolderFile } from './folderNote'
+import { folderNote, isFolderFile, isPdfFile } from './folderNote'
 
-// One Sync (DoD-3): list the folder's images and markdown files, ask the store which it has never
+// One Sync (DoD-3): list the folder's images, markdown files and PDFs, ask the store which it has never
 // read, and add a note for each of those. A file already read is never read again (DoD-4); it is
 // known by the folder's id and its name, so a renamed file is new and an edited one is not.
 // A file that fails is named with why and not recorded, so it is tried again next Sync, and the
@@ -31,6 +32,7 @@ async function filesIn({ folder, id }: ChosenFolder): Promise<Map<string, FileSy
 // from here: a pending screenshot draft, then OCR fills in its text (readScreenshotText).
 async function readOne(path: string, entry: FileSystemFileHandle, now: string): Promise<Read | Skipped> {
   try {
+    if (isPdfFile(entry.name)) return await readPdf(path, entry)
     const made = await folderNote(await entry.getFile(), now)
     if (!made.ok) return { name: entry.name, reason: made.reason }
     if (made.image && !canReadScreenshot()) return { name: entry.name, reason: BUSY_MESSAGE }
@@ -41,6 +43,12 @@ async function readOne(path: string, entry: FileSystemFileHandle, now: string): 
     logFailure('Could not read a folder file.', failure)
     return { name: entry.name, reason: COULD_NOT_READ }
   }
+}
+
+// A PDF becomes a note at once, converting; the store records the path with it (DoD-4).
+async function readPdf(path: string, entry: FileSystemFileHandle): Promise<Read | Skipped> {
+  const sent = await uploadPdf(await entry.getFile(), path)
+  return sent.ok ? { noteId: sent.noteId } : { name: entry.name, reason: sent.message }
 }
 
 export async function syncFolder(chosen: ChosenFolder): Promise<SyncResult> {

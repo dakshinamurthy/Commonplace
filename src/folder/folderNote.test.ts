@@ -5,9 +5,9 @@ const NOW = '2026-12-03T10:00:00.000Z'
 const PNG_1x1 = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))
 
 describe('which files a Sync reads', () => {
-  test('markdown and images, by extension', () => {
-    expect(['a.md', 'b.MARKDOWN', 'c.png', 'd.jpeg', 'e.jpg', 'f.webp'].every(isFolderFile)).toBe(true)
-    expect(['notes.txt', 'doc.pdf', '.DS_Store', 'md'].some(isFolderFile)).toBe(false)
+  test('markdown, images and PDFs (pdf-ingest spike), by extension', () => {
+    expect(['a.md', 'b.MARKDOWN', 'c.png', 'd.jpeg', 'e.jpg', 'f.webp', 'g.pdf', 'h.PDF'].every(isFolderFile)).toBe(true)
+    expect(['notes.txt', 'doc.pdfx', '.DS_Store', 'md'].some(isFolderFile)).toBe(false)
   })
 })
 

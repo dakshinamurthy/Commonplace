@@ -17,6 +17,11 @@ export function listNotes(): Promise<Note[]> {
   return store<Note[]>('GET', '/notes')
 }
 
+// The full text of every converted PDF note; the list carries only their first characters (design D-4).
+export function listPdfTexts(): Promise<Array<{ id: string; text: string }>> {
+  return store<Array<{ id: string; text: string }>>('GET', '/notes/pdf-text')
+}
+
 // The stored image, read as bytes; a 404 means the image is gone, which is not an error.
 export async function getAttachment(id: string): Promise<Attachment | undefined> {
   const response = await fetch(`/api/store/attachments${idPath(id)}`)

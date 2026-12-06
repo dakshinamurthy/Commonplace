@@ -216,8 +216,9 @@ test('a reload during Classifying… does not interrupt it: the draft still sett
   await expect(list.getByRole('listitem').filter({ hasText: '· Content' })).toBeVisible({ timeout: 30_000 })
 })
 
-// E2E-013 (R-010, TC-SEC-10, D-36): page.request is outside the page, like another site. Without
-// the page's same-origin header, or with a foreign Host, the store refuses, and nothing is deleted.
+// E2E-013 (R-010, TC-SEC-10, D-36): page.request is outside the page, like another site. A
+// cross-site fetch, a foreign Host or another page's Origin is refused, and nothing is deleted. A
+// client with no browser headers is answered (pdf-ingest OQ-P6, kept at the merge with main).
 test('requests from another site are refused on the new routes', async ({ page }) => {
   await page.goto('/#/you')
   await upload(page, await textScreenshot(page, 'news.png', ['Release notes', 'Version 2 is out']))
@@ -227,6 +228,6 @@ test('requests from another site are refused on the new routes', async ({ page }
 
   expect((await page.request.post(classify, { data: {}, headers: { 'sec-fetch-site': 'cross-site' } })).status()).toBe(403)
   expect((await page.request.post(classify, { data: {}, headers: { 'sec-fetch-site': 'same-origin', host: 'evil.test' } })).status()).toBe(403)
-  expect((await page.request.post('/api/store/delete-all', { data: {} })).status()).toBe(403)
+  expect((await page.request.post('/api/store/delete-all', { data: {}, headers: { origin: 'http://evil.example' } })).status()).toBe(403)
   expect(await storedCounts(page)).toEqual(before)
 })

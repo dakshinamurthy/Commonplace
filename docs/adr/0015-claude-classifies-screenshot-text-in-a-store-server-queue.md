@@ -1,4 +1,4 @@
-# 0014. Claude classifies screenshot text in a store-server queue
+# 0015. Claude classifies screenshot text in a store-server queue
 
 - Status: accepted (amended 2026-12-05, security review D-31, D-32, D-33, D-35)
 - Date: 2026-12-05

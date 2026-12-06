@@ -3,12 +3,14 @@ import { decodedId, RequestError, uuidOf } from './requestError.ts'
 import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } from './adminStore.ts'
 import { type Draft, type DraftFields, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
 import { importDrafts, importedDraftsOf } from './importDrafts.ts'
+import { askAboutPdf } from '../pdf/ask.ts'
+import { readPdfDocument } from '../pdf/pdfStore.ts'
 import { claudeCli } from './claude.ts'
 import { readClassifications, startClassifying } from './classify.ts'
 import { ClassifyQueue } from './classifyQueue.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
 import { addLink, linkedNotes, removeLink } from './linksStore.ts'
-import { type NoteEdits, countNotes, deleteNote, listNotes, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
+import { type NoteEdits, countNotes, deleteNote, listNotes, pdfTexts, readNoteById, removeUrl, setNoteRead, updateNote } from './notesStore.ts'
 
 export type Body = Record<string, unknown>
 type Handler = (store: Store, params: string[], body: Body, query: URLSearchParams) => Promise<unknown>
@@ -39,6 +41,8 @@ export const classifyQueue = new ClassifyQueue(claude, { timeoutMs: 30_000, maxP
 export const ROUTES: Route[] = [
   route('GET', '/notes', (store) => listNotes(store)),
   route('GET', '/notes/count', async (store) => ({ count: await countNotes(store) })),
+  // Before '/notes/:id', so 'pdf-text' is never read as a note id.
+  route('GET', '/notes/pdf-text', (store) => pdfTexts(store)),
   route('GET', '/notes/:id', async (store, [id]) => (await readNoteById(store, id!)) ?? null),
   route('PUT', '/notes/:id', (store, [id], body) => updateNote(store, id!, editsOf(body))),
   route('DELETE', '/notes/:id', (store, [id]) => deleteNote(store, id!)),
@@ -46,6 +50,8 @@ export const ROUTES: Route[] = [
   route('POST', '/notes/:id/read', (store, [id], body) => setNoteRead(store, id!, body.read === true)),
   route('GET', '/notes/:id/links', (store, [id]) => linkedNotes(store, id!, 'from')),
   route('GET', '/notes/:id/backlinks', (store, [id]) => linkedNotes(store, id!, 'to')),
+  route('GET', '/notes/:id/pdf', async (store, [id]) => (await readPdfDocument(store, id!)) ?? null),
+  route('POST', '/notes/:id/ask', (store, [id], body) => askAboutPdf(store, id!, body.question, claude)),
   route('POST', '/links', (store, _, body) => addLink(store, String(body.fromId), String(body.toId), String(body.reason))),
   route('DELETE', '/links/:id/:id', async (store, [from, to]) => removeLink(store, from!, to!)),
   route('GET', '/drafts', (store) => listDrafts(store)),
