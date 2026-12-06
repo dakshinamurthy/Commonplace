@@ -1,0 +1,42 @@
+feature:
+  slug: repo-questions
+  request: "Adding github repos is another feature i want to use. I could use a github repo that i follow to answer a certain question."
+  issue: https://github.com/dakshinamurthy/Commonplace/issues/33
+  started_at: 2026-12-05
+stacks: [frontend]
+feature_profile:
+  ai_driven: true   # Claude Code answers from the repo copy
+lane: spike
+branch: feature/repo-questions   # from origin/main at 2cc41c4; local only; worktree .claude/worktrees/repo-questions
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-05
+  waived: false
+  said: "Prototype only, like #31"
+  items:
+    - {id: DoD-1, text: "The user signs off a prototype that settles the requirements; the build waits until the user starts it"}
+phases:
+  prototype:
+    status: completed
+    started_at: 2026-12-05
+    completed_at: 2026-12-05
+    signed_off: v2
+    sha: aa4d0d95a583c593a62bcb0faa9211c02d85a3b0c666ee897c6d2b6f259cee50
+    signed_off_by: user
+    said: "Sign-off"
+    dod_result:
+      evidence: "DoD-1 met: the user signed off v2 in words; the build waits until the user starts it"
+    questions_answered:
+      - "Q1: + New > Repo with owner/name or a GitHub link; refresh before each question, daily or on Refresh; public repos only; read-only copy on this computer: as in v2"
+      - "Q2: the answer shows the files Claude read, cites file:line ranges that open the code, and can be kept as a note linked to the repo: as in v2"
+      - "Copy keeps only code, config and markdown; media and other files are skipped; the 500 MB limit counts kept files (user, v1 feedback)"
+    open_questions:
+      - "Q3: ask one repo from its card (A, v2 default) or across repos (B): not chosen in words; build A unless the user picks B"
+      - "Lock files (package-lock.json, yarn.lock): skipped as generated in v2; the user did not answer whether they count as config"
+  requirements_after_signoff:
+    - {said: "We also need to extract code and chunk it in a way suitable for RAG.", at: 2026-12-05, kind: requirement, proposal: "issue 33 comment: astchunk (tree-sitter, cAST) chunks; jina-embeddings-v2-base-code via Transformers.js; DuckDB vss + fts hybrid search; retrieval feeds Claude", approved: {by: user, said: "Approved", at: 2026-12-05, includes: ["retrieval feeds Claude; Claude may still read files read-only", "start at ~1,500 non-whitespace chars per chunk and 12 chunks per question", "model downloaded on first use to ~/.commonplace/models"], still_open: ["code chunks in Commonplace search and Related, or repo questions only"]}}
+  thin_build:
+    status: waiting
+    blocked_on: "the user starting the build"
+autonomy:
+  mode: moderate

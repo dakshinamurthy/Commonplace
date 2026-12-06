@@ -1,0 +1,27 @@
+# Backfilled on 2026-12-03. A bob-fix-shaped job done by hand: reproduced, fixed, re-run.
+feature:
+  slug: e2e-016-flake
+  request: "Let's fix it"
+  started_at: 2026-12-03
+  lane: fix
+fix:
+  test: "E2E-016 delete all data in the demo build; e2e/delete-all.spec.ts"
+  error: "page.evaluate: Execution context was destroyed, most likely because of a navigation"
+  cause: "the test read the page before the reload that Delete all data starts had finished"
+  change: "register page.waitForEvent('load') before clicking 'Yes, delete everything', then await it"
+  red: "reproduced 1 in 40 runs before the fix"
+  green: "200 of 200 and 180 of 180 runs after the fix"
+  escaped_defects_closed: ["note-attributes ED-1 (run 47052217127)", "header-menu ED-1 (run 47061188173)", "header-menu PR #15 rerun 47062072214"]
+pr_sync:
+  status: completed
+  prs:
+    - id: PR-01
+      number: 16
+      state: merged
+      merged_sha: 6f9d362
+      head_sha: fd32eaf
+      merged_at: 2026-12-03T08:20:04Z
+      ci: {head_run: 47064720502, target_run: 47065582453}
+      reruns: []
+      approved: {by: user, said: "Merge when green"}
+feature_outcome: {outcome: shipped, merged_at: "2026-12-03T08:20:04Z"}

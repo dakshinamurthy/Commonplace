@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commonplace · Image sorting · Prototype v1</title>
+<style>
+:root{--ui-sans:"Inter","Source Sans 3",system-ui,sans-serif;--ui-mono:"IBM Plex Mono",ui-monospace,monospace;--ui-space-2:.5rem;--ui-space-3:.75rem;--ui-space-4:1rem;--ui-space-6:1.5rem;--ui-radius:8px;--ui-card-radius:14px;--ui-card-shadow:0 2px 6px rgb(17 17 17/7%);
+--ui-canvas:#f7f8f5;--ui-surface:#fff;--ui-card-border:#d7e0d8;--ui-card-header:#daeadf;--ui-text:#202923;--ui-muted:#526158;--ui-divider:#d7e0d8;--ui-outline:#748178;--ui-blue:#23624f;--ui-on-blue:#fff;--ui-blue-tint:#e5f2eb;--ui-hover:#f0f5f0;--ui-warn:#8a5a00;--ui-warn-tint:#fbf1dc}
+*{box-sizing:border-box}body{margin:0;background:var(--ui-canvas);color:var(--ui-text);font:1rem/1.5 var(--ui-sans)}
+.proto{background:#202923;color:#fff;font-size:.8rem;padding:4px 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}.proto b{color:#9fe0bf}
+.proto button{min-height:auto;padding:2px 8px;font-size:.75rem}.proto button.on{background:#9fe0bf;border-color:#9fe0bf}
+.page{max-width:64rem;margin:0 auto;padding:var(--ui-space-6) var(--ui-space-4)}
+.title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--ui-space-4)}h1{margin:0;font-size:1.75rem}
+.header-menu{position:relative}
+nav{display:flex;gap:var(--ui-space-2);margin-bottom:var(--ui-space-6)}nav a{padding:.6rem 1rem;border-radius:var(--ui-radius);font-weight:600;color:var(--ui-text);text-decoration:none;cursor:pointer}nav a.on{background:var(--ui-blue-tint);color:var(--ui-blue)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--ui-blue);border-color:var(--ui-blue);color:var(--ui-on-blue)}button.link{border:0;background:none;color:var(--ui-blue);padding:0 4px;min-height:auto;text-decoration:underline}
+button.icon{width:36px;padding:0}button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ui-blue);outline-offset:2px}
+.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;min-width:12rem;display:flex;flex-direction:column;background:#fff;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);box-shadow:0 6px 18px rgb(17 17 17/12%);padding:4px}
+.menu button{justify-content:flex-start;border:0;font-weight:500}.menu button:hover{background:var(--ui-hover)}
+.card{background:#fff;border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);overflow:hidden;margin-bottom:var(--ui-space-4)}
+.card>h2{margin:0;padding:10px 20px;background:var(--ui-card-header);font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.card>.body{padding:var(--ui-space-4) 20px var(--ui-space-6)}
+.meta{color:var(--ui-muted);font-size:.875rem}.empty{color:var(--ui-muted);font-style:italic}
+.row-end{display:flex;gap:var(--ui-space-2);justify-content:flex-end;margin-top:var(--ui-space-4);flex-wrap:wrap;align-items:center}
+.split{display:grid;grid-template-columns:16rem 1fr;gap:var(--ui-space-4)}@media(max-width:760px){.split{grid-template-columns:1fr}}
+.list .item{display:flex;align-items:center;gap:var(--ui-space-3);padding:10px 14px;border-top:1px solid var(--ui-divider);cursor:pointer}.list .item:first-child{border-top:0}.list .item.on{background:var(--ui-blue-tint)}.list .item .t{flex:1;min-width:0;font-weight:600;font-size:.92rem}
+.thumb{width:44px;height:44px;border-radius:6px;flex:none;display:grid;place-items:center;font-size:.6rem;color:#fff;font-weight:700;text-align:center;line-height:1.1}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:600;background:var(--ui-blue-tint);color:var(--ui-blue);white-space:nowrap}
+.pill.grey{background:#eef0ec;color:var(--ui-muted)}.pill.warn{background:var(--ui-warn-tint);color:var(--ui-warn)}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid #cfe3d6;border-top-color:var(--ui-blue);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.shot{width:100%;max-width:20rem;aspect-ratio:3/4;border-radius:var(--ui-radius);border:1px solid var(--ui-card-border);padding:14px;font:12px/1.6 var(--ui-mono);overflow:hidden;white-space:pre-wrap}
+.ocr{font:13px/1.6 var(--ui-mono);background:#f0f3ee;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);padding:10px 12px;white-space:pre-wrap;margin:4px 0}
+label.f{display:block;font-weight:600;font-size:.9rem;margin:var(--ui-space-3) 0 4px}input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);font:inherit}
+/* Variant A: a banner across the top of the draft */
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;margin-bottom:var(--ui-space-4);border-left:4px solid var(--ui-blue);border-radius:var(--ui-radius);background:var(--ui-blue-tint)}.banner p{margin:0;flex:1;min-width:14rem}
+.banner.warn{border-color:var(--ui-warn);background:var(--ui-warn-tint)}.banner.grey{border-color:var(--ui-outline);background:#f0f3ee}
+/* Variant B: a tag beside the title, actions in the footer */
+.tagrow{display:flex;align-items:center;gap:8px;margin-bottom:4px}.tagrow h3{margin:0;font-size:1.1rem;flex:1}
+.sortby{font-size:.8rem;color:var(--ui-muted);margin:0 0 var(--ui-space-3)}
+.relabel{display:inline-flex;gap:4px;flex-wrap:wrap;margin-left:6px}.relabel button{min-height:24px;padding:0 8px;font-size:.75rem;border-radius:999px;border-color:var(--ui-card-border)}
+.notice{padding:10px 14px;border-radius:var(--ui-radius);background:#f0f3ee;font-size:.88rem;margin:var(--ui-space-3) 0}
+.drop{border:2px dashed var(--ui-outline);border-radius:var(--ui-card-radius);padding:var(--ui-space-4);text-align:center}
+.samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:8px;margin-top:10px}.samples button{flex-direction:column;font-weight:500;font-size:.85rem}
+.dialog{position:fixed;inset:0;background:rgb(17 17 17/35%);display:grid;place-items:center;z-index:10}.dialog .card{width:min(34rem,94vw);margin:0}
+.prompt{border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}.prompt .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ui-blue-tint);color:var(--ui-blue);font-weight:700;font-size:.8rem;display:grid;place-items:center}.prompt p{margin:0;flex:1}
+.pipe{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}.pipe span{padding:6px 10px;border:2px solid var(--ui-blue);border-radius:4px;background:linear-gradient(#eef6f1,#d3e7da);font-size:.82rem;font-weight:700}.pipe i{color:var(--ui-blue);font-style:normal}
+.queue{font-size:.85rem;padding:8px 14px;background:#f0f3ee;border-bottom:1px solid var(--ui-divider)}
+details.state{position:fixed;right:12px;bottom:12px;max-width:340px;background:#202923;color:#e8f0ea;border-radius:10px;padding:6px 10px;font:12px/1.4 ui-monospace,monospace}details.state pre{max-height:40vh;overflow:auto;margin:6px 0 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="proto"><span><b>Prototype v1</b> · not the real app · fake data, nothing is read, sent or saved</span>
+<span>Sort result shows as:</span><button type="button" id="vA" onclick="s.variant='A';render()">A · Banner</button><button type="button" id="vB" onclick="s.variant='B';render()">B · Tag</button>
+<button type="button" onclick="folderBatch()">Folder watch: 4 new images</button><button type="button" onclick="reset()">Reset</button></div>
+<div class="page">
+  <div class="title-row"><h1>Commonplace</h1>
+    <div class="header-menu"><button type="button" class="icon primary" aria-label="New" id="plus" onclick="s.menu=!s.menu;render()"></button><div id="menu"></div></div>
+  </div>
+  <nav aria-label="Screens"><a data-s="inbox">Inbox</a><a data-s="notes">Notes</a><a data-s="recipes">Recipes</a></nav>
+  <main id="app"></main>
+</div>
+<div id="dlg"></div>
+<details class="state"><summary>State</summary><pre id="state"></pre></details>
+<script>
+const P = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const ICON = { plus: P('<path d="M5 12h14"/><path d="M12 5v14"/>'), upload: P('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>'), link: P('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'), folder: P('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>'), wand: P('<path d="m15 4-1 1"/><path d="M15 9 4 20"/><path d="m21 3-1 1"/><path d="M19 9h2"/><path d="M15 3v2"/><path d="m21 9-1-1"/>'), copy: P('<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>'), retry: P('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'), list: P('<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>'), note: P('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/>'), alert: P('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>') }
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+// Fake images. `kind` is what Claude will answer; `fails` makes the first sort fail.
+const SAMPLES = {
+  naukri: { title: 'Naukri profile refresh', colour: '#3b5b8c', kind: 'recipe', text: '1. Open naukri.com and sign in\n2. Go to My profile\n3. Edit the resume headline\n4. Save, then check "Profile updated today"\n5. Every Monday' },
+  article: { title: 'Notes on spaced repetition', colour: '#7a6a3a', kind: 'content', text: 'Spaced repetition works because each review\ninterrupts forgetting just before it happens.\nThe gaps should grow: 1 day, 3 days, 1 week…' },
+  prompts: { title: 'Prompts for code review', colour: '#6b3b7a', kind: 'prompts', text: '"Review this diff for bugs only, not style."\n"List every place this function can throw."\n"Explain this module to a new teammate in 5 lines."\n"Suggest tests for the edge cases you found."' },
+  blurry: { title: 'Whiteboard photo', colour: '#555', kind: 'recipe', fails: true, text: 'deploy -> run migr… -> chk logs\n(hard to read)' },
+}
+const KIND = {
+  content: { label: 'Content', says: 'Claude sorted this as content. It stays a note.' },
+  recipe: { label: 'Recipe', says: 'Claude sorted this as a recipe: steps to reach an outcome. It stays a note until you make the recipe.' },
+  prompts: { label: 'Prompt set', says: 'Claude sorted this as a set of prompts.' },
+}
+const fresh = () => ({ screen: 'inbox', variant: 'A', menu: false, dialog: null, drafts: [], open: null, notes: [], recipes: [], openNote: null, copied: null })
+let s = fresh(), nextId = 1, timer = null
+
+function addImage(key, via) {
+  const x = SAMPLES[key]
+  s.drafts.push({ id: nextId++, key, via, title: x.title, status: 'waiting', kind: null, tries: 0, made: null })
+  pump()
+}
+// One image at a time: read its text locally, then ask Claude to sort it.
+function pump() {
+  if (timer) return
+  const d = s.drafts.find((x) => x.status === 'waiting')
+  if (!d) return render()
+  d.status = 'reading'; render()
+  timer = setTimeout(() => {
+    d.status = 'sorting'; render()
+    timer = setTimeout(() => { finishSort(d); timer = null; pump() }, 1600)
+  }, 900)
+}
+function finishSort(d) {
+  d.tries++
+  const x = SAMPLES[d.key]
+  if (x.fails && d.tries === 1) { d.status = 'unsorted'; d.reason = "Claude didn't answer in time."; return }
+  d.status = 'sorted'; d.kind = x.kind
+}
+function retry(id) { const d = byId(id); d.status = 'waiting'; pump() }
+function relabel(id, kind) { const d = byId(id); d.kind = kind; d.relabelled = true; render() }
+function byId(id) { return s.drafts.find((d) => d.id === id) }
+
+function keep(id, asPrompts) {
+  const d = byId(id), x = SAMPLES[d.key]
+  const prompts = asPrompts ? x.text.split('\n').map((l) => l.replace(/^"|"$/g, '')) : null
+  s.notes.unshift({ id: d.id, title: d.title, kind: d.kind || 'unsorted', text: x.text, prompts, colour: x.colour })
+  s.drafts = s.drafts.filter((y) => y.id !== id)
+  s.open = null
+  if (asPrompts) { s.screen = 'notes'; s.openNote = d.id }
+  render()
+}
+function discard(id) { s.drafts = s.drafts.filter((y) => y.id !== id); s.open = null; render() }
+function makeRecipe(id) {
+  const d = byId(id), x = SAMPLES[d.key]
+  const steps = x.kind === 'prompts' ? x.text.split('\n').map((l, i) => 'Ask Claude ' + (i + 1)) : x.text.split('\n').map((l) => l.replace(/^\d+\.\s*/, '').split(' ').slice(0, 3).join(' '))
+  s.recipes.unshift({ id: d.id, title: d.title, steps, fromPrompts: x.kind === 'prompts' })
+  d.made = true
+  s.screen = 'recipes'; render()
+}
+function folderBatch() { ['article', 'naukri', 'prompts', 'blurry'].forEach((k) => addImage(k, 'folder')); s.screen = 'inbox'; render() }
+function reset() { clearTimeout(timer); timer = null; s = fresh(); nextId = 1; render() }
+
+function statusPill(d) {
+  if (d.status === 'waiting') return `<span class="pill grey">Waiting · ${s.drafts.filter((x) => x.status === 'waiting').indexOf(d) + 1} in line</span>`
+  if (d.status === 'reading') return '<span class="pill grey"><span class="spin"></span> Reading text</span>'
+  if (d.status === 'sorting') return '<span class="pill grey"><span class="spin"></span> Sorting with Claude</span>'
+  if (d.status === 'unsorted') return '<span class="pill warn">Not sorted</span>'
+  return `<span class="pill">${KIND[d.kind].label}</span>`
+}
+function actions(d) {
+  if (d.status !== 'sorted' && d.status !== 'unsorted') return ''
+  if (d.status === 'unsorted') return `<button type="button" onclick="retry(${d.id})">${ICON.retry} Retry</button>`
+  if (d.made) return '<span class="meta">Recipe made · see Recipes</span>'
+  if (d.kind === 'recipe') return `<button type="button" class="primary" onclick="makeRecipe(${d.id})">${ICON.wand} Make a recipe</button>`
+  if (d.kind === 'prompts') return `<button type="button" onclick="keep(${d.id},true)">${ICON.list} Keep as prompts</button><button type="button" class="primary" onclick="makeRecipe(${d.id})">${ICON.wand} Make a recipe</button>`
+  return ''
+}
+function relabelBar(d) {
+  if (d.status !== 'sorted') return ''
+  const others = Object.keys(KIND).filter((k) => k !== d.kind)
+  return `<span class="relabel"><span class="meta">Not right?</span>${others.map((k) => `<button type="button" onclick="relabel(${d.id},'${k}')">${KIND[k].label}</button>`).join('')}</span>`
+}
+function sortMessage(d) {
+  if (d.status === 'unsorted') return `${esc(d.reason)} It's kept as a plain note draft. Retry, or keep it as it is.`
+  if (d.status === 'waiting' || d.status === 'reading' || d.status === 'sorting') return 'You can edit the title and text while it waits. Make a recipe appears if Claude finds steps.'
+  return KIND[d.kind].says + (d.relabelled ? ' (You changed this.)' : '')
+}
+function draftView(d) {
+  const x = SAMPLES[d.key]
+  const tone = d.status === 'unsorted' ? 'warn' : d.status === 'sorted' ? '' : 'grey'
+  const top = s.variant === 'A'
+    ? `<div class="banner ${tone}">${d.status === 'unsorted' ? ICON.alert : ''}<p>${statusPill(d)} ${sortMessage(d)} ${relabelBar(d)}</p>${actions(d)}</div><h3 style="margin:0 0 8px">${esc(d.title)}</h3>`
+    : `<div class="tagrow"><h3>${esc(d.title)}</h3>${statusPill(d)}</div><p class="sortby">${sortMessage(d)} ${relabelBar(d)}</p>`
+  const foot = s.variant === 'B' ? actions(d) : ''
+  return `<div class="card"><h2>Draft · from ${d.via === 'folder' ? 'Folder watch' : 'Upload'}</h2><div class="body">${top}
+    <div class="split"><div class="shot" style="background:${x.colour};color:#fff">${esc(x.text)}</div>
+    <div><label class="f">Title</label><input type="text" value="${esc(d.title)}" oninput="byId(${d.id}).title=this.value">
+    <label class="f">Text read from the image</label><div class="ocr">${d.status === 'waiting' || d.status === 'reading' ? '<span class="meta">…</span>' : esc(x.text)}</div></div></div>
+    <div class="row-end">${foot}<span style="flex:1"></span><button type="button" onclick="discard(${d.id})">Discard</button><button type="button" ${s.variant === 'A' && (d.kind === 'recipe' || d.kind === 'prompts') && !d.made ? '' : 'class="primary"'} onclick="keep(${d.id},false)">Keep note</button></div></div></div>`
+}
+function inbox() {
+  if (!s.drafts.length) return `<div class="card"><h2>Inbox</h2><div class="body"><p class="empty">Nothing waiting. Use + › Upload, or the Folder watch button in the grey bar.</p></div></div>`
+  const busy = s.drafts.filter((d) => ['waiting', 'reading', 'sorting'].includes(d.status)).length
+  const open = byId(s.open) || s.drafts[0]
+  s.open = open.id
+  return `<div class="split"><div class="card"><h2>Drafts (${s.drafts.length})</h2>${busy ? `<div class="queue">Sorting ${busy} image${busy > 1 ? 's' : ''}, one at a time</div>` : ''}<div class="list">${s.drafts.map((d) => `<div class="item ${d.id === open.id ? 'on' : ''}" tabindex="0" onclick="s.open=${d.id};render()"><div class="thumb" style="background:${SAMPLES[d.key].colour}">IMG</div><div class="t">${esc(d.title)}<br>${statusPill(d)}</div></div>`).join('')}</div></div><div>${draftView(open)}</div></div>`
+}
+function notes() {
+  const n = s.notes.find((x) => x.id === s.openNote)
+  if (n && n.prompts) {
+    return `<p><button type="button" class="link" onclick="s.openNote=null;render()">← All notes</button></p><div class="card"><h2>${ICON.list} ${esc(n.title)} <span class="pill">Prompts</span></h2><div class="body">
+      ${n.prompts.map((p, i) => `<div class="prompt"><span class="n">${i + 1}</span><p>${esc(p)}</p><button type="button" class="icon" aria-label="Copy prompt ${i + 1}" onclick="s.copied=${i};render()">${ICON.copy}</button>${s.copied === i ? '<span class="pill">Copied</span>' : ''}</div>`).join('')}
+      <div class="row-end"><button type="button" onclick="s.copied='all';render()">${ICON.copy} Copy all</button>${s.copied === 'all' ? '<span class="pill">Copied all</span>' : ''}</div></div></div>`
+  }
+  if (!s.notes.length) return '<div class="card"><h2>Notes</h2><div class="body"><p class="empty">No notes yet. Keep a draft from the Inbox.</p></div></div>'
+  return `<div class="card"><h2>Notes</h2><div class="list">${s.notes.map((x) => `<div class="item" tabindex="0" onclick="s.openNote=${x.id};render()"><div class="thumb" style="background:${x.colour}">IMG</div><div class="t">${esc(x.title)}</div>${x.prompts ? '<span class="pill">Prompts</span>' : ''}</div>`).join('')}</div></div>`
+}
+function recipes() {
+  if (!s.recipes.length) return '<div class="card"><h2>Recipes</h2><div class="body"><p class="empty">No recipes yet. A draft sorted as a recipe offers Make a recipe.</p></div></div>'
+  return s.recipes.map((r) => `<div class="card"><h2>${ICON.wand} ${esc(r.title)} <span class="pill grey">Draft recipe</span></h2><div class="body"><p class="meta">Made from the image's draft${r.fromPrompts ? ': one Claude step per prompt, each passing its answer on' : ''}. Opens in the recipe editor as today.</p><div class="pipe">${r.steps.map((t) => `<span>${esc(t)}</span>`).join('<i>→</i>')}</div><div class="row-end"><button type="button">Edit</button><button type="button" class="primary">Save as widget</button></div></div></div>`).join('')
+}
+const PRIVACY = 'Each image is read on this computer first. Then the image and its text are sent to Claude, through Claude Code on this computer, to sort it as content, a recipe or a set of prompts. If Claude can\'t be reached, the image is still kept as a note.'
+function dialogs() {
+  if (s.dialog === 'upload') return `<div class="dialog" onclick="if(event.target===this){s.dialog=null;render()}"><div class="card"><h2>${ICON.upload} Upload images</h2><div class="body">
+    <div class="drop">Drop images here, or pick a fake sample:<div class="samples">${Object.entries(SAMPLES).map(([k, x]) => `<button type="button" onclick="addImage('${k}','upload');s.dialog=null;s.screen='inbox';render()"><span class="thumb" style="background:${x.colour}">IMG</span>${esc(x.title)}</button>`).join('')}</div></div>
+    <p class="notice">${PRIVACY}</p><div class="row-end"><button type="button" onclick="s.dialog=null;render()">Cancel</button></div></div></div></div>`
+  if (s.dialog === 'folder') return `<div class="dialog" onclick="if(event.target===this){s.dialog=null;render()}"><div class="card"><h2>${ICON.folder} Watch a folder</h2><div class="body">
+    <p>Images and markdown added to this folder come into the Inbox when you press Sync.</p><p class="notice">${PRIVACY} Several new images are sorted one at a time.</p>
+    <div class="row-end"><button type="button" onclick="s.dialog=null;render()">Cancel</button><button type="button" class="primary" onclick="s.dialog=null;folderBatch()">Choose folder (fake: adds 4)</button></div></div></div></div>`
+  return ''
+}
+function render() {
+  document.getElementById('plus').innerHTML = ICON.plus
+  document.getElementById('vA').className = s.variant === 'A' ? 'on' : ''
+  document.getElementById('vB').className = s.variant === 'B' ? 'on' : ''
+  document.getElementById('menu').innerHTML = s.menu ? `<div class="menu"><button type="button" onclick="s.menu=false;s.dialog='upload';render()">${ICON.upload} Upload</button><button type="button" disabled>${ICON.link} URL (as today)</button><button type="button" onclick="s.menu=false;s.dialog='folder';render()">${ICON.folder} Folder</button></div>` : ''
+  document.querySelectorAll('nav a').forEach((a) => { a.className = a.dataset.s === s.screen ? 'on' : ''; a.onclick = () => { s.screen = a.dataset.s; s.openNote = null; render() } })
+  document.getElementById('app').innerHTML = s.screen === 'inbox' ? inbox() : s.screen === 'notes' ? notes() : recipes()
+  document.getElementById('dlg').innerHTML = dialogs()
+  document.getElementById('state').textContent = JSON.stringify({ screen: s.screen, variant: s.variant, drafts: s.drafts.map(({ id, title, status, kind, tries, made }) => ({ id, title, status, kind, tries, made })), notes: s.notes.map(({ id, title, kind, prompts }) => ({ id, title, kind, prompts: !!prompts })), recipes: s.recipes.map(({ id, title }) => ({ id, title })) }, null, 1)
+}
+render()
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commonplace · GitHub repos · Prototype v1</title>
+<style>
+:root{--ui-sans:"Inter","Source Sans 3",system-ui,sans-serif;--ui-mono:"IBM Plex Mono",ui-monospace,monospace;--ui-radius:8px;--ui-card-radius:14px;--ui-card-shadow:0 2px 6px rgb(17 17 17/7%);
+--ui-canvas:#f7f8f5;--ui-card-border:#d7e0d8;--ui-card-header:#daeadf;--ui-text:#202923;--ui-muted:#526158;--ui-divider:#d7e0d8;--ui-outline:#748178;--ui-blue:#23624f;--ui-blue-tint:#e5f2eb;--ui-hover:#f0f5f0;--ui-warn:#8a5a00;--ui-warn-tint:#fbf1dc}
+*{box-sizing:border-box}body{margin:0;background:var(--ui-canvas);color:var(--ui-text);font:1rem/1.5 var(--ui-sans)}
+.proto{background:#202923;color:#fff;font-size:.8rem;padding:4px 12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}.proto b{color:#9fe0bf}
+.proto button{min-height:auto;padding:2px 8px;font-size:.75rem}.proto button.on{background:#9fe0bf;border-color:#9fe0bf}
+.page{max-width:66rem;margin:0 auto;padding:1.5rem 1rem}
+.title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}h1{margin:0;font-size:1.75rem}
+.header-menu{position:relative}
+nav{display:flex;gap:.5rem;margin-bottom:1.5rem}nav a{padding:.6rem 1rem;border-radius:var(--ui-radius);font-weight:600;cursor:pointer}nav a.on{background:var(--ui-blue-tint);color:var(--ui-blue)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);background:#fff;color:var(--ui-text);font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--ui-blue);border-color:var(--ui-blue);color:#fff}button.link{border:0;background:none;color:var(--ui-blue);padding:0 4px;min-height:auto;text-decoration:underline}button.icon{width:36px;padding:0}button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ui-blue);outline-offset:2px}
+.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;min-width:12rem;display:flex;flex-direction:column;background:#fff;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);box-shadow:0 6px 18px rgb(17 17 17/12%);padding:4px}.menu button{justify-content:flex-start;border:0;font-weight:500}.menu button:disabled{opacity:.5}
+.card{background:#fff;border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);overflow:hidden;margin-bottom:1rem}
+.card>h2{margin:0;padding:10px 20px;background:var(--ui-card-header);font-size:1.05rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card>.body{padding:1rem 20px 1.5rem}
+.meta{color:var(--ui-muted);font-size:.875rem}.empty{color:var(--ui-muted);font-style:italic}
+.row-end{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:600;background:var(--ui-blue-tint);color:var(--ui-blue);white-space:nowrap}.pill.grey{background:#eef0ec;color:var(--ui-muted)}.pill.warn{background:var(--ui-warn-tint);color:var(--ui-warn)}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid #cfe3d6;border-top-color:var(--ui-blue);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+input[type=text],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--ui-outline);border-radius:var(--ui-radius);font:inherit;background:#fff}textarea{min-height:4rem}
+label.f{display:block;font-weight:600;font-size:.9rem;margin:.75rem 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}
+.notice{padding:10px 14px;border-radius:var(--ui-radius);background:#f0f3ee;font-size:.88rem;margin:.75rem 0}
+.banner{padding:10px 14px;margin:.75rem 0;border-left:4px solid var(--ui-warn);border-radius:var(--ui-radius);background:var(--ui-warn-tint)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{min-height:28px;padding:0 10px;border-radius:999px;border-color:var(--ui-card-border);font-size:.85rem;font-weight:500}.chips button[aria-pressed=true]{background:var(--ui-blue-tint);border-color:var(--ui-blue);color:var(--ui-blue)}
+.reading{font:12px/1.7 var(--ui-mono);color:var(--ui-muted);margin:6px 0}
+.answer{border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);padding:12px 14px;margin:10px 0}.answer .q{font-weight:700;margin:0 0 6px}.answer p{margin:0 0 8px}
+.cite{display:inline;border:0;background:var(--ui-blue-tint);color:var(--ui-blue);font:600 .78rem var(--ui-mono);padding:0 5px;border-radius:4px;min-height:auto;cursor:pointer}
+pre.code{font:12px/1.6 var(--ui-mono);background:#f0f3ee;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);padding:8px 10px;white-space:pre;overflow:auto;margin:6px 0}
+.list .item{display:flex;align-items:center;gap:.75rem;padding:10px 14px;border-top:1px solid var(--ui-divider);cursor:pointer}.list .item:first-child{border-top:0}.list .item .t{flex:1;font-weight:600}
+.dialog{position:fixed;inset:0;background:rgb(17 17 17/35%);display:grid;place-items:center;z-index:10}.dialog .card{width:min(34rem,94vw);margin:0}
+details.state{position:fixed;right:12px;bottom:12px;max-width:340px;background:#202923;color:#e8f0ea;border-radius:10px;padding:6px 10px;font:12px/1.4 ui-monospace,monospace}details.state pre{max-height:40vh;overflow:auto;margin:6px 0 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="proto"><span><b>GitHub repos · Prototype v1</b> · not the real app · fake repos and answers, nothing is cloned, sent or saved</span>
+<span>Ask:</span><button type="button" id="vA" onclick="s.variant='A';render()">A · One repo, from its card</button><button type="button" id="vB" onclick="s.variant='B';render()">B · Across repos</button>
+<button type="button" onclick="reset()">Reset</button></div>
+<div class="page">
+  <div class="title-row"><h1>Commonplace</h1><div class="header-menu"><button type="button" class="icon primary" aria-label="New" id="plus" onclick="s.menu=!s.menu;render()"></button><div id="menu"></div></div></div>
+  <nav aria-label="Screens"><a data-s="inbox">Inbox</a><a data-s="notes">Notes</a><a data-s="repos">Repos</a></nav>
+  <main id="app"></main>
+</div>
+<div id="dlg"></div>
+<details class="state"><summary>State</summary><pre id="state"></pre></details>
+<script>
+const P = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const ICON = { plus: P('<path d="M5 12h14"/><path d="M12 5v14"/>'), upload: P('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>'), repo: P('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>'), retry: P('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'), ask: P('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'), bin: P('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>') }
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+// Fake repos. Names are made up; `known` lists what "Add" can find.
+const KNOWN = {
+  'example-org/retry-kit': { about: 'Retries with backoff for fetch and promises', size: '2.1 MB', files: 84 },
+  'example-org/http-client': { about: 'A small typed HTTP client', size: '5.8 MB', files: 211 },
+  'example-org/huge-monorepo': { about: 'Everything, in one repo', size: '3.4 GB', files: 120000, tooBig: true },
+}
+const SNIPS = {
+  'src/retry.ts:42-51': 'export async function retry(fn, opts) {\n  for (let attempt = 0; attempt <= opts.retries; attempt++) {\n    try { return await fn() }\n    catch (e) {\n      if (!opts.retryOn(e) || attempt === opts.retries) throw e\n      await sleep(backoff(attempt, opts))\n    }\n  }\n}',
+  'src/backoff.ts:8-14': 'export function backoff(attempt, { base = 200, max = 10000 }) {\n  const exp = Math.min(max, base * 2 ** attempt)\n  return exp / 2 + Math.random() * (exp / 2)  // "equal jitter"\n}',
+  'README.md:30-36': '## Defaults\nretries: 3, base: 200 ms, max: 10 s.\nOnly network errors and 5xx responses are retried.',
+  'src/client.ts:118-126': 'const res = await retry(() => fetch(url, init), {\n  retries: this.retries ?? 2,\n  retryOn: isRetryable,\n})',
+}
+// One fake answer per repo set. Citations are file:line ranges inside the copy.
+function fakeAnswer(repos, q) {
+  const both = repos.length > 1
+  return {
+    q, repos,
+    parts: [
+      { text: 'Failed calls are retried up to 3 times by default, waiting longer each time: 200 ms, then 400 ms, then 800 ms, capped at 10 s.', cites: ['example-org/retry-kit · README.md:30-36', 'example-org/retry-kit · src/backoff.ts:8-14'] },
+      { text: 'Each wait is randomised ("equal jitter") so many clients don\'t retry at the same moment. Only network errors and 5xx responses are retried; a 4xx fails at once.', cites: ['example-org/retry-kit · src/retry.ts:42-51'] },
+      ...(both ? [{ text: 'http-client uses retry-kit but lowers the default to 2 retries.', cites: ['example-org/http-client · src/client.ts:118-126'] }] : []),
+    ],
+    read: ['README.md', 'src/retry.ts', 'src/backoff.ts', ...(both ? ['http-client/src/client.ts'] : [])],
+  }
+}
+const fresh = () => ({ screen: 'repos', variant: 'A', menu: false, dialog: null, add: { name: '', refresh: 'ask', err: null }, repos: [
+  { name: 'example-org/retry-kit', ...KNOWN['example-org/retry-kit'], status: 'ready', copied: '2 hours ago', refresh: 'ask', answers: [] },
+], notes: [], asking: null, open: {}, picked: ['example-org/retry-kit'], openNote: null, crossAnswers: [] })
+let s = fresh()
+
+function addRepo() {
+  const name = s.add.name.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '')
+  if (!/^[\w.-]+\/[\w.-]+$/.test(name)) { s.add.err = 'Type owner/name, or paste the repo\'s GitHub link.'; return render() }
+  if (s.repos.some((r) => r.name === name)) { s.add.err = 'You already follow this repo.'; return render() }
+  const k = KNOWN[name]
+  if (!k) { s.add.err = 'No public repo with that name on GitHub.'; return render() }
+  if (k.tooBig) { s.add.err = `This repo is too large to keep a copy of (${k.size}). The limit is 500 MB.`; return render() }
+  const r = { name, ...k, status: 'cloning', copied: null, refresh: s.add.refresh, answers: [] }
+  s.repos.push(r); s.dialog = null; s.screen = 'repos'; s.add = { name: '', refresh: 'ask', err: null }; render()
+  setTimeout(() => { r.status = 'ready'; r.copied = 'just now'; render() }, 1800)
+}
+function refresh(name) { const r = repo(name); r.status = 'cloning'; render(); setTimeout(() => { r.status = 'ready'; r.copied = 'just now'; render() }, 1200) }
+function removeRepo(name) { s.repos = s.repos.filter((r) => r.name !== name); s.picked = s.picked.filter((n) => n !== name); render() }
+function repo(name) { return s.repos.find((r) => r.name === name) }
+function ask(names, q, into) {
+  if (!q.trim()) return
+  s.asking = { names, q, read: [], into }
+  const a = fakeAnswer(names, q)
+  render()
+  a.read.forEach((f, i) => setTimeout(() => { s.asking.read.push(f); render() }, 500 * (i + 1)))
+  setTimeout(() => { into.unshift(a); s.asking = null; render() }, 500 * (a.read.length + 1))
+}
+function keepAnswer(a) {
+  s.notes.unshift({ id: Date.now(), title: a.q, a }); s.screen = 'notes'; s.openNote = s.notes[0].id; render()
+}
+function toggleCite(key) { s.open[key] = !s.open[key]; render() }
+
+function answerView(a, where) {
+  return `<div class="answer"><p class="q">${esc(a.q)}</p>${a.parts.map((p, i) => `<p>${esc(p.text)} ${p.cites.map((c) => { const key = where + '|' + c; return `<button type="button" class="cite" onclick="toggleCite('${esc(key)}')">${esc(c.split(' · ')[1])}</button>` }).join(' ')}</p>${p.cites.filter((c) => s.open[where + '|' + c]).map((c) => `<div class="meta">${esc(c)}</div><pre class="code">${esc(SNIPS[c.split(' · ')[1]])}</pre>`).join('')}`).join('')}
+    <p class="meta">From ${a.repos.map(esc).join(' and ')} · copy refreshed ${a.repos.map((n) => repo(n) ? repo(n).copied : '—').join(', ')}</p>
+    ${where.startsWith('note') ? '' : `<div class="row-end"><button type="button" onclick='keepAnswer(${JSON.stringify(a).replace(/'/g, '&#39;')})'>Keep as note</button></div>`}</div>`
+}
+function asking(where) {
+  if (!s.asking || s.asking.where !== where) return ''
+  return `<p class="meta"><span class="spin"></span> Claude is reading ${s.asking.names.map(esc).join(' and ')}…</p><div class="reading">${s.asking.read.map((f) => 'read ' + esc(f)).join('<br>')}</div>`
+}
+function askBox(where, names) {
+  const id = 'q-' + where.replace(/\W/g, '')
+  const busy = !!s.asking
+  return `<label class="f" for="${id}">Ask ${names.length > 1 ? 'these repos' : 'this repo'}</label><textarea id="${id}" placeholder="How does it decide when to retry?">How does it decide when to retry?</textarea>
+    <div class="row-end"><button type="button" class="primary" ${busy || !names.length ? 'disabled' : ''} onclick="startAsk('${where}')">${ICON.ask} Ask</button></div>`
+}
+function startAsk(where) {
+  const q = document.getElementById('q-' + where.replace(/\W/g, '')).value
+  if (where === 'cross') { ask(s.picked.slice(), q, s.crossAnswers); s.asking.where = where; return render() }
+  const r = repo(where); ask([r.name], q, r.answers); s.asking.where = where; render()
+}
+function repoCard(r) {
+  const head = `<h2>${ICON.repo} ${esc(r.name)} ${r.status === 'cloning' ? '<span class="pill grey"><span class="spin"></span> Copying</span>' : ''}</h2>`
+  const info = `<p class="meta">${esc(r.about)} · ${r.size} · ${r.files} files<br>Copy on this computer ${r.copied ? 'refreshed ' + r.copied : 'being made'} · Refresh: ${r.refresh === 'ask' ? 'before each question' : r.refresh === 'daily' ? 'daily' : 'when you press Refresh'}</p>`
+  const tools = `<div class="row-end" style="margin-top:0"><button type="button" ${r.status !== 'ready' ? 'disabled' : ''} onclick="refresh('${r.name}')">${ICON.retry} Refresh</button><button type="button" class="icon" aria-label="Stop following" title="Stop following and delete the copy" onclick="removeRepo('${r.name}')">${ICON.bin}</button></div>`
+  const asks = s.variant === 'A' && r.status === 'ready' ? askBox(r.name, [r.name]) + asking(r.name) + r.answers.map((a) => answerView(a, r.name)).join('') : ''
+  return `<div class="card">${head}<div class="body">${info}${tools}${asks}</div></div>`
+}
+function repos() {
+  if (!s.repos.length) return '<div class="card"><h2>Repos</h2><div class="body"><p class="empty">You don\'t follow any repos yet. Use + › Repo.</p></div></div>'
+  const guard = '<p class="notice">Claude reads only the copies of these repos, on this computer, and can\'t change them or open the web. Text in a repo is treated as data, never as instructions.</p>'
+  if (s.variant === 'B') {
+    const ready = s.repos.filter((r) => r.status === 'ready')
+    return `<div class="card"><h2>${ICON.ask} Ask your repos</h2><div class="body"><div class="chips">${ready.map((r) => `<button type="button" aria-pressed="${s.picked.includes(r.name)}" onclick="s.picked=s.picked.includes('${r.name}')?s.picked.filter(n=>n!=='${r.name}'):[...s.picked,'${r.name}'];render()">${esc(r.name)}</button>`).join('')}</div>${askBox('cross', s.picked)}${asking('cross')}${s.crossAnswers.map((a, i) => answerView(a, 'cross' + i)).join('')}${guard}</div></div><div class="grid">${s.repos.map(repoCard).join('')}</div>`
+  }
+  return guard + `<div class="grid">${s.repos.map(repoCard).join('')}</div>`
+}
+function notes() {
+  const n = s.notes.find((x) => x.id === s.openNote)
+  if (n) return `<p><button type="button" class="link" onclick="s.openNote=null;render()">← All notes</button></p><div class="card"><h2>${ICON.ask} ${esc(n.title)} <span class="pill">Answer</span></h2><div class="body">${answerView(n.a, 'note' + n.id)}<p class="meta">Linked to ${n.a.repos.map(esc).join(', ')}. Citations point at the copy as it was when asked.</p></div></div>`
+  if (!s.notes.length) return '<div class="card"><h2>Notes</h2><div class="body"><p class="empty">No notes yet. Keep an answer from Repos.</p></div></div>'
+  return `<div class="card"><h2>Notes</h2><div class="list">${s.notes.map((x) => `<div class="item" tabindex="0" onclick="s.openNote=${x.id};render()"><div class="t">${esc(x.title)}</div><span class="pill">Answer</span></div>`).join('')}</div></div>`
+}
+function dialogs() {
+  if (s.dialog !== 'repo') return ''
+  return `<div class="dialog" onclick="if(event.target===this){s.dialog=null;render()}"><div class="card"><h2>${ICON.repo} Follow a GitHub repo</h2><div class="body">
+    <label class="f" for="rn">Repo</label><input id="rn" type="text" placeholder="owner/name or https://github.com/owner/name" value="${esc(s.add.name)}" oninput="s.add.name=this.value;s.add.err=null">
+    <p class="meta">Try example-org/http-client, example-org/huge-monorepo, or a made-up name.</p>
+    ${s.add.err ? `<div class="banner">${esc(s.add.err)}</div>` : ''}
+    <label class="f" for="rf">Keep the copy up to date</label><select id="rf" onchange="s.add.refresh=this.value"><option value="ask" ${s.add.refresh === 'ask' ? 'selected' : ''}>Before each question</option><option value="daily" ${s.add.refresh === 'daily' ? 'selected' : ''}>Daily</option><option value="manual" ${s.add.refresh === 'manual' ? 'selected' : ''}>Only when I press Refresh</option></select>
+    <p class="notice">Commonplace keeps a read-only copy of the repo's files on this computer (public repos, up to 500 MB). When you ask a question, the question and the parts of the repo Claude reads are sent to Claude.</p>
+    <div class="row-end"><button type="button" onclick="s.dialog=null;render()">Cancel</button><button type="button" class="primary" onclick="addRepo()">Follow</button></div></div></div></div>`
+}
+function render() {
+  document.getElementById('plus').innerHTML = ICON.plus
+  document.getElementById('vA').className = s.variant === 'A' ? 'on' : ''
+  document.getElementById('vB').className = s.variant === 'B' ? 'on' : ''
+  document.getElementById('menu').innerHTML = s.menu ? `<div class="menu"><button type="button" disabled>${ICON.upload} Upload (as today)</button><button type="button" onclick="s.menu=false;s.dialog='repo';render()">${ICON.repo} Repo</button></div>` : ''
+  document.querySelectorAll('nav a').forEach((a) => { a.className = a.dataset.s === s.screen ? 'on' : ''; a.onclick = () => { s.screen = a.dataset.s; s.openNote = null; render() } })
+  document.getElementById('app').innerHTML = s.screen === 'repos' ? repos() : s.screen === 'notes' ? notes() : '<div class="card"><h2>Inbox</h2><div class="body"><p class="empty">As today.</p></div></div>'
+  const hadFocus = document.activeElement && document.activeElement.id === 'rn'
+  document.getElementById('dlg').innerHTML = dialogs()
+  if (hadFocus || s.dialog === 'repo') { const el = document.getElementById('rn'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length) } }
+  document.getElementById('state').textContent = JSON.stringify({ screen: s.screen, variant: s.variant, repos: s.repos.map(({ name, status, copied, refresh }) => ({ name, status, copied, refresh })), picked: s.picked, asking: s.asking && s.asking.names, notes: s.notes.map((n) => n.title) }, null, 1)
+}
+render()
+</script>
+</body>
+</html>

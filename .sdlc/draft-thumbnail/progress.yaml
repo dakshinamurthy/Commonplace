@@ -1,0 +1,27 @@
+# Backfilled on 2026-12-03 from GitHub and the session. Built outside BoB.
+feature:
+  slug: draft-thumbnail
+  request: "On the Notes page, there is a very large image of the uploaded content. I think we need to keep it to fixed width as thumbnail instead of overflow and stretch it."
+  started_at: 2026-12-03
+  lane: none
+phases:
+  spec: {status: skipped, reason: "built outside BoB"}
+  design: {status: skipped, reason: "built outside BoB"}
+  plan: {status: skipped, reason: "built outside BoB"}
+  build: {status: completed, evidence: "E2E-007; local lint, typecheck, unit and E2E green"}
+  verify: {status: skipped, reason: "no bob-verify run; CI green on the PR head stands in"}
+  review: {status: completed, by: "PR review before merge", said: "Review and Merge them"}
+  ship: {status: completed}
+pr_sync:
+  status: completed
+  prs:
+    - id: PR-01
+      number: 14
+      state: merged
+      merged_sha: 1987ac8
+      head_sha: 9a2d6c7
+      merged_at: 2026-12-03T07:58:34Z
+      ci: {head_run: 47061290057, target_run: 47062409396}
+      reruns: []
+      approved: {by: user, said: "Review and Merge them"}
+feature_outcome: {outcome: shipped, merged_at: "2026-12-03T07:58:34Z"}

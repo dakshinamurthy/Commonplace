@@ -1,0 +1,47 @@
+# Backfilled on 2026-12-03 from GitHub and the session. Built outside BoB: no spec, design,
+# plan or verify ran. Recorded so the dashboard counts it; the gaps are left visible.
+feature:
+  slug: header-menu
+  request: "On the landing page settings appears at the left. Can we move it to the righ t and keep this layout standard across"
+  follow_ups:
+    - "Can we make +, settings all into a common component. We do not need +New, we can simply call it +"
+    - "Also replace URL and Upload in + Flow to use icons."
+    - "On click of +, we need to display all the possible actions as a dropdown, one below the other not beside each other."
+    - "Can you make the items left aligned and not centre aligned"
+  started_at: 2026-12-03
+  lane: none   # built directly, outside BoB
+phases:
+  spec: {status: skipped, reason: "built outside BoB"}
+  design: {status: skipped, reason: "built outside BoB"}
+  plan: {status: skipped, reason: "built outside BoB"}
+  build: {status: completed, evidence: "E2E-SET-001..003 in e2e/settings-in-header.spec.ts; local lint, typecheck, unit and E2E green"}
+  verify: {status: skipped, reason: "no bob-verify run; CI green on each PR head stands in"}
+  review: {status: skipped, reason: "no bob-review run"}
+  ship: {status: completed}
+pr_sync:
+  status: completed
+  prs:
+    - id: PR-01
+      number: 12
+      state: merged
+      merged_sha: a61a6e2
+      head_sha: 9256015
+      merged_at: 2026-12-03T07:49:54Z
+      ci: {head_run: 47055149452, target_run: 47061188173}
+      target_green: false   # E2E-016 flake on main; see escaped_defects
+      reruns: []
+      approved: {by: user, said: null}   # not recorded in the session
+      note: "Merged at its head while the drop-down commit (02e7354) was still being pushed; that commit missed main and shipped as PR #15. The case bob-ship's merge gate now catches."
+    - id: PR-02
+      number: 15
+      state: merged
+      merged_sha: 4d34629
+      head_sha: 02e7354
+      merged_at: 2026-12-03T08:02:06Z
+      ci: {head_run: 47062072214, target_run: 47062935866}
+      reruns:
+        - {run: 47062072214, test: "E2E-016 delete all data in the demo build", error: "Execution context was destroyed", result: green}
+      approved: {by: user, said: "Review and Merge them"}
+escaped_defects:
+  - {id: ED-1, run: 47061188173, on: a61a6e2, test: "E2E-016 delete all data in the demo build", error: "page.evaluate: Execution context was destroyed", cause: "flaky test, not this feature's code", fixed_by: "PR #16 (6f9d362)", recorded_late: true}
+feature_outcome: {outcome: shipped, merged_at: "2026-12-03T08:02:06Z"}
