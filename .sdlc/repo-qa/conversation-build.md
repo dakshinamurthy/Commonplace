@@ -62,3 +62,9 @@ T-003 built (commit a71ef72 plus records): tree-sitter wasm AST chunks for JS, T
 ## 2026-12-06T03:58:27Z · Subagent (build) · subagent_summary
 
 T-004 built, left in_progress: the eval is not met. Retrieval re-ranks a 60-chunk BM25 pool (definitions and question-named symbols up, tests/docs/type files down), adds definitions whose symbol holds a question-word stem, then hops to this repo's definitions of the names the top 8 call (no test/type files, two per name), capped at 24 chunks / 60,000 characters with a code-point-safe cut. Header fields are capped at 300 code points and stripped of the tag. Two prompt.md wording changes (the question too may not be obeyed and sources are always listed; "where" questions get no steps and `next` must be a call in the step's own lines). Dev run 2026-12-06T03-41Z-b5de6a: C-1 64%, C-2 100%, C-3 91%, C-5 3.83, C-6 2.67, C-7 4.18, C-8 3.50. GD-001 now traces Ky.ts (C-6 4). The remaining C-1/C-3 failures are GD-007/GD-020: no word matches, so there are no chunks. That conflicts with D-10 (422 no-match, T-005) and the carried "list sources" item, so it goes to the user. CI steps pass locally (one known OCR flake passed on rerun); the dev server serves; repos.spec.ts passes on the dev project.
+
+---
+
+## 2026-12-06T04:55:00Z · Subagent (build) · subagent_summary
+
+T-005 built test-first; left in_progress. Met: Ask outcomes (422 no-match without Claude), F-11 MCP-server stream check, F-12 notice, "(not in the chunks given)" label, privacy notice names chunks, fixed error codes, and the carried T-004 eval gap (C-1 100%, C-5 4.17, C-6 3.50, C-8 3.50). Not met: C-5 is 0.33 below its 4.50 baseline, past the 0.3 rule. Four dev runs used: 04-27Z-4d8b9b, 04-32Z-9b0a7d, 04-37Z-8bae27, 04-42Z-0a15ad. Local CI green (lint, typecheck, 830 unit, audit, 127 Playwright preview). npm run dev served, and repos.spec (E2E-002, -007, -010) passed against it. Not pushed.

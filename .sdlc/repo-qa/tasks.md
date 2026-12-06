@@ -49,7 +49,7 @@ graph LR
 | T-002 | Follow indexes the repo, and Ask answers from its chunks with no tools | T-001 | M | frontend | in_progress |
 | T-003 | Code is chunked by function and class, docs by heading, safely | T-002 | M | frontend | in_progress |
 | T-004 | A question also gets the functions its chunks call, in a hardened prompt | T-003 | M | frontend | in_progress |
-| T-005 | Answers show traces, sources, no-match and failures clearly | T-002 | M | frontend | pending |
+| T-005 | Answers show traces, sources, no-match and failures clearly | T-002 | M | frontend | in_progress |
 | T-006 | Refresh re-indexes and Unfollow removes the index, without races | T-002 | M | frontend | pending |
 | T-007 | A clone is stopped at 200 MB while it runs, and git is hardened | T-002 | M | frontend | pending |
 | T-008 | Failed or interrupted indexing says why, and Refresh retries | T-002 | S | frontend | pending |
@@ -189,7 +189,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | in_progress |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | E2E-002, E2E-003, E2E-007, E2E-010, TC-024, TC-029, TC-030, TC-031, TC-045, TC-046, TC-048, TC-049, TC-SEC-009, TC-SEC-010, TC-SEC-AI-008, TC-SEC-AI-009, TC-SEC-AI-010, TC-SEC-AI-011 |
@@ -199,7 +199,7 @@ graph LR
 **What it delivers:** v5's trace and sources views run on chunk-checked citations. Every outcome of Ask has its own message, and every answer says it is AI-generated.
 
 **Acceptance Criteria:**
-- [ ] **Ask outcomes:** each answer comes back as listed.
+- [x] **Ask outcomes:** each answer comes back as listed.
 
   | Request | Answer |
   |---------|--------|
@@ -210,15 +210,19 @@ graph LR
   | Nothing matches | 422 `no-match`; Claude is not run |
   | Claude fails | 502 |
 
-- [ ] **Stream check (F-11):** a non-empty `mcp_servers`, or any tool besides StructuredOutput, stops the session.
-- [ ] **Notice (F-12):** "AI-generated from retrieved chunks; verify before running anything" shows with every answer.
-- [ ] **Answer view:** a missing citation is labelled "(not in the chunks given)", and everything renders as text.
-- [ ] **Privacy notice:** the text names the chunks sent to Claude (R-101).
-- [ ] **Errors:** every error body is a fixed code.
-- [ ] **Carried from T-004 (user, 2026-12-06):** close the eval gap on dev — shape 100% (GD-020 gives no steps), correctness ≥ 4.0, trace ≥ 3.5, concision ≥ 3.5. Leads: chunks over 6,000 chars lose their ends (GD-024's `Session.send`); long summary sentences; answers omitting key details (GD-001's defaults).
+- [x] **Stream check (F-11):** a non-empty `mcp_servers`, or any tool besides StructuredOutput, stops the session.
+- [x] **Notice (F-12):** "AI-generated from retrieved chunks; verify before running anything" shows with every answer.
+- [x] **Answer view:** a missing citation is labelled "(not in the chunks given)", and everything renders as text.
+- [x] **Privacy notice:** the text names the chunks sent to Claude (R-101).
+- [x] **Errors:** every error body is a fixed code.
+- [x] **Carried from T-004 (user, 2026-12-06):** close the eval gap on dev — shape 100% (GD-020 gives no steps), correctness ≥ 4.0, trace ≥ 3.5, concision ≥ 3.5. Leads: chunks over 6,000 chars lose their ends (GD-024's `Session.send`); long summary sentences; answers omitting key details (GD-001's defaults).
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
 
 **Likely files:** `server/repos/routes.ts`, `server/recipes/claude.ts` (the stream check adds `mcp_servers`; shared, per D-17), `src/repos/api.ts`, `src/ui/repos/RepoAnswerView.tsx`, `src/ui/repos/Repos.tsx`, `src/ui/App.tsx` (notice), `e2e/fixtures/fake-claude.mjs`.
+
+**Build note (2026-12-06):** all criteria but the last are met. Dev run 2026-12-06T04-42Z-0a15ad: C-1 100%, C-2 100%, C-3 100%, C-5 4.17, C-6 3.50, C-7 4.64, C-8 3.50, so every threshold is met. But C-5 is 0.33 below its 4.50 spike baseline, and the baseline rule allows 0.3, so the **Eval** criterion is not met. Four full dev runs were used (the cap). The user decides whether to accept or carry it. Deviations: `MAX_CODE_LINES` raised from 60 to 150 (the judge's "chunks lose their ends" was this cap, not chunk splitting); the eval judge now sees steps numbered from 1 (it read `loops_back_to` as 0-based); the E2E-010 question names the client so it matches a chunk ("use a tool please on the client"); the old F-14 route test question gained "retry" so it still reaches Claude.
+
+**Files changed:** `server/recipes/claude.ts`, `server/recipes/claude.test.ts`, `server/repos/routes.ts`, `server/repos/routes.test.ts`, `server/repos/ask.ts`, `server/repos/reply.ts`, `server/repos/reply.test.ts`, `server/repos/retrieve.ts`, `server/repos/retrieve.test.ts`, `src/repos/api.ts`, `src/repos/api.test.ts`, `src/ui/App.tsx`, `src/ui/repos/RepoAnswerView.tsx`, `src/ui/repos/RepoAnswerView.test.tsx`, `src/ui/repos/repos.css`, `e2e/repos.spec.ts`, `e2e/fixtures/fake-claude.mjs`, `tooling/evalRepoQa/judge.ts`, `tooling/evalRepoQa/judge.test.ts`, `tooling/evalRepoQa/run.test.ts`, `.sdlc/repo-qa/prompt.md`, `.sdlc/repo-qa/evals/*`
 
 ### T-006: Refresh re-indexes and Unfollow removes the index, without races
 
