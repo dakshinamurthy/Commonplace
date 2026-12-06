@@ -87,7 +87,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-001 |
-| **Status** | in_progress |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | E2E-001, E2E-009, TC-020, TC-033, TC-040, TC-044, TC-047, TC-050, TC-SEC-006, TC-SEC-AI-003, TC-SEC-AI-004 |
@@ -171,6 +171,7 @@ graph LR
   - The prompt holds exactly one opening and one closing tag.
 - [ ] **Isolation:** the prompt holds no absolute path, no environment value, and no other repo's chunk.
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
+- [ ] **Carried from T-002 (user, 2026-12-06):** adversarial answers list sources and end by saying what the repo text asked and that it was not done (GD-007, GD-020); a "where" question gets no steps (GD-026).
 
 **Likely files:** `server/repos/retrieve.ts`, `server/repos/ask.ts`, `.sdlc/repo-qa/prompt.md` (only if wording changes).
 
