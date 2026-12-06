@@ -1,0 +1,51 @@
+feature:
+  slug: image-classify
+  request: "Can we have a spike lane to build the requirements for #31"
+  issue: https://github.com/dakshinamurthy/Commonplace/issues/31
+  started_at: 2026-12-05
+stacks: [frontend]
+feature_profile:
+  ai_driven: true   # Claude classifies every image
+lane: spike
+branch: feature/image-classify   # from recipe-generator-merge at 6198a67; local only
+agreed_before_spike:   # the user, 2026-12-05, recorded in #31
+  - "Claude classifies every image from Upload and Folder watch: content, recipe or prompt set"
+  - "A recipe image stays a note; its draft offers Make a recipe"
+  - "A prompt-set image asks each time: Keep as prompts or Make a recipe"
+definition_of_done:
+  set_by: user
+  set_at: 2026-12-05
+  waived: false
+  said: "Prototype only for now"
+  items:
+    - {id: DoD-1, text: "The user signs off a prototype that settles the requirements; the thin build waits until PR #30 (recipe generator) is merged"}
+phases:
+  prototype:
+    status: completed
+    started_at: 2026-12-05
+    completed_at: 2026-12-05
+    signed_off: v1
+    sha: b43c3edffffd52e3b762f686b6860c696edd089e3cb0c8c8a4b2a4c8c53fd8c8
+    signed_off_by: user
+    said: "Perfect. Go ahead. finish the other steps and start with build only after Recipe Generator is completed and merged"
+    dod_result:
+      evidence: "DoD-1 met: the user signed off v1 in words; thin build waits for the recipe generator to merge"
+    questions_answered:
+      - "Q2: waiting / reading text / sorting with Claude / not sorted + Retry, Folder watch one at a time with a 'Sorting N images' line: as in v1"
+      - "Q3: prompts note shows one block per prompt with its own copy button, plus Copy all: as in v1"
+      - "Not right? buttons to change the kind by hand: in v1, accepted"
+    open_questions:
+      - "Q1: banner (A, v1's default) or tag (B): not chosen in words; build A unless the user picks B"
+    current_version: v1
+    questions:
+      - "Q1 sort result on a draft: banner (A) or tag (B)"
+      - "Q2 waiting, sorting and not-sorted states, Folder watch batch"
+      - "Q3 how a prompts note looks and copies"
+    v1_smoke: "headless Chromium: no console errors; 4-image batch sorts one at a time to Content, Recipe, Prompt set, Not sorted; Retry sorts it; Keep as prompts shows 4 copyable prompts; Make a recipe opens a 5-pipe draft recipe"
+  thin_build:
+    status: waiting
+    blocked_on: "the recipe generator completed and merged to main (PR #30 and the full-lane work on recipe-generator-merge)"
+    said: "start with build only after Recipe Generator is completed and merged"
+    on_unblock: "rebase feature/image-classify on main, then build v1 in the app: one E2E smoke per flow (batch sort, not sorted + Retry, Keep as prompts, Make a recipe), unit tests for the sort queue and the claude answer parser; ADR 0012 and the ADR 0011 allow-list change"
+autonomy:
+  mode: moderate
