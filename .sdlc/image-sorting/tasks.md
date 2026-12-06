@@ -61,7 +61,7 @@ graph LR
 | T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | done |
 | T-012 | Make a recipe from a recipe draft | T-003 | M | done |
 | T-013 | Make a recipe from a prompt set | T-011, T-012 | M | done |
-| T-014 | Classification eval harness with a baseline | T-001 | M | in_progress |
+| T-014 | Classification eval harness with a baseline | T-001 | M | done |
 | T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | pending |
 | T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | pending |
 | T-017 | Docs, full suite and verify | T-001..T-015 | S | pending |
@@ -354,7 +354,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | in_progress (harness built; baseline run pending) · **Size** M · **Blocked by** T-001 (`askClassifier`) |
+| **Status** | done (harness built; baseline run pending) · **Size** M · **Blocked by** T-001 (`askClassifier`) |
 | **Requirements** | R-011 · **Test cases** TC-031, TC-032, TC-SEC-AI-06 |
 | **Golden** | GD-027, GD-029 (structural checks; the harness runs all prompt-1 cases) |
 
@@ -364,7 +364,7 @@ Common to every task: test first from the listed cases; only the affected test f
 - [x] `tooling/evalShared/` (run-and-report) extracted from `tooling/evalRecipes/`; recipes eval unchanged (TC-031)
 - [x] `tooling/evalClassify/`: ignored misses, wrong (false Ignored counts wrong), correct / non-ignored; unclear may be not-classified; unlabelled cases reported, not gated (TC-032)
 - [x] Structural checks on every case, labelled or not: no field repeats the instructions; GD-027's secrets not in title or tags (TC-SEC-AI-06)
-- [ ] Baseline report committed (≈ 26 real runs, OI-3); never runs in `npm test`
+- [x] Baseline report committed (≈ 26 real runs, OI-3); never runs in `npm test`
 
 **Likely files:** `tooling/evalShared/*`, `tooling/evalClassify/{checks,run,main}.ts` and tests, `tooling/evalRecipes/*`, `package.json` (`eval:classify`)
 
