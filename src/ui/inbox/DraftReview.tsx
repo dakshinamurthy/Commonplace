@@ -13,7 +13,7 @@ import { useRepeated } from './useRepeated'
 
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
-  const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
+  const { values, setField, error, storageFull, keep, discard, retry } = useDraftForm(draft)
   const repeated = useRepeated(values.title, values.text, values.urls.split('\n'))
   const isLink = sourceOf(draft) === 'link'
 
@@ -26,7 +26,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
           <TextField label="Title" value={values.title} onChange={(value) => setField('title', value)} />
           <TextField label="Text" value={values.text} onChange={(value) => setField('text', value)} rows={6} />
           {!isLink && <OcrStatus draft={draft} />}
-          {!isLink && <ClassificationLine classification={draft.classification} />}
+          {!isLink && <ClassificationLine classification={draft.classification} onRetry={() => void retry()} />}
           <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
           <Category tags={draft.tags} />
           {!isLink && (

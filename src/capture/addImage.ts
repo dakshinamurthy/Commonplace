@@ -50,10 +50,11 @@ export type ScreenshotReading = { ocrDone: Promise<void>; classifyQueued: Promis
 export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue()): ScreenshotReading {
   const foundText = finishOcr(draftId, queue.enqueue(draftId, image))
   const ocrDone = foundText.then(() => undefined)
-  return { ocrDone, classifyQueued: foundText.then((found) => (found ? classify(draftId) : undefined)) }
+  return { ocrDone, classifyQueued: foundText.then((written) => (written ? classifyScreenshot(draftId) : undefined)) }
 }
 
-// Writes the outcome into the draft, and says whether it found text to classify. Nothing is
+// Writes the outcome into the draft, and says whether it was written. A failed or empty reading is
+// classified too: the store settles it as Not classified, so the draft offers Retry (R-006). Nothing is
 // written for a job that was cancelled or is stale (Discard, Delete all): the generation check is
 // the second guard after `updateDraftIfExists` (M-10).
 async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<boolean> {
@@ -61,7 +62,7 @@ async function finishOcr(draftId: string, job: OcrJob | undefined): Promise<bool
     const outcome: OcrOutcome = job ? await job.result : { status: 'failed' }
     if (outcome.status === 'cancelled' || job?.isStale()) return false
     const fields = fieldsFor(outcome)
-    return (await updateDraftIfExists(draftId, fields)) && (fields.ocrText ?? '').trim() !== ''
+    return await updateDraftIfExists(draftId, fields)
   } catch (failure) {
     logFailure('Could not save the OCR result.', failure)
     return false
@@ -74,7 +75,7 @@ function fieldsFor(outcome: OcrOutcome): Partial<DraftOcrFields> {
 }
 
 // A refused request is logged; the draft keeps no classification and the reviewer can still keep it.
-async function classify(draftId: string): Promise<void> {
+export async function classifyScreenshot(draftId: string): Promise<void> {
   try {
     await classifyDraft(draftId)
   } catch (failure) {

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { Claude, ClaudeOptions } from './claude.ts'
+import type { Claude, ClaudeFailureReason, ClaudeOptions } from './claude.ts'
 
 // One classification run (technical-design.md D-1, D-28): what Claude is sent, and how its answer
 // is checked before it reaches a draft. Pure apart from `askClassifier`, which the queue and the
@@ -72,7 +72,8 @@ export function stdinFor(text: string, nonce: string): string {
 }
 
 export type Classified = 'content' | 'recipe' | 'prompt-set' | 'not-classified' | 'ignored'
-export type NotClassifiedReason = 'shape' | 'unclear' | 'no-prompts' | 'exit'
+// Why a draft is not classified: the run failed (ClaudeFailureReason), or its answer was unusable.
+export type NotClassifiedReason = ClaudeFailureReason | 'shape' | 'unclear' | 'no-prompts'
 export type ClassifyAnswer = { classification: Classified; prompts: string[]; title?: string; tags?: string[]; reason?: NotClassifiedReason }
 
 const NOT_CLASSIFIED: ClassifyAnswer = { classification: 'not-classified', prompts: [], reason: 'shape' }
@@ -95,7 +96,8 @@ export function readClassification(printed: string, textSent: string): ClassifyA
   if (type === 'unclear') return { classification: 'not-classified', prompts: [], title, tags, reason: 'unclear' }
   if (type !== 'prompt-set') return { classification: type, prompts: [], title, tags }
   const prompts = promptsIn(answer.prompts, textSent)
-  if (prompts.length === 0) return { classification: 'not-classified', prompts: [], title, tags, reason: 'no-prompts' }
+  // Only `unclear` keeps Claude's title and tags: an answer that broke the contract is not trusted for them (TC-013).
+  if (prompts.length === 0) return { classification: 'not-classified', prompts: [], reason: 'no-prompts' }
   return { classification: 'prompt-set', prompts, title, tags }
 }
 

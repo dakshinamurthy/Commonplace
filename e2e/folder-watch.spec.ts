@@ -84,6 +84,9 @@ test('A folder added with + → Folder is read on Sync: markdown becomes an unre
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Discard' })).toBeVisible()
   await expect(page.getByText('The text could not be read.')).toBeVisible() // OCR ran; a 1×1 image has no text
+  // TC-016 (R-006): with no text there is nothing to classify, so it is Not classified with Retry.
+  await expect(page.getByRole('alert').filter({ hasText: /^Not classified/ })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /^All/ }).click()
   await expect(page.getByRole('navigation').getByRole('link', { name: /^You/ })).toHaveText('You (1)') // opening the draft marked it read, as with an upload

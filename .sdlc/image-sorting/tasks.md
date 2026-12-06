@@ -52,7 +52,7 @@ graph LR
 | T-002 | Every store write refuses other sites | T-001 | S | pending |
 | T-003 | Recipe and prompt-set drafts show their type; prompts copy and keep | T-001 | M | done |
 | T-004 | Only the server writes a classification | T-003 | S | pending |
-| T-005 | A failed classification is Not classified, with Retry | T-001 | M | pending |
+| T-005 | A failed classification is Not classified, with Retry | T-001 | M | done |
 | T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | pending |
 | T-007 | Folder watch Sync names each file's outcome | T-006 | S | pending |
 | T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | pending |
@@ -157,7 +157,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Blocked by** T-001 |
+| **Status** | done · **Size** M · **Blocked by** T-001 |
 | **Requirements** | R-006, R-007 · **DoD-3** |
 | **Test cases** | TC-013..TC-016, TC-SEC-06, TC-SEC-07, E2E-005, E2E-006, E2E-012 |
 | **Golden** | GD-007, GD-009, GD-010 |
@@ -165,15 +165,21 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** if `claude` is missing, slow, wrong or unsure, the draft says Not classified with Retry, and Keep makes a plain note marked Not classified. Nothing is lost.
 
 **Acceptance criteria:**
-- [ ] `claude.ts`: `(args, input, { timeoutMs, cwd, signal })`, SIGKILL plus the queue's own timer, `stdin` error handler, reason code on failure, stderr never leaves it (TC-SEC-06, D-32)
-- [ ] Reasons `missing`, `exit`, `timeout`, `shape`, `unclear`, `no-prompts`, > 1 MB → not-classified; logs hold reason code, exit code and draft id only (TC-013, TC-SEC-07)
-- [ ] `/classify` rules (400/404/409, empty text → 200 not-classified, re-queue from not-classified) (TC-014)
-- [ ] Retry PATCHes `ocrText`, then POSTs (TC-015); OCR failure and OCR orphans are classified (TC-016); `folder-watch.spec.ts` first test expects Not classified for its 1×1 image
-- [ ] Stand-in: `FAKEFAIL`, `FAKESHAPE`, `FAKEUNCLEAR`, `FAKESLEEP`; `ignore-sigterm`, `exit-now`, `hang` modes
+- [x] `claude.ts`: `(args, input, { timeoutMs, cwd, signal })`, SIGKILL plus the queue's own timer, `stdin` error handler, reason code on failure, stderr never leaves it (TC-SEC-06, D-32)
+- [x] Reasons `missing`, `exit`, `timeout`, `shape`, `unclear`, `no-prompts`, > 1 MB → not-classified; logs hold reason code, exit code and draft id only (TC-013, TC-SEC-07)
+- [x] `/classify` rules (400/404/409, empty text → 200 not-classified, re-queue from not-classified) (TC-014)
+- [x] Retry PATCHes `ocrText`, then POSTs (TC-015); OCR failure and OCR orphans are classified (TC-016); `folder-watch.spec.ts` first test expects Not classified for its 1×1 image
+- [x] Stand-in: `FAKEFAIL`, `FAKESHAPE`, `FAKEUNCLEAR`, `FAKESLEEP`; `ignore-sigterm`, `exit-now`, `hang` modes
 
 **Likely files:** `server/store/{claude,classifyQueue,classifyAnswer,classify,routes}.ts`; `src/capture/{addImage,failInterruptedOcr}.ts`; `src/ui/inbox/{ClassificationLine,useDraftForm}.ts(x)`; `e2e/fixtures/fake-claude.mjs`; `e2e/classify.spec.ts`; `e2e/folder-watch.spec.ts`
 
-### T-006: Upload says Ignored: no text found, or looks unsafe
+**Build notes (2026-12-06):** code complete; status stays `in_progress` because the sandbox refuses local port binding, so `src/capture/addImage.test.ts` (TC-016, 3 new cases), `e2e/classify.spec.ts` (E2E-005, E2E-006, E2E-012) and `e2e/folder-watch.spec.ts` (first test) were written but not run. Run them, then set `done`. A run's output over 1 MB logs reason code `too-long` (the design's list had no code for it). Only `unclear` keeps Claude's title and tags; `no-prompts` no longer does (TC-013). Until T-006, a screenshot with no text is classified and settles Not classified.
+
+**Files changed:** `server/store/{claude,classify,classifyAnswer,classifyQueue}.ts`, `server/store/claude.test.ts` (new), `server/store/classify.test.ts`; `src/notes/{drafts,index}.ts`, `src/notes/retryClassifying.test.ts` (new); `src/capture/{addImage,failInterruptedOcr}.ts`, `src/capture/addImage.test.ts`; `src/ui/inbox/{ClassificationLine.tsx,ClassificationLine.test.tsx,DraftReview.tsx,useDraftForm.ts}`; `e2e/fixtures/fake-claude.mjs`, `e2e/classify.spec.ts`, `e2e/folder-watch.spec.ts`
+
+#**Orchestrator run 2026-12-06:** port tests passed outside the sandbox (addImage 15/15; classify + folder-watch 30/30 dev+preview). Fixed the stand-in: OCR read FAKEFAIL as FAKEFATL, so trigger words are now compared with OCR-confusable letters folded (`fake-claude.mjs#fold`).
+
+## T-006: Upload says Ignored: no text found, or looks unsafe
 
 | Field | Value |
 |:------|:------|

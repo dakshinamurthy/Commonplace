@@ -121,6 +121,27 @@ describe('addImage with OCR', () => {
     expect((await storedCounts())[1]).toBe(1)
   })
 
+  // TC-016 (R-006): a failed reading is still classified, so the draft says Not classified with Retry.
+  it('asks the store to classify a draft whose OCR failed, which settles it as not classified', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const result = await addImage(png(), queueWith(new Error('boom')))
+    if (!result.ok) throw new Error(result.message)
+
+    await result.classifyQueued
+
+    expect(await theDraft()).toMatchObject({ ocrStatus: 'failed', classification: 'not-classified' })
+    expect(await storedCounts()).toEqual([1, 1])
+  })
+
+  it('asks the store to classify a draft with no text, which settles it as not classified', async () => {
+    const result = await addImage(png(), queueWith('  \n '))
+    if (!result.ok) throw new Error(result.message)
+
+    await result.classifyQueued
+
+    expect(await theDraft()).toMatchObject({ ocrStatus: 'done', classification: 'not-classified' })
+  })
+
   it('marks the draft failed after 60 s of waiting (M-5)', async () => {
     // Only the timeout is faked: the store's HTTP requests need the other timers to run.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -185,5 +206,15 @@ describe('failInterruptedOcr', () => {
 
     const status = Object.fromEntries((await listDrafts()).map((d) => [d.id, d.ocrStatus]))
     expect(status).toEqual({ [alive.draftId]: 'pending', [orphan.draftId]: 'failed' })
+  })
+
+  // TC-016 (R-006, D-10): an OCR orphan is classified too, so it ends Not classified with Retry.
+  it('asks the store to classify each orphan it fails', async () => {
+    const orphan = await addImage(png(), queueWith('hang'))
+    if (!orphan.ok) throw new Error('upload failed')
+
+    await failInterruptedOcr(queueWith())
+
+    expect(await theDraft()).toMatchObject({ ocrStatus: 'failed', classification: 'not-classified' })
   })
 })

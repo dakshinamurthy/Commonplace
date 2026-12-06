@@ -162,6 +162,7 @@ phases:
     commits: {T-001: dc256c6}
     t010: {real_run: {said: "Ok", calls: 3, file: evals/runs/20261206T032735Z-t010-real.md, result: "init tools [] in 3/3, --no-chrome, no tool calls"}, approval: {by: agent, mode: moderate}}
     tasks_done:
+      - {id: T-005, approval: {by: agent, mode: moderate, evidence: ["5/5 criteria", "eslint+tsc clean", "88 unit + 15 port unit tests", "E2E classify+folder-watch 30/30 after the stand-in OCR fix"]}, dod: "DoD-3 met end to end (E2E-005/006/012)", builder_choices: ["new reason code too-long for >1 MB output", "a no-prompts answer writes no title or tags (TC-013)", "no-text screenshot is Not classified until T-006"]}
       - {id: T-003, approval: {by: agent, mode: moderate, evidence: ["5/5 criteria", "lint+tsc clean", "61 unit + 40 port tests pass", "E2E classify.spec 6/6 dev+preview"]}, dod: "DoD-1 met; DoD-2 offers shown (Make a recipe disabled until T-012/T-013)"}
       - {id: T-011, approval: {by: agent, mode: moderate, evidence: ["2/2 criteria", "tsc+lint clean", "vitest 275 pass, re-run by orchestrator"]}}
       - {id: T-010, dod: "DoD-2 partly: prompt pipes run with no tools; offers come in T-003/T-011/T-013"}

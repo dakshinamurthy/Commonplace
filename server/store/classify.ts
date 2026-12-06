@@ -1,4 +1,4 @@
-import type { Claude, ClaudeOptions } from './claude.ts'
+import { type Claude, ClaudeFailure, type ClaudeOptions } from './claude.ts'
 import { askClassifier, type ClassifyAnswer } from './classifyAnswer.ts'
 import type { ClassifyQueue } from './classifyQueue.ts'
 import type { Store, Tx } from './database.ts'
@@ -37,9 +37,14 @@ function setClassification(store: Store, id: string, classification: Classificat
 export async function classifyNow(store: Store, id: string, claude: Claude, options: ClaudeOptions): Promise<void> {
   const text = await claimWaiting(store, id)
   if (text === undefined) return
-  const answer = await askClassifier(claude, text, options).catch((): ClassifyAnswer => ({ classification: 'not-classified', prompts: [], reason: 'exit' }))
-  // A reason code and the draft id only: never the text, the answer or Claude's stderr (D-32, F-9).
-  if (answer.reason) console.error('Not classified:', answer.reason, 'draft', id)
+  let exitCode: number | null = null
+  const answer = await askClassifier(claude, text, options).catch((failure: unknown): ClassifyAnswer => {
+    if (failure instanceof ClaudeFailure) exitCode = failure.exitCode
+    // Any other error is a run that gave no answer too; its message is not logged, as it may hold the text.
+    return { classification: 'not-classified', prompts: [], reason: failure instanceof ClaudeFailure ? failure.reason : 'exit' }
+  })
+  // A reason code, exit code and the draft id only: never the text, the answer or Claude's stderr (D-32, F-9).
+  if (answer.reason) console.error('Not classified:', answer.reason, 'exit code', exitCode, 'draft', id)
   await applyClassification(store, id, answer)
 }
 

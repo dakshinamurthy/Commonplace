@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 import { discardDraft } from '../../capture'
-import { type Draft, keepCategory, keepDraft, withoutCategory } from '../../notes'
+import { type Draft, keepCategory, keepDraft, retryClassifying, withoutCategory } from '../../notes'
 import { logFailure } from '../logFailure'
 import { reindexNote } from '../notes/noteSearch'
 import { routeHash } from '../routes'
@@ -49,7 +49,19 @@ export function useDraftForm(draft: Draft) {
     }
   }
 
-  return { values, setField, error, storageFull, keep, discard }
+  return { values, setField, error, storageFull, keep, discard, retry: () => retryWithText(draft.id, values.text, setError) }
+}
+
+// Retry classifies the Text as it is now, so a corrected misread counts (R-007).
+async function retryWithText(draftId: string, text: string, setError: (error: string | undefined) => void): Promise<void> {
+  setError(undefined)
+  try {
+    await retryClassifying(draftId, text)
+    notifyDraftsChanged()
+  } catch (failure) {
+    logFailure('Could not ask Claude to classify the screenshot again.', failure)
+    setError(FAILED)
+  }
 }
 
 // After Keep: the search index learns of the note (D-5), the Inbox drops the draft, and the note opens.

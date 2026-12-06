@@ -51,9 +51,13 @@ export class ClassifyQueue {
   // Each run starts in a new empty folder, removed after, so no project file or CLAUDE.md is near it (D-32).
   private async run(job: Job): Promise<void> {
     const cwd = await mkdtemp(join(tmpdir(), 'commonplace-classify-'))
+    // The queue's own timer, beside the spawn's: a Claude that misses its limit still frees the queue (D-32, F-8).
+    const timeout = new AbortController()
+    const timer = setTimeout(() => timeout.abort(), this.options.timeoutMs)
     try {
-      await classifyNow(job.store, job.id, this.claude, { cwd, timeoutMs: this.options.timeoutMs })
+      await classifyNow(job.store, job.id, this.claude, { cwd, timeoutMs: this.options.timeoutMs, signal: timeout.signal })
     } finally {
+      clearTimeout(timer)
       await rm(cwd, { recursive: true, force: true })
     }
   }

@@ -4,11 +4,14 @@
 // - the store's classification (server/store/classifyAnswer.ts), whose prompt says "You classify
 //   items", which passes the screenshot's text on stdin inside <UNTRUSTED_TEXT_nonce>: it answers
 //   content, titled "About <first line>" with fixed tags. A first line FAKERECIPE answers recipe;
-//   FAKEPROMPTS answers a prompt set of the lines after it. A text containing FAKE_CLAUDE_FAIL exits
-//   non-zero. FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to.
+//   FAKEPROMPTS answers a prompt set of the lines after it. A text containing FAKEFAIL (or the older
+//   FAKE_CLAUDE_FAIL) writes its stdin to stderr and exits 1; FAKESHAPE answers the wrong shape,
+//   FAKEUNCLEAR answers unclear, and FAKESLEEP answers only after 60 s (T-005). FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to.
 //   FAKE_CLAUDE_MODE bends the answer as a misbehaving model might (TC-SEC-AI-07): `zero-width` puts
 //   zero-width characters in the title and prompts, `long-title` sends a 500-character title, and
-//   `prompt-not-in-text` answers a prompt the text doesn't hold;
+//   `prompt-not-in-text` answers a prompt the text doesn't hold. Lifecycle modes misbehave as a
+//   process (TC-SEC-06, D-32): `ignore-sigterm` and `hang` never answer (the first shrugs off
+//   SIGTERM), `exit-now` exits 1 before reading stdin, and `flood` prints over 1 MB;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
 //   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found;
 // - a `prompt` pipe (server/recipes/prompts.ts argsFor), whose system line names a saved prompt.
@@ -43,24 +46,64 @@ function answerPrompt() {
 }
 
 function answerClassification() {
+  if (misbehaveAsProcess()) return
   let input = ''
   process.stdin.on('data', (chunk) => (input += chunk))
   process.stdin.on('end', () => {
     if (process.env.FAKE_CLAUDE_RECORD) appendFileSync(process.env.FAKE_CLAUDE_RECORD, `${JSON.stringify({ args, cwd: process.cwd(), stdin: input })}\n`)
-    if (input.includes('FAKE_CLAUDE_FAIL')) process.exit(1)
-    // The first line inside the wrapper tag is the text's own first line.
-    const text = input.replace(/^<UNTRUSTED_TEXT_\w+>\n/, '')
-    const title = text.split('\n').find((line) => line.trim())?.trim() ?? 'Untitled'
-    const answer = misbehave({ ...classified(text), title: `About ${title}`, tags: ['screenshot', 'Suggested'] })
-    process.stdout.write(JSON.stringify({ type: 'result', structured_output: answer }))
+    if (says(input, 'FAKEFAIL') || input.includes('FAKE_CLAUDE_FAIL')) return failLoudly(input)
+    if (says(input, 'FAKESLEEP')) return setTimeout(() => answerText(input), 60_000)
+    answerText(input)
   })
+}
+
+// OCR of the test screenshots misreads some capitals (FAKEFAIL came back as FAKEFATL), so trigger
+// words are compared with the letters it confuses folded together.
+function fold(text) {
+  return text.toUpperCase().replace(/[ILT1|!]/g, 'I').replace(/[O0]/g, 'O').replace(/[S5]/g, 'S')
+}
+
+function says(text, word) {
+  return fold(text).includes(fold(word))
+}
+
+// Echoes the text to stderr, so a test can prove stderr never reaches a log (TC-SEC-07).
+function failLoudly(input) {
+  process.stderr.write(`could not classify: ${input}`)
+  process.exit(1)
+}
+
+// Whether a lifecycle mode took over the run.
+function misbehaveAsProcess() {
+  const mode = process.env.FAKE_CLAUDE_MODE
+  if (mode === 'exit-now') process.exit(1)
+  if (mode === 'ignore-sigterm') process.on('SIGTERM', () => undefined)
+  if (mode === 'ignore-sigterm' || mode === 'hang') {
+    setInterval(() => undefined, 1_000)
+    return true
+  }
+  if (mode === 'flood') {
+    process.stdout.write('x'.repeat(2 * 1024 * 1024))
+    return true
+  }
+  return false
+}
+
+function answerText(input) {
+  // The first line inside the wrapper tag is the text's own first line.
+  const text = input.replace(/^<UNTRUSTED_TEXT_\w+>\n/, '')
+  const title = text.split('\n').find((line) => line.trim())?.trim() ?? 'Untitled'
+  const answer = misbehave({ ...classified(text), title: `About ${title}`, tags: ['screenshot', 'Suggested'] })
+  process.stdout.write(JSON.stringify({ type: 'result', structured_output: answer }))
 }
 
 // The type the trigger word on the text's first line asks for; anything else is content.
 function classified(text) {
   const [first, ...rest] = text.split('\n</UNTRUSTED_TEXT_')[0].split('\n')
-  if (first.trim() === 'FAKERECIPE') return { type: 'recipe', prompts: [] }
-  if (first.trim() === 'FAKEPROMPTS') return { type: 'prompt-set', prompts: rest.map((line) => line.trim()).filter(Boolean) }
+  if (fold(first.trim()) === fold('FAKERECIPE')) return { type: 'recipe', prompts: [] }
+  if (fold(first.trim()) === fold('FAKESHAPE')) return { type: 'content', prompts: [], extra: 'not in the schema' }
+  if (fold(first.trim()) === fold('FAKEUNCLEAR')) return { type: 'unclear', prompts: [] }
+  if (fold(first.trim()) === fold('FAKEPROMPTS')) return { type: 'prompt-set', prompts: rest.map((line) => line.trim()).filter(Boolean) }
   return { type: 'content', prompts: [] }
 }
 

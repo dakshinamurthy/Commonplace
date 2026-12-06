@@ -64,6 +64,13 @@ export function classifyDraft(id: string): Promise<ClassifyStarted> {
   return store<ClassifyStarted>('POST', `/drafts${idPath(id)}/classify`, {})
 }
 
+// Retry (R-007): the store classifies only its stored text (D-31), so the Text as the reviewer left
+// it is saved first. Nothing more is asked of a draft that is gone.
+export async function retryClassifying(id: string, text: string): Promise<ClassifyStarted | undefined> {
+  if (!(await updateDraftIfExists(id, { ocrText: text }))) return undefined
+  return classifyDraft(id)
+}
+
 // Each draft's classification and nothing else, for polling while one is busy (D-35).
 export type ClassificationRead = Classification | null | 'missing'
 export function readClassifications(ids: string[]): Promise<Record<string, ClassificationRead>> {

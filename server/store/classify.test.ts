@@ -1,12 +1,12 @@
 // The classification queue and what it writes into a draft (T-001: TC-003, TC-SEC-05 cwd,
-// TC-SEC-13). Claude here is a stand-in, never a real run.
+// TC-SEC-13; T-005: TC-013, TC-014, TC-SEC-07). Claude here is a stand-in, never a real run.
 import { existsSync, readdirSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
-import type { Claude } from './claude.ts'
+import { type Claude, ClaudeFailure, type ClaudeFailureReason, claudeCli } from './claude.ts'
 import { readClassifications, startClassifying } from './classify.ts'
 import { ClassifyQueue } from './classifyQueue.ts'
 import { Store } from './database.ts'
-import { readDraftById, saveDraft } from './draftsStore.ts'
+import { readDraftById, saveDraft, updateDraftIfExists } from './draftsStore.ts'
 
 const NOW = '2026-12-05T10:00:00.000Z'
 const content = (title: string) => JSON.stringify({ structured_output: { type: 'content', prompts: [], title, tags: ['news'] } })
@@ -98,4 +98,114 @@ test('a failed run leaves the draft not classified and logs only a reason and th
 test('readClassifications reads only the column, and a gone draft is missing', async () => {
   const store = await storeWith([ids[0]!, 'secret text'])
   expect(await readClassifications(store, [ids[0]!, ids[1]!])).toEqual({ [ids[0]!]: null, [ids[1]!]: 'missing' })
+})
+
+// TC-013 (R-006; GD-007, GD-009, GD-010): every way a run can fail leaves the draft not classified,
+// logged by its reason code. Only `unclear` also writes the title and tags Claude gave.
+const answered = (output: object) => async () => JSON.stringify({ structured_output: output })
+const failing = (reason: ClaudeFailureReason, exitCode: number | null = null) => async () => Promise.reject(new ClaudeFailure(reason, exitCode))
+
+test.each([
+  ['missing', null, failing('missing')],
+  ['exit', 1, failing('exit', 1)],
+  ['timeout', null, failing('timeout')],
+  ['too-long', null, failing('too-long')],
+  ['shape', null, answered({ type: 'content', prompts: [], title: 'T', tags: ['a'], extra: 1 })],
+  ['no-prompts', null, answered({ type: 'prompt-set', prompts: ['Not in the text'], title: 'T', tags: ['a'] })],
+] as const)('a run failing with %s leaves the draft not classified and its title untouched', async (reason, exitCode, claude) => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const store = await storeWith([ids[0]!, 'Some text'])
+  await startClassifying(store, new ClassifyQueue(vi.fn<Claude>(claude), { timeoutMs: 30_000, maxPending: 20 }), ids[0]!)
+  await vi.waitFor(async () => expect(await readDraftById(store, ids[0]!)).toMatchObject({ classification: 'not-classified' }))
+  expect((await readDraftById(store, ids[0]!))?.title).toBeUndefined()
+  expect(errors).toHaveBeenCalledWith('Not classified:', reason, 'exit code', exitCode, 'draft', ids[0])
+  errors.mockRestore()
+})
+
+test('an unclear answer is not classified, and keeps the title and tags Claude gave', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const store = await storeWith([ids[0]!, 'Some text'])
+  await startClassifying(store, new ClassifyQueue(vi.fn<Claude>(answered({ type: 'unclear', prompts: [], title: 'Maybe notes', tags: ['misc'] })), { timeoutMs: 30_000, maxPending: 20 }), ids[0]!)
+  await vi.waitFor(async () => expect(await readDraftById(store, ids[0]!)).toMatchObject({ classification: 'not-classified', title: 'Maybe notes', tags: ['misc'] }))
+  expect(errors).toHaveBeenCalledWith('Not classified:', 'unclear', 'exit code', null, 'draft', ids[0])
+  errors.mockRestore()
+})
+
+// D-32: the queue's own timer ends a run even when the Claude it was given ignores `timeoutMs`.
+test("the queue's own timer aborts a run that never ends, and the draft is not classified", async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const store = await storeWith([ids[0]!, 'Some text'])
+  const hangsUntilAborted = vi.fn<Claude>((_args, _input, options) => new Promise((_, reject) => options!.signal!.addEventListener('abort', () => reject(new ClaudeFailure('timeout')))))
+  await startClassifying(store, new ClassifyQueue(hangsUntilAborted, { timeoutMs: 50, maxPending: 20 }), ids[0]!)
+  await vi.waitFor(async () => expect(await readClassifications(store, [ids[0]!])).toEqual({ [ids[0]!]: 'not-classified' }))
+  expect(errors).toHaveBeenCalledWith('Not classified:', 'timeout', 'exit code', null, 'draft', ids[0])
+  errors.mockRestore()
+})
+
+// TC-SEC-07 (F-9): whichever way it fails, the logs hold a reason code and the draft id, never the
+// text or what Claude printed to stderr. The real spawn runs the stand-in, which echoes its stdin to stderr.
+test.each([
+  ['exit', 'FAKEFAIL SECRET-OCR-7', undefined],
+  ['shape', 'FAKESHAPE\nSECRET-OCR-7', undefined],
+  ['unclear', 'FAKEUNCLEAR\nSECRET-OCR-7', undefined],
+  ['timeout', 'SECRET-OCR-7', 'hang'],
+  ['too-long', 'SECRET-OCR-7', 'flood'],
+] as const)('a %s failure logs no text and no stderr', async (reason, text, mode) => {
+  vi.stubEnv('COMMONPLACE_CLAUDE', 'e2e/fixtures/fake-claude.mjs')
+  if (mode) vi.stubEnv('FAKE_CLAUDE_MODE', mode)
+  const logs = [vi.spyOn(console, 'error').mockImplementation(() => {}), vi.spyOn(console, 'warn').mockImplementation(() => {}), vi.spyOn(console, 'info').mockImplementation(() => {}), vi.spyOn(console, 'log').mockImplementation(() => {})]
+  const store = await storeWith([ids[0]!, text])
+  await startClassifying(store, new ClassifyQueue(claudeCli(), { timeoutMs: 500, maxPending: 20 }), ids[0]!)
+  await vi.waitFor(async () => expect(await readClassifications(store, [ids[0]!])).toEqual({ [ids[0]!]: 'not-classified' }), { timeout: 5_000 })
+  const logged = JSON.stringify(logs.map((log) => log.mock.calls))
+  expect(logged).toContain(reason)
+  expect(logged).toContain(ids[0])
+  expect(logged).not.toContain('SECRET-OCR-7')
+  expect(logged).not.toContain('could not classify')
+  logs.forEach((log) => log.mockRestore())
+  vi.unstubAllEnvs()
+})
+
+// TC-014 (R-006, R-007): what /classify accepts, below the HTTP layer (server.test.ts covers the route).
+test('classify refuses a gone draft, a link, a draft being read, and one already queued or classified', async () => {
+  const store = await storeWith([ids[0]!, 'text'], [ids[1]!, 'text'])
+  await saveDraft(store, { id: ids[2]!, source: 'link', ocrText: '', urls: ['https://example.com'], ocrStatus: 'done', capturedAt: NOW })
+  await saveDraft(store, { id: ids[3]!, source: 'screenshot', attachmentId: 'img-3', ocrText: '', urls: [], ocrStatus: 'pending', capturedAt: NOW }, { id: 'img-3', mime: 'image/png', data: new Uint8Array([0x89]) })
+  let finish: (printed: string) => void = () => undefined
+  const queue = new ClassifyQueue(vi.fn<Claude>(() => new Promise((resolve) => (finish = resolve))), { timeoutMs: 30_000, maxPending: 20 })
+  await expect(startClassifying(store, queue, '55555555-5555-4555-8555-555555555555')).rejects.toMatchObject({ status: 404 })
+  await expect(startClassifying(store, queue, ids[2]!)).rejects.toMatchObject({ status: 400 })
+  await expect(startClassifying(store, queue, ids[3]!)).rejects.toMatchObject({ status: 409 })
+  await startClassifying(store, queue, ids[0]!)
+  await expect(startClassifying(store, queue, ids[0]!)).rejects.toMatchObject({ status: 409 })
+  await vi.waitFor(async () => expect(await readClassifications(store, [ids[0]!])).toEqual({ [ids[0]!]: 'classifying' }))
+  finish(content('T'))
+  await vi.waitFor(async () => expect(await readClassifications(store, [ids[0]!])).toEqual({ [ids[0]!]: 'content' }))
+  await expect(startClassifying(store, queue, ids[0]!)).rejects.toMatchObject({ status: 409 })
+})
+
+test('classify settles a draft with no text as not classified at once, and never runs Claude', async () => {
+  const store = await storeWith([ids[0]!, '  '])
+  const claude = vi.fn<Claude>()
+  expect(await startClassifying(store, new ClassifyQueue(claude, { timeoutMs: 30_000, maxPending: 20 }), ids[0]!)).toMatchObject({ status: 200, body: { classification: 'not-classified' } })
+  expect(claude).not.toHaveBeenCalled()
+})
+
+// R-007: Retry is a second /classify on a not-classified draft, with the text the user corrected.
+test('a not-classified draft is queued again by Retry, and classified from its edited text', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const store = await storeWith([ids[0]!, 'FAKESHAPE'])
+  const sent: string[] = []
+  const claude = vi.fn<Claude>(async (_args, input) => {
+    sent.push(input)
+    return input.includes('FAKESHAPE') ? 'not json' : content('Edited')
+  })
+  const queue = new ClassifyQueue(claude, { timeoutMs: 30_000, maxPending: 20 })
+  await startClassifying(store, queue, ids[0]!)
+  await vi.waitFor(async () => expect(await readClassifications(store, [ids[0]!])).toEqual({ [ids[0]!]: 'not-classified' }))
+  await updateDraftIfExists(store, ids[0]!, { ocrText: 'FAKERECIPE corrected' })
+  expect(await startClassifying(store, queue, ids[0]!)).toMatchObject({ status: 202 })
+  await vi.waitFor(async () => expect(await readDraftById(store, ids[0]!)).toMatchObject({ classification: 'content', title: 'Edited' }))
+  expect(sent[1]).toContain('FAKERECIPE corrected')
+  errors.mockRestore()
 })

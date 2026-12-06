@@ -12,9 +12,19 @@ const SENTENCES: Record<Exclude<Classification, 'not-classified'>, string> = {
 
 const NOT_CLASSIFIED = "Not classified: Claude couldn't classify this image. Retry, or keep it as a plain note."
 
-export function ClassificationLine({ classification }: { classification: Classification | undefined }) {
+// Retry sits on the Not classified line itself (prototype v1, variant A).
+export function ClassificationLine({ classification, onRetry }: { classification: Classification | undefined; onRetry: () => void }) {
   if (!classification) return null
-  if (classification === 'not-classified') return <p role="alert">{NOT_CLASSIFIED}</p>
+  if (classification === 'not-classified') {
+    return (
+      <p role="alert">
+        {NOT_CLASSIFIED}{' '}
+        <button type="button" className="link" onClick={onRetry}>
+          Retry
+        </button>
+      </p>
+    )
+  }
   return (
     <p role="status" className="hint">
       {SENTENCES[classification]}

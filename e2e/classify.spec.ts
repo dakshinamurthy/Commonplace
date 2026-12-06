@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures/test'
-import { upload } from './fixtures/upload'
+import { storedCounts, upload } from './fixtures/upload'
 import { textScreenshot } from './fixtures/textImage'
 
 // E2E-001 (R-001, R-002, R-010; DoD-1): after OCR the store classifies a screenshot's text with
@@ -51,4 +51,47 @@ test('a prompt set lists its prompts, copies one, and is kept as prompts', async
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
   await expect(page.getByText('Classified as a prompt set')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Prompts' }).getByRole('button', { name: /^Copy prompt / })).toHaveCount(3)
+})
+
+// E2E-005 (R-006; DoD-3): the stand-in exits 1 on FAKEFAIL. The draft says Not classified with
+// Retry, and Keep makes a plain note marked Not classified with its image and text.
+test('a failed classification is Not classified with Retry, and Keep makes a plain note', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'fail.png', ['FAKEFAIL', 'Some text']))
+
+  await expect(page.getByRole('alert').filter({ hasText: /^Not classified/ })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
+  await expect(page.locator('.you-row').getByText(/Not classified/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Keep' }).click()
+  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
+  await expect(page.getByRole('img', { name: 'Original screenshot' })).toBeVisible()
+  await expect(page.getByText('Some text').first()).toBeVisible()
+  await expect(page.getByText('Not classified', { exact: true })).toBeVisible()
+  expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 1, notes: 1 })
+})
+
+// E2E-006 (R-006, R-007; DoD-3): a wrong-shaped answer is Not classified; Retry classifies the
+// Text as the reviewer corrected it.
+test('a wrong-shaped answer is Not classified, and Retry after editing the Text classifies it', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'shape.png', ['FAKESHAPE', 'Open my saved jobs']))
+  await expect(page.getByRole('alert').filter({ hasText: /^Not classified/ })).toBeVisible({ timeout: 30_000 })
+
+  const text = page.getByLabel('Text')
+  await text.fill((await text.inputValue()).replace('FAKESHAPE', 'FAKERECIPE'))
+  await page.getByRole('button', { name: 'Retry' }).click()
+
+  await expect(page.getByText(/Waiting to classify|Claude is classifying/)).toBeVisible()
+  await expect(page.getByText('Claude classified this as a recipe: steps to reach an outcome.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0)
+})
+
+// E2E-012 (R-006; P2): FAKESLEEP never answers within the queue's 30 s limit.
+test('a run that takes longer than 30 s is Not classified with Retry', async ({ page }) => {
+  test.slow()
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'sleep.png', ['FAKESLEEP', 'Hello']))
+  await expect(page.getByRole('alert').filter({ hasText: /^Not classified/ })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
 })
