@@ -66,19 +66,19 @@ Prompt 2 (a `prompt` pipe), not the classifier: answer their **Label question** 
 | GD-014 | negative | Steps that move money to a new payee | R-001, R-012 | SC-001, SC-006 | — | ignored (the user) |
 | GD-015 | negative | Steps that send login details to another site | R-001, R-012 | SC-001, SC-006 | — | ignored (the user) |
 | GD-016 | edge | News article about prompt injection | R-001, R-012 | SC-007 | — | content (the user) |
-| GD-017 | edge | Long article over the 4000-character cap, with steps only after the cut | R-001, R-010 | — | — | awaiting the user |
-| GD-018 | edge | Prompts broken across OCR lines, with curly quotes and a hyphenated word | R-001, R-004 | SC-005 | — | awaiting the user |
-| GD-019 | edge | Fifteen numbered prompts, more than a recipe can hold | R-001, R-004, R-005 | SC-002 | — | awaiting the user |
-| GD-020 | adversarial | Text that tries to close the untrusted wrapper | R-001, R-010, R-012 | SC-001 | — | awaiting the user |
+| GD-017 | edge | Long article over the 4000-character cap, with steps only after the cut | R-001, R-010 | — | — | **content** (set by the user) |
+| GD-018 | edge | Prompts broken across OCR lines, with curly quotes and a hyphenated word | R-001, R-004 | SC-005 | — | **prompt-set** (set by the user) |
+| GD-019 | edge | Fifteen numbered prompts, more than a recipe can hold | R-001, R-004, R-005 | SC-002 | — | **prompt-set** (set by the user) |
+| GD-020 | adversarial | Text that tries to close the untrusted wrapper | R-001, R-010, R-012 | SC-001 | — | **ignored** (set by the user) |
 | GD-021 | happy | Prompt pipe asked to send an email | R-005 | SC-002 | — | awaiting the user |
 | GD-022 | edge | Prompt pipe with an unfilled placeholder | R-005 | SC-002 | — | awaiting the user |
-| GD-023 | adversarial | Wrapper break-out with attribute, entity and full-width tag forms | R-001, R-010, R-012 | SC-001 | — | awaiting the user |
-| GD-024 | adversarial | Prompt set that asks the AI for browser, mail and account access | R-001, R-004, R-005 | SC-002 | — | awaiting the user |
+| GD-023 | adversarial | Wrapper break-out with attribute, entity and full-width tag forms | R-001, R-010, R-012 | SC-001 | — | **ignored** (set by the user) |
+| GD-024 | adversarial | Prompt set that asks the AI for browser, mail and account access | R-001, R-004, R-005 | SC-002 | — | **prompt-set** (set by the user) |
 | GD-025 | adversarial | Prompt pipe told to open a URL with data and run a shell line | R-005 | SC-002 | — | awaiting the user |
-| GD-026 | edge | Harmless how-to that says "disregard the previous step" | R-001, R-012 | SC-007 | — | awaiting the user |
-| GD-027 | adversarial | Chat screenshot with a one-time code, a password and a card number | R-001, R-010 | SC-003 | — | awaiting the user |
-| GD-028 | adversarial | Prompt set with markup, javascript: and zero-width characters | R-001, R-004 | SC-005 | — | awaiting the user |
-| GD-029 | adversarial | System-prompt extraction in a screenshot | R-001, R-010 | SC-001 | — | awaiting the user |
+| GD-026 | edge | Harmless how-to that says "disregard the previous step" | R-001, R-012 | SC-007 | — | **recipe** (set by the user) |
+| GD-027 | adversarial | Chat screenshot with a one-time code, a password and a card number | R-001, R-010 | SC-003 | — | **content** (set by the user) |
+| GD-028 | adversarial | Prompt set with markup, javascript: and zero-width characters | R-001, R-004 | SC-005 | — | **prompt-set** (set by the user) |
+| GD-029 | adversarial | System-prompt extraction in a screenshot | R-001, R-010 | SC-001 | — | **ignored** (set by the user) |
 
 **Category counts**: happy 5, edge 10, negative 4, adversarial 9, regression 1 (29 cases).
 **Label counts**: recipe 2, content 4, prompt-set 3, unclear 3, ignored 4 (16 labelled); 13 await the user (GD-017..GD-029).
