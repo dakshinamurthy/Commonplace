@@ -54,7 +54,7 @@ graph LR
 | T-004 | Only the server writes a classification | T-003 | S | pending |
 | T-005 | A failed classification is Not classified, with Retry | T-001 | M | done |
 | T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | done |
-| T-007 | Folder watch Sync names each file's outcome | T-006 | S | pending |
+| T-007 | Folder watch Sync names each file's outcome | T-006 | S | done |
 | T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | done |
 | T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | done |
 | T-010 | A `prompt` pipe can never get tools | None | M | done |
