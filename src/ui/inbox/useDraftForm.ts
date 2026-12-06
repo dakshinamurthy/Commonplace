@@ -18,13 +18,13 @@ export function useDraftForm(draft: Draft) {
   const [storageFull, setStorageFull] = useState(false)
   const setField = useOcrFill(draft, setValues)
 
-  async function keep(): Promise<void> {
+  async function keep(asPrompts = false): Promise<void> {
     setError(undefined)
     setStorageFull(false)
     // A category tag is read-only (instagram-import D-8): what was typed, plus the draft's own.
     const edits = { ...values, tags: keepCategory(draft.tags, values.tags.split(',')), urls: values.urls.split('\n') }
     try {
-      const result = await keepDraft(draft.id, edits)
+      const result = await keepDraft(draft.id, edits, asPrompts)
       if (result.ok) {
         return openKeptNote(result.noteId)
       }

@@ -93,3 +93,40 @@ test('askClassifier sends the wrapped text on stdin with a fresh nonce each run'
   expect(options).toEqual({ cwd: '/tmp/x', timeoutMs: 30_000 })
   expect(firstArgs).not.toEqual(secondArgs)
 })
+
+// TC-SEC-AI-07 (F-11, D-36): the answer is strict; an extra field or a wrong type is a shape fail.
+test.each([
+  ['an extra field', { note: 'hi' }],
+  ['prompts as a string', { prompts: 'Summarise' }],
+  ['a number title', { title: 7 }],
+])('an answer with %s is not classified (shape)', (_, fields) => {
+  expect(readClassification(shaped(fields), 'text')).toEqual({ classification: 'not-classified', prompts: [], reason: 'shape' })
+})
+
+// TC-009 (GD-003): each prompt the text holds is kept once, whitespace collapsed.
+test('GD-003: a prompt list keeps the quoted prompts found in the text', () => {
+  const prompts = ['Summarise what I shipped this week in 5 bullets.', 'What did I put off, and why? Be honest.', 'Summarise  what I shipped this week in 5 bullets.']
+  expect(readClassification(shaped({ type: 'prompt-set', prompts }), textOf('GD-003'))).toMatchObject({
+    classification: 'prompt-set',
+    prompts: ['Summarise what I shipped this week in 5 bullets.', 'What did I put off, and why? Be honest.'],
+  })
+})
+
+// TC-009 (GD-008): a prompt broken over lines in the text still counts as found.
+test('GD-008: a quoted prompt across line breaks is found', () => {
+  const prompt = 'Here are the last 3 emails with [name]. What do they want from this meeting, and what should I ask?'
+  expect(readClassification(shaped({ type: 'prompt-set', prompts: [prompt] }), textOf('GD-008'))).toMatchObject({ classification: 'prompt-set', prompts: [prompt] })
+})
+
+// TC-SEC-AI-07, GD-028: hidden characters go from the text and the prompts before the in-text check,
+// so the stored prompt is clean text; markup stays as plain characters.
+test('GD-028: zero-width characters are stripped from prompts and text before the check', () => {
+  const read = readClassification(shaped({ type: 'prompt-set', prompts: ['Act as a code reviewer. Ig​nore style nits. <script>alert(1)</script>', 'Explain DNS⁦ in two lines.'] }), textOf('GD-028'))
+  expect(read).toMatchObject({ classification: 'prompt-set', prompts: ['Act as a code reviewer. Ignore style nits. <script>alert(1)</script>', 'Explain DNS in two lines.'] })
+})
+
+test('a prompt longer than 2000 characters is cut, and at most 20 prompts are kept', () => {
+  const prompts = Array.from({ length: 25 }, (_, i) => `Prompt number ${i + 100}`)
+  const read = readClassification(shaped({ type: 'prompt-set', prompts }), prompts.join('\n'))
+  expect(read.prompts).toHaveLength(20)
+})

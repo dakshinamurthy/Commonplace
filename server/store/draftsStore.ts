@@ -81,8 +81,9 @@ export function listDrafts(store: Store): Promise<Draft[]> {
   return store.transaction(async (tx) => (await tx.rows(`${SELECT_DRAFTS} ORDER BY captured_at DESC`)).map(draftOf))
 }
 
-// Keep: the draft becomes a note and stops being a draft in one transaction (M-10).
-export function keepDraft(store: Store, id: string, fields: NoteEdits) {
+// Keep: the draft becomes a note and stops being a draft in one transaction (M-10). Keep as prompts
+// (`asPrompts`) also keeps the prompts the classifier found (D-23).
+export function keepDraft(store: Store, id: string, fields: NoteEdits, asPrompts = false) {
   return store.transaction(async (tx) => {
     const draft = await readDraft(tx, id)
     const imageMissing = draft?.attachmentId !== undefined && !(await tx.first('SELECT 1 FROM attachment WHERE id = $1', [draft.attachmentId]))
@@ -90,9 +91,10 @@ export function keepDraft(store: Store, id: string, fields: NoteEdits) {
     const noteId = crypto.randomUUID()
     const { attachmentId, source, capturedAt } = draft
     // The kept note starts unread (DoD-1); opening it, as Keep does next, marks it read. Its
-    // classification comes from the draft's column, after `fields`, so a request cannot set it (D-31).
+    // classification and prompts come from the draft's columns, after `fields`, so a request cannot set them (D-31).
     const classification = settledClassification(draft.classification)
-    await writeNote(tx, { ...fields, id: noteId, source, ...(attachmentId && { attachmentId }), capturedAt, updatedAt: new Date().toISOString(), read: false, ...(classification && { classification }) })
+    const prompts = asPrompts ? draft.prompts : undefined
+    await writeNote(tx, { ...fields, id: noteId, source, ...(attachmentId && { attachmentId }), capturedAt, updatedAt: new Date().toISOString(), read: false, classification, prompts })
     await tx.run('DELETE FROM draft WHERE id = $1', [id])
     return { ok: true as const, noteId }
   })

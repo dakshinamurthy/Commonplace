@@ -27,11 +27,12 @@ export function listDrafts(): Promise<Draft[]> {
 }
 
 // Keep: the draft becomes a note and stops being a draft in one store transaction (M-10), so two
-// tabs pressing Keep produce one note, and a failure leaves the draft untouched.
-export async function keepDraft(id: string, edits: NoteEdits): Promise<KeepResult> {
+// tabs pressing Keep produce one note, and a failure leaves the draft untouched. `asPrompts` asks the
+// store to keep the draft's prompts too; the store copies them from the draft, never from here (D-31).
+export async function keepDraft(id: string, edits: NoteEdits, asPrompts = false): Promise<KeepResult> {
   const prepared = prepareNoteFields(edits)
   if (!prepared.ok) return { ok: false, reason: 'invalid', message: prepared.message }
-  return orStorageFull(() => store<KeepResult>('POST', `/drafts${idPath(id)}/keep`, { fields: prepared.fields }))
+  return orStorageFull(() => store<KeepResult>('POST', `/drafts${idPath(id)}/keep`, { fields: prepared.fields, asPrompts }))
 }
 
 // Discard: the draft and its image go together.

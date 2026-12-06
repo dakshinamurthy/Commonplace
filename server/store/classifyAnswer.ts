@@ -108,7 +108,7 @@ function withoutHidden(text: string): string {
 // Only prompts that appear in the text are kept, so Claude cannot invent one (D-11, SC-005).
 function promptsIn(raw: unknown[], textSent: string): string[] {
   const collapse = (text: string) => text.replace(/\s+/g, ' ').trim()
-  const text = collapse(textSent)
+  const text = collapse(withoutHidden(textSent))
   const found = raw
     .filter((prompt): prompt is string => typeof prompt === 'string')
     .map((prompt) => collapse(withoutHidden(prompt)).slice(0, MAX_PROMPT))
@@ -128,10 +128,12 @@ function cleanTags(raw: unknown[]): string[] {
 type Answer = { type?: unknown; prompts?: unknown; title?: unknown; tags?: unknown }
 type Shaped = { type: (typeof TYPES)[number]; prompts: unknown[]; title: string; tags: unknown[] }
 
-// The four fields with the right types; the values are checked one by one after.
+const FIELDS = Object.keys(CLASSIFY_SCHEMA.properties)
+
+// The four fields with the right types and nothing else (strict, D-36); the values are checked one by one after.
 function inShape(answer: Answer | undefined): Shaped | undefined {
   const type = TYPES.find((known) => known === answer?.type)
-  if (!answer || !type || !Array.isArray(answer.prompts) || typeof answer.title !== 'string' || !Array.isArray(answer.tags)) return undefined
+  if (!answer || !type || Object.keys(answer).some((key) => !FIELDS.includes(key)) || !Array.isArray(answer.prompts) || typeof answer.title !== 'string' || !Array.isArray(answer.tags)) return undefined
   return { type, prompts: answer.prompts, title: answer.title, tags: answer.tags }
 }
 

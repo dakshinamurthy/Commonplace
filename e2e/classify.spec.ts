@@ -29,3 +29,26 @@ test('tags typed before the answer arrives are kept', async ({ page }) => {
   await expect(page.getByLabel('Title')).toHaveValue(/^About /)
   await expect(page.getByLabel('Tags')).toHaveValue('mine')
 })
+
+// E2E-003 (R-004, R-100; DoD-2; GD-003's shape): the stand-in answers a prompt set of the lines
+// after FAKEPROMPTS. Make a recipe is shown but disabled until T-012/T-013.
+test('a prompt set lists its prompts, copies one, and is kept as prompts', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'prompts.png', ['FAKEPROMPTS', 'Summarise my week', 'List three wins', 'Plan Monday']))
+
+  await expect(page.getByText('Claude classified this as a prompt set.')).toBeVisible({ timeout: 30_000 })
+  const found = page.getByRole('list', { name: 'Prompts found' })
+  await expect(found.getByRole('listitem')).toHaveCount(3)
+  await expect(page.getByRole('button', { name: 'Keep as prompts' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Make a recipe' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep as note' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Copy prompt 2' }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('List three wins')
+
+  await page.getByRole('button', { name: 'Keep as prompts' }).click()
+  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
+  await expect(page.getByText('Classified as a prompt set')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Prompts' }).getByRole('button', { name: /^Copy prompt / })).toHaveCount(3)
+})

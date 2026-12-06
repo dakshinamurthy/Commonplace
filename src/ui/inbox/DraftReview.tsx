@@ -6,6 +6,7 @@ import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
 import { Thumbnail } from '../Thumbnail'
 import { ClassificationLine } from './ClassificationLine'
+import { DraftActions } from './DraftActions'
 import { RepeatedHint } from './RepeatedHint'
 import { useDraftForm } from './useDraftForm'
 import { useRepeated } from './useRepeated'
@@ -39,12 +40,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
       {repeated && <RepeatedHint note={repeated} />}
       {error && <p role="alert">{error}</p>}
       {storageFull && <StorageFull />}
-      <button type="button" className="primary" onClick={keep}>
-        Keep
-      </button>
-      <button type="button" onClick={discard}>
-        Discard
-      </button>
+      <DraftActions classification={draft.classification} prompts={draft.prompts} onKeep={(asPrompts) => void keep(asPrompts)} onDiscard={() => void discard()} />
     </section>
   )
 }

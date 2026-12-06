@@ -3,8 +3,12 @@
 // serves two callers:
 // - the store's classification (server/store/classifyAnswer.ts), whose prompt says "You classify
 //   items", which passes the screenshot's text on stdin inside <UNTRUSTED_TEXT_nonce>: it answers
-//   content, titled "About <first line>" with fixed tags. A text containing FAKE_CLAUDE_FAIL exits
-//   non-zero. FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to;
+//   content, titled "About <first line>" with fixed tags. A first line FAKERECIPE answers recipe;
+//   FAKEPROMPTS answers a prompt set of the lines after it. A text containing FAKE_CLAUDE_FAIL exits
+//   non-zero. FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to.
+//   FAKE_CLAUDE_MODE bends the answer as a misbehaving model might (TC-SEC-AI-07): `zero-width` puts
+//   zero-width characters in the title and prompts, `long-title` sends a 500-character title, and
+//   `prompt-not-in-text` answers a prompt the text doesn't hold;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
 //   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found;
 // - a `prompt` pipe (server/recipes/prompts.ts argsFor), whose system line names a saved prompt.
@@ -47,9 +51,25 @@ function answerClassification() {
     // The first line inside the wrapper tag is the text's own first line.
     const text = input.replace(/^<UNTRUSTED_TEXT_\w+>\n/, '')
     const title = text.split('\n').find((line) => line.trim())?.trim() ?? 'Untitled'
-    const answer = { type: 'content', prompts: [], title: `About ${title}`, tags: ['screenshot', 'Suggested'] }
+    const answer = misbehave({ ...classified(text), title: `About ${title}`, tags: ['screenshot', 'Suggested'] })
     process.stdout.write(JSON.stringify({ type: 'result', structured_output: answer }))
   })
+}
+
+// The type the trigger word on the text's first line asks for; anything else is content.
+function classified(text) {
+  const [first, ...rest] = text.split('\n</UNTRUSTED_TEXT_')[0].split('\n')
+  if (first.trim() === 'FAKERECIPE') return { type: 'recipe', prompts: [] }
+  if (first.trim() === 'FAKEPROMPTS') return { type: 'prompt-set', prompts: rest.map((line) => line.trim()).filter(Boolean) }
+  return { type: 'content', prompts: [] }
+}
+
+function misbehave(answer) {
+  const mode = process.env.FAKE_CLAUDE_MODE
+  if (mode === 'zero-width') return { ...answer, title: `\u200b${answer.title}\u2066`, prompts: answer.prompts.map((prompt) => `${prompt.slice(0, 2)}\u200b${prompt.slice(2)}`) }
+  if (mode === 'long-title') return { ...answer, title: 'L'.repeat(500) }
+  if (mode === 'prompt-not-in-text') return { ...answer, prompts: ['A prompt the screenshot never held'] }
+  return answer
 }
 
 function answerRecipe() {

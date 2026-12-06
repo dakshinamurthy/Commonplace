@@ -58,7 +58,7 @@ export const ROUTES: Route[] = [
     emptyBody(body)
     return startClassifying(store, classifyQueue, uuidOf(id!))
   }, CLASSIFY_BODY),
-  route('POST', '/drafts/:id/keep', (store, [id], body) => keepDraft(store, id!, body.fields as never)),
+  route('POST', '/drafts/:id/keep', (store, [id], body) => keepDraft(store, id!, body.fields as never, body.asPrompts === true)),
   route('DELETE', '/drafts/:id', (store, [id]) => discardDraft(store, id!)),
   route('POST', '/delete-all', (store) => deleteAll(store)),
   route('GET', '/counts', (store) => counts(store)),
