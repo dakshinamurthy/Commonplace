@@ -27,7 +27,7 @@ The first time the app opens against the store, it moves any notes this browser 
 
 The OCR language data and worker are copied into `public/ocr/` on every `dev` and `build`.
 
-To add PDFs, run `npm run pdf:setup` once per clone (it needs `python3` and the network once). It makes the project's own `.venv` from `server/pdf/requirements.txt`, refuses any package not in `server/pdf/allowed-packages.txt`, audits the result with `pip-audit`, and downloads the converter's models (about 670 MB) into `.models/`, checked against `server/pdf/SHA256SUMS`. PDFs are then converted offline. After a deliberate upgrade, `npm run pdf:setup -- --update` rewrites the checksums.
+To add PDFs, run `npm run pdf:setup` once per clone (it needs `python3` and the network once). It makes the project's own `.venv` from `server/pdf/requirements.txt`, refuses any package not in `server/pdf/allowed-packages.txt`, audits the result with `pip-audit`, and downloads the converter's models (about 670 MB) into `.models/`, checked against `server/pdf/SHA256SUMS`. PDFs are then converted offline. After a deliberate upgrade, `npm run pdf:setup -- --update` rewrites the checksums. Setup writes `.models/.setup-complete` last; without it, or after `server/pdf/requirements.txt` changes, uploads answer that PDF conversion is not set up. A clone set up before that marker existed can write it offline with `npm run pdf:setup -- --verify`.
 
 | Command | What it does |
 |---------|--------------|
