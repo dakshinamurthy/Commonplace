@@ -34,7 +34,7 @@ function handler(helper: Helper): Middleware {
   return (req, res, next) => {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname
     if (path !== ROUTE && !path.startsWith(`${ROUTE}/`)) return next()
-    if (!sameOrigin(req)) return send(res, 403, { error: 'origin' })
+    if (!localOnly(req)) return send(res, 403, { error: 'origin' })
     route(req, path.slice(ROUTE.length), helper).then(
       ([status, body]) => send(res, status, body),
       (error: unknown) => {
@@ -43,6 +43,22 @@ function handler(helper: Helper): Middleware {
       },
     )
   }
+}
+
+// Security F-1: same-origin alone trusts whatever Host the browser sent, so a rebound hostname
+// (DNS rebinding) or a LAN machine would pass. The Host must name this computer and the peer
+// must be loopback before the same-origin check means anything.
+export function localOnly(req: IncomingMessage): boolean {
+  return loopbackHost(req.headers.host ?? '') && loopbackPeer(req.socket.remoteAddress ?? '') && sameOrigin(req)
+}
+
+function loopbackHost(host: string): boolean {
+  const name = host.replace(/:\d+$/, '').toLowerCase()
+  return name === 'localhost' || name.endsWith('.localhost') || name === '[::1]' || /^127(\.\d{1,3}){3}$/.test(name)
+}
+
+function loopbackPeer(address: string): boolean {
+  return address === '::1' || /^(::ffff:)?127(\.\d{1,3}){3}$/.test(address)
 }
 
 function send(res: ServerResponse, status: number, body: object): void {

@@ -1,6 +1,7 @@
-import { mkdir } from 'node:fs/promises'
+import { chmod } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { type DuckDBConnection, DuckDBInstance, type DuckDBPreparedStatement, type DuckDBValue } from '@duckdb/node-api'
+import { privateFolder } from './privateFiles.ts'
 
 // The chunk index of every followed repo, in its own DuckDB file (ADR 0012, design D-2):
 // ~/.commonplace/repos/index.duckdb, beside the clones. It is opened on first use, never when the
@@ -31,9 +32,7 @@ export interface NewChunk {
 export interface Chunk extends Omit<NewChunk, 'calls'> {
   id: number
 }
-
 export type Row = Record<string, unknown>
-
 const SCHEMA = `
 CREATE SEQUENCE IF NOT EXISTS chunk_id;
 CREATE TABLE IF NOT EXISTS repo (
@@ -217,8 +216,9 @@ async function isCurrent(connection: DuckDBConnection, job: Job): Promise<boolea
 }
 
 async function openIndex(path: string, loadSearch: LoadSearch, atStart: boolean): Promise<Opened> {
-  await mkdir(dirname(path), { recursive: true })
+  await privateFolder(dirname(path))
   const instance = await DuckDBInstance.create(path, EXTENSION_SETTINGS).catch(busyOrThrow)
+  await chmod(path, 0o600) // security F-10; the folder's 0700 also covers the .wal beside it
   const connection = await instance.connect()
   const search = await loadSearch(connection).then(
     () => true,

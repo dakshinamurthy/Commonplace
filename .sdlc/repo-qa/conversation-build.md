@@ -86,3 +86,9 @@ T-007 built test-first and done. New `server/repos/sizeWatch.ts` measures the fo
 ## 2026-12-06T13:20:00Z · Subagent (build) · subagent_summary
 
 T-008 built test-first and done. `IndexDb` opens without `fts` and retries it on each index write (Refresh), throwing `FtsUnavailable` → repo failed `fts-unavailable`; the indexer's other failures stay `failed`; the helper's first open marks repos left indexing as failed `interrupted` (D-13); a DuckDB lock error becomes 503 `index-busy` and the next request retries the open (D-16). New `server/repos/failures.test.ts` (5 tests: TC-025 with a child process holding the file, TC-026, TC-027, indexer throw). fake-git's `broken` repo drives E2E-008 (fail, then Refresh → ready); E2E-011 stubs the 503 in the browser (deviation). UI messages, the disabled Ask name and live regions were already in place. Local CI: lint, typecheck, 870 vitest, audit (moderate only), Playwright preview 129/129 (no OCR flake hit). Dev server: E2E-008 passed. No AI surface touched; no eval; C-5 gap stays carried.
+
+---
+
+## 2026-12-06T13:45:00Z · Subagent (build) · subagent_summary
+
+T-009 built test-first and done. `/api/repos` now runs `localOnly` before `route`: Host must be loopback or `*.localhost`, the peer loopback, then `sameOrigin`, else 403. `~/.commonplace/repos` is created and tightened to 0700 (`server/repos/privateFiles.ts`, used by indexDb and store); `index.duckdb` is 0600. New `server/repos/guard.test.ts` (6 tests: TC-SEC-001 guard and config, TC-SEC-008 permissions and no git output in `console.error`). Local CI: lint, typecheck, 876 vitest, audit (moderate only), Playwright preview 129/129 (no OCR flake hit). Dev server: repos.spec 8/8; a curl check gave 200 same-origin, 403 rebound Host and cross-site. No AI surface touched; no eval; C-5 gap stays carried.

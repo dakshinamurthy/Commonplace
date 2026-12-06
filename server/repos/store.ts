@@ -6,6 +6,7 @@ import { type Git, GitError, GitTooOld } from './git.ts'
 import type { IndexDb, Job, RepoView } from './indexDb.ts'
 import { indexRepo } from './indexer.ts'
 import { Limit } from './limit.ts'
+import { privateFolder } from './privateFiles.ts'
 import { MAX_BYTES, MAX_FILES, type Usage, watched } from './sizeWatch.ts'
 
 // Followed repos are shallow clones under <home>/repos/<owner>/<name> (issue #33), listed from the
@@ -85,7 +86,7 @@ export class RepoStore {
     const job = this.track(repoId(repo), generation)
     const scratch = join(this.root, `.incoming-${randomUUID()}`)
     try {
-      await mkdir(this.root, { recursive: true })
+      await privateFolder(this.root)
       const sizeBytes = await this.runs.run(() => this.cloned(repo, scratch))
       this.stopIfAborted(job)
       await rm(this.folder(repo), { recursive: true, force: true })
