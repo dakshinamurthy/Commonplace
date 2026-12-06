@@ -46,7 +46,7 @@ ORDER BY length(symbol), id LIMIT ?`
 export async function retrieve(db: IndexDb, repoId: string, question: string): Promise<Chunk[]> {
   const pool = await candidates(db, repoId, question)
   const top = rerank(pool, question).slice(0, TOP_CHUNKS).map(withoutScore)
-  const traced = await followCalls(db, repoId, top)
+  const traced = await followCalls(db, repoId, top, questionStems(question))
   const packaging = await packagingChunks(db, repoId, question, traced)
   const constants = await namedConstants(db, repoId, [...traced, ...packaging], questionStems(question))
   // Packaging and constants are small and answer "which versions" and "what default" (C-5 gap,
@@ -103,19 +103,81 @@ function mentions(text: string, name: string): boolean {
   return new RegExp(`(^|[^\\w$])${escaped}($|[^\\w$])`).test(text)
 }
 
-// A trace runs through several functions (create → #run → #fetch → timeout, GD-022), so the hop is
-// taken again from what it found, nearest calls first, until HOP_LEVELS or the chunk budget.
-const HOP_LEVELS = 3
+// A trace runs through several functions (createRequest → create → #run → #retry → #fetch, GD-022),
+// so the hop is taken again from what it found, nearest calls first, up to HOP_LEVELS.
+const HOP_LEVELS = 4
 
-async function followCalls(db: IndexDb, repoId: string, top: Chunk[]): Promise<Chunk[]> {
+async function followCalls(db: IndexDb, repoId: string, top: Chunk[], stems: string[]): Promise<Chunk[]> {
   const chunks = [...top]
   let callers = top
-  for (let level = 0; level < HOP_LEVELS && callers.length > 0 && chunks.length < MAX_CHUNKS; level++) {
+  for (let level = 0; level < HOP_LEVELS && callers.length > 0; level++) {
     const seen = new Set(chunks.map((chunk) => chunk.id))
     callers = (await calledDefinitions(db, repoId, callers)).filter((chunk) => !seen.has(chunk.id))
     chunks.push(...callers)
   }
-  return chunks
+  const { relevance, callerOf } = await chainRelevance(db, repoId, chunks, stems)
+  const tail = chunks.slice(top.length).map((chunk, order) => ({ chunk, order, chain: relevance.get(chunk.id) ?? 0, own: questionWords(chunk, stems) }))
+  // A definition holding the words itself goes before one that only leads to them.
+  tail.sort((a, b) => b.chain - a.chain || b.own - a.own || a.order - b.order)
+  return withCallers(top, tail.map(({ chunk }) => chunk), callerOf)
+}
+
+// Each definition comes right after the chain of hop chunks that calls it, so the budget never keeps
+// `#fetch` but cuts `#retry`, the link from `#run` to it (run 2026-12-06T09-58Z-c762f1, GD-022).
+function withCallers(top: Chunk[], ordered: Chunk[], callerOf: Map<number, Chunk>): Chunk[] {
+  const kept = [...top]
+  const ids = new Set(top.map((chunk) => chunk.id))
+  const keep = (chunk: Chunk): void => {
+    if (ids.has(chunk.id)) return
+    ids.add(chunk.id) // before its caller, so a call cycle ends here
+    const caller = callerOf.get(chunk.id)
+    if (caller) keep(caller)
+    kept.push(chunk)
+  }
+  for (const chunk of ordered) keep(chunk)
+  return kept
+}
+
+// Taken level by level, the first level's leaf helpers filled the 24-chunk budget and `#retry`,
+// three calls down from `create`, was cut (C-6 gap, GD-022). So the whole hop is gathered and
+// ordered by how many question words a definition holds, or the best of what it calls: `#retry`
+// names no question word but leads to `#fetch`, which holds "timeout" and "request".
+const CALLS_OF = `
+SELECT CAST(k.chunk_id AS INTEGER) AS id, k.name FROM chunk_call k JOIN chunk c ON c.id = k.chunk_id
+WHERE c.repo_id = ? AND list_contains(?::BIGINT[], k.chunk_id)`
+
+interface Chain {
+  relevance: Map<number, number> // question words a chunk holds, or the best of what it calls
+  callerOf: Map<number, Chunk> // the first gathered chunk that calls it
+}
+
+async function chainRelevance(db: IndexDb, repoId: string, chunks: Chunk[], stems: string[]): Promise<Chain> {
+  if (chunks.length === 0) return { relevance: new Map(), callerOf: new Map() }
+  const calls = await db.read(CALLS_OF, [repoId, listValue(chunks.map((chunk) => BigInt(chunk.id)))])
+  const bySymbol = groupBy(chunks, (chunk) => chunk.symbol ?? '')
+  const callees = groupBy(calls, (row) => Number(row.id))
+  const called = (chunk: Chunk) => (callees.get(chunk.id) ?? []).flatMap((row) => bySymbol.get(String(row.name)) ?? [])
+  const relevance = new Map(chunks.map((chunk) => [chunk.id, questionWords(chunk, stems)]))
+  const callerOf = new Map<number, Chunk>()
+  for (const chunk of chunks) for (const callee of called(chunk)) if (!callerOf.has(callee.id)) callerOf.set(callee.id, chunk)
+  // Deepest first, so a callee's chain is scored before the chunk that calls it.
+  for (const chunk of [...chunks].reverse()) {
+    const best = Math.max(0, ...called(chunk).map((callee) => relevance.get(callee.id) ?? 0))
+    relevance.set(chunk.id, Math.max(relevance.get(chunk.id) ?? 0, best))
+  }
+  return { relevance, callerOf }
+}
+
+// Map.groupBy is ES2024, past this project's TypeScript lib.
+function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>()
+  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
+  return groups
+}
+
+function questionWords(chunk: Chunk, stems: string[]): number {
+  const text = chunk.text.toLowerCase()
+  return new Set(stems.filter((stem) => text.includes(stem))).size
 }
 
 async function candidates(db: IndexDb, repoId: string, question: string): Promise<Ranked[]> {

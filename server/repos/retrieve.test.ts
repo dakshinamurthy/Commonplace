@@ -66,6 +66,55 @@ describe('retrieve', () => {
     expect(found.map((c) => c.symbol)).toEqual(['create', '#run', '#fetch', 'timeout'])
   })
 
+  // C-6 gap (GD-022): `#run` was reached on the second level, then the first level's many leaf
+  // helpers filled the 24 chunks and `#retry` on the third level was cut. A chain that leads to the
+  // question's words comes before helpers that don't.
+  it('keeps a three-level call chain when the first level alone would fill the budget', async () => {
+    const db = await newDb()
+    const helpers = Array.from({ length: 30 }, (_, i) => `h${String(i).padStart(2, '0')}`)
+    await repo(db, 'a/one', [
+      fn('src/ky.ts', 'create', 'static create() { prepare; this.#run() }', ['#run', ...helpers]),
+      fn('src/ky.ts', '#run', 'async #run() { this.#fetch() }', ['#fetch']),
+      fn('src/ky.ts', '#fetch', 'async #fetch() { this.#retry() }', ['#retry']),
+      fn('src/ky.ts', '#retry', 'async #retry() { wait }', ['delayWait']),
+      fn('src/delay.ts', 'delayWait', 'function delayWait() { the timeout fires }'),
+      ...helpers.map((name) => fn('src/helpers.ts', name, `function ${name}() {}`)),
+    ])
+    const found = await retrieve(db, 'a/one', 'prepare timeout')
+    expect(found).toHaveLength(MAX_CHUNKS)
+    expect(found.map((c) => c.symbol)).toEqual(expect.arrayContaining(['create', '#run', '#fetch', '#retry', 'delayWait']))
+  })
+
+  // Run 2026-12-06T09-58Z-c762f1, GD-022: `#fetch` was kept but `#retry`, the link between `#run`
+  // and it, holds no question word and was cut. A kept definition brings the link that calls it.
+  it('keeps the link that calls a kept definition, even when the link holds no question word', async () => {
+    const db = await newDb()
+    const helpers = Array.from({ length: 30 }, (_, i) => `h${String(i).padStart(2, '0')}`)
+    await repo(db, 'a/one', [
+      fn('src/ky.ts', 'create', 'static create() { prepare; this.#run() }', [...helpers, '#run']),
+      fn('src/ky.ts', '#run', 'async #run() { this.#retry() }', ['#retry']),
+      fn('src/ky.ts', '#retry', 'async #retry() { this.#fetch() }', ['#fetch']),
+      fn('src/ky.ts', '#fetch', 'async #fetch() { timeoutMs; requestId }'),
+      ...helpers.map((name) => fn('src/helpers.ts', name, `function ${name}() { timeoutMs }`)),
+    ])
+    const symbols = (await retrieve(db, 'a/one', 'prepare timeout request')).map((c) => c.symbol)
+    expect(symbols).toEqual(expect.arrayContaining(['#run', '#retry', '#fetch']))
+    expect(symbols.indexOf('#retry')).toBeLessThan(symbols.indexOf('#fetch'))
+  })
+
+  // A chain is followed from each top chunk in rank order, so a lower top chunk's callees still come.
+  it('follows the chain of every top chunk, best ranked first', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [
+      fn('src/a.ts', 'first', 'function first() { prepare prepare; second() }', ['second']),
+      fn('src/a.ts', 'second', 'function second() {}'),
+      fn('src/b.ts', 'other', 'function other() { prepare; third() }', ['third']),
+      fn('src/b.ts', 'third', 'function third() {}'),
+    ])
+    const found = await retrieve(db, 'a/one', 'prepare')
+    expect(found.map((c) => c.symbol)).toEqual(['first', 'other', 'second', 'third'])
+  })
+
   // Carried from T-003 / GD-001: source code ranks above readme, type and test chunks.
   it('ranks source definitions above tests, docs and type files', async () => {
     const db = await newDb()

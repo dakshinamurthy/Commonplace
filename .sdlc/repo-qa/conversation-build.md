@@ -107,3 +107,12 @@ T-009 built test-first and done. `/api/repos` now runs `localOnly` before `route
 - Tests first (red, then green): 5 new cases in `server/repos/retrieve.test.ts`.
 - `#retry` and GD-022: `#run` calls `#retry`, but `#run` is reached on the second hop level and the 24-chunk budget is spent before the third level, so `#retry` is cut, not missed by the hop. Left as is.
 - Run 2026-12-06T09-21Z-b66ea3 (dev, baseline 2026-12-05T17-32Z-e0eecc): C-1 100%, C-2 100%, C-3 100%, C-5 4.33, C-6 3.50, C-7 4.45, C-8 3.50; every threshold met; no mean below baseline − 0.3. C-5 per case: GD-001 4, GD-003 3 (was 4; no code change reaches it — judge variance on a no-match answer), GD-022 4, GD-024 5, GD-025 5 (was 3), GD-026 5. Goal met in one run; no second run. Holdout not run.
+
+## 2026-12-06 — Eval gap C-6 (dev): call-hop depth
+
+- User chose to fix the call-hop depth. Probe of GD-022 on the pinned ky: the chain is createRequest → create → #run → #retry → #fetch; level by level, create's leaf helpers (getBodySize, getSupportedResponseTypes, …) filled the 24 chunks before #retry and #fetch.
+- `server/repos/retrieve.ts`: the hop now gathers 4 levels, then orders its tail by question words a definition holds or leads to (best of its callees), then own words, then hop order; each kept definition is preceded by the hop chunk that first calls it, so a link like #retry isn't cut while #fetch is kept. Top 8, packaging and constants unchanged; 24-chunk / 60,000-char budget unchanged. D-7 note added in technical-design.md.
+- Tests first (red, then green): 3 new cases in `server/repos/retrieve.test.ts` (3-level chain under a full budget, link kept with its callee, every top chunk's chain).
+- Run 2026-12-06T09-58Z-c762f1 (ordering only, no caller links): all thresholds met; C-5 4.33, C-6 3.50, C-7 4.55, C-8 3.83. GD-022 still lacked #retry (judge said so), C-6 3.
+- Run 2026-12-06T10-04Z-e48d2d (with caller links, final): C-1 100%, C-2 100%, C-3 100%, C-5 4.50, C-6 3.50, C-7 4.36, C-8 3.67; every threshold met. GD-022 C-5 4, C-6 3→4 (#retry now in the chunks); GD-001 C-5 4→5, C-6 4→3 (judge noted step-order issues, not missing chunks); GD-026 C-5 5. Holdout not run.
+- Local: lint, typecheck, CI=1 npm test 884/884.
