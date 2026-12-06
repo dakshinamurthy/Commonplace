@@ -8,14 +8,20 @@
 // - FAKE_DOCLING_STDERR writes part text and the temp path to stderr, then fails, so tests can see
 //   that neither reaches the store's log (security F-8);
 // - FAKE_DOCLING_SLEEP never finishes on its own, for the timeout and the store stopping (F-7).
-// FAKE_DOCLING_PID_FILE, when set, gets this process's id, so a test can check it was killed.
+// A sleeping one writes its process id to docling.pid beside its temp folder, so a test can check it
+// was killed (the store passes the child no other environment, security F-4).
 // It waits a little first, so tests can see the note while it is converting.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 const pdf = readFileSync(process.argv[3]).toString('latin1')
-if (process.env.FAKE_DOCLING_PID_FILE) writeFileSync(process.env.FAKE_DOCLING_PID_FILE, String(process.pid))
-if (pdf.includes('FAKE_DOCLING_SLEEP')) setInterval(() => {}, 60_000)
+if (pdf.includes('FAKE_DOCLING_SLEEP')) sleep()
 else setTimeout(convert, 1500)
+
+function sleep() {
+  writeFileSync(join(dirname(dirname(process.argv[3])), 'docling.pid'), String(process.pid))
+  setInterval(() => {}, 60_000)
+}
 
 function convert() {
   if (pdf.includes('FAKE_DOCLING_STDERR')) {

@@ -10,3 +10,6 @@ public/ocr/*
 # The local DuckDB store (npm run store); never committed.
 data/
 .venv/
+# Docling's models and tokenizer, downloaded by npm run pdf:setup; only server/pdf/SHA256SUMS is committed.
+.models/
+__pycache__/

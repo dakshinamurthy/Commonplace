@@ -1,9 +1,10 @@
 import { type ChildProcess, execFile } from 'node:child_process'
-import { resolve as resolvePath } from 'node:path'
+import { existsSync } from 'node:fs'
+import { join, resolve as resolvePath } from 'node:path'
 
 // Runs Docling on one PDF through `convert.py` (issue #32: Docling is Python, the store is Node), the
 // way the store runs `claude`: a fixed program and script, the file path as the one argument, never
-// a shell. The Python is the project's .venv, where Docling is installed (2026-12-05: kept out of
+// a shell. The Python is the project's .venv, made by `npm run pdf:setup` (D-11, D-20; kept out of
 // the user's own Python); COMMONPLACE_PYTHON points tests at a stand-in, so they need no Docling.
 
 export type Part = { headings: string[]; text: string }
@@ -11,14 +12,32 @@ export type Converted = { kind: 'parts'; title: string | undefined; pages: numbe
 export type Docling = (pdfPath: string) => Promise<Converted>
 
 const SCRIPT = new URL('./convert.py', import.meta.url).pathname
+// The .venv and the models are the repo's, wherever the store was started from (D-18, TC-035).
+const REPO_ROOT = resolvePath(new URL('../..', import.meta.url).pathname)
+// Where `npm run pdf:setup` downloads Docling's models and the tokenizer; git-ignored (D-20).
+const MODELS = join(REPO_ROOT, '.models')
 // No page or size limit (the user's choice), so the only guard is against a run that never ends.
 const ONE_HOUR = 60 * 60 * 1000
 const MAX_OUTPUT = 256 * 1024 * 1024
 // Running children, so a stopping store can kill them rather than leave one running for an hour (F-7).
 const running = new Set<ChildProcess>()
 
-function python(): string {
-  return resolvePath(process.env.COMMONPLACE_PYTHON ?? '.venv/bin/python')
+export function pythonPath(): string {
+  return resolvePath(REPO_ROOT, process.env.COMMONPLACE_PYTHON ?? '.venv/bin/python')
+}
+
+// Checked before an upload is read, so a PDF sent before setup records nothing (D-21, F-12).
+export function doclingIsSetUp(): boolean {
+  return existsSync(pythonPath())
+}
+
+// Only what Python needs, and offline: a parser bug in a hostile PDF finds no keys or tokens in its
+// environment and cannot reach the network for models (D-18, security F-4).
+function childEnvironment(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { HF_HOME: MODELS, HF_HUB_OFFLINE: '1' }
+  if (process.env.PATH !== undefined) env.PATH = process.env.PATH
+  if (process.env.HOME !== undefined) env.HOME = process.env.HOME
+  return env
 }
 
 // Only the exit code or signal: stderr and execFile's own message can carry the PDF's text and
@@ -33,7 +52,7 @@ function failed(error: { code?: unknown; signal?: unknown }): Error {
 export function doclingCli({ timeout = ONE_HOUR }: { timeout?: number } = {}): Docling {
   return (pdfPath) =>
     new Promise((resolve, reject) => {
-      const child = execFile(python(), [SCRIPT, pdfPath], { timeout, maxBuffer: MAX_OUTPUT }, (error, stdout) => {
+      const child = execFile(pythonPath(), [SCRIPT, pdfPath], { timeout, maxBuffer: MAX_OUTPUT, env: childEnvironment() }, (error, stdout) => {
         running.delete(child)
         if (error) return reject(failed(error))
         try {

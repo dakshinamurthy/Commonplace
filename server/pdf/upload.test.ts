@@ -51,9 +51,10 @@ const tempFolders = () => readdirSync(temp).filter((name) => name.startsWith('co
 const statusOf = async (id: string) => (await readPdfDocument(store, id))?.status
 const settled = (id: string, status: string) => vi.waitFor(async () => expect(await statusOf(id)).toBe(status), { timeout: 10_000, interval: 100 })
 
-function post(body: Buffer | Readable, contentType = 'application/pdf', fileName: string | null = 'survey.pdf'): Promise<{ status: number; body: { noteId?: string; error?: string } }> {
+function post(body: Buffer | Readable, contentType = 'application/pdf', fileName: string | null = 'survey.pdf', folderPath?: string): Promise<{ status: number; body: { noteId?: string; error?: string } }> {
   const headers: Record<string, string> = { host: `localhost:${port}`, 'content-type': contentType }
   if (fileName !== null) headers['x-file-name'] = fileName
+  if (folderPath) headers['x-folder-path'] = folderPath
   return new Promise((resolve, reject) => {
     const sent = httpRequest({ host: '127.0.0.1', port, method: 'POST', path: '/api/store/pdfs', headers }, (response) => {
       const chunks: Buffer[] = []
@@ -190,4 +191,21 @@ test('a 50 MB upload does not grow memory by its size', async () => {
   expect(answer.status).toBe(200)
   expect(after.heapUsed + after.arrayBuffers - (before.heapUsed + before.arrayBuffers)).toBeLessThan(10 * 1024 * 1024)
   await settled(answer.body.noteId!, 'notext')
+})
+
+// TC-034 (D-21, F-12): before `npm run pdf:setup` there is no Python, so the store says how to set
+// up and records nothing; the folder path stays unrecorded, so a later Sync still sends the PDF.
+test('with no Python set up, a PDF is refused with how to set up, and nothing is recorded until it is', async () => {
+  vi.stubEnv('COMMONPLACE_PYTHON', join(temp, 'no-python-here'))
+  const refused = await post(SURVEY, 'application/pdf', 'survey.pdf', '/Users/me/Papers/survey.pdf')
+  expect(refused).toEqual({ status: 503, body: { error: 'PDF conversion is not set up. Run npm run pdf:setup.' } })
+  expect(await countOf('note')).toBe(0)
+  expect(await countOf('folder_file')).toBe(0)
+  expect(tempFolders()).toEqual([])
+
+  vi.stubEnv('COMMONPLACE_PYTHON', 'e2e/fixtures/fake-docling.mjs')
+  const accepted = await post(SURVEY, 'application/pdf', 'survey.pdf', '/Users/me/Papers/survey.pdf')
+  expect(accepted.status).toBe(200)
+  expect(await countOf('folder_file')).toBe(1)
+  await settled(accepted.body.noteId!, 'done')
 })

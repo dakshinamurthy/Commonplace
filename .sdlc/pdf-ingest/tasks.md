@@ -43,7 +43,7 @@ graph LR
 | T-003 | Parts reach Claude escaped, through one locked-down runner, one Ask at a time | T-002 | M | frontend | done |
 | T-004 | Only the app's own page can use the store | None | S | frontend | done |
 | T-005 | A failed or interrupted conversion says so and leaves nothing behind; the queue is bounded | None | M | frontend | done |
-| T-006 | Docling runs offline from a pinned, audited `.venv` made by `npm run pdf:setup`; before setup nothing is recorded | T-005 | M | frontend | pending |
+| T-006 | Docling runs offline from a pinned, audited `.venv` made by `npm run pdf:setup`; before setup nothing is recorded | T-005 | M | frontend | done |
 | T-007 | The notes list carries a short PDF preview; search and Related still read all of it; a PDF's text can't be overwritten | None | M | frontend | pending |
 | T-008 | Lists, figure captions and hostile text in a PDF show in their place, as text | T-006 | S | frontend | pending |
 
@@ -259,7 +259,7 @@ A PDF Docling can't convert ends as "Could not convert this PDF." and the queue 
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-005 (builds on its child-process changes in `docling.ts` and its 503 handling in `ingest.ts` and `pdfApi.ts`) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-034, TC-035, TC-036, TC-037, TC-038, TC-SEC-006, TC-SEC-014, TC-SEC-AI-012 |
@@ -270,15 +270,15 @@ A PDF Docling can't convert ends as "Could not convert this PDF." and the queue 
 On a fresh clone, `npm run pdf:setup` makes the project `.venv` from pinned versions, checks every package name, audits it, and downloads Docling's models once into the repo; conversions then run offline with a minimal environment. Uploading or syncing before setup says how to set up and records nothing, so a later Sync still reads those PDFs. Closes F-4 and F-5 (binding) and F-12.
 
 **Acceptance Criteria:**
-- [ ] `server/pdf/requirements.txt`: exact versions frozen from the working `.venv` (Docling 2.156.0 and its stack), plus `pip-audit`; no URLs, extra indexes, editable or VCS lines.
-- [ ] `server/pdf/allowed-packages.txt` (OQ-P7): the reviewed package names, each checked on PyPI once when frozen (slopsquatting). `scripts/pdf-setup.mjs` refuses any requirement not in it, and any URL, `--index-url`, `--extra-index-url`, `-e` or `git+` line (TC-SEC-014; GD-022: `reqquests`, `lodsh` refused, `docling==2.156.0` accepted).
-- [ ] `npm run pdf:setup` (D-11, D-20): `python3 -m venv .venv`, `pip install -r server/pdf/requirements.txt`, `pip-audit` (stops on a finding), downloads Docling's layout and table models and the tokenizer once into a git-ignored repo-local folder used as `HF_HOME`, and checks them against a committed `server/pdf/SHA256SUMS` (`--update` rewrites it after a deliberate upgrade, as `scripts/copy-ocr-assets.mjs` does). Manual M-001 (TC-036).
-- [ ] `docling.ts` (D-18): Python resolved from the repo root, not `cwd` (TC-035; `COMMONPLACE_PYTHON` still overrides); `execFile` gets an explicit `env` of `PATH`, `HOME`, `HF_HOME` (repo-local), `HF_HUB_OFFLINE=1` only (TC-SEC-006).
-- [ ] `convert.py` passes `Path(sys.argv[1])`, never sets `enable_remote_services` (source check in TC-SEC-006), and works offline; Manual M-002 (TC-037): `survey.pdf` with network off gives the recorded output.
-- [ ] Pre-flight (D-21, F-12): no Python at the resolved path → 503 "PDF conversion is not set up. Run npm run pdf:setup." before a note or folder path is written (TC-034).
-- [ ] Privacy notice (`src/ui/App.tsx:29`): models are downloaded by `npm run pdf:setup`, conversions run on this computer offline (TC-038 updates `e2e/url-notes.spec.ts:215`).
-- [ ] `docs/adr/0012-…md`: records the interim controls (manifest, `pip-audit`, repo-local models, offline run, `SHA256SUMS`), a Docling patch note (upgrade when a parser CVE lands), and `sandbox-exec` deferred. `docs/architecture.md` External boundaries row "Docling: untrusted PDF parsed by a pinned local Python child process, no shell, minimal environment, offline, 1-hour timeout". `README.md` lists `npm run pdf:setup` once per clone. `.gitignore` adds the models folder.
-- [ ] Readable-code limits: the requirements check is a pure exported function (testable from `tooling/pdf-setup.test.ts`); the setup script's steps are separate functions ≤ 40 lines.
+- [x] `server/pdf/requirements.txt`: exact versions frozen from the working `.venv` (Docling 2.156.0 and its stack), plus `pip-audit`; no URLs, extra indexes, editable or VCS lines.
+- [x] `server/pdf/allowed-packages.txt` (OQ-P7): the reviewed package names, each checked on PyPI once when frozen (slopsquatting). `scripts/pdf-setup.mjs` refuses any requirement not in it, and any URL, `--index-url`, `--extra-index-url`, `-e` or `git+` line (TC-SEC-014; GD-022: `reqquests`, `lodsh` refused, `docling==2.156.0` accepted).
+- [x] `npm run pdf:setup` (D-11, D-20): `python3 -m venv .venv`, `pip install -r server/pdf/requirements.txt`, `pip-audit` (stops on a finding), downloads Docling's layout and table models and the tokenizer once into a git-ignored repo-local folder used as `HF_HOME`, and checks them against a committed `server/pdf/SHA256SUMS` (`--update` rewrites it after a deliberate upgrade, as `scripts/copy-ocr-assets.mjs` does). Manual M-001 (TC-036).
+- [x] `docling.ts` (D-18): Python resolved from the repo root, not `cwd` (TC-035; `COMMONPLACE_PYTHON` still overrides); `execFile` gets an explicit `env` of `PATH`, `HOME`, `HF_HOME` (repo-local), `HF_HUB_OFFLINE=1` only (TC-SEC-006).
+- [x] `convert.py` passes `Path(sys.argv[1])`, never sets `enable_remote_services` (source check in TC-SEC-006), and works offline; Manual M-002 (TC-037): `survey.pdf` with network off gives the recorded output.
+- [x] Pre-flight (D-21, F-12): no Python at the resolved path → 503 "PDF conversion is not set up. Run npm run pdf:setup." before a note or folder path is written (TC-034).
+- [x] Privacy notice (`src/ui/App.tsx:29`): models are downloaded by `npm run pdf:setup`, conversions run on this computer offline (TC-038 updates `e2e/url-notes.spec.ts:215`).
+- [x] `docs/adr/0012-…md`: records the interim controls (manifest, `pip-audit`, repo-local models, offline run, `SHA256SUMS`), a Docling patch note (upgrade when a parser CVE lands), and `sandbox-exec` deferred. `docs/architecture.md` External boundaries row "Docling: untrusted PDF parsed by a pinned local Python child process, no shell, minimal environment, offline, 1-hour timeout". `README.md` lists `npm run pdf:setup` once per clone. `.gitignore` adds the models folder.
+- [x] Readable-code limits: the requirements check is a pure exported function (testable from `tooling/pdf-setup.test.ts`); the setup script's steps are separate functions ≤ 40 lines.
 
 **Likely files:**
 - `server/pdf/requirements.txt`, `server/pdf/allowed-packages.txt`, `server/pdf/SHA256SUMS` (new)
@@ -287,7 +287,7 @@ On a fresh clone, `npm run pdf:setup` makes the project `.venv` from pinned vers
 - `src/ui/App.tsx`, `e2e/url-notes.spec.ts`
 - `docs/adr/0012-pdfs-are-converted-by-local-docling-in-a-python-child-process.md`, `docs/architecture.md`, `README.md`, `.gitignore`
 
-**Files changed:** *(filled in by the implement phase)*
+**Files changed:** `server/pdf/requirements.txt` (new), `server/pdf/allowed-packages.txt` (new), `server/pdf/SHA256SUMS` (new), `server/pdf/fetch_models.py` (new), `scripts/pdf-setup.mjs` (new), `scripts/pdf-setup.d.mts` (new), `tooling/pdf-setup.test.ts` (new), `package.json`, `server/pdf/docling.ts`, `server/pdf/docling.test.ts` (new), `server/pdf/convert.py`, `server/pdf/ingest.ts`, `server/pdf/upload.test.ts`, `server/pdf/cleanup.test.ts`, `e2e/fixtures/fake-docling.mjs`, `src/ui/App.tsx`, `e2e/url-notes.spec.ts`, `docs/adr/0012-pdfs-are-converted-by-local-docling-in-a-python-child-process.md`, `docs/architecture.md`, `README.md`, `.gitignore`, `.sdlc/pdf-ingest/tasks.md`
 
 ---
 

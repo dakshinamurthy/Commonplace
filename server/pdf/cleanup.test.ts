@@ -40,7 +40,9 @@ test('a failed conversion reports its exit code, never what Docling wrote to std
 
 test('a conversion that runs past the timeout is stopped', async () => {
   vi.stubEnv('COMMONPLACE_PYTHON', 'e2e/fixtures/fake-docling.mjs')
-  const path = join(temp, 'document.pdf')
+  // In a folder of its own, as the store makes, so the stand-in's docling.pid lands in `temp`.
+  mkdirSync(join(temp, 'commonplace-pdf-timeout'))
+  const path = join(temp, 'commonplace-pdf-timeout', 'document.pdf')
   writeFileSync(path, SLEEP)
   const failure = (await doclingCli({ timeout: 300 })(path).catch((error: unknown) => error)) as Error
   vi.unstubAllEnvs()
@@ -83,8 +85,9 @@ function alive(pid: number): boolean {
 }
 
 test('stopping the store kills Docling and removes its temp folder; the next start fails the note and sweeps', { timeout: 30_000 }, async () => {
+  // The stand-in writes it beside its temp folder, which is in `temp`.
   const pidFile = join(temp, 'docling.pid')
-  const env = { TMPDIR: temp, COMMONPLACE_DB: join(temp, 'store.duckdb'), COMMONPLACE_PYTHON: 'e2e/fixtures/fake-docling.mjs', FAKE_DOCLING_PID_FILE: pidFile }
+  const env = { TMPDIR: temp, COMMONPLACE_DB: join(temp, 'store.duckdb'), COMMONPLACE_PYTHON: 'e2e/fixtures/fake-docling.mjs' }
   const first = await startStore(env)
   const { body } = await call(first.port, 'POST', '/pdfs', SLEEP)
   await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 5000 })

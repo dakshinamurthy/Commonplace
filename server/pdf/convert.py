@@ -1,7 +1,8 @@
 """Converts one PDF with Docling and prints its parts as JSON on stdout.
 
 Run by server/pdf/docling.ts through execFile, as `python convert.py <file.pdf>`. Docling is
-Python and the store is Node, so this is the seam between them (issue #32).
+Python and the store is Node, so this is the seam between them (issue #32). It runs offline
+(HF_HUB_OFFLINE=1) on the models `npm run pdf:setup` put under HF_HOME (D-18, D-20).
 
 Prints {"title", "pages", "parts": [{"headings": [...], "text": "..."}]}, or {"noText": true}
 when the PDF has no text layer (a scan): the user chose to say so rather than run OCR.
@@ -9,8 +10,10 @@ Tables are kept as Markdown tables, and a table split over parts repeats its hea
 """
 
 import json
+import os
 import re
 import sys
+from pathlib import Path
 
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
@@ -26,6 +29,12 @@ TOKENIZER = "sentence-transformers/all-MiniLM-L6-v2"
 MAX_TOKENS = 512
 
 
+def models_folder():
+    """Docling's layout and table models, downloaded by fetch_models.py; the tokenizer is in HF_HOME's
+    own cache. Remote services stay off (Docling's default; never turned on here, security F-4)."""
+    return Path(os.environ["HF_HOME"]) / "docling"
+
+
 class MarkdownTables(ChunkingSerializerProvider):
     """Tables as Markdown, so the app can show them as tables (the default flattens them)."""
 
@@ -34,7 +43,7 @@ class MarkdownTables(ChunkingSerializerProvider):
 
 
 def read_document(path):
-    options = PdfPipelineOptions(do_ocr=False, do_table_structure=True)
+    options = PdfPipelineOptions(do_ocr=False, do_table_structure=True, artifacts_path=models_folder())
     converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
     return converter.convert(path).document
 
@@ -79,7 +88,7 @@ def parts_of(doc):
 
 
 def main():
-    doc = read_document(sys.argv[1])
+    doc = read_document(Path(sys.argv[1]))
     parts = parts_of(doc)
     if not parts:
         print(json.dumps({"noText": True}))

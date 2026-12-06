@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import type { Store } from '../store/database.ts'
 import { RequestError } from '../store/requestError.ts'
-import type { Docling } from './docling.ts'
+import { type Docling, doclingIsSetUp } from './docling.ts'
 import { failPdfNote, finishPdfNote, type Started, startPdfNote } from './pdfStore.ts'
 import { makeTempFolder, removeTempFolder } from './tempFolders.ts'
 
@@ -19,6 +19,7 @@ const NOT_A_PDF = 'This file is not a PDF.'
 // No size limit is the user's choice, so the queue is what is bounded (D-21, security F-9).
 const MAX_WAITING = 50
 const QUEUE_FULL = 'Too many PDFs are waiting to convert. Try again when some have finished.'
+const NOT_SET_UP = 'PDF conversion is not set up. Run npm run pdf:setup.'
 
 export type ReceivePdf = (store: Store, request: IncomingMessage) => Promise<Started>
 
@@ -49,7 +50,9 @@ export function pdfReceiver(docling: Docling): ReceivePdf {
   let conversions: Promise<void> = Promise.resolve()
   let waiting = 0
   return async (store, request) => {
-    // Refused before the bytes are read, so no note, folder path or temp file is made.
+    // Refused before the bytes are read, so no note, folder path or temp file is made, and a later
+    // Sync still sends a PDF whose folder path was never recorded (D-21, F-12).
+    if (!doclingIsSetUp()) throw new RequestError(503, NOT_SET_UP)
     if (waiting >= MAX_WAITING) throw new RequestError(503, QUEUE_FULL)
     const received = await receivePdf(store, request)
     if (!received.id) return received.started
