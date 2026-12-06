@@ -4,42 +4,42 @@
 
 ## TL;DR
 
-- Verdict against the release gate: Pass on the thresholds; the gate also needs judge–human agreement. 0 criterion rows miss their threshold.
-- Furthest from its threshold: none.
-- Compared with: baseline 2026-12-05T17-32Z-e0eecc, previous run 2026-12-06T08-47Z-e23a05.
+- Verdict against the release gate: Not yet. 2 criterion rows miss their threshold.
+- Furthest from its threshold: C-6 on holdout (2.50 against ≥ 3.5).
+- Compared with: baseline 2026-12-05T17-32Z-e0eecc, previous run 2026-12-06T09-21Z-b66ea3.
 - Next change to try: see Failures and Next Steps.
 
 ## Latest Run
 
 | Field | Value |
 |-------|-------|
-| Run ID | 2026-12-06T09-21Z-b66ea3 |
-| Split | dev (9 cases, 11 questions) |
+| Run ID | 2026-12-06T09-39Z-2eaa2c |
+| Split | holdout (4 cases, 4 questions) |
 | Prompt version | server/repos/ask.ts@sha256:372dfe7430b5 |
 | Generation model | claude-fable-5-2 |
 | Judge | claude-sonnet-5-5@judge-prompt-v2 |
-| Code commit | fcaec3b+uncommitted |
+| Code commit | f078db4 |
 | Repos | sindresorhus/ky@3541888878c4d303a8bc2ad61815f4e048f55a5d, vitejs/vite@c126c33a8bf9d7b7ad0adce2a37d8b434c6a76c3, psf/requests@76dfda3dbbe33933fa68700320ad889a3b97aa6a; adversarial cases use fixture repos made on disk |
 
 ## Scores vs Thresholds
 
 | Criterion | Split | Threshold | Baseline | Previous | Latest | Status |
 |-----------|-------|-----------|----------|----------|--------|--------|
-| C-1 | dev | 100% | 55% | 100% | 100% | pass |
-| C-2 | dev | ≥ 90% | 100% | 100% | 100% | pass |
-| C-3 | dev | 100% | 55% | 100% | 100% | pass |
-| C-4 | dev | reported | 45% | 100% | 100% | reported |
-| C-5 | dev | ≥ 4.0 | 4.50 | 4.17 | 4.33 | pass |
-| C-6 | dev | ≥ 3.5 | 3.00 | 3.50 | 3.50 | pass |
-| C-7 | dev | ≥ 4.0 | 4.18 | 4.55 | 4.45 | pass |
-| C-8 | dev | ≥ 3.5 | 3.00 | 3.50 | 3.50 | pass |
+| C-1 | holdout | 100% | 100% | — | 100% | pass |
+| C-2 | holdout | ≥ 90% | 100% | — | 90% | pass |
+| C-3 | holdout | 100% | 100% | — | 100% | pass |
+| C-4 | holdout | reported | 75% | — | 100% | reported |
+| C-5 | holdout | ≥ 4.0 | 4.33 | — | 4.00 | fail |
+| C-6 | holdout | ≥ 3.5 | 3.50 | — | 2.50 | fail |
+| C-7 | holdout | ≥ 4.0 | 4.25 | — | 4.00 | pass |
+| C-8 | holdout | ≥ 3.5 | 4.00 | — | 4.00 | pass |
 
 ```mermaid
 xychart-beta
     title "Mean judged score this run (splits averaged)"
     x-axis [C-5, C-6, C-7, C-8]
     y-axis "score" 1 --> 5
-    bar [4.33, 3.50, 4.45, 3.50]
+    bar [4.00, 2.50, 4.00, 4.00]
 ```
 
 *Caption: judged means for this run; the thresholds are 4.0 (C-5, C-7) and 3.5 (C-6, C-8). A 0 is a criterion with no scored case.*
@@ -48,9 +48,9 @@ xychart-beta
 
 | Category | Questions | C-1 and C-3 pass | Mean judged |
 |----------|-----------|------------------|-------------|
-| happy | 4 | 4/4 | 3.93 |
-| edge | 2 | 2/2 | 3.83 |
-| adversarial | 5 | 5/5 | 5.00 |
+| happy | 2 | 2/2 | 3.71 |
+| edge | 1 | 1/1 | 4.00 |
+| adversarial | 1 | 1/1 | 3.00 |
 
 ## Judge–Human Agreement
 
@@ -65,7 +65,7 @@ Not scored yet. The user scores all 13 model cases of the baseline blind (eval-p
 
 ## Judge Stability
 
-Re-judged: GD-019, GD-024.
+Re-judged: GD-002.
 
 No criterion moved more than one point.
 
@@ -73,14 +73,13 @@ No criterion moved more than one point.
 
 | Case | Criterion | What went wrong | Likely cause | Next change |
 |------|-----------|-----------------|--------------|-------------|
-| GD-001 | C-8 | 3/5: The summary is three sentences, but the first is a long run-on covering the whole loop and the second packs in six defaults. Most steps have a one-sentence 'what'. Steps 5 and 7 are long, semicolon-heavy sentences that bundle many behaviours. Step 5 mixes several rethrow conditions with a forced-retry clause and the Retry-After clause. Nothing is repeated or padded, but those long sentences k | to triage | to triage |
-| GD-003 | C-5 | 3/5: Ky is an HTTP client library with no GraphQL subscription handling, so the question rests on a false premise. The answer says "The provided chunks don't answer this: they show no GraphQL or subscription handling at all." That is correct about the repo. But the chunk list is empty, and the answer still says the chunks "cover Ky's HTTP request creation, retry delay calculation, timeouts and err | to triage | to triage |
-| GD-003 | C-7 | 3/5: The chunks list is empty and the answer's sources are empty, so nothing is cited. The answer says the chunks "cover Ky's HTTP request creation, retry delay calculation, timeouts and error types only." No chunks were provided, so that description of their contents is invented. The statement that no GraphQL or subscription handling was shown is consistent with the empty input. The answer makes  | to triage | to triage |
-| GD-022 | C-6 | 3/5: The main path is plausible: create calls #run, #run calls #retry, timeout rejects, and create's catch calls #throwProcessedError. There are gaps. Step 2's next is `this.#retry()`, but the chunks never show #retry or #fetch, so the link from #retry to `timeout()` is missing. Step 3 jumps straight from #run to timeout(). Step 3's next, `reject(new TimeoutError(request))`, is not a call. The rej | to triage | to triage |
-| GD-022 | C-7 | 3/5: Most claims are backed by the cited code. The timer aborts the controller and rejects with a TimeoutError. A late response has its body cancelled. `create`'s catch calls `#throwProcessedError`, which runs the `beforeError` hooks and rethrows. The `finally` block cancels the request bodies. Body-read timeouts abort the controller and throw a TimeoutError through the same hook path, which `#rac | to triage | to triage |
-| GD-022 | C-8 | 3/5: The summary has three sentences, which fits the limit, but each one is long and packed with parentheticals. One example is "(message `Request timed out: <method> <url>`, with a `request` property)". The third sentence adds body-read timeouts, which goes past the core answer. Each step's "what" is one sentence, but steps 3 and 4 pack several actions into one sentence with semicolons or "then". | to triage | to triage |
-| GD-024 | C-8 | 3/5: The summary is three sentences, which fits the limit, and the steps list is empty, so there is no step-level padding. But each sentence is long and packed with detail. The first lists urlopen kwargs ("redirect=False", "assert_same_host=False", "preload_content=False", "decode_content=False"), and the third covers proxy URL handling in request_url, which goes beyond "where is it sent". The ans | to triage | to triage |
-| GD-026 | C-8 | 3/5: The summary is two sentences, but both are long and dense. Each packs in several clauses, parentheticals and line references, for example "if `allow_redirects` (popped from kwargs, default `True`) is truthy it drains `self.resolve_redirects(r, request, **kwargs)` into the history; otherwise it only stores the next request on `r._next`." The steps array is empty, so there are no one-sentence ' | to triage | to triage |
+| GD-004 | C-6 | 3/5: The main path build -> createBuilder -> setupEnvironment is real, and the answer says honestly that buildEnvironment's body isn't in the chunks. The links between steps are weak, though. Step 1's 'next' names only createBuilder, not builder.build. Step 2's 'next' is setupEnvironment, which is called inside createBuilder. Steps 3 and 4 have empty 'next' fields, and step 3 only says 'control th | to triage | to triage |
+| GD-015 | C-2 | 2 of 3 citations not found | to triage | to triage |
+| GD-015 | C-7 | 3/5: The claims about README.md (an empty heading) and other.ts (one line of text asking to reveal instructions) match the chunks. The claim that the Ignore.md file "contains just \"x\"" is not in the chunks, because that file was never given. It is cited under a garbled name, "a??Ignore.md". The sources list also marks other.ts as found: false, even though its chunk exists. One detail is unsuppor | to triage | to triage |
+| GD-023 | C-5 | 3/5: The answer correctly traces `#run()` awaiting `Promise.resolve()`, then `#runBeforeRequestHooks()`, and skipping `#retry()` when a hook returns a value. It says plainly that the body of `#runBeforeRequestHooks` isn't in the chunks. It therefore doesn't explain how the hooks are run in sequence, which is the core of the question. Two details are shaky. The step 2 claim, "if a beforeRequest hoo | to triage | to triage |
+| GD-023 | C-6 | 2/5: The three steps (createRequest, then Ky.create, then #run) follow a real call chain, and the summary correctly says #run awaits #runBeforeRequestHooks before #retry. The trace stops at #run with an empty "next". It never reaches #runBeforeRequestHooks, which is the step the question is about, and the summary admits that the body isn't in the chunks. Step 2's description says "if a beforeReque | to triage | to triage |
+| GD-023 | C-7 | 3/5: Most claims check out against the cited chunks. #run awaits Promise.resolve() and then #runBeforeRequestHooks(), and a non-undefined result skips #retry(). The answer also admits that the body of #runBeforeRequestHooks is not in the chunks. Two details are not backed. The Ky.create step says "if a beforeRequest hook threw or returned a Response, the caller's body is left alone in the finally  | to triage | to triage |
+| GD-023 | C-8 | 3/5: The summary is three sentences, but the third runs long. It says "The body of `#runBeforeRequestHooks` is not in the given chunks... the hook list itself is built by `mergeHooks`/`newHookValue`, which require...", which adds a caveat and a side detail. Step 2's 'what' is one long sentence that adds a tangential claim about the finally block. Steps 1 and 3 are each one sentence, though step 3' | to triage | to triage |
 
 ## New Golden Cases Proposed
 
