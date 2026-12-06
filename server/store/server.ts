@@ -3,7 +3,7 @@ import { type Docling, doclingCli } from '../pdf/docling.ts'
 import { pdfReceiver, type ReceivePdf } from '../pdf/ingest.ts'
 import type { Store } from './database.ts'
 import { readAttachment } from './draftsStore.ts'
-import { RequestError, decodedId } from './requestError.ts'
+import { Reply, RequestError, decodedId } from './requestError.ts'
 import { type Body, findRoute } from './routes.ts'
 
 const MAX_BODY = 25 * 1024 * 1024
@@ -16,7 +16,7 @@ const PDFS = '/api/store/pdfs'
 // must not be cross-site or same-site, so another local page (another dev server, a preview) is
 // refused (F-6, D-19). Writes are JSON, or on /pdfs `application/pdf` with `x-file-name` (D-10):
 // either needs a CORS preflight that this server never approves.
-function refused(request: IncomingMessage, path: string): string | undefined {
+export function refused(request: IncomingMessage, path: string): string | undefined {
   const host = (request.headers.host ?? '').replace(/:\d+$/, '')
   if (host !== 'localhost' && host !== '127.0.0.1') return 'Unknown host.'
   if (fromAnotherPage(request)) return 'Not from this app.'
@@ -53,13 +53,13 @@ function parseJson(text: string): Body {
   }
 }
 
-async function readBody(request: IncomingMessage): Promise<Body> {
-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY) throw new RequestError(413, 'The body is too large.')
+async function readBody(request: IncomingMessage, maxBody: number): Promise<Body> {
+  if (Number(request.headers['content-length'] ?? 0) > maxBody) throw new RequestError(413, 'The body is too large.')
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request) {
     size += (chunk as Buffer).length
-    if (size > MAX_BODY) throw new RequestError(413, 'The body is too large.')
+    if (size > maxBody) throw new RequestError(413, 'The body is too large.')
     chunks.push(chunk as Buffer)
   }
   return chunks.length === 0 ? {} : parseJson(Buffer.concat(chunks).toString('utf8'))
@@ -76,15 +76,23 @@ async function sendAttachment(store: Store, id: string, response: ServerResponse
 }
 
 async function handle(store: Store, receivePdf: ReceivePdf, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const path = new URL(request.url ?? '/', 'http://localhost').pathname
+  const url = new URL(request.url ?? '/', 'http://localhost')
+  const path = url.pathname
   const problem = refused(request, path)
   if (problem) return send(response, 403, { error: problem })
   if (request.method === 'POST' && path === PDFS) return send(response, 200, await receivePdf(store, request))
   const image = request.method === 'GET' ? ATTACHMENT.exec(path) : null
   if (image) return sendAttachment(store, decodedId(image[1]!), response)
-  const found = findRoute(request.method ?? 'GET', path)
+  return answerRoute(store, request, response, url)
+}
+
+// The JSON routes (routes.ts); split from `handle` to keep each under the complexity limit.
+async function answerRoute(store: Store, request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> {
+  const found = findRoute(request.method ?? 'GET', url.pathname)
   if (!found) return send(response, 404, { error: 'Not found.' })
-  send(response, 200, await found.handle(store, found.params, await readBody(request)))
+  const answer = await found.handle(store, found.params, await readBody(request, found.maxBody ?? MAX_BODY), url.searchParams)
+  if (answer instanceof Reply) return send(response, answer.status, answer.body)
+  send(response, 200, answer)
 }
 
 // Every failure is answered, never swallowed: a refused request with its own status and reason,

@@ -5,13 +5,18 @@ import { SafeLink } from '../SafeLink'
 import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
 import { Thumbnail } from '../Thumbnail'
+import { ClassificationLine } from './ClassificationLine'
+import { Review } from '../recipes/RecipeDialog'
+import { DraftActions } from './DraftActions'
 import { RepeatedHint } from './RepeatedHint'
 import { useDraftForm } from './useDraftForm'
+import { useMakeRecipe } from './useMakeRecipe'
 import { useRepeated } from './useRepeated'
 
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
-  const { values, setField, error, storageFull, keep, discard } = useDraftForm(draft)
+  const { values, setField, error, storageFull, keep, discard, retry, edits } = useDraftForm(draft)
+  const recipe = useMakeRecipe(draft, edits)
   const repeated = useRepeated(values.title, values.text, values.urls.split('\n'))
   const isLink = sourceOf(draft) === 'link'
 
@@ -24,6 +29,7 @@ export function DraftReview({ draft }: { draft: Draft }) {
           <TextField label="Title" value={values.title} onChange={(value) => setField('title', value)} />
           <TextField label="Text" value={values.text} onChange={(value) => setField('text', value)} rows={6} />
           {!isLink && <OcrStatus draft={draft} />}
+          {!isLink && <ClassificationLine classification={draft.classification} onRetry={() => void retry()} />}
           <TextField label="Tags" value={values.tags} onChange={(value) => setField('tags', value)} hint="Separated by commas" />
           <Category tags={draft.tags} />
           {!isLink && (
@@ -37,13 +43,28 @@ export function DraftReview({ draft }: { draft: Draft }) {
       {repeated && <RepeatedHint note={repeated} />}
       {error && <p role="alert">{error}</p>}
       {storageFull && <StorageFull />}
-      <button type="button" className="primary" onClick={keep}>
-        Keep
-      </button>
-      <button type="button" onClick={discard}>
-        Discard
-      </button>
+      <Actions draft={draft} recipe={recipe} onKeep={(asPrompts) => void keep(asPrompts)} onDiscard={() => void discard()} />
     </section>
+  )
+}
+
+type ActionsProps = { draft: Draft; recipe: ReturnType<typeof useMakeRecipe>; onKeep: (asPrompts: boolean) => void; onDiscard: () => void }
+
+// The draft's buttons, or New recipe's Review step while Make a recipe has a pipeline (D-22).
+function Actions({ draft, recipe, onKeep, onDiscard }: ActionsProps) {
+  return (
+    <>
+      {recipe.busy && <p role="status">Claude Code is reading the steps…</p>}
+      {recipe.error && <p role="alert">{recipe.error}</p>}
+      {recipe.pipeline ? (
+        <section aria-labelledby="new-recipe-heading">
+          <h2 id="new-recipe-heading">New recipe</h2>
+          <Review pipeline={recipe.pipeline} onSave={recipe.save} onCancel={recipe.cancel} />
+        </section>
+      ) : (
+        <DraftActions classification={draft.classification} prompts={draft.prompts} onKeep={onKeep} onDiscard={onDiscard} onMakeRecipe={() => void recipe.make()} makingRecipe={recipe.busy} />
+      )}
+    </>
   )
 }
 
@@ -94,8 +115,6 @@ function OcrStatus({ draft }: { draft: Draft }) {
 }
 
 function ocrMessage(draft: Draft): string | undefined {
-  if (draft.suggestStatus === 'pending') return 'Claude is suggesting a title and tags…'
-  if (draft.suggestStatus === 'failed') return 'Claude could not suggest a title and tags. You can type them in.'
   if (draft.ocrStatus === 'pending') return 'Reading text…'
   if (draft.ocrStatus === 'failed') return 'The text could not be read. You can type it in and still keep this.'
   return draft.ocrText === '' ? 'No text found' : undefined

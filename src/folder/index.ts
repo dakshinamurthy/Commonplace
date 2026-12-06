@@ -2,4 +2,4 @@
 export { askAccess, checkAccess, chooseFolder } from './folderAccess'
 export type { ChosenFolder, Folder, FolderAccess } from './folderAccess'
 export { syncFolder } from './syncFolder'
-export type { Skipped, SyncResult } from './syncFolder'
+export type { FileReading, Skipped, SyncResult } from './syncFolder'

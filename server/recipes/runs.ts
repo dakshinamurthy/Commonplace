@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Recipe } from '../../src/recipes/recipe.ts'
 import type { RunTrigger, RunView } from '../../src/recipes/run.ts'
 import { type Claude, readStepAnswer, watchStepTools } from './claude.ts'
-import { type RunFiles, stepArgs, toolsFor } from './prompts.ts'
+import { argsFor, type RunFiles } from './prompts.ts'
 import { notWaiting, REASON, type RunRecord, runView } from './runRecord.ts'
 import type { RecipeStore } from './store.ts'
 
@@ -117,10 +117,14 @@ export class Runs {
     }
   }
 
-  // One pipe: its own `claude -p`, with the tools its kind allows and no others (R-3, RR-4).
+  // One pipe: its own `claude -p`, with the tools its kind allows and no others (R-3, RR-4). argsFor
+  // is the only dispatcher, so an unknown kind fails the run rather than falling back (D-29).
+  // A prompt pipe's answer is shown, never fed on: it was made with no tools from text anyone can
+  // shape, so it must not steer a later pipe that has Chrome (D-30, security F-2).
   private async runPipe(run: RunRecord, files: RunFiles | undefined): Promise<string> {
-    const allowed = toolsFor(run.pipeline.steps[run.step]?.kind ?? 'automatic', files)
-    const printed = await this.claude(stepArgs(run.pipeline, run.step, { inputs: run.inputs, earlier: run.found, files }), watchStepTools(allowed))
+    const earlier = run.found.filter((_, index) => run.pipeline.steps[index]?.kind !== 'prompt')
+    const { args, allowed } = argsFor(run.pipeline, run.step, { inputs: run.inputs, earlier, files })
+    const printed = await this.claude(args, watchStepTools(allowed))
     return readStepAnswer(printed, allowed).slice(0, 4000)
   }
 

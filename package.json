@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "store": "node --no-warnings server/store/main.ts",
     "store:sample": "node --no-warnings server/store/sampleData.ts",
+    "eval:classify": "node --no-warnings tooling/evalClassify/main.ts",
     "eval:recipes": "node --no-warnings tooling/evalRecipes/main.ts",
     "eval:recipes:fixtures": "node --no-warnings tooling/evalRecipes/makeFixtures.ts",
     "eval:repo-qa": "node --no-warnings tooling/evalRepoQa/main.ts"

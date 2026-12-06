@@ -11,6 +11,7 @@ import { DeleteNote } from './DeleteNote'
 import { NoteAttributes } from './NoteAttributes'
 import { PdfDocumentView } from './PdfDocumentView'
 import { reindexNote } from './noteSearch'
+import { NoteClassification } from './NoteClassification'
 import { RelatedPanels } from './RelatedPanels'
 
 type NoteState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; note: Note | undefined }
@@ -79,6 +80,7 @@ function NoteBody({ note, onSaved }: { note: Note; onSaved: (saved: Note) => voi
         <ReadToggle read={note.read} onChange={(read) => changeRead(note, read, onSaved)} />
         <DeleteNote id={note.id} />
       </div>
+      <NoteClassification classification={note.classification} prompts={note.prompts} />
       <NoteAttributes note={note} onSaved={onSaved} links={<UrlList note={note} onSaved={onSaved} />} />
       {note.source === 'pdf' && <PdfDocumentView note={note} onSaved={onSaved} />}
       <RelatedPanels note={note} />

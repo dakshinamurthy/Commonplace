@@ -32,8 +32,12 @@ export type Draft = {
   capturedAt: string
   read?: boolean // set by the store; a new draft is unread
   tags?: string[] // a screenshot's tags as Claude suggested them, or an imported item's (instagram-import D-5)
-  suggestStatus?: 'pending' | 'done' | 'failed' // screenshots only: Claude's title and tags
+  classification?: Classification // screenshots only; written by the store's classify queue (D-3)
+  prompts?: string[] // a prompt set's prompts, as found in the text
 }
+
+// What Claude made of a screenshot's text (image-sorting D-3); the store alone writes it.
+export type Classification = 'waiting' | 'classifying' | 'content' | 'recipe' | 'prompt-set' | 'not-classified'
 
 export type Note = {
   id: string
@@ -46,6 +50,8 @@ export type Note = {
   capturedAt: string
   updatedAt: string
   read: boolean // false until the note is opened (read-unread DoD-1, DoD-2)
+  classification?: Exclude<Classification, 'waiting' | 'classifying'> // a kept screenshot's
+  prompts?: string[] // only when kept as prompts
   pdfStatus?: PdfStatus // PDF notes only (pdf-ingest spike)
   textTrimmed?: boolean // a list copy of a PDF note, its text cut to the first 300 characters (design D-3)
 }

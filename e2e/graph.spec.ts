@@ -1,10 +1,15 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
+
+// Each note is uploaded, read by OCR and classified before its Title can be filled (image
+// classification, D-4), and these tests make two; under a full parallel run that outlasts 30 s.
+test.describe.configure({ timeout: 90_000 })
 
 // Pre-condition of E2E-015 (E2E-003 steps 1-2): two notes made through the UI, then linked.
 async function keepNote(page: Page, title: string): Promise<void> {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Text', { exact: true }).fill(`${title} body`)
   await page.getByLabel('Tags', { exact: true }).fill('ai-coding')

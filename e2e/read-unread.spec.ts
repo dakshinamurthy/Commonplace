@@ -1,5 +1,6 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
 
 // Read and unread (`.sdlc/read-unread/progress.yaml`, DoD-2 to DoD-5) in the browser, against the
 // real store: opening a note marks it read, the note page marks it unread again, the list and tab
@@ -11,7 +12,7 @@ test('read and unread: opening reads, the note page marks it unread, and the fla
   const row = list.getByRole('listitem').filter({ hasText: 'Read me' })
 
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Read me')
   await page.getByRole('button', { name: 'Keep' }).click()
 

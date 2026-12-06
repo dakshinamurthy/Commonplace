@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Citation, RepoAnswer } from '../../repos/answer'
-import { PRIVACY_NOTICE } from '../App'
+import { PRIVACY_NOTICE } from '../privacyNotice'
 import { RepoAnswerView } from './RepoAnswerView'
 
 const found: Citation = { file: 'src/retry.ts', lines: '1-6', found: true, code: 'export async function withRetry(send) {' }

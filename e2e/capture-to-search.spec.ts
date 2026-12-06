@@ -1,6 +1,6 @@
 import { expect, type Page, test } from './fixtures/test'
-import { guideAgent } from './fixtures/textImage'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { guideAgent, noteScreenshot } from './fixtures/textImage'
+import { upload } from './fixtures/upload'
 
 // The real bundled OCR worker reads the image, so the first read in a page takes a few seconds.
 const OCR_WAIT = { timeout: 60_000 }
@@ -11,7 +11,7 @@ type Typed = { title: string; text?: string; tags?: string; urls?: string }
 // Uploads a blank screenshot, types the note's fields and Keeps it (the way a user makes a note).
 async function keepTyped(page: Page, note: Typed): Promise<void> {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill(note.title)
   await page.getByLabel('Text', { exact: true }).fill(note.text ?? '')
   await page.getByLabel('Tags', { exact: true }).fill(note.tags ?? '')

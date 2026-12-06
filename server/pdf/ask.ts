@@ -80,7 +80,7 @@ function checkedQuestion(question: unknown): string {
 }
 
 // Notes with an Ask running: a second Ask on one of them is refused, so repeated clicks cannot
-// start many paid runs (D-21, security F-9), as suggestions do for drafts (server/store/suggest.ts).
+// start many paid runs (D-21, security F-9), as the classify queue does for drafts (server/store/classifyQueue.ts).
 const asking = new Set<string>()
 
 export async function askAboutPdf(store: Store, id: string, question: unknown, claude: Claude): Promise<AskResult> {

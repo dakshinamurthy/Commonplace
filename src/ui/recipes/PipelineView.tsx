@@ -1,7 +1,7 @@
 import type { Pipeline, Step } from '../../recipes/pipeline'
 import { Icon } from '../Icon'
 
-export const KIND_LABEL = { automatic: '', asks: 'Asks you first', you: 'You do this' } as const
+export const KIND_LABEL = { automatic: '', asks: 'Asks you first', you: 'You do this', prompt: 'Asks Claude' } as const
 
 // Prototype v5: pipes joined end to end. Each joint says what flows into the next pipe; a hand marks
 // a step that waits for a yes, a person a step only the user can do, arrows a step that repeats.
@@ -15,11 +15,16 @@ export function PipelineView({ pipeline, current, found = [] }: { pipeline: Pipe
         <li key={index} className={`pipe pipe-${step.kind}`} aria-current={index === current ? 'step' : undefined}>
           <PipeBody step={step} />
           {found[index] !== undefined && <StepOutput verb={step.verb} text={found[index]} />}
-          {step.passes && index < pipeline.steps.length - 1 && <span className="joint">{step.passes}</span>}
+          {jointText(step) && index < pipeline.steps.length - 1 && <span className="joint">{jointText(step)}</span>}
         </li>
       ))}
     </ol>
   )
+}
+
+// A prompt pipe passes nothing on, whatever its `passes` says (D-13, D-30).
+export function jointText(step: Step): string {
+  return step.kind === 'prompt' ? 'nothing passed on' : step.passes
 }
 
 export function StepOutput({ verb, text }: { verb: string; text: string }) {
@@ -46,6 +51,7 @@ export function PipeContent({ step }: { step: Step }) {
       <strong className="pipe-verb">
         {step.kind === 'asks' && <Icon name="hand" />}
         {step.kind === 'you' && <Icon name="user" />}
+        {step.kind === 'prompt' && <Icon name="messageSquare" />}
         {step.repeats && <Icon name="repeat" />}
         {step.verb}
       </strong>

@@ -1,33 +1,37 @@
 import { useEffect } from 'react'
-import { addImage, failInterruptedFetch, failInterruptedOcr } from '../../capture'
+import { addImage, failInterruptedFetch, failInterruptedOcr, type ReadingOutcome } from '../../capture'
 import { isPdf, uploadPdf } from '../../pdf'
 import { logFailure } from '../logFailure'
 import { reindexNote } from '../notes/noteSearch'
 import { notifyDraftsChanged, selectDraft } from './useDrafts'
 
-export type UploadOutcome = { ok: true; pdfNoteId?: string } | { ok: false; storageFull: boolean; message: string }
+// An image answers with how its reading and classifying ended; a PDF with the note it became.
+export type UploadOutcome = { ok: true; reading?: ReadingOutcome; pdfNoteId?: string } | { ok: false; storageFull: boolean; message: string }
 
 const FAILED = 'Could not store this file. Please try again.'
 
-// + New › Upload: stores the file as a draft and opens it in the Inbox; the lists are read again when
-// its text has been read. A refusal (wrong type, too big, busy, storage full) is returned for the
-// dialog to show. A PDF becomes a note at once, converting (pdf-ingest spike).
 // A file that calls itself a PDF goes the PDF way, where its bytes are checked and it is refused as
 // "This file is not a PDF." (TC-007), not as an unsupported image.
 function saysPdf(file: File): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
 }
 
-export async function storeUpload(file: File): Promise<UploadOutcome> {
+// + New › Upload: an image is stored as a draft, says when its text is read (`onRead`, with the
+// draft id so the dialog can cancel it), and waits for Claude's answer (D-4). A draft is opened in
+// the Inbox; an ignored image left nothing behind. A PDF becomes a note at once, converting
+// (pdf-ingest spike). A refusal (wrong type, too big, busy, storage full) is returned for the dialog.
+export async function storeUpload(file: File, onStored: (draftId: string) => void, onRead: () => void): Promise<UploadOutcome> {
   try {
     if (saysPdf(file) || (await isPdf(file))) return await storePdf(file)
     const result = await addImage(file)
     if (!result.ok) return { ok: false, storageFull: 'reason' in result, message: result.message }
-    selectDraft(result.draftId)
+    onStored(result.draftId)
     notifyDraftsChanged()
-    void result.ocrDone.then(notifyDraftsChanged)
-    void result.suggestDone.then(notifyDraftsChanged)
-    return { ok: true }
+    void result.ocrDone.then(onRead)
+    const reading = await result.outcome
+    if (reading.status === 'draft') selectDraft(result.draftId)
+    notifyDraftsChanged()
+    return { ok: true, reading }
   } catch (failure) {
     logFailure('Could not store the upload.', failure)
     return { ok: false, storageFull: false, message: FAILED }

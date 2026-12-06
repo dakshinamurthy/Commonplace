@@ -1,6 +1,6 @@
 import { DuckDBBlobValue, DuckDBConnection, DuckDBInstance, type DuckDBValue } from '@duckdb/node-api'
-import { allowEveryNoteSource } from './migrations.ts'
-import { SCHEMA } from './schema.ts'
+import { allowEveryNoteSource, allowFolderFileWithoutNote } from './migrations.ts'
+import { NOTE_CLASSIFICATION, SCHEMA } from './schema.ts'
 
 export type Row = Record<string, unknown>
 
@@ -21,7 +21,9 @@ export class Store {
     const connection = await instance.connect()
     await connection.run("SET TimeZone = 'UTC'")
     await connection.run(SCHEMA)
+    await connection.run(NOTE_CLASSIFICATION)
     await allowEveryNoteSource(connection)
+    await allowFolderFileWithoutNote(connection)
     return new Store(connection)
   }
 

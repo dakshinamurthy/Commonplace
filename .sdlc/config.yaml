@@ -39,4 +39,4 @@ verify:  # set by the user, 2026-12-06 ("Yes, README + test DB")
     base_url: http://localhost:5173
     startup_timeout_seconds: 120
   ci: {auto_push: false, timeout_minutes: 30}
-  smoke: {path: e2e/smoke/pdf-ingest.spec.ts}
+  smoke: {path: e2e/smoke/}  # image-classification.spec.ts and pdf-ingest.spec.ts

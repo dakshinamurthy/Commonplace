@@ -1,4 +1,4 @@
-import { type Draft, sourceOf } from '../../notes'
+import { type Classification, type Draft, sourceOf } from '../../notes'
 
 // What a draft row calls the draft: its title, else what is happening to it.
 export function titleOf(draft: Draft): string {
@@ -13,6 +13,20 @@ export function siteOf(draft: Draft): string {
   const url = draft.urls[0]
   if (sourceOf(draft) !== 'link' || !url) return draft.ocrStatus === 'failed' ? 'Text not read' : 'From a screenshot'
   return new URL(url).host
+}
+
+// What a draft's row says about its classification (R-002); a draft from before has none.
+const CLASSIFICATION_LABELS: Record<Classification, string> = {
+  waiting: 'Waiting to classify…',
+  classifying: 'Classifying…',
+  content: 'Content',
+  recipe: 'Recipe',
+  'prompt-set': 'Prompt set',
+  'not-classified': 'Not classified',
+}
+
+export function classificationLabel(classification: Classification | undefined): string | undefined {
+  return classification && CLASSIFICATION_LABELS[classification]
 }
 
 // Today's items show their time, older ones their date, the way an email inbox does.

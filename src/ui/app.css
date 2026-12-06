@@ -1127,6 +1127,32 @@ button.link {
   gap: var(--ui-space-1);
 }
 
+/* A prompt set's prompts, each with Copy (image classification R-004, prototype v1). */
+.prompt-blocks {
+  list-style: none;
+  margin: var(--ui-space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ui-space-2);
+}
+
+.prompt-block {
+  display: flex;
+  gap: var(--ui-space-2);
+  align-items: flex-start;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: var(--ui-border) solid var(--ui-card-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+
+.prompt-block pre {
+  flex: 1;
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--ui-type-small);
+}
+
 /* PDF notes (pdf-ingest spike, prototype v1): each part with its heading path; a table stays a table. */
 .pdf-parts {
   list-style: none;

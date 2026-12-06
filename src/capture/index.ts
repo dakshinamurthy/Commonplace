@@ -3,6 +3,7 @@ export { addImage, BUSY_MESSAGE, canReadScreenshot, readScreenshotText } from '.
 export { addLink, failInterruptedFetch } from './addLink'
 export type { AddLinkResult } from './addLink'
 export type { AddImageResult, ScreenshotReading } from './addImage'
+export type { ReadingOutcome } from './classifyScreenshot'
 export { detectUrls, findUrls } from './detectUrls'
 export type { FoundUrl } from './detectUrls'
 export { discardDraft } from './discardDraft'

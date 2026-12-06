@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 import { discardDraft } from '../../capture'
-import { type Draft, keepCategory, keepDraft, withoutCategory } from '../../notes'
+import { type Draft, keepCategory, type NoteEdits, keepDraft, retryClassifying, withoutCategory } from '../../notes'
 import { logFailure } from '../logFailure'
 import { reindexNote } from '../notes/noteSearch'
 import { routeHash } from '../routes'
@@ -18,13 +18,11 @@ export function useDraftForm(draft: Draft) {
   const [storageFull, setStorageFull] = useState(false)
   const setField = useOcrFill(draft, setValues)
 
-  async function keep(): Promise<void> {
+  async function keep(asPrompts = false): Promise<void> {
     setError(undefined)
     setStorageFull(false)
-    // A category tag is read-only (instagram-import D-8): what was typed, plus the draft's own.
-    const edits = { ...values, tags: keepCategory(draft.tags, values.tags.split(',')), urls: values.urls.split('\n') }
     try {
-      const result = await keepDraft(draft.id, edits)
+      const result = await keepDraft(draft.id, noteEdits(draft, values), asPrompts)
       if (result.ok) {
         return openKeptNote(result.noteId)
       }
@@ -49,7 +47,24 @@ export function useDraftForm(draft: Draft) {
     }
   }
 
-  return { values, setField, error, storageFull, keep, discard }
+  return { values, setField, error, storageFull, keep, discard, edits: () => noteEdits(draft, values), retry: () => retryWithText(draft.id, values.text, setError) }
+}
+
+// A category tag is read-only (instagram-import D-8): what was typed, plus the draft's own.
+function noteEdits(draft: Draft, values: DraftValues): NoteEdits {
+  return { ...values, tags: keepCategory(draft.tags, values.tags.split(',')), urls: values.urls.split('\n') }
+}
+
+// Retry classifies the Text as it is now, so a corrected misread counts (R-007).
+async function retryWithText(draftId: string, text: string, setError: (error: string | undefined) => void): Promise<void> {
+  setError(undefined)
+  try {
+    await retryClassifying(draftId, text)
+    notifyDraftsChanged()
+  } catch (failure) {
+    logFailure('Could not ask Claude to classify the screenshot again.', failure)
+    setError(FAILED)
+  }
 }
 
 // After Keep: the search index learns of the note (D-5), the Inbox drops the draft, and the note opens.
@@ -59,7 +74,7 @@ export function openKeptNote(noteId: string): void {
   window.location.hash = routeHash({ screen: 'note', id: noteId })
 }
 
-// Claude's suggested tags arrive with its title (suggestStatus), after OCR.
+// Claude's tags arrive with its title and classification, after OCR (D-20).
 function ocrValues(draft: Draft): DraftValues {
   return { title: draft.title ?? '', text: draft.ocrText, tags: withoutCategory(draft.tags).join(', '), urls: draft.urls.join('\n') }
 }

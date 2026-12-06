@@ -1,0 +1,14 @@
+
+> commonplace@0.0.0 store
+> node --no-warnings server/store/main.ts
+
+
+> commonplace@0.0.0 dev
+> node scripts/copy-ocr-assets.mjs && vite
+
+
+  VITE v8.4.0  ready in 410 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: use --host to expose
+Commonplace store: data/verify.duckdb on http://127.0.0.1:5180

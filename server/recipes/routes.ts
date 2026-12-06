@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { classifyKinds } from '../../src/recipes/classify.ts'
 import { parsePipeline, pipelineProblem } from '../../src/recipes/pipeline.ts'
+import { promptPipeline } from '../../src/recipes/promptPipeline.ts'
 import { parseSchedule } from '../../src/recipes/schedule.ts'
 import { type Claude, readAnswer } from './claude.ts'
 import { type Launchd, LaunchdError } from './launchd.ts'
@@ -145,6 +146,7 @@ async function runRoute(req: IncomingMessage, path: string, runs: Runs): Promise
 }
 
 async function makePipeline(body: Record<string, unknown>, claude: Claude): Promise<Answer> {
+  if ('prompts' in body) return promptsRoute(body)
   if (typeof body.text === 'string' && body.text.trim()) return ask(claude, pipelineArgs({ text: body.text.slice(0, 4000) }))
   const [, type, data] = (typeof body.image === 'string' && body.image.match(IMAGE)) || []
   if (!type || !data) return [400, { error: 'steps or an image' }]
@@ -157,6 +159,12 @@ async function makePipeline(body: Record<string, unknown>, claude: Claude): Prom
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
+}
+
+// A prompt set's recipe is built here with no Claude call (D-6, D-21); classifying leaves `prompt` pipes alone.
+function promptsRoute(body: Record<string, unknown>): Answer {
+  const pipeline = promptPipeline(body)
+  return pipeline ? [200, classifyKinds(pipeline)] : [400, { error: 'prompts' }]
 }
 
 // Claude Code's pipeline, classified (D-8). Zero pipes means the text wasn't steps toward an outcome

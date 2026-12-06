@@ -1,13 +1,14 @@
 import { type KeyboardEvent, useEffect, useId, useRef } from 'react'
 import { MAX_STEPS, type Step, type StepKind } from '../../recipes/pipeline'
 import type { Recipe } from '../../recipes/recipe'
-import { KIND_LABEL, PipeContent, StepOutput } from './PipelineView'
+import { jointText, KIND_LABEL, PipeContent, StepOutput } from './PipelineView'
 import { type EditError, type EditableField, type Editing, usePipeEditor } from './usePipeEditor'
 
 const KIND_CHIPS: [StepKind, string][] = [
   ['automatic', 'Automatic'],
   ['asks', 'Asks you first'],
   ['you', 'You do this'],
+  ['prompt', 'Prompt'],
 ]
 
 // A saved recipe's pipes, each a button that opens an editor where it sits; + after each pipe inserts
@@ -24,7 +25,7 @@ export function PipelineEditor({ recipe, found = [] }: { recipe: Recipe; found?:
           <li key={index} className={`pipe pipe-${step.kind}`}>
             {edit.editing?.index === index ? <OpenPipe edit={edit} saved={saved} /> : <PipeButton step={step} index={index} count={steps.length} buttonRef={(button) => void (edit.buttons.current[index] = button)} onOpen={() => edit.open(index)} onKeyDown={(event) => edit.keys(event, index)} />}
             {found[index] !== undefined && <StepOutput verb={step.verb} text={found[index]} />}
-            {step.passes && index < steps.length - 1 && <span className="joint">{step.passes}</span>}
+            {jointText(step) && index < steps.length - 1 && <span className="joint">{jointText(step)}</span>}
             {!edit.editing?.isNew && steps.length < MAX_STEPS && (
               <button type="button" className="pipe-insert" aria-label={`Insert a pipe after ${step.verb}`} onClick={() => edit.insertAfter(index)}>+</button>
             )}

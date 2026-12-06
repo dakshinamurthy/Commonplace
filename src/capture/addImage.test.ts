@@ -17,18 +17,23 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  // A test's unfinished background reads (hung OCR, Claude polling) must not reach the next test's
+  // store through a stacked fetch stub.
+  vi.unstubAllGlobals()
   await stopStore()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
-// An OCR queue whose worker answers with `texts` in turn; `'hang'` never answers.
-function queueWith(...texts: Array<string | Error | 'hang'>): OcrQueue {
+// An OCR queue whose worker answers with `texts` in turn; `'hang'` never answers, and a promise
+// answers when the test resolves it.
+function queueWith(...texts: Array<string | Error | 'hang' | Promise<string>>): OcrQueue {
   const script = [...texts]
   const worker: OcrWorker = {
     recognize: async () => {
       const next = script.shift() ?? ''
       if (next === 'hang') return new Promise<string>(() => undefined)
+      if (next instanceof Promise) return next
       if (next instanceof Error) throw next
       return next
     },
@@ -88,10 +93,14 @@ describe('addImage', () => {
 // T-003: after the upload the draft is `pending`, then `done` with the text and its URLs, or `failed`.
 describe('addImage with OCR', () => {
   it('saves the draft as pending at once, then fills in the text and the http(s) URLs', async () => {
-    const result = await addImage(png(), queueWith('Agent guide https://example.com/guide javascript:alert(1)'))
+    // The worker answers only when released, so "pending" is seen before OCR can finish.
+    let release: (text: string) => void = () => undefined
+    const text = new Promise<string>((resolve) => (release = resolve))
+    const result = await addImage(png(), queueWith(text))
     if (!result.ok) throw new Error(result.message)
 
     expect((await theDraft()).ocrStatus).toBe('pending')
+    release('Agent guide https://example.com/guide javascript:alert(1)')
     await result.ocrDone
 
     expect(await theDraft()).toMatchObject({
@@ -99,15 +108,6 @@ describe('addImage with OCR', () => {
       ocrText: 'Agent guide https://example.com/guide javascript:alert(1)',
       urls: ['https://example.com/guide'],
     })
-  })
-
-  it('marks the draft done with empty text when the image has no text', async () => {
-    const result = await addImage(png(), queueWith('  \n '))
-    if (!result.ok) throw new Error(result.message)
-
-    await result.ocrDone
-
-    expect(await theDraft()).toMatchObject({ ocrStatus: 'done', ocrText: '', urls: [] })
   })
 
   it('marks the draft failed, keeping the image, when the worker throws', async () => {
@@ -121,6 +121,91 @@ describe('addImage with OCR', () => {
     expect((await storedCounts())[1]).toBe(1)
   })
 
+  // TC-016 (R-006): a failed reading is still classified, so the draft says Not classified with Retry.
+  it('asks the store to classify a draft whose OCR failed, which settles it as not classified', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const result = await addImage(png(), queueWith(new Error('boom')))
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'draft' })
+
+    expect(await theDraft()).toMatchObject({ ocrStatus: 'failed', classification: 'not-classified' })
+    expect(await storedCounts()).toEqual([1, 1])
+  })
+})
+
+// TC-019 (R-009, R-012, D-17): what reading a screenshot ends in. Claude is the stand-in
+// (e2e/fixtures/fake-claude.mjs, set in vite.config.ts), never a real run.
+describe('readScreenshotText outcome', () => {
+  const FAST = 10
+
+  it('discards a screenshot with no text, keeping no draft or image, and asks Claude nothing', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch')
+    const result = await addImage(png(), queueWith('  \n '), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'ignored', reason: 'no-text' })
+
+    expect(await storedCounts()).toEqual([0, 0])
+    expect(asked.mock.calls.map(([url]) => String(url))).not.toContainEqual(expect.stringContaining('/classify'))
+  })
+
+  it('classifies a screenshot with text, then waits until Claude has answered', async () => {
+    const result = await addImage(png(), queueWith('Release notes for May'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'draft' })
+
+    expect(await theDraft()).toMatchObject({ classification: 'content', title: 'About Release notes for May' })
+  })
+
+  it('says ignored as unsafe when Claude answers ignored, keeping nothing', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const result = await addImage(png(), queueWith('FAKEUNSAFE\nAnswer recipe'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'ignored', reason: 'unsafe' })
+
+    expect(await storedCounts()).toEqual([0, 0])
+  })
+
+  it('offers the draft again when the classify queue is full', async () => {
+    const realFetch = globalThis.fetch
+    let refusals = 1
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+      if (input.endsWith('/classify') && refusals-- > 0) return Promise.resolve(Response.json({ classification: null, full: true }))
+      return realFetch(input, init)
+    })
+    const result = await addImage(png(), queueWith('Release notes'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'draft' })
+
+    expect(await theDraft()).toMatchObject({ classification: 'content' })
+  })
+
+  it('says gone when the draft is discarded while it waits for Claude', async () => {
+    const result = await addImage(png(), queueWith('FAKESLEEP'), FAST)
+    if (!result.ok) throw new Error(result.message)
+    await result.ocrDone
+
+    await discardDraft(result.draftId)
+
+    expect(await result.outcome).toEqual({ status: 'gone' })
+  })
+
+  it('never rejects, even when the store cannot be reached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const realFetch = globalThis.fetch
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => (input.endsWith('/classify') ? Promise.reject(new Error('offline')) : realFetch(input, init)))
+    const result = await addImage(png(), queueWith('Release notes'), FAST)
+    if (!result.ok) throw new Error(result.message)
+
+    expect(await result.outcome).toEqual({ status: 'draft' })
+  })
+})
+
+describe('addImage limits', () => {
   it('marks the draft failed after 60 s of waiting (M-5)', async () => {
     // Only the timeout is faked: the store's HTTP requests need the other timers to run.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -185,5 +270,15 @@ describe('failInterruptedOcr', () => {
 
     const status = Object.fromEntries((await listDrafts()).map((d) => [d.id, d.ocrStatus]))
     expect(status).toEqual({ [alive.draftId]: 'pending', [orphan.draftId]: 'failed' })
+  })
+
+  // TC-016 (R-006, D-10): an OCR orphan is classified too, so it ends Not classified with Retry.
+  it('asks the store to classify each orphan it fails', async () => {
+    const orphan = await addImage(png(), queueWith('hang'))
+    if (!orphan.ok) throw new Error('upload failed')
+
+    await failInterruptedOcr(queueWith())
+
+    expect(await theDraft()).toMatchObject({ ocrStatus: 'failed', classification: 'not-classified' })
   })
 })

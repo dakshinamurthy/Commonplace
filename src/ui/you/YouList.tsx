@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { sourceLabel } from '../../notes'
 import { highlightSegments } from '../../search'
 import { routeHash } from '../routes'
-import { titleOf, whenOf } from './draftLabels'
+import { classificationLabel, titleOf, whenOf } from './draftLabels'
 import { type Filter, isUnread, type YouItem } from './youItems'
 
 type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; counts: Record<Filter, number> }
@@ -74,6 +74,7 @@ function DraftRow({ item: { draft }, openId, onOpen }: DraftRowProps) {
       </button>
       <span className="hint you-meta">
         <span className="draft-tag">Draft · to review</span> {whenOf(draft.capturedAt)} · {sourceLabel(draft)}
+        {draft.classification && ` · ${classificationLabel(draft.classification)}`}
       </span>
     </div>
   )

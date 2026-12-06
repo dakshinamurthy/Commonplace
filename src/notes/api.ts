@@ -2,9 +2,10 @@
 // keeps nothing in the browser. Vite forwards /api/store to the store in dev and preview.
 const BASE = '/api/store'
 
-// Every write sends a JSON body, even an empty one: the store refuses writes that are not JSON.
+// Every write, DELETE too, sends a JSON body, even an empty one: the store refuses writes that are
+// not JSON. The browser adds Sec-Fetch-Site: same-origin itself.
 export async function store<T>(method: string, path: string, body?: unknown): Promise<T> {
-  if (body === undefined && method !== 'GET' && method !== 'DELETE') body = {}
+  if (body === undefined && method !== 'GET') body = {}
   const response = await fetch(`${BASE}${path}`, {
     method,
     ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),

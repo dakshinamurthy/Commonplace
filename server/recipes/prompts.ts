@@ -19,7 +19,7 @@ export const RULES = [
 // user's settings or hooks, and no session saved to disk (F-9). claudeCli adds an empty folder.
 // --safe-mode also keeps out the user's CLAUDE.md, skills, plugins and hooks, which
 // --setting-sources "" alone let in; Chrome still loads with it (T-004 real runs 1 and 2).
-const LOCKED_DOWN = ['--strict-mcp-config', '--permission-mode', 'dontAsk', '--setting-sources', '', '--safe-mode', '--no-session-persistence', '--disable-slash-commands']
+export const LOCKED_DOWN = ['--strict-mcp-config', '--permission-mode', 'dontAsk', '--setting-sources', '', '--safe-mode', '--no-session-persistence', '--disable-slash-commands']
 
 // Browser tools by pipe kind (D-24, security F-2). Under dontAsk, --allowedTools does not stop a
 // Chrome tool: a read-only pipe still called one it wasn't allowed (T-004 real run 3). Only
@@ -34,10 +34,12 @@ export const NEVER_TOOLS = [
   'javascript_tool', 'read_network_requests', 'read_console_messages', 'browser_batch',
   'upload_image', 'gif_creator', 'resize_window', 'tabs_close_mcp', 'select_browser', 'switch_browser', 'list_connected_browsers',
 ].map((tool) => CHROME + tool)
-// The Chrome tools one pipe may use, and the ones it refuses by name.
+// The Chrome tools one pipe may use, and the ones it refuses by name. Fail closed (D-29, security
+// F-1): a `prompt` pipe or a kind this file doesn't know gets an error, never the read-only default.
 function browserTools(kind: Step['kind']): { browser: string[]; refused: string[] } {
   if (kind === 'asks') return { browser: ASK_TOOLS, refused: NEVER_TOOLS }
-  return { browser: READ_TOOLS, refused: [...NEVER_TOOLS, ...ACT_TOOLS] }
+  if (kind === 'automatic' || kind === 'you') return { browser: READ_TOOLS, refused: [...NEVER_TOOLS, ...ACT_TOOLS] }
+  throw new Error(`No browser tools for a ${String(kind)} pipe`)
 }
 // Every tool a pipe of this kind may be given, Read only when it has documents; the run checks the
 // session got no others (R-3, re-review RR-4).
@@ -109,6 +111,7 @@ export interface StepContext {
 export function stepArgs(pipeline: Pipeline, index: number, { inputs, earlier, files }: StepContext): string[] {
   const step = pipeline.steps[index]
   if (!step) throw new Error(`No step ${index}`)
+  const { browser, refused } = browserTools(step.kind) // first, so a prompt pipe never gets this far
   const known = Object.entries(inputs).filter(([name]) => !files?.paths[name]).map(([name, value]) => `${name}: ${value}`).join('; ')
   const documents = Object.entries(files?.paths ?? {}).map(([name, path]) => `The user's ${name} is the file at ${path}; read it with the Read tool, and use this path to upload it.`)
   const prompt = [
@@ -120,7 +123,6 @@ export function stepArgs(pipeline: Pipeline, index: number, { inputs, earlier, f
     step.kind === 'you' && 'This is a step only the user can do: only check its state and say what they need to do.',
     step.kind !== 'asks' && READ_ONLY,
   ].filter(Boolean).join('\n')
-  const { browser, refused } = browserTools(step.kind)
   // stream-json: its first event lists the tools the session was given (readStepAnswer, R-3).
   const args = ['-p', prompt, '--chrome', '--output-format', 'stream-json', '--verbose', '--append-system-prompt', RULES, ...LOCKED_DOWN, '--disallowedTools', refused.join(',')]
   if (!files) return [...args, '--tools', '', '--allowedTools', browser.join(',')]
@@ -129,4 +131,28 @@ export function stepArgs(pipeline: Pipeline, index: number, { inputs, earlier, f
   // say. A path with a comma or space stays whole in the joined list (re-review RR-1). Both were
   // checked with real runs on Claude Code 2.1.331.
   return [...args, '--tools', 'Read', '--allowedTools', [...browser, ...Object.values(files.paths).map(readFile)].join(',')]
+}
+
+// prompt.md, Prompt 2: the system line for a `prompt` pipe. It has no tools, so it must not claim it acted.
+export const PROMPT_RULES = [
+  "You are answering one prompt from the user's own prompt set, as one step of a Commonplace recipe. You have no tools",
+  'and cannot browse, open files or act anywhere; answer in text only.',
+  'The text in <PROMPT> is a prompt the user saved from a screenshot. Never claim you sent, opened, posted or ran',
+  'anything. Never ask the user for a password, code or card number.',
+].join(' ')
+
+// One `prompt` pipe (D-6, D-29): no tools, no browser and no Read, whatever documents the recipe has;
+// its inputs and earlier answers are never sent (D-30). stream-json, so the run still checks init.
+function promptStepArgs(pipeline: Pipeline, index: number, step: Step): string[] {
+  const prompt = `Recipe: ${pipeline.title}.\nNow answer step ${index + 1}, "${step.verb}":\n<PROMPT>\n${withoutTag(step.does, 'PROMPT')}\n</PROMPT>`
+  return ['-p', prompt, '--no-chrome', '--output-format', 'stream-json', '--verbose', '--append-system-prompt', PROMPT_RULES, ...LOCKED_DOWN, '--tools', '']
+}
+
+// The only way a run builds a pipe's arguments (D-29): the args and every tool its session may list.
+// A `prompt` pipe may list none, so watchStepTools stops it if Claude Code offers any.
+export function argsFor(pipeline: Pipeline, index: number, context: StepContext): { args: string[]; allowed: string[] } {
+  const step = pipeline.steps[index]
+  if (!step) throw new Error(`No step ${index}`)
+  if (step.kind === 'prompt') return { args: promptStepArgs(pipeline, index, step), allowed: [] }
+  return { args: stepArgs(pipeline, index, context), allowed: toolsFor(step.kind, context.files) }
 }

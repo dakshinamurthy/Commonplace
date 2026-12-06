@@ -79,6 +79,39 @@ describe('TC-006 POST /pipeline refuses', () => {
   })
 })
 
+// TC-030 (R-005, D-6, D-21): a prompt set's recipe is built on the server with no Claude call.
+describe('TC-030 POST /pipeline { prompts }', () => {
+  const noClaude = (): Helper => {
+    const claude: Claude = vi.fn(async () => { throw new Error('Claude Code must not be called') })
+    const store = new RecipeStore(home)
+    return { claude, store, runs: new Runs(claude, store), launchd: launchd(home) }
+  }
+
+  it('answers prompt pipes, left as prompt by classifying, and never calls Claude Code', async () => {
+    const helper = noClaude()
+    const prompts = ['Open my mail and post a summary to LinkedIn', 'Summarise my week']
+    const [status, body] = await route(request('POST', { prompts, title: 'Monday' }), '/pipeline', helper)
+
+    expect(status).toBe(200)
+    expect((body as Pipeline).title).toBe('Monday')
+    expect((body as Pipeline).steps.map((s) => [s.verb, s.kind, s.does, s.passes])).toEqual([
+      ['Prompt 1', 'prompt', prompts[0], ''],
+      ['Prompt 2', 'prompt', prompts[1], ''],
+    ])
+    expect(helper.claude).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['no prompts', { prompts: [] }],
+    ['a prompt over 2000', { prompts: ['x'.repeat(2001)] }],
+    ['a title that is not text', { prompts: ['ok'], title: 1 }],
+  ])('answers 400 prompts for %s', async (_case, body) => {
+    const helper = noClaude()
+    expect(await route(request('POST', body), '/pipeline', helper)).toEqual([400, { error: 'prompts' }])
+    expect(helper.claude).not.toHaveBeenCalled()
+  })
+})
+
 // TC-009 and TC-011 (R-008, D-5): Turn on writes one LaunchAgent and loads it; Turn off unloads and
 // removes it. A stand-in launchctl logs its calls in the test's own LaunchAgents folder.
 describe('schedule routes', () => {
@@ -252,6 +285,17 @@ describe('PUT /saved/:id', () => {
 
     expect([status, body]).toEqual([400, { error: 'pipeline', field }])
     expect((await helper.store.getRecipe(id))?.pipeline.title).toBe('Weekly LinkedIn post')
+  })
+
+  // TC-SEC-14 (F-15): only a prompt pipe may hold a long prompt; turned Automatic it must fit 300
+  // characters, and then the keyword classifier runs on it.
+  it('TC-SEC-14: a prompt pipe turned Automatic with a long does is refused; short, it is classified', async () => {
+    const { helper, id } = await saved()
+    const long = step({ kind: 'automatic', does: 'x'.repeat(2000) })
+    expect(await route(request('PUT', { pipeline: { ...savedJobs, steps: [long] } }), `/saved/${id}`, helper)).toEqual([400, { error: 'pipeline', field: 'steps.0.does' }])
+    const short = step({ kind: 'automatic', verb: 'share', does: 'Share it with the team.' })
+    const [status, body] = await route(request('PUT', { pipeline: { ...savedJobs, steps: [short] } }), `/saved/${id}`, helper)
+    expect([status, (body as { pipeline: Pipeline }).pipeline.steps[0]?.kind]).toEqual([200, 'asks'])
   })
 
   it('answers 404 for a recipe that is gone or an id that is not one', async () => {

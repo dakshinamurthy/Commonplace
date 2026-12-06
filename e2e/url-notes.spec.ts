@@ -1,5 +1,6 @@
+import { noteScreenshot } from './fixtures/textImage'
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
+import { upload } from './fixtures/upload'
 
 const LINK = 'https://example.com/blog/agent-loops'
 const TITLE = 'Agent loops explained'
@@ -103,7 +104,7 @@ const card = (page: Page, url: string) => page.getByRole('listitem').filter({ ha
 // E2E-006 (R-007, UF-004): every link is a card with edit and delete, on a kept note and on a draft.
 test('E2E-006 a link card edits its address in place, refuses a bad one, and deletes', async ({ page }) => {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Two links')
   await page.getByLabel('URLs', { exact: true }).fill('https://example.com/a\nhttps://example.com/b\nhttps://example.com/wrong')
 
@@ -136,7 +137,7 @@ test('E2E-006 a link card edits its address in place, refuses a bad one, and del
 // place on each attribute since note attributes R-002, so there is no Edit note button any more.
 test('E2E-007 the note has a Delete note icon and its fields edit in place', async ({ page }) => {
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill('Iconic')
   await page.getByRole('button', { name: 'Keep' }).click()
 
@@ -165,7 +166,7 @@ test('E2E-003 + New › Upload takes a screenshot to a draft, and Cancel adds no
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/#\/you$/)
 
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await expect(page).toHaveURL(/#\/you$/)
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await expect(page.getByLabel('Title', { exact: true })).toBeVisible()
@@ -181,7 +182,7 @@ test('E2E-011 drafts show as cards; a card opens its review beside the others, a
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await expect(page.getByLabel('Title', { exact: true })).toHaveValue(TITLE)
   }
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
 
   await page.getByRole('button', { name: 'Close draft' }).click()
   const cards = page.getByRole('list', { name: 'You' }).getByRole('listitem')
@@ -213,7 +214,7 @@ test('E2E-008 the notice says notes stay on this computer and only link titles a
     await page.goto(screen)
     const notice = page.getByRole('note')
     await expect(notice).toContainText('Your notes, screenshots and tags stay on this computer')
-    await expect(notice).toContainText('Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image) to Claude, through your claude command, for a suggested title and tags, when you run a recipe, including scheduled runs, which Claude Code carries out in your browser, and when you ask Claude about a PDF, which sends the parts of it that match your question (never the file).')
+    await expect(notice).toContainText('Commonplace goes online only to fetch the title of a link you add, to send the text read from a screenshot (never the image), including one from Folder watch, to Claude, through your claude command, to classify it and suggest a title and tags, when you run a recipe, including scheduled runs, which Claude Code carries out in your browser, and when you ask Claude about a PDF')
     await expect(notice).toContainText('Recipes and the documents you give them stay on this computer in ~/.commonplace.')
     // TC-038 (R-013, D-20): the models come once from npm run pdf:setup; conversion is then offline.
     await expect(notice).toContainText("PDFs are converted on this computer, offline: npm run pdf:setup downloads the converter's models once.")

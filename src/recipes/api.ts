@@ -10,7 +10,8 @@ export const HELPER_MISSING = 'Recipes need Commonplace running on this computer
 // D-11: Claude Code found no steps toward an outcome in what the user wrote.
 export const NOT_A_RECIPE = "Couldn't make a recipe from this. Write the steps you want done."
 
-export type Source = { text: string } | { image: string }
+// A prompt set's prompts are built into `prompt` pipes on the helper, with no Claude call (D-21).
+export type Source = { text: string } | { image: string } | { prompts: string[]; title: string }
 
 export async function makePipeline(source: Source): Promise<Pipeline> {
   const pipeline = parsePipeline(await call('/api/recipes/pipeline', source))

@@ -1,4 +1,6 @@
+import { blankPng } from './fixtures/images'
 import { expect, type Page, test } from './fixtures/test'
+import { textScreenshot } from './fixtures/textImage'
 
 // Folder watch (`.sdlc/folder-watch/progress.yaml`, DoD-1 to DoD-4). A test cannot click through
 // the browser's real folder picker, so the picker here returns a folder in the page's private file
@@ -84,6 +86,9 @@ test('A folder added with + → Folder is read on Sync: markdown becomes an unre
   await expect(page.getByRole('img', { name: 'Uploaded screenshot' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Discard' })).toBeVisible()
   await expect(page.getByText('The text could not be read.')).toBeVisible() // OCR ran; a 1×1 image has no text
+  // TC-016 (R-006): with no text there is nothing to classify, so it is Not classified with Retry.
+  await expect(page.getByRole('alert').filter({ hasText: /^Not classified/ })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: /^All/ }).click()
   await expect(page.getByRole('navigation').getByRole('link', { name: /^You/ })).toHaveText('You (1)') // opening the draft marked it read, as with an upload
@@ -201,4 +206,65 @@ test('a digest file puts one link draft per article in the inbox, with its title
   await expect(page.getByLabel('Title')).toHaveValue('Cursor 2.1 changelog')
   await expect(page.getByLabel('Text')).toHaveValue('plan mode and background agents\n\nCursor 2.1 adds plan mode.')
   await expect(page.getByLabel('Tags')).toHaveValue('cursor, ai-coding')
+})
+
+// E2E-009 (TC-021, R-002, R-009, R-012, D-5, D-17): Sync says "Added 4…" at once, then names each
+// ignored file and why. An ignored file stays in its folder and the next Sync does not read it again.
+test('Sync of four images names each ignored file, leaves it in the folder, and never reads it again', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.goto('/#/you')
+  const image = async (name: string, lines: string[]) => (await textScreenshot(page, name, lines)).buffer.toString('base64')
+  await putFile(page, 'a.png', await image('a.png', ['Alpha', 'FAKEHOLD']))
+  await putFile(page, 'b.png', await image('b.png', ['FAKERECIPE', 'Open my saved jobs', 'FAKEHOLD']))
+  await putFile(page, 'blank.png', Buffer.from(blankPng(400, 300)).toString('base64'))
+  await putFile(page, 'odd.png', await image('odd.png', ['FAKEUNSAFE', 'Beta', 'FAKEHOLD']))
+  await addFolder(page)
+  await sync(page)
+  await expect(page.getByRole('status')).toHaveText(`Added 4 new items from ${FOLDER}.`)
+
+  // OCR reads one image at a time, and any text image may reach the classifier first. Each holds
+  // its answer 10 s (FAKEHOLD), longer than one OCR, so whichever goes first keeps the next waiting.
+  await page.getByRole('button', { name: /^Drafts/ }).click()
+  const list = page.getByRole('list', { name: 'You' })
+  await expect(list.getByText('Classifying…')).toHaveCount(1, { timeout: 60_000 })
+  await expect(list.getByText('Waiting to classify…').first()).toBeVisible({ timeout: 60_000 })
+
+  const alert = page.getByRole('alert').filter({ hasText: 'Ignored:' })
+  await expect(alert).toContainText('blank.png: no text found', { timeout: 60_000 })
+  await expect(alert).toContainText('odd.png: looks unsafe', { timeout: 60_000 })
+  await expect(list.getByRole('listitem').filter({ hasText: '· Content' })).toBeVisible({ timeout: 60_000 })
+  await expect(list.getByRole('listitem').filter({ hasText: '· Recipe' })).toBeVisible()
+
+  await sync(page)
+  await expect(page.getByRole('status')).toHaveText(`Nothing new in ${FOLDER}.`)
+  const sizes = await page.evaluate(async (folder) => {
+    const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder)
+    const files = ['a.png', 'b.png', 'blank.png', 'odd.png'].map(async (name) => (await (await directory.getFileHandle(name)).getFile()).size)
+    return Promise.all(files)
+  }, FOLDER)
+  expect(sizes.every((size) => size > 0)).toBe(true)
+})
+
+// E2E-011 step 2 (R-101, D-12; TC-024): both images' runs sleep past the queue's 30 s limit
+// (FAKESLEEP), so whichever OCR reads first holds the queue and the other is certainly seen waiting. FAKEHOLD's
+// 10 s was shorter than two OCR reads can take. Keep on the waiting one cancels its job and keeps a
+// note with no classification.
+test('Keep on a draft still waiting to classify keeps a note with no Classified as line', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/#/you')
+  const image = async (name: string, lines: string[]) => (await textScreenshot(page, name, lines)).buffer.toString('base64')
+  await putFile(page, 'first.png', await image('first.png', ['FAKESLEEP', 'First']))
+  await putFile(page, 'second.png', await image('second.png', ['FAKESLEEP', 'Second']))
+  await addFolder(page)
+  await sync(page)
+
+  await page.getByRole('button', { name: /^Drafts/ }).click()
+  const list = page.getByRole('list', { name: 'You' })
+  const waiting = list.getByRole('listitem').filter({ hasText: 'Waiting to classify…' })
+  await expect(waiting).toHaveCount(1, { timeout: 60_000 })
+  // A row opens through its button, named for the draft.
+  await waiting.getByRole('button').first().click()
+  await page.getByRole('button', { name: 'Keep', exact: true }).click()
+  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
+  await expect(page.getByText(/Classified as/)).toHaveCount(0)
 })

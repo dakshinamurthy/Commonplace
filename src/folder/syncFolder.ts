@@ -11,11 +11,12 @@ import { folderNote, isFolderFile, isPdfFile } from './folderNote'
 // files after it are still read.
 
 export type Skipped = { name: string; reason: string }
-// `added` are new markdown notes; `drafts` are new screenshots waiting in the inbox for review,
-// and each of `readings` settles when a draft's text, then Claude's title and tags, are in
-// (as an upload's do; never rejects).
-export type SyncResult = { folder: string; added: string[]; drafts: string[]; skipped: Skipped[]; readings: Promise<void>[] }
-type Read = { noteId?: string; draftId?: string; draftIds?: string[]; reading?: ScreenshotReading }
+// `added` are new markdown notes; `drafts` are new screenshots waiting in the inbox for review.
+// Each of `readings` names its file and settles as an upload's does: `ocrDone` when the text is in,
+// `outcome` when the image is a draft or Ignored, so Sync can name each ignored file (D-5).
+export type FileReading = ScreenshotReading & { name: string }
+export type SyncResult = { folder: string; added: string[]; drafts: string[]; skipped: Skipped[]; readings: FileReading[] }
+type Read = { noteId?: string; draftId?: string; draftIds?: string[]; reading?: FileReading }
 
 const COULD_NOT_READ = 'Could not read this file.'
 
@@ -37,7 +38,7 @@ async function readOne(path: string, entry: FileSystemFileHandle, now: string): 
     if (made.image && !canReadScreenshot()) return { name: entry.name, reason: BUSY_MESSAGE }
     const added = await addFolderFile(path, made.note, made.image, made.links)
     if (!added.draftId || !made.image) return added
-    return { ...added, reading: readScreenshotText(added.draftId, made.image.data) }
+    return { ...added, reading: { name: entry.name, ...readScreenshotText(added.draftId, made.image.data) } }
   } catch (failure) {
     logFailure('Could not read a folder file.', failure)
     return { name: entry.name, reason: COULD_NOT_READ }
@@ -64,5 +65,5 @@ function record(result: SyncResult, outcome: Read | Skipped): void {
   if ('reason' in outcome) return void result.skipped.push(outcome)
   if (outcome.noteId) result.added.push(outcome.noteId)
   result.drafts.push(...(outcome.draftId ? [outcome.draftId] : []), ...(outcome.draftIds ?? []))
-  if (outcome.reading) result.readings.push(outcome.reading.ocrDone, outcome.reading.suggestDone)
+  if (outcome.reading) result.readings.push(outcome.reading)
 }

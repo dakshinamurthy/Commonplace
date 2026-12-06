@@ -1,6 +1,6 @@
 import { expect, type Page, test } from './fixtures/test'
-import { blankScreenshot, upload } from './fixtures/upload'
-import { hostile } from './fixtures/textImage'
+import { upload } from './fixtures/upload'
+import { hostile, noteScreenshot } from './fixtures/textImage'
 
 // The real bundled OCR worker reads the image, so the first read in a page takes a few seconds.
 const OCR_WAIT = { timeout: 60_000 }
@@ -113,7 +113,7 @@ test('E2E-018 note text, search results, related and backlinks, the repeated hin
 
   // A second note with a hostile body, tag and title, linked to the first.
   await page.goto('/#/you')
-  await upload(page, blankScreenshot())
+  await upload(page, await noteScreenshot(page))
   await page.getByLabel('Title', { exact: true }).fill(`${IMG} second`)
   await page.getByLabel('Text', { exact: true }).fill(body)
   await page.getByLabel('Tags', { exact: true }).fill(IMG)

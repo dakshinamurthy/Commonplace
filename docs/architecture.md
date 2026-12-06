@@ -17,12 +17,12 @@ Commonplace is a browser app with a local store server (ADR 0001, 0008): it turn
 | folder | `src/folder/` | Folder watch: + → Folder chooses the folder; on Sync, images land in the inbox as screenshot drafts read by OCR (the upload's path), markdown becomes unread notes | 0008 |
 | pagemeta | `src/pagemeta/` | Asks the app's `/api/page-meta` for a link's title and summary | 0007 |
 | recipes | `src/recipes/` | A recipe's pipeline (steps, inputs, runs) as data, and the calls to `/api/recipes` | — |
-| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta, and `scheduled.ts`, the entry launchd starts for a scheduled run with Commonplace closed (it runs to the first asking pipe and exits): turns steps or a screenshot into a pipeline and runs its pipes through the local `claude` CLI, each locked down to its kind's browser tools, and pauses a run on disk at an asking pipe until Allow once resumes it in any process; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010, 0011 |
+| recipes server | `server/recipes/` | `/api/recipes`, a Vite plugin beside page-meta, and `scheduled.ts`, the entry launchd starts for a scheduled run with Commonplace closed (it runs to the first asking pipe and exits): turns steps or a screenshot into a pipeline and runs its pipes through the local `claude` CLI, each locked down to its kind's browser tools (a `prompt` pipe gets none), and pauses a run on disk at an asking pipe until Allow once resumes it in any process; keeps recipes, runs and documents as files under `~/.commonplace` (`COMMONPLACE_HOME`), not in the DuckDB store; writes one LaunchAgent per scheduled recipe (`launchd.ts`) | 0010, 0011 |
 | pdf | `src/pdf/` | Upload, read, ask, part blocks: a PDF note's converted parts and questions about them, through the store's PDF routes | 0012 |
 | pdf server | `server/pdf/` | Docling runner, conversion queue, PDF notes, Ask Claude | 0012 |
 | repos | `src/repos/` | Repo names, the answer shape, and the calls to `/api/repos` | 0014 |
 | repos server | `server/repos/` | `/api/repos`, a Vite plugin beside recipes: clones followed repos under `~/.commonplace/repos`, indexes their text into the chunk index `index.duckdb` (DuckDB with full-text search), and answers questions through the local `claude` CLI from retrieved chunks, with no tools | 0013, 0014 |
-| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; asks the local `claude` CLI for a screenshot's title and tags (`suggest.ts`) | 0008 |
+| store server | `server/store/` | The DuckDB file: schema, transactions, the `/api/store` routes, the one-time import; classifies each screenshot draft's text with the local `claude` CLI (type, prompts, title, tags) in an in-memory queue, one at a time (`classify*.ts`), and drops a draft Claude marks unsafe | 0008, 0015 |
 
 ## Allowed dependencies
 
@@ -63,13 +63,13 @@ flowchart LR
 
 | Store | Holds | Written by |
 |-------|-------|------------|
-| DuckDB `draft` | Captures awaiting review, with Claude's suggested title and tags, or the tags an imported item arrived with | store server, for capture |
-| DuckDB `note`, `note_url`, `note_tag`, `url`, `tag` | Kept notes, their URLs and tags | store server, for notes |
+| DuckDB `draft` | Captures awaiting review, with Claude's classification, prompts, title and tags, or the tags an imported item arrived with | store server, for capture |
+| DuckDB `note`, `note_url`, `note_tag`, `url`, `tag` | Kept notes, their URLs and tags; a screenshot note keeps its classification and, when kept as prompts, its prompts | store server, for notes |
 | DuckDB `note_link` | Note-to-note links (backlinks derived) | store server, for notes |
 | DuckDB `attachment` | Original images | store server, for capture and notes |
 | DuckDB `pdf_document` | A PDF note's file name, status, page count and converted parts | pdf server, for pdf |
 | DuckDB `meta` | When the browser import ran | store server |
-| DuckDB `folder_file` | Every folder file already read, with the draft or note it became, so Sync never reads it twice; kept by Delete all | store server, for folder |
+| DuckDB `folder_file` | Every folder file already read, with the draft or note it became (NULL when it was ignored or discarded), so Sync never reads it twice; kept by Delete all | store server, for folder |
 | IndexedDB `commonplace-folder` | The chosen folder's handle (a pointer, not note data) | folder |
 | IndexedDB `commonplace` | Notes from before 0008; read once by the import | nothing (read only) |
 | Files under `~/.commonplace` | Recipes, their runs and the documents given to them (a resume, say); not in DuckDB. Delete all removes them after emptying the store | recipes server |
@@ -81,7 +81,7 @@ flowchart LR
 
 | Boundary | Trust | Handling |
 |----------|-------|----------|
-| Claude's suggestions | Untrusted | Only OCR text is sent, on stdin, through the locked-down runner (`server/store/claude.ts`: no tools, MCP, settings or session, fresh empty folder per run); the answer is checked (title ≤200, 1–5 tags) before it reaches a draft |
+| Claude's classification | Untrusted | Only OCR text (≤4000 chars) is sent, on stdin inside a per-run <UNTRUSTED_TEXT_nonce>, with no tools and the recipes' lockdown flags, 30 s; the answer is schema-checked, prompts must appear in the text, and only the server writes it; `ignored` deletes the new draft and its image, never a note or the source file (ADR 0015) |
 | PDF parts to Claude | Untrusted: PDF text and the question | Only matching parts (≤4, each ≤20,000 chars, none when nothing matches), escaped as content in `<part>`/`<question>`, instructions in `--system-prompt`; no tools, locked-down runner, one Ask at a time per note; answer checked (≤4,000 chars, cited parts ⊆ sent) and rendered as text (pdf-ingest D-16, D-17, D-21) |
 | Folder files | Untrusted | Images pass the upload checks; markdown is stored and rendered as text (ADR 0006) |
 | Docling | Untrusted: the PDF | Untrusted PDF parsed by a pinned local Python child process, no shell, minimal environment (`PATH`, `HOME`, repo-local `HF_HOME`, `HF_HUB_OFFLINE=1`), offline, 1-hour timeout; packages from the reviewed manifest and `pip-audit`ed, models checked against `server/pdf/SHA256SUMS` (ADR 0012) |

@@ -189,7 +189,9 @@ test('a 50 MB upload does not grow memory by its size', async () => {
   const answer = await post(Readable.from(chunks()))
   const after = process.memoryUsage()
   expect(answer.status).toBe(200)
-  expect(after.heapUsed + after.arrayBuffers - (before.heapUsed + before.arrayBuffers)).toBeLessThan(10 * 1024 * 1024)
+  // Buffering the file would grow memory by at least its 50 MB. 20 MB leaves room for the process's
+  // own churn, which CI's Linux runner measured at 12 MB once image classification was merged in.
+  expect(after.heapUsed + after.arrayBuffers - (before.heapUsed + before.arrayBuffers)).toBeLessThan(20 * 1024 * 1024)
   await settled(answer.body.noteId!, 'notext')
 })
 

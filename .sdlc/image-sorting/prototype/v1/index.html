@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype v1: image classification (#31)</title>
+<style>
+/* Tokens copied from src/ui/tokens.css (sage theme). */
+:root{--ui-sans:"Inter","Source Sans 3",system-ui,sans-serif;--ui-mono:"IBM Plex Mono",ui-monospace,monospace;--ui-type-small:.875rem;--ui-type-body:1rem;--ui-type-title:1.25rem;--ui-type-heading:1.75rem;--ui-space-1:.25rem;--ui-space-2:.5rem;--ui-space-3:.75rem;--ui-space-4:1rem;--ui-space-6:1.5rem;--ui-space-8:2rem;--ui-border:1px;--ui-radius:8px;--ui-card-radius:14px;--ui-card-shadow:0 2px 6px rgb(17 17 17/7%);--ui-target:44px;--ui-canvas:#f7f8f5;--ui-surface:#fff;--ui-card-border:#d7e0d8;--ui-card-header:#daeadf;--ui-text:#202923;--ui-muted:#526158;--ui-divider:#d7e0d8;--ui-outline:#748178;--ui-blue:#23624f;--ui-on-blue:#fff;--ui-blue-tint:#e5f2eb;--ui-selection:#e5f2eb;--ui-hover:#f0f5f0}
+/* Styles follow src/ui/app.css. */
+body{margin:0;background:var(--ui-canvas);color:var(--ui-text);font:var(--ui-type-body)/1.5 var(--ui-sans)}
+code,pre{font-family:var(--ui-mono)}
+.proto-banner{background:#202923;color:#fff;font-size:var(--ui-type-small);padding:var(--ui-space-2) var(--ui-space-4);display:flex;gap:var(--ui-space-4);flex-wrap:wrap;align-items:center}
+.proto-banner strong{margin-right:auto}
+.variant-tabs{display:flex;gap:var(--ui-space-1)}
+.variant-tabs button{min-height:32px;padding:0 var(--ui-space-3);background:transparent;color:#fff;border-color:#748178}
+.variant-tabs button[aria-pressed=true]{background:#fff;color:#202923}
+.page{max-width:64rem;margin:0 auto;padding:var(--ui-space-6) var(--ui-space-4)}
+.title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-4);flex-wrap:wrap;margin-bottom:var(--ui-space-4)}
+h1{font-size:var(--ui-type-heading);letter-spacing:-.015em;margin:0}
+h2{font-size:var(--ui-type-title);font-weight:650}
+nav{display:flex;gap:var(--ui-space-2);margin-bottom:var(--ui-space-6)}
+nav a{display:inline-flex;align-items:center;min-height:var(--ui-target);padding:0 var(--ui-space-4);border-radius:var(--ui-radius);color:var(--ui-text);font-weight:600;text-decoration:none}
+nav a[aria-current=page]{background:var(--ui-selection);color:var(--ui-blue)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:var(--ui-space-2);min-height:var(--ui-target);padding:var(--ui-space-2) var(--ui-space-4);border:var(--ui-border) solid var(--ui-outline);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text);font:inherit;font-weight:600;cursor:pointer}
+button.primary{background:var(--ui-blue);border-color:var(--ui-blue);color:var(--ui-on-blue)}
+button:not(:disabled,.primary):hover{background:var(--ui-hover)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--ui-blue);outline-offset:2px}
+button.link{min-height:auto;padding:0 var(--ui-space-1);border-color:transparent;background:transparent;color:var(--ui-blue);font-size:var(--ui-type-small);text-decoration:underline}
+.actions{display:flex;flex-wrap:wrap;gap:var(--ui-space-2);margin-top:var(--ui-space-4)}
+.field{display:grid;gap:var(--ui-space-1);margin-bottom:var(--ui-space-3)}
+.field span{font-weight:650}
+input,textarea{font:inherit;padding:var(--ui-space-2) var(--ui-space-3);border:var(--ui-border) solid var(--ui-outline);border-radius:var(--ui-radius);background:var(--ui-surface);color:var(--ui-text)}
+.hint{color:var(--ui-muted);font-size:var(--ui-type-small);margin:var(--ui-space-1) 0}
+[role=alert]{border-left:4px solid var(--ui-text);padding-left:var(--ui-space-3);font-weight:600}
+.box{background:var(--ui-surface);border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);padding:var(--ui-space-4) var(--ui-space-6) var(--ui-space-6);margin-bottom:var(--ui-space-4)}
+.box>h2:first-child{margin:calc(-1*var(--ui-space-4)) calc(-1*var(--ui-space-6)) var(--ui-space-4);padding:var(--ui-space-3) var(--ui-space-6);background:var(--ui-card-header);border-bottom:var(--ui-border) solid var(--ui-card-border);border-radius:13px 13px 0 0}
+.split{display:grid;grid-template-columns:minmax(12rem,18rem) 1fr;gap:var(--ui-space-4);align-items:start}
+@media (max-width:40rem){.split{grid-template-columns:1fr}}
+.draft-cards{display:grid;gap:var(--ui-space-2);list-style:none;margin:0;padding:0}
+.draft-card{display:grid;gap:var(--ui-space-1);justify-content:stretch;width:100%;padding:var(--ui-space-3) var(--ui-space-4);text-align:left;font-weight:400;border-color:var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow)}
+.draft-card[aria-current=true]{border-color:var(--ui-blue);background:var(--ui-selection)}
+.draft-card-top{display:flex;justify-content:space-between;gap:var(--ui-space-2)}
+.draft-kind{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ui-muted)}
+.draft-card-title{font-weight:650}
+.review{display:flex;flex-wrap:wrap;gap:var(--ui-space-4)}
+.review>.fields{flex:1 1 16rem;min-width:0}
+.thumb-col{flex:0 0 11rem;display:grid;gap:var(--ui-space-2);align-content:start}
+.fake-shot{width:11rem;height:14rem;border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-radius);background:#fbfbf9;padding:var(--ui-space-2);box-sizing:border-box;font-size:.6rem;line-height:1.35;overflow:hidden;color:#444;white-space:pre-wrap}
+/* Variant B: the classification chip under the screenshot. */
+.chip{display:inline-flex;align-items:center;gap:var(--ui-space-1);justify-self:start;padding:2px var(--ui-space-3);border-radius:999px;border:var(--ui-border) solid var(--ui-outline);font-size:var(--ui-type-small);font-weight:650;background:var(--ui-surface)}
+.chip.recipe,.chip.prompts{background:var(--ui-blue-tint);border-color:var(--ui-blue);color:var(--ui-blue)}
+.chip.failed{border-width:2px;border-color:var(--ui-text)}
+/* Variant A: a status line under Text, like today's "Claude is suggesting…" line. */
+.status-line{display:flex;align-items:center;gap:var(--ui-space-2);flex-wrap:wrap}
+.offer{margin-top:var(--ui-space-3);padding:var(--ui-space-3);border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-radius);background:var(--ui-blue-tint)}
+.offer p{margin:0 0 var(--ui-space-2)}
+.prompt-blocks{list-style:none;margin:var(--ui-space-2) 0 0;padding:0;display:grid;gap:var(--ui-space-2)}
+.prompt-block{display:flex;gap:var(--ui-space-2);align-items:flex-start;padding:var(--ui-space-2) var(--ui-space-3);border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-radius);background:var(--ui-surface)}
+.prompt-block pre{flex:1;margin:0;white-space:pre-wrap;font-size:var(--ui-type-small)}
+.prompt-block button{min-height:32px;padding:0 var(--ui-space-3);font-size:var(--ui-type-small)}
+.pipes{list-style:none;padding:0;margin:0;display:grid;gap:0}
+.pipe{padding:var(--ui-space-2) var(--ui-space-3);border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-radius);background:var(--ui-surface)}
+.joint{font-size:.75rem;color:var(--ui-muted);padding:2px 0 2px var(--ui-space-6);border-left:3px solid var(--ui-blue);margin-left:var(--ui-space-4)}
+.menu-wrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 4px);display:flex;flex-direction:column;min-width:14rem;padding:var(--ui-space-1);background:var(--ui-surface);border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-radius);box-shadow:var(--ui-card-shadow);z-index:5}
+.menu[hidden]{display:none}
+.menu button{justify-content:flex-start;border-color:transparent;margin:0}
+dialog{width:min(34rem,calc(100vw - 2rem));padding:var(--ui-space-6);border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-card-radius)}
+dialog::backdrop{background:rgb(17 17 17/45%)}
+dialog h2{margin-top:0}
+.samples{display:grid;gap:var(--ui-space-2);margin:var(--ui-space-3) 0}
+.samples label{display:flex;gap:var(--ui-space-2);align-items:center;padding:var(--ui-space-2) var(--ui-space-3);border:var(--ui-border) solid var(--ui-card-border);border-radius:var(--ui-radius);cursor:pointer}
+.samples input{accent-color:var(--ui-blue)}
+.notice{color:var(--ui-muted);font-size:var(--ui-type-small)}
+.toast{position:fixed;bottom:var(--ui-space-4);left:50%;transform:translateX(-50%);background:#202923;color:#fff;padding:var(--ui-space-2) var(--ui-space-4);border-radius:var(--ui-radius);font-size:var(--ui-type-small)}
+details.state{margin-top:var(--ui-space-8);font-size:var(--ui-type-small)}
+details.state pre{background:#fff;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);padding:var(--ui-space-3);overflow:auto;max-height:18rem}
+.empty{color:var(--ui-muted)}
+</style>
+</head>
+<body>
+<div class="proto-banner" role="note">
+  <strong>Prototype v1: not the real app. Images, Claude and results are fake.</strong>
+  <span>Where the classification shows:</span>
+  <div class="variant-tabs" role="group" aria-label="Variant">
+    <button type="button" data-variant="A" aria-pressed="true">A · Status line</button>
+    <button type="button" data-variant="B" aria-pressed="false">B · Chip by screenshot</button>
+  </div>
+</div>
+<div class="page">
+  <div class="title-row">
+    <h1>Commonplace</h1>
+    <div class="menu-wrap">
+      <button type="button" class="primary" id="new-btn" aria-haspopup="menu" aria-expanded="false">+ New</button>
+      <div class="menu" id="new-menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-act="open-upload">Upload</button>
+        <button type="button" role="menuitem" data-act="folder-drop">Folder watch: 4 images arrive</button>
+      </div>
+    </div>
+  </div>
+  <nav aria-label="Screens">
+    <a href="#you" data-screen="you" aria-current="page">You</a>
+    <a href="#notes" data-screen="notes">Notes</a>
+    <a href="#recipes" data-screen="recipes">Recipes</a>
+  </nav>
+  <main id="main"></main>
+  <details class="state"><summary>State after the last action</summary><pre id="state"></pre></details>
+</div>
+
+<dialog id="upload" aria-labelledby="upload-title">
+  <h2 id="upload-title">Upload a screenshot</h2>
+  <p class="hint">In the prototype, pick a sample instead of a file.</p>
+  <div class="samples" id="samples"></div>
+  <p class="notice">Claude classifies each image as content, a recipe or a prompt set. The image is sent to Anthropic through Claude Code on this computer. Text is still read on this computer.</p>
+  <div class="actions" style="justify-content:flex-end">
+    <button type="button" data-act="close-upload">Cancel</button>
+    <button type="button" class="primary" data-act="upload">Upload</button>
+  </div>
+</dialog>
+
+<script>
+'use strict'
+// ---- Fake data: four sample screenshots and what fake Claude says about each. ----
+const SAMPLES = {
+  content: {label: 'A news article screenshot', title: 'Tidal energy output doubles in Orkney', text: 'Tidal turbines off Orkney produced twice last year\'s output, the operator said on Monday…', kind: 'content'},
+  recipe: {label: 'Steps to apply for jobs on Naukri', title: 'Apply to backend roles on Naukri', text: '1. Log in to Naukri\n2. Search "backend engineer, Bengaluru"\n3. Filter: posted in last 7 days\n4. Open each job, Apply with my resume\n5. List what I applied to', kind: 'recipe'},
+  prompts: {label: 'A list of writing prompts', title: 'Prompts for weekly review', text: 'Summarise what I shipped this week in 5 bullets.\nWhat did I put off, and why?\nWrite next week\'s top 3 goals as outcomes.\nDraft a short note thanking someone who helped.', kind: 'prompts'},
+  failing: {label: 'A blurry photo (Claude times out)', title: '', text: 'meet ng   tues  ??', kind: 'failed'},
+}
+const FOLDER_BATCH = ['recipe', 'content', 'prompts', 'failing']
+const KIND_NAME = {content: 'Content', recipe: 'Recipe', prompts: 'Prompt set', failed: 'Not classified'}
+
+// ---- State: everything the screen shows comes from here. ----
+const state = {variant: 'A', screen: 'you', drafts: [], openId: null, notes: [], recipes: [], queue: [], classifying: null, lastAction: 'start'}
+let nextId = 1
+
+function addDraft(sampleKey, from) {
+  const s = SAMPLES[sampleKey]
+  const draft = {id: 'd' + nextId++, sample: sampleKey, from, title: s.title, text: s.text, classification: 'queued', attempts: 0, view: 'draft'}
+  state.drafts.unshift(draft)
+  state.queue.push(draft.id)
+  return draft
+}
+
+// One image at a time, like the OCR queue. Fake Claude takes 1.5 s per image.
+function pump() {
+  if (state.classifying || state.queue.length === 0) return
+  const id = state.queue.shift()
+  const draft = find(id)
+  if (!draft) return pump()
+  state.classifying = id
+  draft.classification = 'classifying'
+  render()
+  setTimeout(() => {
+    state.classifying = null
+    const current = find(id)
+    if (current) {
+      current.attempts++
+      const kind = SAMPLES[current.sample].kind
+      // The blurry photo fails first time and classifies as content on Retry.
+      current.classification = kind === 'failed' && current.attempts === 1 ? 'failed' : kind === 'failed' ? 'content' : kind
+      act('classified ' + id + ' as ' + current.classification)
+    }
+    pump()
+  }, 1500)
+}
+
+function find(id) { return state.drafts.find((d) => d.id === id) }
+function act(name) { state.lastAction = name; render() }
+
+// ---- Tiny DOM helper: text only, never HTML strings. ----
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else if (k === 'class') el.className = v
+    else el.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid))
+  return el
+}
+
+// ---- Screens ----
+function render() {
+  document.querySelectorAll('nav a').forEach((a) => a.setAttribute('aria-current', a.dataset.screen === state.screen ? 'page' : 'false'))
+  document.querySelectorAll('.variant-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.variant === state.variant)))
+  const main = document.getElementById('main')
+  main.replaceChildren(state.screen === 'you' ? youScreen() : state.screen === 'notes' ? notesScreen() : recipesScreen())
+  document.getElementById('state').textContent = JSON.stringify(state, null, 2)
+}
+
+function youScreen() {
+  if (state.drafts.length === 0) return h('section', {class: 'box'}, h('h2', {}, 'Drafts'), h('p', {class: 'empty'}, 'No drafts. Use + New › Upload, or + New › Folder watch to drop 4 images.'))
+  const open = find(state.openId)
+  return h('div', {class: 'split'},
+    h('ul', {class: 'draft-cards', 'aria-label': 'Drafts'}, state.drafts.map(draftCard)),
+    open ? reviewCard(open) : h('section', {class: 'box'}, h('h2', {}, 'Review draft'), h('p', {class: 'empty'}, 'Choose a draft.')))
+}
+
+function cardLabel(d) {
+  if (d.classification === 'queued') return 'Waiting to classify…'
+  if (d.classification === 'classifying') return 'Classifying…'
+  return KIND_NAME[d.classification]
+}
+
+function draftCard(d) {
+  return h('li', {}, h('button', {class: 'draft-card', type: 'button', 'aria-current': String(d.id === state.openId), onclick: () => { state.openId = d.id; act('open ' + d.id) }},
+    h('span', {class: 'draft-card-top'}, h('span', {class: 'draft-kind'}, d.from), h('span', {class: 'draft-kind'}, cardLabel(d))),
+    h('span', {class: 'draft-card-title'}, d.title || 'Untitled screenshot')))
+}
+
+function reviewCard(d) {
+  return h('section', {class: 'box', 'aria-labelledby': 'review-heading'},
+    h('h2', {id: 'review-heading'}, 'Review draft'),
+    h('div', {class: 'review'},
+      h('div', {class: 'thumb-col'}, h('div', {class: 'fake-shot', role: 'img', 'aria-label': 'Uploaded screenshot (fake)'}, SAMPLES[d.sample].text), state.variant === 'B' ? chip(d) : null),
+      h('div', {class: 'fields'},
+        field('Title', d.title, (v) => { d.title = v }),
+        field('Text', d.text, (v) => { d.text = v }, 6),
+        state.variant === 'A' ? statusLine(d) : null,
+        offer(d),
+        field('Tags', '', () => {}),
+      )),
+    actions(d))
+}
+
+function field(label, value, onInput, rows) {
+  const input = rows ? h('textarea', {rows}) : h('input', {type: 'text'})
+  input.value = value
+  input.addEventListener('input', () => onInput(input.value))
+  return h('label', {class: 'field'}, h('span', {}, label), input)
+}
+
+// Variant A: one line under Text, worded like today's OCR and Claude status lines.
+function statusLine(d) {
+  const words = {
+    queued: 'Waiting to classify. You can edit and keep this draft meanwhile.',
+    classifying: 'Claude is classifying this image…',
+    content: 'Claude classified this as content.',
+    recipe: 'Claude classified this as a recipe: steps to reach an outcome.',
+    prompts: 'Claude classified this as a prompt set.',
+    failed: 'Not classified: Claude didn\'t answer in time. This is kept as a plain note unless you retry.',
+  }[d.classification]
+  return h('p', {class: 'hint status-line', role: d.classification === 'failed' ? 'alert' : 'status'}, words,
+    d.classification === 'failed' ? h('button', {type: 'button', class: 'link', onclick: () => retry(d)}, 'Retry') : null)
+}
+
+// Variant B: a chip under the screenshot.
+function chip(d) {
+  const cls = {queued: '', classifying: '', content: '', recipe: 'recipe', prompts: 'prompts', failed: 'failed'}[d.classification]
+  return h('div', {}, h('span', {class: 'chip ' + cls, role: 'status'}, cardLabel(d)),
+    d.classification === 'failed' ? h('div', {}, h('button', {type: 'button', class: 'link', onclick: () => retry(d)}, 'Retry')) : null)
+}
+
+// What a recipe or prompt-set draft offers. Content and Not classified offer nothing extra.
+function offer(d) {
+  if (d.classification === 'recipe') return h('div', {class: 'offer'},
+    h('p', {}, 'This looks like steps to reach an outcome. It stays a note; a recipe is made only if you ask.'),
+    h('button', {type: 'button', class: 'primary', onclick: () => makeRecipe(d)}, 'Make a recipe'))
+  if (d.classification === 'prompts') return h('div', {class: 'offer'},
+    h('p', {}, 'This looks like a set of prompts. Keep them as prompts, or make a recipe that runs them.'),
+    h('ol', {class: 'prompt-blocks', 'aria-label': 'Prompts found'}, promptsOf(d).map(promptBlock)),
+    h('div', {class: 'actions'},
+      h('button', {type: 'button', class: 'primary', onclick: () => keep(d, 'prompts')}, 'Keep as prompts'),
+      h('button', {type: 'button', onclick: () => makeRecipe(d)}, 'Make a recipe')))
+  return null
+}
+
+function promptsOf(d) { return d.text.split('\n').map((l) => l.trim()).filter(Boolean) }
+
+function promptBlock(text, i) {
+  return h('li', {class: 'prompt-block'}, h('pre', {}, text), h('button', {type: 'button', 'aria-label': 'Copy prompt ' + (i + 1), onclick: () => toast('Copied prompt ' + (i + 1))}, 'Copy'))
+}
+
+function actions(d) {
+  const keepLabel = d.classification === 'prompts' ? 'Keep as note' : 'Keep'
+  return h('div', {class: 'actions'},
+    h('button', {type: 'button', class: d.classification === 'prompts' || d.classification === 'recipe' ? '' : 'primary', onclick: () => keep(d, d.classification === 'failed' ? 'not-classified' : 'note')}, keepLabel),
+    h('button', {type: 'button', onclick: () => discard(d)}, 'Discard'))
+}
+
+function retry(d) { d.classification = 'queued'; state.queue.push(d.id); act('retry ' + d.id); pump() }
+
+function keep(d, as) {
+  state.queue = state.queue.filter((id) => id !== d.id)
+  state.notes.unshift({id: d.id, title: d.title || 'Untitled screenshot', text: d.text, as, classification: d.classification})
+  removeDraft(d)
+  toast(as === 'prompts' ? 'Kept as prompts' : 'Kept')
+  act('keep ' + d.id + ' as ' + as)
+}
+
+function discard(d) { state.queue = state.queue.filter((id) => id !== d.id); removeDraft(d); act('discard ' + d.id) }
+function removeDraft(d) { state.drafts = state.drafts.filter((x) => x.id !== d.id); if (state.openId === d.id) state.openId = state.drafts[0]?.id ?? null }
+
+// Make a recipe keeps the note and builds the pipeline (stubbed: one pipe per line).
+function makeRecipe(d) {
+  const steps = d.text.split('\n').map((l) => l.replace(/^\d+\.\s*/, '').trim()).filter(Boolean)
+  state.notes.unshift({id: d.id, title: d.title, text: d.text, as: 'note', classification: d.classification})
+  state.recipes.unshift({id: 'r' + d.id, title: d.title, steps, from: d.classification === 'prompts' ? 'prompt set' : 'recipe image', building: true})
+  removeDraft(d)
+  state.screen = 'recipes'
+  act('make recipe from ' + d.id)
+  setTimeout(() => { state.recipes[0].building = false; act('recipe built') }, 1200)
+}
+
+function notesScreen() {
+  if (state.notes.length === 0) return h('section', {class: 'box'}, h('h2', {}, 'Notes'), h('p', {class: 'empty'}, 'Nothing kept yet.'))
+  return h('div', {}, state.notes.map((n) => h('section', {class: 'box'}, h('h2', {}, n.title),
+    n.as === 'prompts' ? h('ol', {class: 'prompt-blocks', 'aria-label': 'Prompts'}, promptsOf(n).map(promptBlock)) : h('p', {}, n.text),
+    h('p', {class: 'hint'}, n.as === 'not-classified' ? 'Not classified' : 'Classified as ' + KIND_NAME[n.classification].toLowerCase()))))
+}
+
+function recipesScreen() {
+  if (state.recipes.length === 0) return h('section', {class: 'box'}, h('h2', {}, 'Recipes'), h('p', {class: 'empty'}, 'No recipes yet.'))
+  return h('div', {}, state.recipes.map((r) => h('section', {class: 'box'}, h('h2', {}, r.title),
+    h('p', {class: 'hint'}, 'Made from a ' + r.from + '. The note is kept as well.'),
+    r.building ? h('p', {role: 'status'}, 'Claude Code is building the pipeline…') :
+      h('ol', {class: 'pipes', 'aria-label': 'Pipeline'}, r.steps.flatMap((s, i) => [h('li', {class: 'pipe'}, s), i < r.steps.length - 1 ? h('li', {class: 'joint', 'aria-hidden': 'true'}, 'passes on: result') : null])),
+    h('p', {class: 'hint'}, '(Stub: the real pipeline widget is the existing recipe card.)'))))
+}
+
+let toastTimer
+function toast(text) {
+  document.querySelector('.toast')?.remove()
+  const el = h('div', {class: 'toast', role: 'status'}, text)
+  document.body.append(el)
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => el.remove(), 1800)
+}
+
+// ---- Wiring ----
+const menu = document.getElementById('new-menu')
+const newBtn = document.getElementById('new-btn')
+const dialog = document.getElementById('upload')
+newBtn.addEventListener('click', () => { menu.hidden = !menu.hidden; newBtn.setAttribute('aria-expanded', String(!menu.hidden)) })
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.menu-wrap')) { menu.hidden = true; newBtn.setAttribute('aria-expanded', 'false') }
+  const actName = e.target.closest('[data-act]')?.dataset.act
+  if (actName === 'open-upload') { menu.hidden = true; dialog.showModal() }
+  if (actName === 'close-upload') dialog.close()
+  if (actName === 'upload') {
+    const key = dialog.querySelector('input[name=sample]:checked').value
+    dialog.close()
+    const d = addDraft(key, 'Upload')
+    state.openId = d.id; state.screen = 'you'
+    act('upload ' + key); pump()
+  }
+  if (actName === 'folder-drop') {
+    menu.hidden = true
+    FOLDER_BATCH.forEach((k) => addDraft(k, 'Folder watch'))
+    state.screen = 'you'; state.openId ??= state.drafts[0].id
+    act('folder watch dropped 4 images'); pump()
+  }
+  const variant = e.target.closest('[data-variant]')?.dataset.variant
+  if (variant) { state.variant = variant; act('variant ' + variant) }
+})
+document.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); state.screen = a.dataset.screen; act('screen ' + a.dataset.screen) }))
+document.getElementById('samples').append(...Object.entries(SAMPLES).map(([k, s], i) => h('label', {}, h('input', {type: 'radio', name: 'sample', value: k, checked: i === 1}), s.label)))
+render()
+</script>
+</body>
+</html>
