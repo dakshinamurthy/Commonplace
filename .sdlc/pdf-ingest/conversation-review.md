@@ -43,3 +43,9 @@ Verdict **Approve** (0 Critical, 0 Major, 8 Minor, 3 Nit). F-1 to F-6 are each i
 Fix: "Fix #1, #2 + map row (Rec.)". Extra checks (real Claude GD-014, GD-016; fresh-clone pdf:setup): "Both (Recommended)".
 
 ---
+
+## 2026-12-06 · User · approval
+
+Review approved and push to PR #37: "Approve and push (Rec.)". Pipeline complete; merging is the user's call.
+
+---
