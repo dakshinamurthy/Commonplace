@@ -127,13 +127,15 @@ function withoutHidden(text: string): string {
   return text.replace(/[\p{Cf}\p{Cc}]/gu, (char) => (char === '\n' || char === '\t' ? char : ''))
 }
 
-// Only prompts that appear in the text are kept, so Claude cannot invent one (D-11, SC-005).
+// Only prompts that appear in the text are kept, so Claude cannot invent one (D-11, SC-005). Both
+// sides are NFKC-normalised because Claude read the text that way (stdinFor), so "…" it copies back
+// as "..." still matches (review-code.md #2).
 function promptsIn(raw: unknown[], textSent: string): string[] {
-  const collapse = (text: string) => text.replace(/\s+/g, ' ').trim()
-  const text = collapse(withoutHidden(textSent))
+  const collapse = (text: string) => withoutHidden(text.normalize('NFKC')).replace(/\s+/g, ' ').trim()
+  const text = collapse(textSent)
   const found = raw
     .filter((prompt): prompt is string => typeof prompt === 'string')
-    .map((prompt) => collapse(withoutHidden(prompt)).slice(0, MAX_PROMPT))
+    .map((prompt) => collapse(prompt).slice(0, MAX_PROMPT))
     .filter((prompt) => prompt !== '' && text.includes(prompt))
   return [...new Set(found)].slice(0, MAX_PROMPTS)
 }

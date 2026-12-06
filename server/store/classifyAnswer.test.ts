@@ -192,3 +192,10 @@ test('Prompt 1 defines a recipe as computer steps, and the code sends prompt.md 
   const instructionsMd = block.split('\n\n<UNTRUSTED_TEXT_{{nonce}}>\n')[0]!
   expect(sent).toBe(instructionsMd.replace('{{nonce}}', 'NONCE'))
 })
+
+// Review #2: Claude reads NFKC text, so a prompt it copies is matched against the same form.
+test('a prompt with an ellipsis or full-width letters is found in the text Claude was sent', () => {
+  const text = 'Prompts:\nAct as an editor…\nＳummarise this'
+  const read = readClassification(shaped({ type: 'prompt-set', prompts: ['Act as an editor...', 'Summarise this'] }), text)
+  expect(read).toMatchObject({ classification: 'prompt-set', prompts: ['Act as an editor...', 'Summarise this'] })
+})

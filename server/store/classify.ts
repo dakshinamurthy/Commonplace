@@ -22,7 +22,14 @@ export async function startClassifying(store: Store, queue: ClassifyQueue, id: s
   if (queue.isPaused()) return settleAt(store, id, 'not-classified')
   if (queue.isFull()) return new Reply(200, { classification: null, full: true })
   await setClassification(store, id, 'waiting')
-  queue.enqueue(store, id)
+  // The queue can pause or fill during the await above; a refused draft must not stay waiting
+  // with no job behind it (review-code.md #1).
+  const queued = queue.enqueue(store, id)
+  if (queued === 'paused') return settleAt(store, id, 'not-classified')
+  if (queued === 'full') {
+    await setClassification(store, id, draft.classification)
+    return new Reply(200, { classification: null, full: true })
+  }
   return new Reply(202, { classification: 'waiting' })
 }
 
@@ -31,8 +38,9 @@ async function settleAt(store: Store, id: string, classification: Classification
   return new Reply(200, { classification })
 }
 
-function setClassification(store: Store, id: string, classification: Classification): Promise<void> {
-  return store.transaction((tx) => tx.run('UPDATE draft SET classification = $2 WHERE id = $1', [id, classification]))
+// undefined puts back a draft that was never classified (NULL), when a full queue refuses it.
+function setClassification(store: Store, id: string, classification: Classification | undefined): Promise<void> {
+  return store.transaction((tx) => tx.run('UPDATE draft SET classification = $2 WHERE id = $1', [id, classification ?? null]))
 }
 
 // One queued classification. `cancelled` is set by Keep, Discard, Delete all or stop: its answer

@@ -258,3 +258,17 @@ test('the queue remembers only the last 200 ignored ids', () => {
   expect(queue.wasIgnored('id-1')).toBe(true)
   expect(queue.wasIgnored('id-200')).toBe(true)
 })
+
+// Review #1: the queue can pause or fill while the `waiting` write is awaited; the draft must not
+// be left waiting with no job behind it.
+test.each([
+  ['paused', 200, 'not-classified'],
+  ['full', 200, null],
+] as const)('a queue that answers %s at enqueue leaves no draft waiting', async (refusal, status, classification) => {
+  const store = await storeWith([ids[0]!, 'Release notes'])
+  const queue = new ClassifyQueue(vi.fn<Claude>(), { timeoutMs: 30_000, maxPending: 20 })
+  vi.spyOn(queue, 'enqueue').mockReturnValue(refusal)
+  const reply = await startClassifying(store, queue, ids[0]!)
+  expect(reply).toMatchObject({ status, body: { classification } })
+  expect((await readClassifications(store, [ids[0]!]))[ids[0]!]).not.toBe('waiting')
+})
