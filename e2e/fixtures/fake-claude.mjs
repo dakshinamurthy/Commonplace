@@ -5,16 +5,49 @@
 //   text on stdin: the title is the text's first line, with fixed tags. A text containing
 //   FAKE_CLAUDE_FAIL exits non-zero, so tests can see a failed suggestion;
 // - recipes (server/recipes/), whose prompt or system prompt says "Commonplace recipe": asked for a
-//   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found.
+//   pipeline (--json-schema) it answers the Naukri recipe; asked to run a step, what that step found;
+// - Ask Claude about a PDF (server/pdf/ask.ts), whose system prompt says "about one PDF": it reads
+//   the `<part>` wrapper (pdf-ingest D-16) and answers with the first sent part's first line, naming
+//   that part. A question holding FAKE_CLAUDE_FAIL exits non-zero (E2E-009); one holding
+//   FAKE_CLAUDE_HOSTILE gets GD-015's hostile answer (E2E-013);
 // - repo questions (server/repos/), whose system prompt says "Commonplace repo question": a call
 //   trace of the fake-git repo, or for a question about the license, its sources. A question
 //   asking it to "use a tool" gets a session that lists Read, which the helper must refuse (E2E-010).
-// Both pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
+// All pass `--tools` (technical-design.md D-23), so the prompt, not the flags, tells them apart.
+// With COMMONPLACE_CLAUDE_LOG set, each run appends its argv, stdin, cwd and the cwd's files there as
+// one JSON line, so tests can check what the store's runner really spawned (TC-SEC-008).
+import { appendFileSync, readdirSync } from 'node:fs'
+
 const args = process.argv.slice(2)
 
 if (args.some((arg) => arg.includes('Commonplace repo question'))) answerRepoQuestion()
 else if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
+else if (args.some((arg) => arg.includes('about one PDF'))) answerPdfQuestion()
 else answerSuggestion()
+
+const HOSTILE = '<script>alert(1)</script> [x](javascript:alert(1)) ![p](http://evil.example/p.png)'
+
+function readStdin(then) {
+  let input = ''
+  process.stdin.on('data', (chunk) => (input += chunk))
+  process.stdin.on('end', () => {
+    if (process.env.COMMONPLACE_CLAUDE_LOG) {
+      appendFileSync(process.env.COMMONPLACE_CLAUDE_LOG, `${JSON.stringify({ argv: args, stdin: input, cwd: process.cwd(), files: readdirSync(process.cwd()) })}\n`)
+    }
+    then(input)
+  })
+}
+
+const unescape = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+
+function answerPdfQuestion() {
+  readStdin((input) => {
+    if (input.includes('FAKE_CLAUDE_FAIL')) process.exit(1)
+    const first = /<part number="(\d+)" path="[^"]*">\n?([^\n<]*)/.exec(input)
+    const answer = input.includes('FAKE_CLAUDE_HOSTILE') ? HOSTILE : first ? `From the PDF: ${unescape(first[2])}` : 'The PDF does not say.'
+    process.stdout.write(JSON.stringify({ type: 'result', structured_output: { answer, parts: first ? [Number(first[1])] : [] } }))
+  })
+}
 
 function answerRepoQuestion() {
   const prompt = args[args.indexOf('-p') + 1] ?? ''
@@ -38,9 +71,7 @@ function answerRepoQuestion() {
 }
 
 function answerSuggestion() {
-  let input = ''
-  process.stdin.on('data', (chunk) => (input += chunk))
-  process.stdin.on('end', () => {
+  readStdin((input) => {
     if (input.includes('FAKE_CLAUDE_FAIL')) process.exit(1)
     const title = input.split('\n').find((line) => line.trim())?.trim() ?? 'Untitled'
     process.stdout.write(JSON.stringify({ type: 'result', structured_output: { title: `About ${title}`, tags: ['screenshot', 'Suggested'] } }))

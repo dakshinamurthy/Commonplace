@@ -44,7 +44,7 @@ function MenuItems({ onChoose, onAddFolder }: { onChoose: (item: Item) => void; 
   useEffect(() => first.current?.focus(), [])
   return (
     <div role="menu" className="menu">
-      <button type="button" role="menuitem" ref={first} title="Upload a screenshot" onClick={() => onChoose('upload')}>
+      <button type="button" role="menuitem" ref={first} title="Upload a screenshot or PDF" onClick={() => onChoose('upload')}>
         <Icon name="upload" /> Upload
       </button>
       <button type="button" role="menuitem" title="URL: a page, post or video" onClick={() => onChoose('url')}>

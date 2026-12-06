@@ -6,7 +6,7 @@ import { StorageFull } from './StorageFull'
 
 const LINK_DROPPED = 'That is a link. Use + › URL to add it.'
 
-// + New › Upload (R-002): choose, drop or paste one screenshot, then Upload. Upload stays disabled
+// + New › Upload (R-002): choose, drop or paste one screenshot or PDF (pdf-ingest spike), then Upload. Upload stays disabled
 // until there is a file; a refusal is shown here and the dialog stays open. The demo has no OCR, so
 // the control is disabled with the reason (D-6, D-13).
 export function UploadDialog({ onClose }: { onClose: () => void }) {
@@ -25,7 +25,7 @@ export function UploadDialog({ onClose }: { onClose: () => void }) {
   }
   return (
     <dialog ref={dialog} aria-labelledby="upload-dialog-title" onClose={onClose} className="dialog">
-      <h2 id="upload-dialog-title">Upload a screenshot</h2>
+      <h2 id="upload-dialog-title">Upload a screenshot or PDF</h2>
       <DropZone onFile={choose} onLink={() => setProblem({ message: LINK_DROPPED, storageFull: false })} />
       {file && <p className="hint">Chosen: {file.name}</p>}
       {problem?.storageFull ? <StorageFull /> : problem && <p role="alert">{problem.message}</p>}
@@ -43,7 +43,7 @@ export function UploadDialog({ onClose }: { onClose: () => void }) {
 
 type DropZoneProps = { onFile: (file: File | undefined) => void; onLink: () => void }
 
-// A dropped or pasted image is the file; dropped text is a link, which belongs in + New › URL.
+// A dropped or pasted image or PDF is the file; dropped text is a link, which belongs in + New › URL.
 function DropZone({ onFile, onLink }: DropZoneProps) {
   const [over, setOver] = useState(false)
   const drop = (event: DragEvent) => {
@@ -59,10 +59,10 @@ function DropZone({ onFile, onLink }: DropZoneProps) {
   return (
     <div className={over ? 'drop-zone over' : 'drop-zone'} onDragOver={(event) => (event.preventDefault(), setOver(true))} onDragLeave={() => setOver(false)} onDrop={drop} onPaste={paste}>
       <label>
-        <span>Upload screenshot</span>
-        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={isDemo()} onChange={(event) => onFile(event.target.files?.[0])} />
+        <span>Upload screenshot or PDF</span>
+        <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={isDemo()} onChange={(event) => onFile(event.target.files?.[0])} />
       </label>
-      <p className="hint">{isDemo() ? UPLOAD_DISABLED_MESSAGE : 'Drop or paste a screenshot here. PNG, JPEG or WebP, up to 10 MB.'}</p>
+      <p className="hint">{isDemo() ? UPLOAD_DISABLED_MESSAGE : 'Drop or paste a screenshot or PDF here. PNG, JPEG or WebP up to 10 MB, or a PDF of any size.'}</p>
     </div>
   )
 }
@@ -77,7 +77,7 @@ function useStoreUpload(onDone: () => void) {
     const outcome = await storeUpload(file)
     setBusy(false)
     if (!outcome.ok) return setProblem(outcome)
-    window.location.hash = routeHash({ screen: 'you' })
+    window.location.hash = routeHash(outcome.pdfNoteId ? { screen: 'note', id: outcome.pdfNoteId } : { screen: 'you' })
     onDone()
   }
   return { problem, setProblem, busy, upload }

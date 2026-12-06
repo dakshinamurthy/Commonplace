@@ -1,4 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { type Docling, doclingCli } from '../pdf/docling.ts'
+import { pdfReceiver, type ReceivePdf } from '../pdf/ingest.ts'
 import type { Store } from './database.ts'
 import { readAttachment } from './draftsStore.ts'
 import { RequestError, decodedId } from './requestError.ts'
@@ -6,16 +8,41 @@ import { type Body, findRoute } from './routes.ts'
 
 const MAX_BODY = 25 * 1024 * 1024
 const ATTACHMENT = /^\/api\/store\/attachments\/([^/]+)$/
+// A PDF is sent as its own bytes, not JSON, since it has no size limit (pdf-ingest spike).
+const PDFS = '/api/store/pdfs'
 
 // Local only: it listens on 127.0.0.1 and answers only Host headers naming this machine, so a web
-// page cannot reach it through DNS rebinding. Writes need a JSON body, which a cross-site page can
-// send only after a CORS preflight that this server never approves.
-function refused(request: IncomingMessage): string | undefined {
+// page cannot reach it through DNS rebinding. Origin, when sent, must match Host, and Sec-Fetch-Site
+// must not be cross-site or same-site, so another local page (another dev server, a preview) is
+// refused (F-6, D-19). Writes are JSON, or on /pdfs `application/pdf` with `x-file-name` (D-10):
+// either needs a CORS preflight that this server never approves.
+function refused(request: IncomingMessage, path: string): string | undefined {
   const host = (request.headers.host ?? '').replace(/:\d+$/, '')
   if (host !== 'localhost' && host !== '127.0.0.1') return 'Unknown host.'
+  if (fromAnotherPage(request)) return 'Not from this app.'
   const writes = request.method !== 'GET' && request.method !== 'DELETE'
-  if (writes && !request.headers['content-type']?.startsWith('application/json')) return 'Send JSON.'
-  return undefined
+  return writes ? badWriteShape(request, path) : undefined
+}
+
+function badWriteShape(request: IncomingMessage, path: string): string | undefined {
+  const type = request.headers['content-type'] ?? ''
+  if (path !== PDFS) return type.startsWith('application/json') ? undefined : 'Send JSON.'
+  return type.startsWith('application/pdf') && request.headers['x-file-name'] ? undefined : 'Send a PDF.'
+}
+
+// A request with neither header (curl, Node) is answered: only browsers send them, and a browser
+// page is what this guards against (plan OQ-P6). `Origin: null` is a sandboxed or file page.
+function fromAnotherPage(request: IncomingMessage): boolean {
+  const site = request.headers['sec-fetch-site']
+  if (site === 'cross-site' || site === 'same-site') return true
+  const origin = request.headers.origin
+  if (origin === undefined) return false
+  return origin === 'null' || hostOf(origin) !== hostOf(`http://${request.headers.host ?? ''}`)
+}
+
+// host:port with the default port dropped; a value that is not a URL matches nothing.
+function hostOf(value: string): string | undefined {
+  return URL.canParse(value) ? new URL(value).host : undefined
 }
 
 function parseJson(text: string): Body {
@@ -48,10 +75,11 @@ async function sendAttachment(store: Store, id: string, response: ServerResponse
   response.writeHead(200, { 'content-type': attachment.mime, 'x-content-type-options': 'nosniff' }).end(attachment.data)
 }
 
-async function handle(store: Store, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const problem = refused(request)
-  if (problem) return send(response, 403, { error: problem })
+async function handle(store: Store, receivePdf: ReceivePdf, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const path = new URL(request.url ?? '/', 'http://localhost').pathname
+  const problem = refused(request, path)
+  if (problem) return send(response, 403, { error: problem })
+  if (request.method === 'POST' && path === PDFS) return send(response, 200, await receivePdf(store, request))
   const image = request.method === 'GET' ? ATTACHMENT.exec(path) : null
   if (image) return sendAttachment(store, decodedId(image[1]!), response)
   const found = findRoute(request.method ?? 'GET', path)
@@ -60,10 +88,11 @@ async function handle(store: Store, request: IncomingMessage, response: ServerRe
 }
 
 // Every failure is answered, never swallowed: a refused request with its own status and reason,
-// anything else logged and answered with a 500.
-export function storeServer(store: Store): Server {
+// anything else logged and answered with a 500. Tests pass their own Docling.
+export function storeServer(store: Store, docling: Docling = doclingCli()): Server {
+  const receivePdf = pdfReceiver(docling)
   return createServer((request, response) => {
-    handle(store, request, response).catch((failure: unknown) => {
+    handle(store, receivePdf, request, response).catch((failure: unknown) => {
       // A refused body may still be arriving; closing the connection stops it.
       if (failure instanceof RequestError) return send(response.setHeader('connection', 'close'), failure.status, { error: failure.message })
       console.error('Store request failed:', request.method, request.url, failure)

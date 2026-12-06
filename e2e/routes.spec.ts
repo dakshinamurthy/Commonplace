@@ -11,7 +11,7 @@ test.describe('E2E-017 crafted note routes', () => {
     noteReads = []
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname
-      if (/^\/api\/store\/notes\/(?!count$)[^/]+/.test(path)) noteReads.push(path)
+      if (/^\/api\/store\/notes\/(?!(?:count|pdf-text)$)[^/]+/.test(path)) noteReads.push(path)
     })
   })
 

@@ -5,8 +5,10 @@ import { vi } from 'vitest'
 import { Store } from '../../server/store/database.ts'
 import { storeServer } from '../../server/store/server.ts'
 
-export async function startTestStore(): Promise<() => Promise<void>> {
+// `opened` gets the store itself, for writes the app has no route for (a converted PDF note).
+export async function startTestStore(opened?: (store: Store) => void): Promise<() => Promise<void>> {
   const store = await Store.open(':memory:')
+  opened?.(store)
   const server = storeServer(store)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const origin = `http://localhost:${(server.address() as AddressInfo).port}`

@@ -7,13 +7,13 @@ export type Attachment = {
 
 // Where a draft or note came from (URL notes D-2). Records written before links existed have no
 // `source`; `sourceOf` reads them as screenshots, so no database upgrade is needed.
-export type Source = 'screenshot' | 'link' | 'markdown'
+export type Source = 'screenshot' | 'link' | 'markdown' | 'pdf'
 
 export function sourceOf(record: { source?: Source }): Source {
   return record.source ?? 'screenshot'
 }
 
-const SOURCE_LABELS: Record<Source, string> = { screenshot: 'Screenshot', link: 'Link', markdown: 'Markdown file' }
+const SOURCE_LABELS: Record<Source, string> = { screenshot: 'Screenshot', link: 'Link', markdown: 'Markdown file', pdf: 'PDF' }
 
 // What the lists and the note page call a record's kind.
 export function sourceLabel(record: { source?: Source }): string {
@@ -46,7 +46,12 @@ export type Note = {
   capturedAt: string
   updatedAt: string
   read: boolean // false until the note is opened (read-unread DoD-1, DoD-2)
+  pdfStatus?: PdfStatus // PDF notes only (pdf-ingest spike)
+  textTrimmed?: boolean // a list copy of a PDF note, its text cut to the first 300 characters (design D-3)
 }
+
+// A PDF note appears at once while Docling converts it, then fills in; a scan has no text.
+export type PdfStatus = 'converting' | 'done' | 'notext' | 'failed'
 
 // What the reviewer typed into the draft form; Keep turns it into a Note.
 export type NoteEdits = {

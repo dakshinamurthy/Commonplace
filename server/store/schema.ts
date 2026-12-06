@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS note (
   id VARCHAR PRIMARY KEY,
   title VARCHAR NOT NULL,
   body VARCHAR NOT NULL,
-  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown')),
+  source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown', 'pdf')),
   attachment_id VARCHAR,
   captured_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
@@ -66,12 +66,21 @@ CREATE TABLE IF NOT EXISTS folder_file (path VARCHAR PRIMARY KEY, note_id VARCHA
 -- Claude's suggestion for a screenshot draft: a title and 1 to 5 tags from its OCR text.
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS tags VARCHAR[];
 ALTER TABLE draft ADD COLUMN IF NOT EXISTS suggest_status VARCHAR;
+-- A PDF note's conversion (pdf-ingest spike): converting, then done with its parts as JSON, or
+-- notext (a scan) or failed. The note row holds the title and the parts' text, for search.
+CREATE TABLE IF NOT EXISTS pdf_document (
+  note_id VARCHAR PRIMARY KEY,
+  file_name VARCHAR NOT NULL,
+  status VARCHAR NOT NULL CHECK (status IN ('converting', 'done', 'notext', 'failed')),
+  pages INTEGER,
+  parts VARCHAR
+);
 `
 
 // Every data table, children first, for Delete all. `meta` and `folder_file` are left out on
 // purpose: they record what was already imported or read, and losing them would bring deleted
 // notes back from the browser or the folder.
-export const TABLES = ['note_link', 'note_url', 'note_tag', 'note', 'url', 'tag', 'draft', 'attachment']
+export const TABLES = ['note_link', 'note_url', 'note_tag', 'pdf_document', 'note', 'url', 'tag', 'draft', 'attachment']
 
 // ISO-8601 in UTC with milliseconds, the form the app has always stored (`new Date().toISOString()`).
 export function isoOf(column: string): string {

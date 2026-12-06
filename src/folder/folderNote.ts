@@ -7,9 +7,15 @@ import { type DigestLink, digestLinks, isDigest } from './digest'
 
 const MARKDOWN = /\.(md|markdown)$/i
 const IMAGE = /\.(png|jpe?g|webp)$/i
+const PDF = /\.pdf$/i
+
+// A PDF is not made into a note here: its bytes go to the store, which converts it (src/pdf).
+export function isPdfFile(name: string): boolean {
+  return PDF.test(name)
+}
 
 export function isFolderFile(name: string): boolean {
-  return MARKDOWN.test(name) || IMAGE.test(name)
+  return MARKDOWN.test(name) || IMAGE.test(name) || PDF.test(name)
 }
 
 export type FolderNote =
