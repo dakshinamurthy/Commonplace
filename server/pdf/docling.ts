@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { type ChildProcess, execFile } from 'node:child_process'
 import { resolve as resolvePath } from 'node:path'
 
 // Runs Docling on one PDF through `convert.py` (issue #32: Docling is Python, the store is Node), the
@@ -14,23 +14,50 @@ const SCRIPT = new URL('./convert.py', import.meta.url).pathname
 // No page or size limit (the user's choice), so the only guard is against a run that never ends.
 const ONE_HOUR = 60 * 60 * 1000
 const MAX_OUTPUT = 256 * 1024 * 1024
+// Running children, so a stopping store can kill them rather than leave one running for an hour (F-7).
+const running = new Set<ChildProcess>()
 
 function python(): string {
   return resolvePath(process.env.COMMONPLACE_PYTHON ?? '.venv/bin/python')
 }
 
-export function doclingCli(): Docling {
+// Only the exit code or signal: stderr and execFile's own message can carry the PDF's text and
+// the temp path, which never go to the log (security F-8).
+function failed(error: { code?: unknown; signal?: unknown }): Error {
+  if (typeof error.code === 'number') return new Error(`Docling failed (exit code ${error.code}).`)
+  if (typeof error.signal === 'string') return new Error(`Docling failed (signal ${error.signal}).`)
+  return new Error(`Docling failed (${typeof error.code === 'string' ? error.code : 'unknown reason'}).`)
+}
+
+// `timeout` is for tests, which prove the timeout path with a stand-in that sleeps.
+export function doclingCli({ timeout = ONE_HOUR }: { timeout?: number } = {}): Docling {
   return (pdfPath) =>
     new Promise((resolve, reject) => {
-      execFile(python(), [SCRIPT, pdfPath], { timeout: ONE_HOUR, maxBuffer: MAX_OUTPUT }, (error, stdout, stderr) => {
-        if (error) return reject(new Error(`Docling failed: ${error.message} ${String(stderr).slice(-1000)}`))
+      const child = execFile(python(), [SCRIPT, pdfPath], { timeout, maxBuffer: MAX_OUTPUT }, (error, stdout) => {
+        running.delete(child)
+        if (error) return reject(failed(error))
         try {
-          resolve(convertedOf(JSON.parse(stdout)))
+          resolve(convertedOf(parsed(stdout)))
         } catch (failure) {
           reject(failure)
         }
       })
+      running.add(child)
     })
+}
+
+// SIGKILL: a native parser busy on a hostile file may not stop for SIGTERM.
+export function killRunningDoclings(): void {
+  for (const child of running) child.kill('SIGKILL')
+}
+
+// JSON.parse's own message quotes the text it choked on, which is the PDF's (F-8).
+function parsed(stdout: string): unknown {
+  try {
+    return JSON.parse(stdout)
+  } catch {
+    throw new Error('Docling printed something that is not JSON.')
+  }
 }
 
 // What convert.py printed, checked like any input before it reaches the store.

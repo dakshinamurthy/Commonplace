@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { doclingCli } from '../pdf/docling.ts'
-import { receivePdf } from '../pdf/ingest.ts'
+import { type Docling, doclingCli } from '../pdf/docling.ts'
+import { pdfReceiver, type ReceivePdf } from '../pdf/ingest.ts'
 import type { Store } from './database.ts'
 import { readAttachment } from './draftsStore.ts'
 import { RequestError, decodedId } from './requestError.ts'
@@ -10,7 +10,6 @@ const MAX_BODY = 25 * 1024 * 1024
 const ATTACHMENT = /^\/api\/store\/attachments\/([^/]+)$/
 // A PDF is sent as its own bytes, not JSON, since it has no size limit (pdf-ingest spike).
 const PDFS = '/api/store/pdfs'
-const docling = doclingCli()
 
 // Local only: it listens on 127.0.0.1 and answers only Host headers naming this machine, so a web
 // page cannot reach it through DNS rebinding. Origin, when sent, must match Host, and Sec-Fetch-Site
@@ -76,11 +75,11 @@ async function sendAttachment(store: Store, id: string, response: ServerResponse
   response.writeHead(200, { 'content-type': attachment.mime, 'x-content-type-options': 'nosniff' }).end(attachment.data)
 }
 
-async function handle(store: Store, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function handle(store: Store, receivePdf: ReceivePdf, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const path = new URL(request.url ?? '/', 'http://localhost').pathname
   const problem = refused(request, path)
   if (problem) return send(response, 403, { error: problem })
-  if (request.method === 'POST' && path === PDFS) return send(response, 200, await receivePdf(store, request, docling))
+  if (request.method === 'POST' && path === PDFS) return send(response, 200, await receivePdf(store, request))
   const image = request.method === 'GET' ? ATTACHMENT.exec(path) : null
   if (image) return sendAttachment(store, decodedId(image[1]!), response)
   const found = findRoute(request.method ?? 'GET', path)
@@ -89,10 +88,11 @@ async function handle(store: Store, request: IncomingMessage, response: ServerRe
 }
 
 // Every failure is answered, never swallowed: a refused request with its own status and reason,
-// anything else logged and answered with a 500.
-export function storeServer(store: Store): Server {
+// anything else logged and answered with a 500. Tests pass their own Docling.
+export function storeServer(store: Store, docling: Docling = doclingCli()): Server {
+  const receivePdf = pdfReceiver(docling)
   return createServer((request, response) => {
-    handle(store, request, response).catch((failure: unknown) => {
+    handle(store, receivePdf, request, response).catch((failure: unknown) => {
       // A refused body may still be arriving; closing the connection stops it.
       if (failure instanceof RequestError) return send(response.setHeader('connection', 'close'), failure.status, { error: failure.message })
       console.error('Store request failed:', request.method, request.url, failure)

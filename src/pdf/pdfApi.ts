@@ -25,8 +25,17 @@ export async function uploadPdf(file: File, folderPath?: string): Promise<PdfUpl
   const headers: Record<string, string> = { 'content-type': 'application/pdf', 'x-file-name': encodeURIComponent(file.name) }
   if (folderPath) headers['x-folder-path'] = encodeURIComponent(folderPath)
   const response = await fetch('/api/store/pdfs', { method: 'POST', headers, body: file })
-  if (!response.ok) return { ok: false, message: response.status === 400 ? NOT_A_PDF : COULD_NOT_SEND }
+  if (!response.ok) return { ok: false, message: await refusal(response) }
   return { ok: true, noteId: ((await response.json()) as { noteId?: string }).noteId }
+}
+
+// A 503 carries the store's own reason, such as a full queue (plan OQ-P3); Sync then leaves the
+// file unrecorded, so the next Sync tries it again. Other refusals keep the app's own wording.
+async function refusal(response: Response): Promise<string> {
+  if (response.status === 400) return NOT_A_PDF
+  if (response.status !== 503) return COULD_NOT_SEND
+  const body = (await response.json().catch(() => undefined)) as { error?: unknown } | undefined
+  return typeof body?.error === 'string' && body.error ? body.error : COULD_NOT_SEND
 }
 
 export async function getPdfDocument(noteId: string): Promise<PdfDocument | undefined> {

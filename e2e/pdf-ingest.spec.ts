@@ -155,3 +155,31 @@ test("Claude's hostile answer is shown as text, with no script, link or image", 
   expect(evil).toEqual([])
   expect(dialogs).toBe(0)
 })
+
+// E2E-007, TC-007: the bytes decide, in the dialog, and nothing reaches the store.
+test('a file named .pdf that is not a PDF is refused in the dialog, with no request', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', (request) => request.url().includes('/api/store/pdfs') && sent.push(request.url()))
+  await page.goto('/#/you')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('menuitem', { name: /Upload/ }).click()
+  await page.getByLabel('Upload screenshot or PDF').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('<html><body>hi</body></html>') })
+  const dialog = page.getByRole('dialog', { name: 'Upload a screenshot or PDF' })
+  await dialog.getByRole('button', { name: 'Upload', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('This file is not a PDF.')
+  expect(sent).toEqual([])
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem').filter({ hasText: 'notes' })).toHaveCount(0)
+})
+
+// E2E-008, TC-008 (R-007): the stand-in fails on FAKE_DOCLING_FAIL.
+test('a PDF that cannot be converted says so', async ({ page }) => {
+  await page.goto('/#/you')
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByRole('menuitem', { name: /Upload/ }).click()
+  const broken = Buffer.concat([pdf('survey.pdf').buffer, Buffer.from('\n%FAKE_DOCLING_FAIL\n')])
+  await page.getByLabel('Upload screenshot or PDF').setInputFiles({ name: 'broken.pdf', mimeType: 'application/pdf', buffer: broken })
+  await page.getByRole('dialog', { name: 'Upload a screenshot or PDF' }).getByRole('button', { name: 'Upload', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('Converting on this computer')
+  await expect(page.getByRole('alert')).toHaveText('Could not convert this PDF.')
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem').filter({ hasText: 'broken' })).toContainText('Could not convert')
+})

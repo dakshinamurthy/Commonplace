@@ -12,9 +12,15 @@ const FAILED = 'Could not store this file. Please try again.'
 // + New › Upload: stores the file as a draft and opens it in the Inbox; the lists are read again when
 // its text has been read. A refusal (wrong type, too big, busy, storage full) is returned for the
 // dialog to show. A PDF becomes a note at once, converting (pdf-ingest spike).
+// A file that calls itself a PDF goes the PDF way, where its bytes are checked and it is refused as
+// "This file is not a PDF." (TC-007), not as an unsupported image.
+function saysPdf(file: File): boolean {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+}
+
 export async function storeUpload(file: File): Promise<UploadOutcome> {
   try {
-    if (await isPdf(file)) return await storePdf(file)
+    if (saysPdf(file) || (await isPdf(file))) return await storePdf(file)
     const result = await addImage(file)
     if (!result.ok) return { ok: false, storageFull: 'reason' in result, message: result.message }
     selectDraft(result.draftId)

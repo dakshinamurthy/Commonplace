@@ -42,7 +42,7 @@ graph LR
 | T-002 | Ask sends nothing when no part matches, ignores stop words, and says how many parts it sent | None | M | frontend | done |
 | T-003 | Parts reach Claude escaped, through one locked-down runner, one Ask at a time | T-002 | M | frontend | done |
 | T-004 | Only the app's own page can use the store | None | S | frontend | done |
-| T-005 | A failed or interrupted conversion says so and leaves nothing behind; the queue is bounded | None | M | frontend | pending |
+| T-005 | A failed or interrupted conversion says so and leaves nothing behind; the queue is bounded | None | M | frontend | done |
 | T-006 | Docling runs offline from a pinned, audited `.venv` made by `npm run pdf:setup`; before setup nothing is recorded | T-005 | M | frontend | pending |
 | T-007 | The notes list carries a short PDF preview; search and Related still read all of it; a PDF's text can't be overwritten | None | M | frontend | pending |
 | T-008 | Lists, figure captions and hostile text in a PDF show in their place, as text | T-006 | S | frontend | pending |
@@ -220,7 +220,7 @@ A page from another local origin (another dev server, a local preview) can no lo
 | Field | Value |
 |:------|:------|
 | **Blocked by** | None (can start immediately) |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-007, TC-008, TC-016, TC-020, TC-021, TC-022, TC-032, TC-033, TC-SEC-004, TC-SEC-005, TC-SEC-012, TC-SEC-013, TC-SEC-015, TC-SEC-017 |
@@ -231,21 +231,26 @@ A page from another local origin (another dev server, a local preview) can no lo
 A PDF Docling can't convert ends as "Could not convert this PDF." and the queue moves on; a stopped or crashed store leaves no plaintext PDF in the temp folder and no Docling process behind; the log never carries PDF text; a flood of PDFs is refused at 50 waiting instead of growing without bound. Fills the spec's test gaps for R-007 and R-011, and F-7, F-8, F-9 (queue).
 
 **Acceptance Criteria:**
-- [ ] Tests for what is built: Docling failure → `failed`, temp folder gone, next conversion still `done` (TC-020, E2E-008); second upload waits for the first (TC-021); Delete all empties `pdf_document` (TC-022); a failed folder path is not started again (TC-016, spec D-1); not-a-PDF refused in the dialog with no request (TC-007); hostile bytes end 400 or `failed` with the temp folder removed (TC-SEC-004); SQL-looking file name stored literally (TC-SEC-012); a 50 MB upload does not grow store memory by its size (TC-SEC-013).
-- [ ] Logging (F-8): a failed conversion logs a static message with the exit code or signal; no stderr, part text, file name or temp path (TC-SEC-015). `docling.ts` no longer puts stderr in the error.
-- [ ] Clean-up (F-7): at store start every `commonplace-pdf-*` folder in `os.tmpdir()` is removed, and only those; on SIGINT/SIGTERM the running Docling child is killed and live temp folders removed before exit; `converting` rows become `failed` at start (TC-SEC-005, TC-SEC-017). The 1-hour timeout is injectable so a sleeping stand-in proves the timeout path.
-- [ ] Queue cap (D-21): with 50 PDFs waiting or converting, the next upload gets 503 with the queue message (OQ-P3) before any note is made or folder path recorded (TC-033).
-- [ ] `uploadPdf` shows the store's message for a 503 and keeps "This file is not a PDF." for 400 and "Could not store this PDF. Please try again." otherwise (TC-032); the Upload dialog and the Sync status show it; Sync leaves that file for the next Sync.
-- [ ] `fake-docling.mjs` gains markers for a long sleep and for writing a secret to stderr; existing behaviour (`FAKE_DOCLING_FAIL`, scan, survey replay) unchanged.
-- [ ] Readable-code limits: temp-folder sweep and removal live in a small `server/pdf/tempFolders.ts` so `ingest.ts` stays well under 300 lines and `receivePdf` ≤ 40 lines.
+- [x] Tests for what is built: Docling failure → `failed`, temp folder gone, next conversion still `done` (TC-020, E2E-008); second upload waits for the first (TC-021); Delete all empties `pdf_document` (TC-022); a failed folder path is not started again (TC-016, spec D-1); not-a-PDF refused in the dialog with no request (TC-007); hostile bytes end 400 or `failed` with the temp folder removed (TC-SEC-004); SQL-looking file name stored literally (TC-SEC-012); a 50 MB upload does not grow store memory by its size (TC-SEC-013).
+- [x] Logging (F-8): a failed conversion logs a static message with the exit code or signal; no stderr, part text, file name or temp path (TC-SEC-015). `docling.ts` no longer puts stderr in the error.
+- [x] Clean-up (F-7): at store start every `commonplace-pdf-*` folder in `os.tmpdir()` is removed, and only those; on SIGINT/SIGTERM the running Docling child is killed and live temp folders removed before exit; `converting` rows become `failed` at start (TC-SEC-005, TC-SEC-017). The 1-hour timeout is injectable so a sleeping stand-in proves the timeout path.
+- [x] Queue cap (D-21): with 50 PDFs waiting or converting, the next upload gets 503 with the queue message (OQ-P3) before any note is made or folder path recorded (TC-033).
+- [x] `uploadPdf` shows the store's message for a 503 and keeps "This file is not a PDF." for 400 and "Could not store this PDF. Please try again." otherwise (TC-032); the Upload dialog and the Sync status show it; Sync leaves that file for the next Sync.
+- [x] `fake-docling.mjs` gains markers for a long sleep and for writing a secret to stderr; existing behaviour (`FAKE_DOCLING_FAIL`, scan, survey replay) unchanged.
+- [x] Readable-code limits: temp-folder sweep and removal live in a small `server/pdf/tempFolders.ts` so `ingest.ts` stays well under 300 lines and `receivePdf` ≤ 40 lines.
 
 **Likely files:**
 - `server/pdf/ingest.ts`, `server/pdf/docling.ts`, `server/pdf/tempFolders.ts` (new), `server/store/main.ts`
 - `server/pdf/upload.test.ts`, `server/pdf/pdf.test.ts` (TC-016), `server/pdf/cleanup.test.ts` (new)
-- `src/pdf/pdfApi.ts`, `src/pdf/pdfApi.test.ts` (new), `src/folder/syncFolder.ts`, `src/ui/UploadDialog.tsx` (only if the message does not already flow through)
+- `src/pdf/pdfApi.ts`, `src/pdf/pdfApi.test.ts` (new), `src/ui/inbox/useUpload.ts`, `src/folder/syncFolder.ts`, `src/ui/UploadDialog.tsx` (only if the message does not already flow through)
 - `e2e/fixtures/fake-docling.mjs`, `e2e/pdf-ingest.spec.ts` (E2E-007, E2E-008)
 
-**Files changed:** *(filled in by the implement phase)*
+**Files changed:**
+- `server/pdf/tempFolders.ts` (new), `server/pdf/ingest.ts`, `server/pdf/docling.ts`, `server/store/server.ts`, `server/store/main.ts`
+- `server/pdf/cleanup.test.ts` (new), `server/pdf/upload.test.ts`, `server/pdf/pdf.test.ts`
+- `src/pdf/pdfApi.ts`, `src/pdf/pdfApi.test.ts` (new), `src/ui/inbox/useUpload.ts`
+- `e2e/fixtures/fake-docling.mjs`, `e2e/pdf-ingest.spec.ts`
+- `.sdlc/pdf-ingest/tasks.md`
 
 ---
 

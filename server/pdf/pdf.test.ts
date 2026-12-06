@@ -8,7 +8,7 @@ import { Store } from '../store/database.ts'
 import { deleteNote, readNoteById } from '../store/notesStore.ts'
 import { matchingParts, readAnswer } from './ask.ts'
 import { convertedOf, type Part } from './docling.ts'
-import { finishPdfNote, readPdfDocument, startPdfNote, titleOfFile } from './pdfStore.ts'
+import { failPdfNote, finishPdfNote, readPdfDocument, startPdfNote, titleOfFile } from './pdfStore.ts'
 
 const survey = JSON.parse(readFileSync(new URL('../../e2e/fixtures/survey.docling.json', import.meta.url), 'utf8')) as { parts: Part[] }
 const golden = JSON.parse(readFileSync(new URL('../../.sdlc/pdf-ingest/golden-data.json', import.meta.url), 'utf8')) as { cases: { id: string; inputs: { question?: string; parts?: unknown } }[] }
@@ -89,6 +89,13 @@ describe('PDF notes in the store', () => {
   test('a folder path is read once', async () => {
     expect((await startPdfNote(store, 'a.pdf', 'folder-1/a.pdf')).noteId).toBeDefined()
     expect(await startPdfNote(store, 'a.pdf', 'folder-1/a.pdf')).toEqual({})
+  })
+
+  // TC-016, spec D-1: a failed folder PDF is not started again.
+  test('a folder path whose conversion failed is not read again', async () => {
+    const { noteId } = await startPdfNote(store, 'b.pdf', 'folder-1/b.pdf')
+    await failPdfNote(store, noteId!)
+    expect(await startPdfNote(store, 'b.pdf', 'folder-1/b.pdf')).toEqual({})
   })
 
   test('the title comes from the file name', () => {
