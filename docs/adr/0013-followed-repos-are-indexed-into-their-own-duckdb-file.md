@@ -1,4 +1,4 @@
-# 0012. Followed repos are indexed into their own DuckDB file with full-text search
+# 0013. Followed repos are indexed into their own DuckDB file with full-text search
 
 - Status: accepted
 - Date: 2026-12-05

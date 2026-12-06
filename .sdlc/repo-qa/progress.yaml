@@ -121,7 +121,7 @@ phases:
       golden_data: {cases: 18, added: [GD-010..GD-018], locked: [GD-003], rewritten: [GD-006, GD-007, GD-008, GD-009], tbd_left: 0}
       spec_diffs_proposed: .sdlc/repo-qa/design-spec-diffs.md
       stacks_in_scope: [frontend]
-      adrs_after_approval: ["0012 repo index in its own DuckDB file with fts", "0013 repo answers from retrieved chunks with no tools"]
+      adrs_after_approval: ["0013 repo index in its own DuckDB file with fts", "0014 repo answers from retrieved chunks with no tools"]
     dod_check:
       - {id: DoD-1, result: met_in_design, evidence: "technical-design.md D-2..D-4, D-6, D-12; data model chunk/chunk_call; GD-011..GD-013"}
       - {id: DoD-2, result: met_in_design, evidence: "D-1 no tools; Security table 'Never running repo code'; GD-014 marker test"}
@@ -130,7 +130,7 @@ phases:
       applied: [feature-spec.md R-007 R-008 R-011 R-101 changed, R-014 R-015 added, AI surface and SC-003/SC-005; prompt.md refined]
       stale: []
       note: "spec diffs approved with the design; spec stays approved"
-    adrs: [docs/adr/0012-followed-repos-are-indexed-into-their-own-duckdb-file.md, docs/adr/0013-repo-questions-are-answered-from-retrieved-chunks-with-no-tools.md]
+    adrs: [docs/adr/0013-followed-repos-are-indexed-into-their-own-duckdb-file.md, docs/adr/0014-repo-questions-are-answered-from-retrieved-chunks-with-no-tools.md]
   security:
     status: completed
     completed_at: 2026-12-05
@@ -150,7 +150,7 @@ phases:
       counts: {critical: 0, high: 0, medium: 8, low: 4, info: 2}
       callouts: {SC-001: resolved, SC-002: resolved (F-2 adopted), SC-003: resolved, SC-004: resolved, SC-005: resolved}
       golden_data: {augmented: [GD-008, GD-015], added: [GD-019, GD-020, GD-021]}
-      design_corrections: ["six grammar packages, not seven (technical-design.md Rollout, ADR 0012)"]
+      design_corrections: ["six grammar packages, not seven (technical-design.md Rollout, ADR 0013)"]
     dod_check:
       - {id: DoD-1, result: met, evidence: "every 4a-4l and LLM01-LLM10 item assessed with evidence; none Critical or High"}
       - {id: DoD-2, result: met, evidence: "no Critical or High to remedy; 8 Medium carried as build constraints with tests"}

@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { type DuckDBConnection, DuckDBInstance, type DuckDBPreparedStatement, type DuckDBValue } from '@duckdb/node-api'
 import { privateFolder } from './privateFiles.ts'
 
-// The chunk index of every followed repo, in its own DuckDB file (ADR 0012, design D-2):
+// The chunk index of every followed repo, in its own DuckDB file (ADR 0013, design D-2):
 // ~/.commonplace/repos/index.duckdb, beside the clones. It is opened on first use, never when the
 // module loads, so `vitest` and `vite build` don't create it (TC-033, security F-5).
 export type RepoStatus = 'indexing' | 'ready' | 'failed'

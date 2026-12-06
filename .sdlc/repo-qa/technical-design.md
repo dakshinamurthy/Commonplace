@@ -176,8 +176,8 @@ Card messages for *failed*: `fts-unavailable` → "Search isn't available: Commo
 
 | ADR | Decision | From Decision Log | Supersedes |
 |-----|----------|-------------------|------------|
-| 0012 Followed repos are indexed into their own DuckDB file with full-text search | Storage, chunking by AST with tree-sitter wasm, `fts` download | D-2, D-3, D-4, D-5, D-6, D-12 | — (extends 0008: a second local DuckDB file) |
-| 0013 Repo questions are answered from retrieved chunks with no tools | Security stance: Claude gets text, not file access; repo code is never run | D-1, D-7, D-11, D-14 | — (applies 0011's lockdown with no tools) |
+| 0013 Followed repos are indexed into their own DuckDB file with full-text search | Storage, chunking by AST with tree-sitter wasm, `fts` download | D-2, D-3, D-4, D-5, D-6, D-12 | — (extends 0008: a second local DuckDB file) |
+| 0014 Repo questions are answered from retrieved chunks with no tools | Security stance: Claude gets text, not file access; repo code is never run | D-1, D-7, D-11, D-14 | — (applies 0011's lockdown with no tools) |
 
 ## Security, Reliability, Performance (MVP only)
 
