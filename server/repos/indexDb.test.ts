@@ -17,7 +17,7 @@ afterEach(async () => {
   await Promise.all(opened.splice(0).map((db) => db.close()))
 })
 
-const chunk = (file: string, text: string, startLine = 1): NewChunk => ({ file, startLine, endLine: startLine + text.split('\n').length - 1, kind: 'lines', symbol: null, language: 'text', text })
+const chunk = (file: string, text: string, startLine = 1): NewChunk => ({ file, startLine, endLine: startLine + text.split('\n').length - 1, kind: 'lines', symbol: null, language: 'text', text, calls: [] })
 const PULLED = new Date('2026-12-05T10:00:00.000Z')
 
 describe('IndexDb', () => {
@@ -45,6 +45,17 @@ describe('IndexDb', () => {
     await db.writeChunks('octo/kit', 2, [chunk('src/retry.ts', 'export function withRetry() {}'), chunk('README.md', '# kit')])
     expect(await db.get('octo/kit')).toMatchObject({ status: 'ready', files: 2, chunks: 2 })
     expect((await retrieve(db, 'octo/kit', 'retry')).map((c) => c.file)).toEqual(['src/retry.ts'])
+  })
+
+  // Design data model: the names each chunk calls land in chunk_call, and go with the repo's chunks.
+  it('stores the names each chunk calls and replaces them on a rewrite', async () => {
+    const db = await newDb()
+    await db.claim('octo/kit', PULLED, 1)
+    await db.writeChunks('octo/kit', 1, [{ ...chunk('a.ts', 'function a() { b(); c() }'), kind: 'function', symbol: 'a', calls: ['b', 'c'] }])
+    const calls = () => db.read('SELECT c.symbol, k.name FROM chunk_call k JOIN chunk c ON c.id = k.chunk_id ORDER BY k.name')
+    expect(await calls()).toEqual([{ symbol: 'a', name: 'b' }, { symbol: 'a', name: 'c' }])
+    await db.writeChunks('octo/kit', 1, [chunk('a.ts', 'nothing')])
+    expect(await calls()).toEqual([])
   })
 
   it('keeps the earlier chunks when a write fails part-way', async () => {

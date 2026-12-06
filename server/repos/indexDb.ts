@@ -25,9 +25,10 @@ export interface NewChunk {
   symbol: string | null
   language: string
   text: string
+  calls: string[] // names this chunk calls, stored in chunk_call (design D-7)
 }
 
-export interface Chunk extends NewChunk {
+export interface Chunk extends Omit<NewChunk, 'calls'> {
   id: number
 }
 
@@ -55,7 +56,8 @@ const EXTENSION_SETTINGS = {
 }
 
 const VIEW_COLUMNS = `id, status, strftime(pulled_at, '%Y-%m-%dT%H:%M:%S.%gZ') AS "pulledAt", CAST(size_bytes AS DOUBLE) AS "sizeBytes", files, chunks, error`
-const INSERT_CHUNK = 'INSERT INTO chunk (repo_id, file, start_line, end_line, kind, symbol, language, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+const INSERT_CHUNK = 'INSERT INTO chunk (repo_id, file, start_line, end_line, kind, symbol, language, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+const INSERT_CALL = 'INSERT INTO chunk_call (chunk_id, name) VALUES (?, ?)'
 
 export class IndexDb {
   private readonly path: string
@@ -172,13 +174,19 @@ async function deleteChunks(connection: DuckDBConnection, id: string): Promise<v
 
 async function insertChunks(connection: DuckDBConnection, id: string, chunks: NewChunk[]): Promise<void> {
   const insert: DuckDBPreparedStatement = await connection.prepare(INSERT_CHUNK)
+  const insertCall: DuckDBPreparedStatement = await connection.prepare(INSERT_CALL)
   try {
     for (const chunk of chunks) {
       insert.bind([id, chunk.file, chunk.startLine, chunk.endLine, chunk.kind, chunk.symbol, chunk.language, chunk.text])
-      await insert.run()
+      const chunkId = (await insert.runAndReadAll()).getRows()[0]?.[0] ?? null
+      for (const name of chunk.calls) {
+        insertCall.bind([chunkId, name])
+        await insertCall.run()
+      }
     }
   } finally {
     insert.destroySync()
+    insertCall.destroySync()
   }
 }
 

@@ -1,4 +1,4 @@
-import { constants } from 'node:fs'
+import { constants, type Dirent } from 'node:fs'
 import { type FileHandle, open, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -10,6 +10,9 @@ export interface RepoFile {
 }
 
 export const MAX_FILE_BYTES = 1024 * 1024
+// Per-repo caps (security F-3): the walk stops at whichever comes first, and what was read is indexed.
+export const MAX_FILES = 20_000
+export const MAX_TEXT_BYTES = 50 * 1024 * 1024
 
 const SKIPPED_FOLDERS = new Set(['.git', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target', 'coverage'])
 const LOCKFILES = new Set(['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'Cargo.lock', 'Gemfile.lock', 'poetry.lock', 'Pipfile.lock', 'composer.lock', 'go.sum'])
@@ -19,17 +22,27 @@ const LOCKFILES = new Set(['package-lock.json', 'npm-shrinkwrap.json', 'yarn.loc
 // open) and O_NONBLOCK (one swapped for a FIFO can't stall the walk), and checked again once open.
 const OPEN_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK
 
-export async function readRepoFiles(root: string): Promise<RepoFile[]> {
+export async function readRepoFiles(root: string, caps = { files: MAX_FILES, bytes: MAX_TEXT_BYTES }): Promise<RepoFile[]> {
   const files: RepoFile[] = []
+  let bytes = 0
+  const keep = (path: string, text: string | undefined) => {
+    if (text === undefined || bytes + Buffer.byteLength(text) > caps.bytes) return
+    bytes += Buffer.byteLength(text)
+    files.push({ path, text })
+  }
   const folders = ['']
-  for (let folder = folders.pop(); folder !== undefined; folder = folders.pop()) {
+  for (let folder = folders.pop(); folder !== undefined && files.length < caps.files; folder = folders.pop()) {
     for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
       const path = folder ? `${folder}/${entry.name}` : entry.name
       if (entry.isDirectory() && !SKIPPED_FOLDERS.has(entry.name)) folders.push(path)
-      if (entry.isFile() && indexable(entry.name)) await readText(join(root, path)).then((text) => text !== undefined && files.push({ path, text }))
+      if (files.length < caps.files) keep(path, await entryText(root, path, entry))
     }
   }
   return files.sort((a, b) => a.path.localeCompare(b.path))
+}
+
+function entryText(root: string, path: string, entry: Dirent): Promise<string | undefined> {
+  return entry.isFile() && indexable(entry.name) ? readText(join(root, path)) : Promise.resolve(undefined)
 }
 
 function indexable(name: string): boolean {

@@ -104,7 +104,7 @@ describe('POST /api/repos/:owner/:name/ask', () => {
     expect(args[args.indexOf('--tools') + 1]).toBe('')
     expect(args).not.toContain('--add-dir')
     const prompt = args[args.indexOf('-p') + 1] ?? ''
-    expect(prompt).toMatch(/^Question: How does it retry\?\n\n<UNTRUSTED_REPO>\n--- src\/retry\.ts:1-6 \(lines\)\nexport async function withRetry/)
+    expect(prompt).toMatch(/^Question: How does it retry\?\n\n<UNTRUSTED_REPO>\n--- src\/retry\.ts:1-6 \(function withRetry\)\nexport async function withRetry/)
     expect(prompt).not.toContain('src/client.ts') // only chunks that match the question
     expect(prompt).not.toContain(helper.store.folder(KIT)) // no absolute path of the copy
   })
