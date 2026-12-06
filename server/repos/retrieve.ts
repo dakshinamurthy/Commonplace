@@ -2,7 +2,8 @@ import { listValue } from '@duckdb/node-api'
 import type { Chunk, IndexDb } from './indexDb.ts'
 
 // The chunks a question is answered from (design D-7): the top 8 of this repo's chunks, then the
-// chunks in the same repo that define the names those 8 call, up to 24 chunks or 60,000 characters.
+// chunks in the same repo that define the names those 8 call (and what those call, a few levels
+// deep), up to 24 chunks or 60,000 characters.
 // Every value is a bound parameter (security F-14), and every query filters on the repo, so one
 // repo's question never sees another's chunks.
 export const TOP_CHUNKS = 8
@@ -45,7 +46,22 @@ ORDER BY length(symbol), id LIMIT ?`
 export async function retrieve(db: IndexDb, repoId: string, question: string): Promise<Chunk[]> {
   const pool = await candidates(db, repoId, question)
   const top = rerank(pool, question).slice(0, TOP_CHUNKS).map(withoutScore)
-  return withinBudget([...top, ...(await calledDefinitions(db, repoId, top))])
+  return withinBudget(await followCalls(db, repoId, top))
+}
+
+// A trace runs through several functions (create → #run → #fetch → timeout, GD-022), so the hop is
+// taken again from what it found, nearest calls first, until HOP_LEVELS or the chunk budget.
+const HOP_LEVELS = 3
+
+async function followCalls(db: IndexDb, repoId: string, top: Chunk[]): Promise<Chunk[]> {
+  const chunks = [...top]
+  let callers = top
+  for (let level = 0; level < HOP_LEVELS && callers.length > 0 && chunks.length < MAX_CHUNKS; level++) {
+    const seen = new Set(chunks.map((chunk) => chunk.id))
+    callers = (await calledDefinitions(db, repoId, callers)).filter((chunk) => !seen.has(chunk.id))
+    chunks.push(...callers)
+  }
+  return chunks
 }
 
 async function candidates(db: IndexDb, repoId: string, question: string): Promise<Ranked[]> {

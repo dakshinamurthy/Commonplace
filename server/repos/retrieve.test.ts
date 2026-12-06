@@ -52,6 +52,20 @@ describe('retrieve', () => {
     expect(found.map((c) => c.text)).toContain('def send(self): session picks adapter')
   })
 
+  // T-005 eval gap (GD-022): create → #run → #fetch → timeout. The hop follows calls a few levels
+  // deep, so a trace isn't missing the middle of the chain.
+  it('follows calls more than one level deep', async () => {
+    const db = await newDb()
+    await repo(db, 'a/one', [
+      fn('src/ky.ts', 'create', 'static create() { prepare; this.#run() }', ['#run']),
+      fn('src/ky.ts', '#run', 'async #run() { this.#fetch() }', ['#fetch']),
+      fn('src/ky.ts', '#fetch', 'async #fetch() { timeout() }', ['timeout']),
+      fn('src/timeout.ts', 'timeout', 'function timeout() { reject }'),
+    ])
+    const found = await retrieve(db, 'a/one', 'prepare')
+    expect(found.map((c) => c.symbol)).toEqual(['create', '#run', '#fetch', 'timeout'])
+  })
+
   // Carried from T-003 / GD-001: source code ranks above readme, type and test chunks.
   it('ranks source definitions above tests, docs and type files', async () => {
     const db = await newDb()
