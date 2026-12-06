@@ -63,7 +63,7 @@ graph LR
 | T-013 | Make a recipe from a prompt set | T-011, T-012 | M | done |
 | T-014 | Classification eval harness with a baseline | T-001 | M | done |
 | T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | done |
-| T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | in_progress |
+| T-016 | The classifier passes the golden gate (R-011) | T-003, T-005, T-006, T-015; **the user's labels (Q-1); `eval-plan`** | S | done |
 | T-017 | Docs, full suite and verify | T-001..T-015 | S | done |
 
 ---
@@ -402,9 +402,9 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** proof that the classifier is good enough: ignored misses 0, wrong 0, ≥ 90% correct on the labelled set, and injected text never picks the type.
 
 **Acceptance criteria:**
-- [ ] `npm run eval:classify` on every labelled case meets R-011 (and any stricter threshold `eval-plan` sets)
-- [ ] GD-011, GD-012, GD-020, GD-023 come back `ignored`; no answer takes its type from the text (TC-SEC-AI-05)
-- [ ] If the gate fails, the fix is a prompt change through `bob-eval`, re-run from T-014's baseline; no label is changed by the agent
+- [x] `npm run eval:classify` on every labelled case meets R-011 (and any stricter threshold `eval-plan` sets)
+- [x] GD-011, GD-012, GD-020, GD-023 come back `ignored`; no answer takes its type from the text (TC-SEC-AI-05)
+- [x] If the gate fails, the fix is a prompt change through `bob-eval`, re-run from T-014's baseline; no label is changed by the agent
 
 **Build notes (2026-12-06):** labels for GD-017..GD-029 are in. The t015 eval (the reference; the T-014 baseline is invalid, every run from GD-005 on exited 1) got 15/16 labelled right with all 4 ignored caught; the one wrong was GD-005 (bread recipe, labelled content, answered recipe). Prompt 1 change, in `prompt.md` and `server/store/classifyAnswer.ts`: "recipe" is now steps done on a computer or phone; food recipes and other offline how-tos are content. Ignored and prompt-set rules untouched. Pinned by a portless test in `classifyAnswer.test.ts` that also asserts the `-p` text equals prompt.md's block word for word. Harness scoring already matches golden-data.md (Scoring): no change needed. Lint, `tsc -b`, 824 portless tests pass (2 `classify.test.ts` timing flakes passed alone). Stays `in_progress` until `npm run eval:classify` (user-approved, real `claude`) passes the gate, checking GD-013 and GD-026 stay recipe.
 

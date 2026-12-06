@@ -162,6 +162,7 @@ phases:
     commits: {T-001: dc256c6}
     t010: {real_run: {said: "Ok", calls: 3, file: evals/runs/20261206T032735Z-t010-real.md, result: "init tools [] in 3/3, --no-chrome, no tool calls"}, approval: {by: agent, mode: moderate}}
     tasks_done:
+      - {id: T-016, approval: {by: agent, mode: moderate, evidence: ["real eval 2026-12-06T14-27-26-990Z-t016: gate pass, wrong 0, ignored misses 0, 26/26 correct (19 non-ignored at 100%)", "GD-005 now content; GD-013, GD-026 still recipe"]}, dod: "DoD-1 met with the real classifier on every labelled case", release_gate: pass}
       - {id: T-017, approval: {by: agent, mode: moderate, evidence: ["docs: README, architecture, ADR 0014 build notes", "noAgency 4/4", "vitest 910/910", "full Playwright 261/261 (dev+preview)"]}, fixes: ["graph.spec timeout 90 s: two upload+classify notes outlast 30 s under full load"]}
       - {id: T-015, approval: {by: agent, mode: moderate, evidence: ["11 new tests, 9 red first", "classifyAnswer 38/38", "lint+tsc clean", "real eval 2026-12-06T13-12-08-976Z-t015: all 26 answered; wrong 1 (GD-005 content->recipe), ignored misses 0, 92% of 12"]}, note: "T-014 baseline invalid: GD-005..029 exit 1 before answering (account usage limit hit mid-run); t015 run is the first real measurement and the reference from here"}
       - {id: T-004, approval: {by: agent, mode: moderate, evidence: ["2/2 criteria", "lint+tsc clean", "vitest 896/896", "Keep+OCR+classify E2E 44/44 dev+preview"]}, note: "first E2E batch 66/70 with the disk at 1.5 GiB; all passed after freeing space"}
