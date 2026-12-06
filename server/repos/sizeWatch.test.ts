@@ -88,6 +88,9 @@ describe('size watch while git runs', () => {
       while (made < 2 * MAX_FILES && !signal?.aborted) {
         await Promise.all(Array.from({ length: 1000 }, (_, n) => writeFile(join(into, 'many', `f${made + n}`), '')))
         made += 1000
+        // Paced like a real clone (~20k files/s), so the once-a-second watch can see it grow;
+        // unpaced, a fast CI disk wrote all 200k before the first count finished.
+        await new Promise((resolve) => setTimeout(resolve, 50))
       }
     })
     await expect(store.follow(KIT)).rejects.toMatchObject({ problem: 'too-many-files' })
