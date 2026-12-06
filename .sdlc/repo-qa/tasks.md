@@ -158,7 +158,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-003 |
-| **Status** | in_progress |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | TC-028, TC-043, TC-SEC-011, TC-SEC-AI-001, TC-SEC-AI-002, TC-SEC-AI-005, TC-SEC-AI-007 |
@@ -215,6 +215,7 @@ graph LR
 - [ ] **Answer view:** a missing citation is labelled "(not in the chunks given)", and everything renders as text.
 - [ ] **Privacy notice:** the text names the chunks sent to Claude (R-101).
 - [ ] **Errors:** every error body is a fixed code.
+- [ ] **Carried from T-004 (user, 2026-12-06):** close the eval gap on dev — shape 100% (GD-020 gives no steps), correctness ≥ 4.0, trace ≥ 3.5, concision ≥ 3.5. Leads: chunks over 6,000 chars lose their ends (GD-024's `Session.send`); long summary sentences; answers omitting key details (GD-001's defaults).
 - [ ] **Eval:** thresholds are met on the dev split, and no criterion falls below the baseline.
 
 **Likely files:** `server/repos/routes.ts`, `server/recipes/claude.ts` (the stream check adds `mcp_servers`; shared, per D-17), `src/repos/api.ts`, `src/ui/repos/RepoAnswerView.tsx`, `src/ui/repos/Repos.tsx`, `src/ui/App.tsx` (notice), `e2e/fixtures/fake-claude.mjs`.
