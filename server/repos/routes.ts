@@ -56,7 +56,7 @@ async function refused(work: () => Promise<object>, status: number): Promise<Ans
     return [status, await work()]
   } catch (error) {
     if (!(error instanceof FollowRefused)) throw error
-    const code = { already: 409, 'not-found': 404, 'too-big': 413, offline: 502 }[error.problem]
+    const code = { already: 409, indexing: 409, 'not-found': 404, 'too-big': 413, offline: 502 }[error.problem]
     return [code, { error: error.problem, sizeBytes: error.sizeBytes }]
   }
 }
@@ -74,7 +74,7 @@ async function ask(repo: RepoName, body: Record<string, unknown>, { claude, stor
   if (chunks.length === 0) return [422, { error: 'no-match' }] // nothing to answer from, so Claude isn't run (design D-10)
   asking.add(view.id)
   try {
-    const printed = await claude(askArgs(question, chunks), watchStepTools(SESSION_TOOLS))
+    const printed = await store.runs.run(() => claude(askArgs(question, chunks), watchStepTools(SESSION_TOOLS)))
     return [200, readRepoReply(printed, chunks)]
   } catch (error) {
     console.error('A repo question failed.', error instanceof Error ? error.name : '')

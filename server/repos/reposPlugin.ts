@@ -19,9 +19,11 @@ const ROUTE = '/api/repos'
 export function reposPlugin(claude: Claude = claudeCli(), git: Git = gitCli(), home = process.env.COMMONPLACE_HOME ?? join(homedir(), '.commonplace')): Plugin {
   const mount = (server: ViteDevServer | PreviewServer) => {
     const db = new IndexDb(join(home, 'repos', 'index.duckdb'))
-    const helper: Helper = { claude, store: new RepoStore(home, git, db), db, asking: new Set() }
+    const store = new RepoStore(home, git, db)
+    const helper: Helper = { claude, store, db, asking: new Set() }
     server.middlewares.use(handler(helper))
-    server.httpServer?.on('close', () => db.close().catch((error: unknown) => console.error('Could not close the repo index.', error instanceof Error ? error.name : '')))
+    // Jobs are aborted and waited for before the index closes (security F-5).
+    server.httpServer?.on('close', () => store.close().catch((error: unknown) => console.error('Could not close the repo index.', error instanceof Error ? error.name : '')))
   }
   return { name: 'commonplace-repos', configureServer: mount, configurePreviewServer: mount }
 }

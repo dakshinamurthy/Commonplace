@@ -68,3 +68,9 @@ T-004 built, left in_progress: the eval is not met. Retrieval re-ranks a 60-chun
 ## 2026-12-06T04:55:00Z · Subagent (build) · subagent_summary
 
 T-005 built test-first; left in_progress. Met: Ask outcomes (422 no-match without Claude), F-11 MCP-server stream check, F-12 notice, "(not in the chunks given)" label, privacy notice names chunks, fixed error codes, and the carried T-004 eval gap (C-1 100%, C-5 4.17, C-6 3.50, C-8 3.50). Not met: C-5 is 0.33 below its 4.50 baseline, past the 0.3 rule. Four dev runs used: 04-27Z-4d8b9b, 04-32Z-9b0a7d, 04-37Z-8bae27, 04-42Z-0a15ad. Local CI green (lint, typecheck, 830 unit, audit, 127 Playwright preview). npm run dev served, and repos.spec (E2E-002, -007, -010) passed against it. Not pushed.
+
+---
+
+## 2026-12-06T11:10:00Z · Subagent (build) · subagent_summary
+
+T-006 built test-first and done. Follow claims the repo with an atomic `INSERT OR IGNORE … RETURNING generation` (two Follows at once → one 202, one 409); Refresh marks the repo indexing under a new generation before git runs and answers 409 `indexing` with no git call when it is already indexing; Unfollow aborts the job and waits for it before deleting rows and folder; every indexer write checks the row and generation. Global limits: 1 index job, 2 clone/fetch/claude runs (`server/repos/limit.ts`); asking B while A re-indexes answers. Shutdown aborts jobs, waits, and closes the index. New `server/repos/races.test.ts` (11 tests). Local CI: lint, typecheck, 841 vitest, audit (moderate only), Playwright preview 126/127 with the known OCR Discard flake (an OCR case also flaked on the base commit). Dev server: repos.spec (incl. "refreshes a followed repo, then unfollows it") 6/6. No AI surface touched; no eval; C-5 gap stays carried.

@@ -112,7 +112,7 @@ describe('POST /api/repos/:owner/:name/ask', () => {
   // GD-016: a repo still indexing is refused, and claude is never started.
   it('answers 409 not-ready while the repo is indexing', async () => {
     const { helper, db, sent } = await followed()
-    await db.claim('octo-labs/httpkit', new Date(), 1)
+    await db.restart('octo-labs/httpkit', new Date())
     const [status, body] = await route(request('POST', { question: 'How does it start?' }), '/octo-labs/httpkit/ask', helper)
     expect([status, body]).toEqual([409, { error: 'not-ready' }])
     expect(sent).toEqual([])

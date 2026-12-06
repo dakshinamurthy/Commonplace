@@ -22,8 +22,8 @@ const lines = (file: string, text: string): NewChunk => ({ file, startLine: 1, e
 const given = (text: string, id = 1): Chunk => ({ id, file: 'a.ts', startLine: 1, endLine: 1, kind: 'lines', symbol: null, language: 'text', text })
 
 async function repo(db: IndexDb, id: string, chunks: NewChunk[]): Promise<void> {
-  await db.claim(id, PULLED, 1)
-  await db.writeChunks(id, chunks.length, chunks)
+  const generation = (await db.claim(id, PULLED))!
+  await db.writeChunks({ id, generation }, chunks.length, chunks)
 }
 
 describe('retrieve', () => {

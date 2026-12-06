@@ -229,7 +229,7 @@ graph LR
 | Field | Value |
 |:------|:------|
 | **Blocked by** | T-002 |
-| **Status** | pending |
+| **Status** | done |
 | **Complexity** | M |
 | **Stacks** | frontend |
 | **Test Cases** | E2E-004, E2E-005, TC-022, TC-023, TC-032, TC-034, TC-SEC-004 |
@@ -239,13 +239,17 @@ graph LR
 **What it delivers:** Refresh shows *Indexing…* and comes back ready. Unfollow removes the card, the rows and the folder, even mid-index.
 
 **Acceptance Criteria:**
-- [ ] **Claiming (F-5):** a repo is claimed with an atomic insert carrying a job generation. Two Follows at once give one 202 and one 409.
-- [ ] **Refresh:** it sets *indexing* before git runs. While a repo is indexing, Refresh returns 409 `indexing` and git is not called.
-- [ ] **Unfollow:** it aborts the job and waits for it, then deletes the rows and the folder. The indexer's last write checks the repo row and generation.
-- [ ] **Limits:** at most 1 index job and 2 clone or Claude runs at once. Asking repo B while repo A re-indexes still answers.
-- [ ] **Shutdown:** jobs are aborted and the DB closed when the server closes.
+- [x] **Claiming (F-5):** a repo is claimed with an atomic insert carrying a job generation. Two Follows at once give one 202 and one 409.
+- [x] **Refresh:** it sets *indexing* before git runs. While a repo is indexing, Refresh returns 409 `indexing` and git is not called.
+- [x] **Unfollow:** it aborts the job and waits for it, then deletes the rows and the folder. The indexer's last write checks the repo row and generation.
+- [x] **Limits:** at most 1 index job and 2 clone or Claude runs at once. Asking repo B while repo A re-indexes still answers.
+- [x] **Shutdown:** jobs are aborted and the DB closed when the server closes.
 
 **Likely files:** `server/repos/store.ts`, `indexer.ts`, `indexDb.ts`, `reposPlugin.ts`, `routes.ts`.
+
+**Build note (2026-12-06):** all criteria met; no AI surface touched (prompt and retrieval unchanged), so no eval ran and the C-5 gap (4.17, needs ≥ 4.20) stays carried. The `repo` table gains a `generation` column (`ALTER TABLE … ADD COLUMN IF NOT EXISTS`, so existing index files upgrade). Follow claims the name before cloning and removes its own row if the clone fails; Refresh puts the old status back when the fetch fails. Git can't be stopped mid-clone here, so an Unfollow during a clone or fetch waits for git, then the job stops before indexing. The 409 for Refresh while indexing is `{ error: 'indexing' }` plus the existing `sizeBytes: 0` field every refusal carries. The global limits live in the new `server/repos/limit.ts`; the claude run of a question takes a slot of the shared two. Known flake: `e2e/ocr.spec.ts` (Discard during OCR) fails intermittently on this machine; another OCR case failed on the base commit too, and nothing in this task touches OCR.
+
+**Files changed:** `server/repos/store.ts`, `server/repos/indexDb.ts`, `server/repos/indexer.ts`, `server/repos/limit.ts` (new), `server/repos/reposPlugin.ts`, `server/repos/routes.ts`, `server/repos/races.test.ts` (new), `server/repos/indexDb.test.ts`, `server/repos/retrieve.test.ts`, `server/repos/routes.test.ts`, `.sdlc/repo-qa/tasks.md`, `.sdlc/repo-qa/conversation-build.md`
 
 ### T-007: A clone is stopped at 200 MB while it runs, and git is hardened
 

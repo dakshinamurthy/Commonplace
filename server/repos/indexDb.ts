@@ -44,7 +44,15 @@ CREATE TABLE IF NOT EXISTS chunk (
   start_line INTEGER NOT NULL, end_line INTEGER NOT NULL, kind VARCHAR NOT NULL, symbol VARCHAR,
   language VARCHAR NOT NULL, text VARCHAR NOT NULL);
 CREATE TABLE IF NOT EXISTS chunk_call (chunk_id BIGINT NOT NULL, name VARCHAR NOT NULL);
+ALTER TABLE repo ADD COLUMN IF NOT EXISTS generation INTEGER DEFAULT 1;
 `
+
+// One index job: the repo and the generation it was claimed with. Every Follow and Refresh bumps the
+// generation, so a job's writes land only while its claim is still the current one (security F-5).
+export interface Job {
+  id: string
+  generation: number
+}
 
 // Security F-6: only signed extensions from DuckDB's own repository. Autoloading is off too, so no
 // query can pull in an extension this file didn't ask for.
@@ -76,36 +84,50 @@ export class IndexDb {
     return (await this.read(`SELECT ${VIEW_COLUMNS} FROM repo WHERE id = ?`, [id]))[0] as RepoView | undefined
   }
 
-  // Follow and Refresh: the repo is (again) being indexed, with nothing from an earlier index counted.
-  claim(id: string, pulledAt: Date, sizeBytes: number): Promise<void> {
-    const sql = `INSERT OR REPLACE INTO repo (id, status, pulled_at, size_bytes, files, chunks, error) VALUES (?, 'indexing', ?::TIMESTAMP, ?, 0, 0, NULL)`
-    return this.alone((c) => c.run(sql, [id, utcText(pulledAt), sizeBytes]).then(() => undefined))
+  // Follow: one atomic insert claims the name, so of two Follows at once only one gets a generation.
+  async claim(id: string, pulledAt: Date): Promise<number | undefined> {
+    const sql = `INSERT OR IGNORE INTO repo (id, status, pulled_at, size_bytes, generation) VALUES (?, 'indexing', ?::TIMESTAMP, 0, 1) RETURNING generation`
+    return this.generationOf(sql, [id, utcText(pulledAt)])
+  }
+
+  // Refresh: marks the repo indexing under a new generation, unless it is indexing already (or gone).
+  async restart(id: string, pulledAt: Date): Promise<number | undefined> {
+    const sql = `UPDATE repo SET status = 'indexing', pulled_at = ?::TIMESTAMP, error = NULL, generation = generation + 1 WHERE id = ? AND status <> 'indexing' RETURNING generation`
+    return this.generationOf(sql, [utcText(pulledAt), id])
+  }
+
+  sized(job: Job, sizeBytes: number): Promise<boolean> {
+    return this.ifCurrent(job, (c) => c.run('UPDATE repo SET size_bytes = ? WHERE id = ?', [sizeBytes, job.id]))
   }
 
   // Replaces a repo's chunks in one transaction, rebuilds the full-text index, and only then marks
-  // the repo ready, so a question never searches a half-written or unindexed repo.
-  writeChunks(id: string, files: number, chunks: NewChunk[]): Promise<void> {
-    return this.alone(async (c) => {
+  // the repo ready, so a question never searches a half-written or unindexed repo. Nothing is
+  // written when the job's claim is no longer current (Unfollow, or a newer Refresh).
+  writeChunks(job: Job, files: number, chunks: NewChunk[]): Promise<boolean> {
+    return this.ifCurrent(job, async (c) => {
       await inTransaction(c, async () => {
-        await deleteChunks(c, id)
-        await insertChunks(c, id, chunks)
+        await deleteChunks(c, job.id)
+        await insertChunks(c, job.id, chunks)
       })
       await c.run("PRAGMA create_fts_index('chunk', 'id', 'text', 'symbol', 'file', overwrite = 1)")
-      await c.run(`UPDATE repo SET status = 'ready', files = ?, chunks = ?, error = NULL WHERE id = ?`, [files, chunks.length, id])
+      await c.run(`UPDATE repo SET status = 'ready', files = ?, chunks = ?, error = NULL WHERE id = ?`, [files, chunks.length, job.id])
     })
   }
 
-  fail(id: string, error: string): Promise<void> {
-    return this.alone((c) => c.run(`UPDATE repo SET status = 'failed', error = ? WHERE id = ?`, [error, id]).then(() => undefined))
+  // Ends a job that wrote no chunks: failed, or (a Refresh whose fetch failed) back as it was.
+  settle(job: Job, status: RepoStatus, error: string | null): Promise<boolean> {
+    return this.ifCurrent(job, (c) => c.run('UPDATE repo SET status = ?, error = ? WHERE id = ?', [status, error, job.id]))
   }
 
-  remove(id: string): Promise<void> {
-    return this.alone((c) =>
+  // Unfollow, or a Follow whose clone failed (then only while its own claim is current).
+  async remove(id: string, generation?: number): Promise<void> {
+    const removeAll = (c: DuckDBConnection) =>
       inTransaction(c, async () => {
         await deleteChunks(c, id)
         await c.run('DELETE FROM repo WHERE id = ?', [id])
-      }),
-    )
+      })
+    if (generation === undefined) await this.alone(removeAll)
+    else await this.ifCurrent({ id, generation }, removeAll)
   }
 
   // Rows of one read-only query, every value bound as a parameter (security F-14).
@@ -117,6 +139,22 @@ export class IndexDb {
     const opened = this.connection
     this.connection = undefined
     if (opened) (await opened).closeSync()
+  }
+
+  // The check and the work share one turn of the queue, so no other statement slips between them.
+  private ifCurrent(job: Job, work: (connection: DuckDBConnection) => Promise<unknown>): Promise<boolean> {
+    return this.alone(async (c) => {
+      const rows = (await c.runAndReadAll('SELECT 1 FROM repo WHERE id = ? AND generation = ?', [job.id, job.generation])).getRows()
+      if (rows.length === 0) return false
+      await work(c)
+      return true
+    })
+  }
+
+  private async generationOf(sql: string, values: DuckDBValue[]): Promise<number | undefined> {
+    const rows = await this.alone(async (c) => (await c.runAndReadAll(sql, values)).getRows())
+    const generation = rows[0]?.[0]
+    return generation === undefined ? undefined : Number(generation)
   }
 
   // One connection, one statement sequence at a time: a transaction never interleaves with another
