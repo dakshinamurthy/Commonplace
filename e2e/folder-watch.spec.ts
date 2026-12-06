@@ -244,3 +244,27 @@ test('Sync of four images names each ignored file, leaves it in the folder, and 
   }, FOLDER)
   expect(sizes.every((size) => size > 0)).toBe(true)
 })
+
+// E2E-011 step 2 (R-101, D-12; TC-024): both images' runs sleep past the queue's 30 s limit
+// (FAKESLEEP), so whichever OCR reads first holds the queue and the other is certainly seen waiting. FAKEHOLD's
+// 10 s was shorter than two OCR reads can take. Keep on the waiting one cancels its job and keeps a
+// note with no classification.
+test('Keep on a draft still waiting to classify keeps a note with no Classified as line', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/#/you')
+  const image = async (name: string, lines: string[]) => (await textScreenshot(page, name, lines)).buffer.toString('base64')
+  await putFile(page, 'first.png', await image('first.png', ['FAKESLEEP', 'First']))
+  await putFile(page, 'second.png', await image('second.png', ['FAKESLEEP', 'Second']))
+  await addFolder(page)
+  await sync(page)
+
+  await page.getByRole('button', { name: /^Drafts/ }).click()
+  const list = page.getByRole('list', { name: 'You' })
+  const waiting = list.getByRole('listitem').filter({ hasText: 'Waiting to classify…' })
+  await expect(waiting).toHaveCount(1, { timeout: 60_000 })
+  // A row opens through its button, named for the draft.
+  await waiting.getByRole('button').first().click()
+  await page.getByRole('button', { name: 'Keep', exact: true }).click()
+  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
+  await expect(page.getByText(/Classified as/)).toHaveCount(0)
+})

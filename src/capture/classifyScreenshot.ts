@@ -12,17 +12,20 @@ const BUSY: ReadonlyArray<ClassificationRead> = ['waiting', 'classifying']
 
 // Asks the store to classify the draft and waits for Claude's answer. A full queue is asked again
 // after a wait, so the draft is not left unclassified. Never rejects: a refused request is logged
-// and the draft stays in the inbox, where Retry can ask again.
-export async function classifyAndWait(draftId: string, everyMs: number): Promise<ReadingOutcome> {
+// and the draft stays in the inbox, where Retry can ask again. `onQueued` is called once, when the
+// store has the draft (or refused it), so a list can show it waiting while another runs (D-5).
+export async function classifyAndWait(draftId: string, everyMs: number, onQueued: () => void = () => undefined): Promise<ReadingOutcome> {
   try {
     let started = await classifyDraft(draftId)
     while (started.full) {
       await pause(everyMs)
       started = await classifyDraft(draftId)
     }
+    onQueued()
     return outcomeOf(await settled(draftId, started.classification, everyMs))
   } catch (failure) {
     logFailure('Could not ask Claude to classify the screenshot.', failure)
+    onQueued()
     return { status: 'draft' }
   }
 }

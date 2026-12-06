@@ -34,7 +34,7 @@ function attachmentOf(wire: WireAttachment | undefined) {
 // One Claude for the whole server: the real CLI, or the stand-in COMMONPLACE_CLAUDE names.
 const claude = claudeCli()
 // One classification at a time for the whole server, 30 s each, 20 waiting (D-2, D-32, D-35).
-const classifyQueue = new ClassifyQueue(claude, { timeoutMs: 30_000, maxPending: 20 })
+export const classifyQueue = new ClassifyQueue(claude, { timeoutMs: 30_000, maxPending: 20 })
 
 export const ROUTES: Route[] = [
   route('GET', '/notes', (store) => listNotes(store)),
@@ -58,9 +58,19 @@ export const ROUTES: Route[] = [
     emptyBody(body)
     return startClassifying(store, classifyQueue, uuidOf(id!))
   }, CLASSIFY_BODY),
-  route('POST', '/drafts/:id/keep', (store, [id], body) => keepDraft(store, id!, body.fields as never, body.asPrompts === true)),
-  route('DELETE', '/drafts/:id', (store, [id]) => discardDraft(store, id!)),
-  route('POST', '/delete-all', (store) => deleteAll(store)),
+  // Keep, Discard and Delete all cancel the draft's classification first, so no run outlives it (D-12, D-26).
+  route('POST', '/drafts/:id/keep', (store, [id], body) => {
+    classifyQueue.cancel(id!)
+    return keepDraft(store, id!, body.fields as never, body.asPrompts === true)
+  }),
+  route('DELETE', '/drafts/:id', (store, [id]) => {
+    classifyQueue.cancel(id!)
+    return discardDraft(store, id!)
+  }),
+  route('POST', '/delete-all', (store) => {
+    classifyQueue.cancelAll()
+    return deleteAll(store)
+  }),
   route('GET', '/counts', (store) => counts(store)),
   route('GET', '/import', (store) => importStatus(store)),
   route('POST', '/folder/new', async (store, _, body) => ({ paths: await newPaths(store, stringsOf(body.paths)) })),

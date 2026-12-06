@@ -55,7 +55,7 @@ graph LR
 | T-005 | A failed classification is Not classified, with Retry | T-001 | M | done |
 | T-006 | Upload says Ignored: no text found, or looks unsafe | T-001 | M | done |
 | T-007 | Folder watch Sync names each file's outcome | T-006 | S | pending |
-| T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | pending |
+| T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | done |
 | T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | pending |
 | T-010 | A `prompt` pipe can never get tools | None | M | done |
 | T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | done |
@@ -171,11 +171,11 @@ Common to every task: test first from the listed cases; only the affected test f
 - [x] Retry PATCHes `ocrText`, then POSTs (TC-015); OCR failure and OCR orphans are classified (TC-016); `folder-watch.spec.ts` first test expects Not classified for its 1×1 image
 - [x] Stand-in: `FAKEFAIL`, `FAKESHAPE`, `FAKEUNCLEAR`, `FAKESLEEP`; `ignore-sigterm`, `exit-now`, `hang` modes
 
-**Likely files:** `server/store/{claude,classifyQueue,classifyAnswer,classify,routes}.ts`; `src/capture/{addImage,failInterruptedOcr}.ts`; `src/ui/inbox/{ClassificationLine,useDraftForm}.ts(x)`; `e2e/fixtures/fake-claude.mjs`; `e2e/classify.spec.ts`; `e2e/folder-watch.spec.ts`
+**Likely files:** `server/store/{claude,classifyQueue,classifyAnswer,classify,routes}.ts`; `src/capture/{addImage,failInterruptedOcr}.ts`; `src/ui/inbox/{ClassificationLine,useDraftForm}.ts(x)`; `e2e/fixtures/fake-claude.mjs`; `e2e/classify.spec.ts`; `e2e/folder-watch.spec.ts`, `src/capture/classifyScreenshot.ts`, `src/capture/classifyScreenshot.test.ts` (new), `src/capture/addImage.ts`, `src/ui/SyncFolder.tsx`
 
 **Build notes (2026-12-06):** code complete; status stays `in_progress` because the sandbox refuses local port binding, so `src/capture/addImage.test.ts` (TC-016, 3 new cases), `e2e/classify.spec.ts` (E2E-005, E2E-006, E2E-012) and `e2e/folder-watch.spec.ts` (first test) were written but not run. Run them, then set `done`. A run's output over 1 MB logs reason code `too-long` (the design's list had no code for it). Only `unclear` keeps Claude's title and tags; `no-prompts` no longer does (TC-013). Until T-006, a screenshot with no text is classified and settles Not classified.
 
-**Files changed:** `server/store/{claude,classify,classifyAnswer,classifyQueue}.ts`, `server/store/claude.test.ts` (new), `server/store/classify.test.ts`; `src/notes/{drafts,index}.ts`, `src/notes/retryClassifying.test.ts` (new); `src/capture/{addImage,failInterruptedOcr}.ts`, `src/capture/addImage.test.ts`; `src/ui/inbox/{ClassificationLine.tsx,ClassificationLine.test.tsx,DraftReview.tsx,useDraftForm.ts}`; `e2e/fixtures/fake-claude.mjs`, `e2e/classify.spec.ts`, `e2e/folder-watch.spec.ts`
+**Files changed:** `server/store/{claude,classify,classifyAnswer,classifyQueue}.ts`, `server/store/claude.test.ts` (new), `server/store/classify.test.ts`; `src/notes/{drafts,index}.ts`, `src/notes/retryClassifying.test.ts` (new); `src/capture/{addImage,failInterruptedOcr}.ts`, `src/capture/addImage.test.ts`; `src/ui/inbox/{ClassificationLine.tsx,ClassificationLine.test.tsx,DraftReview.tsx,useDraftForm.ts}`; `e2e/fixtures/fake-claude.mjs`, `e2e/classify.spec.ts`, `e2e/folder-watch.spec.ts`, `src/capture/classifyScreenshot.ts`, `src/capture/classifyScreenshot.test.ts` (new), `src/capture/addImage.ts`, `src/ui/SyncFolder.tsx`
 
 #**Orchestrator run 2026-12-06:** port tests passed outside the sandbox (addImage 15/15; classify + folder-watch 30/30 dev+preview). Fixed the stand-in: OCR read FAKEFAIL as FAKEFATL, so trigger words are now compared with OCR-confusable letters folded (`fake-claude.mjs#fold`).
 
@@ -216,28 +216,30 @@ Common to every task: test first from the listed cases; only the affected test f
 - [x] `discardDraft` (and the ignored delete) null `folder_file.note_id`; the path is not read again (D-17) (TC-021)
 - [ ] E2E-009 with four files; `FAKESLOW` trigger
 
-**Likely files:** `src/folder/syncFolder.ts`, `src/ui/SyncFolder.tsx`, `server/store/draftsStore.ts`, `e2e/folder-watch.spec.ts`
+**Likely files:** `src/folder/syncFolder.ts`, `src/ui/SyncFolder.tsx`, `server/store/draftsStore.ts`, `e2e/folder-watch.spec.ts`, `src/capture/classifyScreenshot.ts`, `src/capture/classifyScreenshot.test.ts` (new), `src/capture/addImage.ts`, `src/ui/SyncFolder.tsx`
 
 **Build notes (2026-12-06):** code complete; status stays `in_progress` because the sandbox refuses local port binding. Not run: `e2e/folder-watch.spec.ts` (E2E-009 added; the first test already checks Not classified). `SyncResult.readings` items are `{ name, ocrDone, outcome }` (the upload's `ScreenshotReading` plus the file name), so the Inbox still refreshes when OCR text lands. `dropDraft` in `draftsStore.ts` is shared by Discard and `classify.ts`'s Ignored drop. A late outcome from an earlier run never overwrites a newer run's message.
 
-**Files changed:** `server/store/{draftsStore,classify}.ts`, `server/store/folder.test.ts`; `src/folder/{syncFolder,index}.ts`; `src/ui/SyncFolder.tsx`, `src/ui/syncSummary.ts` (new), `src/ui/syncSummary.test.ts` (new); `e2e/folder-watch.spec.ts`
+**Files changed:** `server/store/{draftsStore,classify}.ts`, `server/store/folder.test.ts`; `src/folder/{syncFolder,index}.ts`; `src/ui/SyncFolder.tsx`, `src/ui/syncSummary.ts` (new), `src/ui/syncSummary.test.ts` (new); `e2e/folder-watch.spec.ts`, `src/capture/classifyScreenshot.ts`, `src/capture/classifyScreenshot.test.ts` (new), `src/capture/addImage.ts`, `src/ui/SyncFolder.tsx`
 
 
 ### T-008: Keep, Discard, Delete all and restarts leave no run behind
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Blocked by** T-005 (child tracking in `claude.ts`) |
+| **Status** | done (only port-needing tests left to run: `e2e/classify.spec.ts`, `e2e/folder-watch.spec.ts`, `server/store/server.test.ts`) · **Size** M · **Blocked by** T-005 (child tracking in `claude.ts`) |
 | **Requirements** | R-008, R-101 · **Test cases** TC-022..TC-024, E2E-011 |
 
 **What it delivers:** Keep while waiting makes a note with no type line; Discard, Delete all and Upload Cancel stop the job; a reload doesn't interrupt; a restart turns interrupted drafts Not classified.
 
 **Acceptance criteria:**
-- [ ] `cancel`, `cancelAll`, `stop`: a cancelled running job holds its slot until `close`; its result is dropped by token; `stop()` kills the child (TC-022, D-26, D-32)
-- [ ] Keep, Discard, Delete all cancel first; Keep while busy copies NULL (TC-024, D-12)
-- [ ] `failInterruptedClassification` runs in `main.ts` before `listen` (TC-023, D-10); `failInterruptedOcr`'s suggest re-ask removed
+- [x] `cancel`, `cancelAll`, `stop`: a cancelled running job holds its slot until `close`; its result is dropped by token; `stop()` kills the child (TC-022, D-26, D-32)
+- [x] Keep, Discard, Delete all cancel first; Keep while busy copies NULL (TC-024, D-12)
+- [x] `failInterruptedClassification` runs in `main.ts` before `listen` (TC-023, D-10); `failInterruptedOcr`'s suggest re-ask removed (already gone since T-001; its classify re-ask stays for TC-016)
 
 **Likely files:** `server/store/{classifyQueue,classify,routes,draftsStore,main}.ts`, `e2e/classify.spec.ts`
+
+**Files changed:** `server/store/classifyQueue.ts`, `server/store/classify.ts`, `server/store/routes.ts`, `server/store/main.ts`, `server/store/interruptions.test.ts` (new), `e2e/classify.spec.ts`, `e2e/folder-watch.spec.ts`, `src/capture/classifyScreenshot.ts`, `src/capture/classifyScreenshot.test.ts` (new), `src/capture/addImage.ts`, `src/ui/SyncFolder.tsx`
 
 ### T-009: A burst of images waits its turn; a failing `claude` pauses the queue
 

@@ -110,6 +110,8 @@ async function syncAndSay(chosen: ChosenFolder, say: (outcome: Outcome) => void)
   say(syncSummary(soFar))
   for (const reading of result.readings) {
     void reading.ocrDone.then(notifyDraftsChanged)
+    // Re-read once the store has it queued, so the list polls it and shows it waiting (D-5).
+    void reading.queued.then(notifyDraftsChanged)
     void reading.outcome.then((outcome) => {
       notifyDraftsChanged()
       if (outcome.status !== 'ignored') return

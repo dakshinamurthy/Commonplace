@@ -191,3 +191,27 @@ test('a screenshot Claude finds unsafe is Ignored in Upload, and nothing is kept
   await expect(dialog.getByRole('alert')).toHaveText(/Ignored: looks unsafe.*odd\.png/, { timeout: 60_000 })
   expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 0, notes: 0 })
 })
+
+// E2E-011 step 1 (R-008, D-26): Cancel while Claude classifies stops the job; its late answer
+// (FAKESLOW, 3 s) finds nothing to write, so nothing is stored.
+test('Cancel at Classifying… leaves nothing stored, even after the run would have answered', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'slow.png', ['FAKESLOW', 'One']))
+  const dialog = page.getByRole('dialog', { name: 'Upload a screenshot' })
+  await expect(dialog.getByRole('status').filter({ hasText: 'Classifying…' })).toBeVisible({ timeout: 30_000 })
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await page.waitForTimeout(4_000)
+  expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 0, notes: 0 })
+})
+
+// E2E-011 step 3 (D-10): classification runs in the store, so a reload interrupts nothing.
+test('a reload during Classifying… does not interrupt it: the draft still settles to content', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'reload.png', ['FAKESLOW', 'Two']))
+  await expect(page.getByRole('dialog', { name: 'Upload a screenshot' }).getByRole('status').filter({ hasText: 'Classifying…' })).toBeVisible({ timeout: 30_000 })
+  await page.reload()
+  await page.getByRole('button', { name: /^Drafts/ }).click()
+  const list = page.getByRole('list', { name: 'You' })
+  await expect(list.getByRole('listitem').filter({ hasText: '· Content' })).toBeVisible({ timeout: 30_000 })
+})

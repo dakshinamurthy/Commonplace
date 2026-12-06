@@ -43,22 +43,26 @@ export function canReadScreenshot(queue: OcrQueue = sharedOcrQueue()): boolean {
   return queue.hasRoom()
 }
 
-// `ocrDone` settles once the text is in the draft; `outcome` once the screenshot has ended as a
-// draft, been ignored, or gone (Discard, Delete all). Neither rejects.
-export type ScreenshotReading = { ocrDone: Promise<void>; outcome: Promise<ReadingOutcome> }
+// `ocrDone` settles once the text is in the draft; `queued` once the store's classify queue has it
+// (or it will not be classified); `outcome` once the screenshot has ended as a draft, been ignored,
+// or gone (Discard, Delete all). None rejects.
+export type ScreenshotReading = { ocrDone: Promise<void>; queued: Promise<void>; outcome: Promise<ReadingOutcome> }
 
 // Reads a saved screenshot draft's text into it, then has Claude classify it and waits for the
 // answer (D-1, D-4). A screenshot with no text is discarded without asking Claude (D-17). Upload and
 // folder Sync both end here, so a screenshot from either lands in the inbox the same way.
 export function readScreenshotText(draftId: string, image: Blob, queue: OcrQueue = sharedOcrQueue(), everyMs = POLL_MS): ScreenshotReading {
   const read = finishOcr(draftId, queue.enqueue(draftId, image))
-  return { ocrDone: read.then(() => undefined), outcome: read.then((found) => afterOcr(draftId, found, everyMs)) }
+  let onQueued: () => void = () => undefined
+  const queued = new Promise<void>((resolve) => (onQueued = resolve))
+  const outcome = read.then((found) => afterOcr(draftId, found, everyMs, onQueued)).finally(onQueued)
+  return { ocrDone: read.then(() => undefined), queued, outcome }
 }
 
-async function afterOcr(draftId: string, found: Found, everyMs: number): Promise<ReadingOutcome> {
+async function afterOcr(draftId: string, found: Found, everyMs: number, onQueued: () => void): Promise<ReadingOutcome> {
   if (found === 'gone') return { status: 'gone' }
   if (found === 'no-text') return discardWithoutText(draftId)
-  return classifyAndWait(draftId, everyMs)
+  return classifyAndWait(draftId, everyMs, onQueued)
 }
 
 async function discardWithoutText(draftId: string): Promise<ReadingOutcome> {

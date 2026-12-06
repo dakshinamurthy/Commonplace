@@ -33,9 +33,15 @@ function setClassification(store: Store, id: string, classification: Classificat
   return store.transaction((tx) => tx.run('UPDATE draft SET classification = $2 WHERE id = $1', [id, classification]))
 }
 
+// One queued classification. `cancelled` is set by Keep, Discard, Delete all or stop: its answer
+// is then dropped, whatever the draft's state (D-26).
+export type ClassifyJob = { store: Store; id: string; cancelled: boolean }
+
 // The queue's job: claim the waiting draft, ask Claude about its stored text, write the answer.
 // Says whether the draft was dropped as ignored, so the queue can remember it (D-16).
-export async function classifyNow(store: Store, id: string, claude: Claude, options: ClaudeOptions): Promise<boolean> {
+export async function classifyNow(job: ClassifyJob, claude: Claude, options: ClaudeOptions): Promise<boolean> {
+  const { store, id } = job
+  if (job.cancelled) return false
   const text = await claimWaiting(store, id)
   if (text === undefined) return false
   let exitCode: number | null = null
@@ -45,6 +51,7 @@ export async function classifyNow(store: Store, id: string, claude: Claude, opti
     return { classification: 'not-classified', prompts: [], reason: failure instanceof ClaudeFailure ? failure.reason : 'exit' }
   })
   // A reason code, exit code and the draft id only: never the text, the answer or Claude's stderr (D-32, F-9).
+  if (job.cancelled) return false
   if (answer.reason) console.error('Not classified:', answer.reason, 'exit code', exitCode, 'draft', id)
   return applyClassification(store, id, answer)
 }
@@ -83,6 +90,16 @@ async function dropIgnored(tx: Tx, id: string): Promise<true> {
   // eslint-disable-next-line no-console -- D-33: an Ignored is an expected outcome, so it is an audit line, not an error
   console.info('Ignored as unsafe: draft', id, 'source', String(row?.source), 'at', new Date().toISOString())
   return true
+}
+
+// At server start, before it listens: a draft left waiting or classifying lost its run with the last
+// server, so it is not classified, with Retry (D-10). Says how many drafts it changed.
+export function failInterruptedClassification(store: Store): Promise<number> {
+  return store.transaction(async (tx) => {
+    const row = await tx.first("SELECT count(*) AS interrupted FROM draft WHERE classification IN ('waiting', 'classifying')")
+    await tx.run("UPDATE draft SET classification = 'not-classified' WHERE classification IN ('waiting', 'classifying')")
+    return Number(row?.interrupted)
+  })
 }
 
 export type ClassificationRead = Classification | null | 'ignored' | 'missing'
