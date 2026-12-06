@@ -110,9 +110,16 @@ export function discardDraft(store: Store, id: string): Promise<void> {
   return store.transaction(async (tx) => {
     const draft = await readDraft(tx, id)
     if (!draft) return
-    if (draft.attachmentId) await tx.run('DELETE FROM attachment WHERE id = $1', [draft.attachmentId])
-    await tx.run('DELETE FROM draft WHERE id = $1', [id])
+    await dropDraft(tx, id, draft.attachmentId)
   })
+}
+
+// Deletes a draft that ends without a note (Discard, Ignored) and its image. A folder file it came
+// from keeps its path with no note, so Sync never reads that file again (D-17, D-5).
+export async function dropDraft(tx: Tx, id: string, attachmentId: string | undefined): Promise<void> {
+  if (attachmentId) await tx.run('DELETE FROM attachment WHERE id = $1', [attachmentId])
+  await tx.run('DELETE FROM draft WHERE id = $1', [id])
+  await tx.run('UPDATE folder_file SET note_id = NULL WHERE note_id = $1', [id])
 }
 
 // Writes an OCR or fetch result only if the draft still exists, so a late result cannot revive it.

@@ -6,7 +6,7 @@
 //   content, titled "About <first line>" with fixed tags. A first line FAKERECIPE answers recipe;
 //   FAKEPROMPTS answers a prompt set of the lines after it. A text containing FAKEFAIL (or the older
 //   FAKE_CLAUDE_FAIL) writes its stdin to stderr and exits 1; FAKESHAPE answers the wrong shape,
-//   FAKEUNCLEAR answers unclear, FAKEUNSAFE answers ignored (T-006), FAKESLOW answers after 3 s, and FAKESLEEP answers only after 60 s (T-005). FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to.
+//   FAKEUNCLEAR answers unclear, FAKEUNSAFE answers ignored (T-006), FAKESLOW answers after 3 s, FAKEHOLD after 10 s (T-007: longer than one OCR, so the next image waits), and FAKESLEEP answers only after 60 s (T-005). FAKE_CLAUDE_RECORD names a file that each run appends its argv, cwd and stdin to.
 //   FAKE_CLAUDE_MODE bends the answer as a misbehaving model might (TC-SEC-AI-07): `zero-width` puts
 //   zero-width characters in the title and prompts, `long-title` sends a 500-character title, and
 //   `prompt-not-in-text` answers a prompt the text doesn't hold. Lifecycle modes misbehave as a
@@ -53,6 +53,7 @@ function answerClassification() {
     if (process.env.FAKE_CLAUDE_RECORD) appendFileSync(process.env.FAKE_CLAUDE_RECORD, `${JSON.stringify({ args, cwd: process.cwd(), stdin: input })}\n`)
     if (says(input, 'FAKEFAIL') || input.includes('FAKE_CLAUDE_FAIL')) return failLoudly(input)
     if (says(input, 'FAKESLOW')) return setTimeout(() => answerText(input), 3_000)
+    if (says(input, 'FAKEHOLD')) return setTimeout(() => answerText(input), 10_000)
     if (says(input, 'FAKESLEEP')) return setTimeout(() => answerText(input), 60_000)
     answerText(input)
   })

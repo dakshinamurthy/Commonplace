@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
-import { askAccess, checkAccess, type ChosenFolder, chooseFolder, type SyncResult, syncFolder } from '../folder'
+import { useEffect, useRef, useState } from 'react'
+import { askAccess, checkAccess, type ChosenFolder, chooseFolder, syncFolder } from '../folder'
 import { Icon } from './Icon'
 import { logFailure } from './logFailure'
 import { notifyDraftsChanged } from './inbox/useDrafts'
 import { reindexNote } from './notes/noteSearch'
+import { type IgnoredFile, syncSummary } from './syncSummary'
 
 // What the last Sync said, and whether to offer choosing another folder.
 type Outcome = { kind: 'status' | 'alert'; text: string; offerChoose?: boolean }
@@ -28,18 +29,20 @@ export function SyncFolder() {
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>()
   const [hasFolder, refreshHasFolder] = useHasFolder()
+  const sayForThisRun = useLatestRun(setOutcome)
   useOnAddFolder(() => void run(addedFolder, 'Choosing a folder…'))
 
   async function run(find: () => Promise<ChosenFolder | Outcome>, pending = 'Syncing…'): Promise<void> {
     if (busy) return
     setBusy(true)
-    setOutcome({ kind: 'status', text: pending })
+    const tell = sayForThisRun({ kind: 'status', text: pending })
     try {
       const found = await find()
-      setOutcome('folder' in found ? await syncAndSay(found) : found)
+      if ('folder' in found) await syncAndSay(found, tell)
+      else tell(found)
     } catch (failure) {
       logFailure('Could not sync the folder.', failure)
-      setOutcome({ kind: 'alert', text: 'Could not sync the folder.', offerChoose: true })
+      tell({ kind: 'alert', text: 'Could not sync the folder.', offerChoose: true })
     } finally {
       setBusy(false)
       await refreshHasFolder()
@@ -61,6 +64,19 @@ export function SyncFolder() {
       </button>
     </div>
   )
+}
+
+// Outcomes of an earlier Sync that settle late must not overwrite a newer run's message.
+// The run starts by saying `first`.
+function useLatestRun(setOutcome: (outcome: Outcome) => void): (first: Outcome) => (outcome: Outcome) => void {
+  const lastSync = useRef(0)
+  return (first) => {
+    setOutcome(first)
+    const sync = ++lastSync.current
+    return (outcome) => {
+      if (sync === lastSync.current) setOutcome(outcome)
+    }
+  }
 }
 
 function useOnAddFolder(onAdd: () => void): void {
@@ -85,12 +101,22 @@ function useHasFolder(): [boolean, () => Promise<void>] {
   return [hasFolder, refresh]
 }
 
-async function syncAndSay(chosen: ChosenFolder): Promise<Outcome> {
+// Says "Added N…" at once, then again as each image's outcome settles, naming the ignored ones (D-5).
+async function syncAndSay(chosen: ChosenFolder, say: (outcome: Outcome) => void): Promise<void> {
   const result = await syncFolder(chosen)
   await Promise.all(result.added.map((id) => reindexNote(id)))
   if (result.drafts.length > 0) notifyDraftsChanged()
-  for (const done of result.readings) void done.then(notifyDraftsChanged)
-  return { kind: result.skipped.length > 0 ? 'alert' : 'status', text: summaryOf(result) }
+  const soFar = { folder: result.folder, count: result.added.length + result.drafts.length, ignored: [] as IgnoredFile[], notRead: result.skipped }
+  say(syncSummary(soFar))
+  for (const reading of result.readings) {
+    void reading.ocrDone.then(notifyDraftsChanged)
+    void reading.outcome.then((outcome) => {
+      notifyDraftsChanged()
+      if (outcome.status !== 'ignored') return
+      soFar.ignored.push({ name: reading.name, reason: outcome.reason })
+      say(syncSummary(soFar))
+    })
+  }
 }
 
 // The folder the app may read now, or why there is none.
@@ -111,11 +137,4 @@ async function addedFolder(): Promise<Outcome> {
 
 async function pickedFolder(): Promise<ChosenFolder | Outcome> {
   return (await chooseFolder()) ?? { kind: 'status', text: 'No folder chosen.' }
-}
-
-function summaryOf({ folder, added, drafts, skipped }: SyncResult): string {
-  const count = added.length + drafts.length
-  const read = count === 0 ? `Nothing new in ${folder}.` : `Added ${count} new ${count === 1 ? 'item' : 'items'} from ${folder}.`
-  const refused = skipped.map((file) => `${file.name}: ${file.reason}`).join(' ')
-  return refused ? `${read} Not read: ${refused}` : read
 }

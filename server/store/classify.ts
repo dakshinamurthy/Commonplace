@@ -2,7 +2,7 @@ import { type Claude, ClaudeFailure, type ClaudeOptions } from './claude.ts'
 import { askClassifier, type ClassifyAnswer } from './classifyAnswer.ts'
 import type { ClassifyQueue } from './classifyQueue.ts'
 import type { Store, Tx } from './database.ts'
-import { type Classification, readDraftById } from './draftsStore.ts'
+import { type Classification, dropDraft, readDraftById } from './draftsStore.ts'
 import { Reply, RequestError } from './requestError.ts'
 
 // Classifying one screenshot draft (technical-design.md D-1, D-15, D-31): queue it, run it, and
@@ -79,8 +79,7 @@ export function applyClassification(store: Store, id: string, answer: ClassifyAn
 // An edit made while it waited does not save it: the user chose "nothing kept" (OQ-9).
 async function dropIgnored(tx: Tx, id: string): Promise<true> {
   const row = await tx.first('SELECT attachment_id, source FROM draft WHERE id = $1', [id])
-  if (row?.attachment_id) await tx.run('DELETE FROM attachment WHERE id = $1', [String(row.attachment_id)])
-  await tx.run('DELETE FROM draft WHERE id = $1', [id])
+  await dropDraft(tx, id, row?.attachment_id ? String(row.attachment_id) : undefined)
   // eslint-disable-next-line no-console -- D-33: an Ignored is an expected outcome, so it is an audit line, not an error
   console.info('Ignored as unsafe: draft', id, 'source', String(row?.source), 'at', new Date().toISOString())
   return true

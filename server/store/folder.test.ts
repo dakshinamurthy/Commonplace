@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { counts, deleteAll } from './adminStore.ts'
 import { Store } from './database.ts'
 import { addFolderFile, type FolderFileRequest, newPaths } from './folderStore.ts'
-import { listDrafts } from './draftsStore.ts'
+import { applyClassification } from './classify.ts'
+import { discardDraft, listDrafts } from './draftsStore.ts'
 import { listNotes, readNoteById, writeNote } from './notesStore.ts'
 import { SCHEMA } from './schema.ts'
 
@@ -165,4 +166,29 @@ test('a store made before folder watch takes markdown notes and keeps its own', 
   store = await Store.open(path) // a second start finds nothing left to rebuild
   expect((await listNotes(store)).map((note) => note.id).sort()).toEqual([noteId, 'old'].sort())
   store.close()
+})
+
+// TC-021 (D-5, D-17): a folder image whose draft is discarded or Ignored leaves its path recorded
+// with no note, so the next Sync does not read the file again and nothing points at a gone draft.
+describe('a folder draft that ends without a note', () => {
+  async function folderNoteId(store: Store, path: string): Promise<unknown> {
+    return store.transaction(async (tx) => (await tx.first('SELECT note_id FROM folder_file WHERE path = $1', [path]))?.note_id)
+  }
+
+  test('discarded: its note_id is NULL and the path is not read again', async () => {
+    const store = await Store.open(':memory:')
+    const { draftId } = await addFolderFile(store, screenshotFile('folder-1/blank.png'))
+    await discardDraft(store, draftId!)
+    expect(await folderNoteId(store, 'folder-1/blank.png')).toBeNull()
+    expect(await newPaths(store, ['folder-1/blank.png'])).toEqual([])
+  })
+
+  test('Ignored as unsafe: its note_id is NULL and the path is not read again', async () => {
+    const store = await Store.open(':memory:')
+    const { draftId } = await addFolderFile(store, screenshotFile('folder-1/odd.png'))
+    await store.transaction((tx) => tx.run("UPDATE draft SET classification = 'classifying' WHERE id = $1", [draftId!]))
+    expect(await applyClassification(store, draftId!, { classification: 'ignored', prompts: [] })).toBe(true)
+    expect(await folderNoteId(store, 'folder-1/odd.png')).toBeNull()
+    expect(await newPaths(store, ['folder-1/odd.png'])).toEqual([])
+  })
 })
