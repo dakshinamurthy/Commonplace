@@ -20,7 +20,7 @@ export function RecipeDialog({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={dialog} aria-labelledby="recipe-dialog-title" onClose={onClose} className="dialog dialog-wide">
       <h2 id="recipe-dialog-title">New recipe</h2>
-      {pipeline ? <Review pipeline={pipeline} onClose={onClose} /> : <Describe onPipeline={setPipeline} onClose={onClose} />}
+      {pipeline ? <Review pipeline={pipeline} onSave={(inputs) => saveAndOpenRecipes(pipeline, inputs, onClose)} onCancel={onClose} /> : <Describe onPipeline={setPipeline} onClose={onClose} />}
     </dialog>
   )
 }
@@ -63,16 +63,20 @@ function Describe({ onPipeline, onClose }: { onPipeline: (p: Pipeline) => void; 
   )
 }
 
-function Review({ pipeline, onClose }: { pipeline: Pipeline; onClose: () => void }) {
+async function saveAndOpenRecipes(pipeline: Pipeline, inputs: Record<string, string>, onClose: () => void) {
+  await saveRecipe(pipeline, inputs)
+  notifyRecipesChanged()
+  window.location.hash = routeHash({ screen: 'recipes' })
+  onClose()
+}
+
+type ReviewProps = { pipeline: Pipeline; onSave: (inputs: Record<string, string>) => Promise<void>; onCancel: () => void }
+
+// The Review step: what Claude Code made and the answers it needs once (D5). Make a recipe on a
+// draft reuses it with its own Save (image-sorting D-22).
+export function Review({ pipeline, onSave, onCancel }: ReviewProps) {
   const [inputs, setInputs] = useState<Record<string, string>>({})
   const answered = pipeline.inputs.every((input) => inputs[input.name]?.trim())
-
-  async function save() {
-    await saveRecipe(pipeline, inputs)
-    notifyRecipesChanged()
-    window.location.hash = routeHash({ screen: 'recipes' })
-    onClose()
-  }
 
   return (
     <>
@@ -83,7 +87,7 @@ function Review({ pipeline, onClose }: { pipeline: Pipeline; onClose: () => void
       {pipeline.inputs.map((input, index) => {
         const id = `recipe-input-${index}`
         const set = (value: string) => setInputs((now) => ({ ...now, [input.name]: value }))
-        if (input.kind === 'file') return <DocumentField key={input.name} id={id} input={input} onReady={set} onCancel={onClose} />
+        if (input.kind === 'file') return <DocumentField key={input.name} id={id} input={input} onReady={set} onCancel={onCancel} />
         return (
           <div className="field" key={input.name}>
             <label htmlFor={id}>{input.question}</label>
@@ -92,8 +96,8 @@ function Review({ pipeline, onClose }: { pipeline: Pipeline; onClose: () => void
         )
       })}
       <div className="dialog-actions">
-        <button type="button" onClick={onClose}>Cancel</button>
-        <button type="button" className="primary" disabled={!answered} onClick={() => void save()}>Save as widget</button>
+        <button type="button" onClick={onCancel}>Cancel</button>
+        <button type="button" className="primary" disabled={!answered} onClick={() => void onSave(inputs)}>Save as widget</button>
       </div>
     </>
   )

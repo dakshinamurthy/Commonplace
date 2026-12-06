@@ -6,12 +6,14 @@ type Props = {
   prompts: readonly string[] | undefined
   onKeep: (asPrompts: boolean) => void
   onDiscard: () => void
+  onMakeRecipe: () => void
+  makingRecipe: boolean
 }
 
 // The draft's buttons, by what Claude classified it as (R-003, R-004; prototype v1). A recipe or a
-// prompt set is offered more, but stays a note unless the user asks (DoD-2). Make a recipe is
-// disabled until it is wired (tasks.md T-012, T-013).
-export function DraftActions({ classification, prompts, onKeep, onDiscard }: Props) {
+// prompt set is offered more, but stays a note unless the user asks (DoD-2). A prompt set's Make a
+// recipe stays disabled until tasks.md T-013 wires it.
+export function DraftActions({ classification, prompts, onKeep, onDiscard, onMakeRecipe, makingRecipe }: Props) {
   const isPromptSet = classification === 'prompt-set'
   const offersMore = isPromptSet || classification === 'recipe'
   return (
@@ -19,7 +21,7 @@ export function DraftActions({ classification, prompts, onKeep, onDiscard }: Pro
       {classification === 'recipe' && (
         <div className="offer">
           <p className="hint">This looks like steps to reach an outcome. It stays a note; a recipe is made only if you ask.</p>
-          <MakeRecipe primary />
+          <MakeRecipe primary onClick={makingRecipe ? undefined : onMakeRecipe} />
         </div>
       )}
       {isPromptSet && (
@@ -42,9 +44,9 @@ export function DraftActions({ classification, prompts, onKeep, onDiscard }: Pro
   )
 }
 
-function MakeRecipe({ primary }: { primary: boolean }) {
+function MakeRecipe({ primary, onClick }: { primary: boolean; onClick?: () => void }) {
   return (
-    <button type="button" className={primary ? 'primary' : undefined} disabled>
+    <button type="button" className={primary ? 'primary' : undefined} disabled={!onClick} onClick={onClick}>
       Make a recipe
     </button>
   )

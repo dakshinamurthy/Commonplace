@@ -37,7 +37,7 @@ test('tags typed before the answer arrives are kept', async ({ page }) => {
 })
 
 // E2E-003 (R-004, R-100; DoD-2; GD-003's shape): the stand-in answers a prompt set of the lines
-// after FAKEPROMPTS. Make a recipe is shown but disabled until T-012/T-013.
+// after FAKEPROMPTS. Its Make a recipe is shown but disabled until T-013.
 test('a prompt set lists its prompts, copies one, and is kept as prompts', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#/you')
@@ -75,6 +75,50 @@ test('a failed classification is Not classified with Retry, and Keep makes a pla
   await expect(page.getByText('Some text').first()).toBeVisible()
   await expect(page.getByText('Not classified', { exact: true })).toBeVisible()
   expect(await storedCounts(page)).toEqual({ drafts: 0, attachments: 1, notes: 1 })
+})
+
+// E2E-002 (R-001, R-003; DoD-1, DoD-2; GD-001's shape) with TC-SEC-AI-09: Make a recipe sends the
+// Text as edited and no image; Review shows what Claude made and nothing is saved until Save. The
+// stand-in's recipe generator answers "saved jobs" with the Saved jobs pipeline.
+test('a recipe draft makes a recipe from its edited Text, and is kept as a note', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'jobs.png', ['FAKERECIPE', 'Open my saved jobs', 'List them']))
+  await expect(page.getByText('Claude classified this as a recipe: steps to reach an outcome.')).toBeVisible({ timeout: 30_000 })
+
+  const text = page.getByLabel('Text')
+  await text.fill(`${await text.inputValue()} and summarise`)
+  const request = page.waitForRequest('**/api/recipes/pipeline')
+  await page.getByRole('button', { name: 'Make a recipe' }).click()
+  const body = (await request).postDataJSON() as Record<string, unknown>
+  expect(Object.keys(body)).toEqual(['text'])
+  expect(body.text).toContain('and summarise')
+
+  await expect(page.getByRole('heading', { name: 'Saved jobs' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('Claude classified this as a recipe: steps to reach an outcome.')).toBeVisible()
+  await page.getByRole('button', { name: 'Save as widget' }).click()
+  await expect(page).toHaveURL(/#\/recipes$/)
+  await expect(page.getByRole('article', { name: 'Saved jobs' })).toBeVisible()
+
+  await page.goto('/#/you')
+  // The row's link opens the note; a click on the row itself can land on its snippet.
+  await page.getByRole('link', { name: /^About / }).click()
+  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]{36}$/)
+  await expect(page.getByText('Classified as a recipe')).toBeVisible()
+  expect(await storedCounts(page)).toMatchObject({ drafts: 0, notes: 1 })
+})
+
+// E2E-010 (R-003, D-14; TC-029): the generator finds no steps, so the draft stays as it was.
+test('a refused Make a recipe leaves the draft as it is', async ({ page }) => {
+  await page.goto('/#/you')
+  await upload(page, await textScreenshot(page, 'easier.png', ['FAKERECIPE', 'make my life easier']))
+  await expect(page.getByText('Claude classified this as a recipe: steps to reach an outcome.')).toBeVisible({ timeout: 30_000 })
+  const before = await page.getByLabel('Text').inputValue()
+
+  await page.getByRole('button', { name: 'Make a recipe' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Claude found no steps to make a recipe from. You can edit the text and try again.', { timeout: 30_000 })
+  await expect(page.getByLabel('Text')).toHaveValue(before)
+  await page.goto('/#/recipes')
+  await expect(page.getByRole('article')).toHaveCount(0)
 })
 
 // E2E-006 (R-006, R-007; DoD-3): a wrong-shaped answer is Not classified; Retry classifies the

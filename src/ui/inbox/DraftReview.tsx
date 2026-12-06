@@ -6,14 +6,17 @@ import { StorageFull } from '../StorageFull'
 import { TextField } from '../TextField'
 import { Thumbnail } from '../Thumbnail'
 import { ClassificationLine } from './ClassificationLine'
+import { Review } from '../recipes/RecipeDialog'
 import { DraftActions } from './DraftActions'
 import { RepeatedHint } from './RepeatedHint'
 import { useDraftForm } from './useDraftForm'
+import { useMakeRecipe } from './useMakeRecipe'
 import { useRepeated } from './useRepeated'
 
 // Everything here is plain text in form fields or JSX text, never HTML (D-14).
 export function DraftReview({ draft }: { draft: Draft }) {
-  const { values, setField, error, storageFull, keep, discard, retry } = useDraftForm(draft)
+  const { values, setField, error, storageFull, keep, discard, retry, edits } = useDraftForm(draft)
+  const recipe = useMakeRecipe(draft, edits)
   const repeated = useRepeated(values.title, values.text, values.urls.split('\n'))
   const isLink = sourceOf(draft) === 'link'
 
@@ -40,8 +43,28 @@ export function DraftReview({ draft }: { draft: Draft }) {
       {repeated && <RepeatedHint note={repeated} />}
       {error && <p role="alert">{error}</p>}
       {storageFull && <StorageFull />}
-      <DraftActions classification={draft.classification} prompts={draft.prompts} onKeep={(asPrompts) => void keep(asPrompts)} onDiscard={() => void discard()} />
+      <Actions draft={draft} recipe={recipe} onKeep={(asPrompts) => void keep(asPrompts)} onDiscard={() => void discard()} />
     </section>
+  )
+}
+
+type ActionsProps = { draft: Draft; recipe: ReturnType<typeof useMakeRecipe>; onKeep: (asPrompts: boolean) => void; onDiscard: () => void }
+
+// The draft's buttons, or New recipe's Review step while Make a recipe has a pipeline (D-22).
+function Actions({ draft, recipe, onKeep, onDiscard }: ActionsProps) {
+  return (
+    <>
+      {recipe.busy && <p role="status">Claude Code is reading the steps…</p>}
+      {recipe.error && <p role="alert">{recipe.error}</p>}
+      {recipe.pipeline ? (
+        <section aria-labelledby="new-recipe-heading">
+          <h2 id="new-recipe-heading">New recipe</h2>
+          <Review pipeline={recipe.pipeline} onSave={recipe.save} onCancel={recipe.cancel} />
+        </section>
+      ) : (
+        <DraftActions classification={draft.classification} prompts={draft.prompts} onKeep={onKeep} onDiscard={onDiscard} onMakeRecipe={() => void recipe.make()} makingRecipe={recipe.busy} />
+      )}
+    </>
   )
 }
 

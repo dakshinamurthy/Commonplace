@@ -59,7 +59,7 @@ graph LR
 | T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | pending |
 | T-010 | A `prompt` pipe can never get tools | None | M | done |
 | T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | done |
-| T-012 | Make a recipe from a recipe draft | T-003 | M | pending |
+| T-012 | Make a recipe from a recipe draft | T-003 | M | done |
 | T-013 | Make a recipe from a prompt set | T-011, T-012 | M | pending |
 | T-014 | Classification eval harness with a baseline | T-001 | M | pending |
 | T-015 | The untrusted-text wrapper can't be broken out of | T-014 | S | pending |
@@ -295,7 +295,7 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** M · **Blocked by** T-003 |
+| **Status** | done · **Size** M · **Blocked by** T-003 |
 | **Requirements** | R-003 · **DoD-1, DoD-2** |
 | **Test cases** | TC-028, TC-029, TC-SEC-AI-09, E2E-002, E2E-010 |
 | **Golden** | GD-001, GD-013 |
@@ -303,9 +303,13 @@ Common to every task: test first from the listed cases; only the affected test f
 **What it delivers:** Make a recipe sends the draft's Text (as edited, never the image) to the generator, opens New recipe's Review step, and Save makes the recipe and keeps the draft as a note.
 
 **Acceptance criteria:**
-- [ ] `useMakeRecipe.ts`; Review exported from `RecipeDialog.tsx`; Save → recipe, then Keep; Cancel leaves the draft (TC-028 with GD-001 and GD-013 text, D-22)
-- [ ] 422 / 502 / helper missing alerts; draft unchanged; Keep `missing` after Save → "The recipe was saved." (TC-029, D-14, F-14)
+- [x] `useMakeRecipe.ts`; Review exported from `RecipeDialog.tsx`; Save → recipe, then Keep; Cancel leaves the draft (TC-028 with GD-001 and GD-013 text, D-22)
+- [x] 422 / 502 / helper missing alerts; draft unchanged; Keep `missing` after Save → "The recipe was saved." (TC-029, D-14, F-14)
 - [ ] E2E-002 asserts the request body and the Review step (TC-SEC-AI-09); E2E-010
+
+**Note (build, 2026-12-06):** E2E-002 and E2E-010 are written in `e2e/classify.spec.ts` but not yet run: the build sandbox refuses local port binding. Run `npx playwright test e2e/classify.spec.ts` to finish the third criterion.
+
+**Files changed:** `src/ui/inbox/useMakeRecipe.ts` (new), `src/ui/inbox/useMakeRecipe.test.ts` (new), `src/ui/inbox/DraftReview.tsx`, `src/ui/inbox/DraftActions.tsx`, `src/ui/inbox/DraftActions.test.tsx`, `src/ui/inbox/useDraftForm.ts`, `src/ui/recipes/RecipeDialog.tsx`, `e2e/classify.spec.ts`
 
 **Likely files:** `src/ui/inbox/{useMakeRecipe.ts,DraftReview.tsx}`, `src/ui/recipes/RecipeDialog.tsx`, `src/recipes/api.ts`, `e2e/classify.spec.ts`
 

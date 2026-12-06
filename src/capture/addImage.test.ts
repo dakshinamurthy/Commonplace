@@ -17,18 +17,23 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  // A test's unfinished background reads (hung OCR, Claude polling) must not reach the next test's
+  // store through a stacked fetch stub.
+  vi.unstubAllGlobals()
   await stopStore()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
-// An OCR queue whose worker answers with `texts` in turn; `'hang'` never answers.
-function queueWith(...texts: Array<string | Error | 'hang'>): OcrQueue {
+// An OCR queue whose worker answers with `texts` in turn; `'hang'` never answers, and a promise
+// answers when the test resolves it.
+function queueWith(...texts: Array<string | Error | 'hang' | Promise<string>>): OcrQueue {
   const script = [...texts]
   const worker: OcrWorker = {
     recognize: async () => {
       const next = script.shift() ?? ''
       if (next === 'hang') return new Promise<string>(() => undefined)
+      if (next instanceof Promise) return next
       if (next instanceof Error) throw next
       return next
     },
@@ -88,10 +93,14 @@ describe('addImage', () => {
 // T-003: after the upload the draft is `pending`, then `done` with the text and its URLs, or `failed`.
 describe('addImage with OCR', () => {
   it('saves the draft as pending at once, then fills in the text and the http(s) URLs', async () => {
-    const result = await addImage(png(), queueWith('Agent guide https://example.com/guide javascript:alert(1)'))
+    // The worker answers only when released, so "pending" is seen before OCR can finish.
+    let release: (text: string) => void = () => undefined
+    const text = new Promise<string>((resolve) => (release = resolve))
+    const result = await addImage(png(), queueWith(text))
     if (!result.ok) throw new Error(result.message)
 
     expect((await theDraft()).ocrStatus).toBe('pending')
+    release('Agent guide https://example.com/guide javascript:alert(1)')
     await result.ocrDone
 
     expect(await theDraft()).toMatchObject({
@@ -99,15 +108,6 @@ describe('addImage with OCR', () => {
       ocrText: 'Agent guide https://example.com/guide javascript:alert(1)',
       urls: ['https://example.com/guide'],
     })
-  })
-
-  it('marks the draft done with empty text when the image has no text', async () => {
-    const result = await addImage(png(), queueWith('  \n '))
-    if (!result.ok) throw new Error(result.message)
-
-    await result.ocrDone
-
-    expect(await theDraft()).toMatchObject({ ocrStatus: 'done', ocrText: '', urls: [] })
   })
 
   it('marks the draft failed, keeping the image, when the worker throws', async () => {

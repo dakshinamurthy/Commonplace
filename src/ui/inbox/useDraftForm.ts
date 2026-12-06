@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 import { discardDraft } from '../../capture'
-import { type Draft, keepCategory, keepDraft, retryClassifying, withoutCategory } from '../../notes'
+import { type Draft, keepCategory, type NoteEdits, keepDraft, retryClassifying, withoutCategory } from '../../notes'
 import { logFailure } from '../logFailure'
 import { reindexNote } from '../notes/noteSearch'
 import { routeHash } from '../routes'
@@ -21,10 +21,8 @@ export function useDraftForm(draft: Draft) {
   async function keep(asPrompts = false): Promise<void> {
     setError(undefined)
     setStorageFull(false)
-    // A category tag is read-only (instagram-import D-8): what was typed, plus the draft's own.
-    const edits = { ...values, tags: keepCategory(draft.tags, values.tags.split(',')), urls: values.urls.split('\n') }
     try {
-      const result = await keepDraft(draft.id, edits, asPrompts)
+      const result = await keepDraft(draft.id, noteEdits(draft, values), asPrompts)
       if (result.ok) {
         return openKeptNote(result.noteId)
       }
@@ -49,7 +47,12 @@ export function useDraftForm(draft: Draft) {
     }
   }
 
-  return { values, setField, error, storageFull, keep, discard, retry: () => retryWithText(draft.id, values.text, setError) }
+  return { values, setField, error, storageFull, keep, discard, edits: () => noteEdits(draft, values), retry: () => retryWithText(draft.id, values.text, setError) }
+}
+
+// A category tag is read-only (instagram-import D-8): what was typed, plus the draft's own.
+function noteEdits(draft: Draft, values: DraftValues): NoteEdits {
+  return { ...values, tags: keepCategory(draft.tags, values.tags.split(',')), urls: values.urls.split('\n') }
 }
 
 // Retry classifies the Text as it is now, so a corrected misread counts (R-007).
