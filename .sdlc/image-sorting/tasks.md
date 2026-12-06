@@ -58,7 +58,7 @@ graph LR
 | T-008 | Keep, Discard, Delete all and restarts leave no run behind | T-005 | M | pending |
 | T-009 | A burst of images waits its turn; a failing `claude` pauses the queue | T-005, T-007 | S | pending |
 | T-010 | A `prompt` pipe can never get tools | None | M | done |
-| T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | pending |
+| T-011 | Prompt pipes answer alone; nothing is passed on | T-010 | S | done |
 | T-012 | Make a recipe from a recipe draft | T-003 | M | pending |
 | T-013 | Make a recipe from a prompt set | T-011, T-012 | M | pending |
 | T-014 | Classification eval harness with a baseline | T-001 | M | pending |
@@ -264,16 +264,18 @@ Common to every task: test first from the listed cases; only the affected test f
 
 | Field | Value |
 |:------|:------|
-| **Status** | pending · **Size** S · **Blocked by** T-010 |
+| **Status** | done · **Size** S · **Blocked by** T-010 |
 | **Requirements** | R-005 · **Test cases** TC-027, TC-SEC-AI-03 |
 
 **What it delivers:** a prompt pipe runs without Allow once, shows its own answer, and its answer never reaches a later pipe, even in an edited mixed recipe (D-13, D-30, F-2).
 
 **Acceptance criteria:**
-- [ ] `earlier` skips `prompt` answers (TC-SEC-AI-03); the `asks` gate unchanged
-- [ ] The joint after a prompt pipe reads "nothing passed on" (TC-027)
+- [x] `earlier` skips `prompt` answers (TC-SEC-AI-03); the `asks` gate unchanged
+- [x] The joint after a prompt pipe reads "nothing passed on" (TC-027)
 
 **Likely files:** `server/recipes/runs.ts`, `server/recipes/runs.test.ts`, `src/ui/recipes/PipelineView.tsx`
+
+**Files changed:** `server/recipes/runs.ts`, `server/recipes/promptPipe.test.ts`, `src/ui/recipes/PipelineView.tsx`, `src/ui/recipes/PipelineView.test.tsx` (new). No port-needing test is affected; E2E-004 (Playwright) runs in T-017.
 
 ### T-012: Make a recipe from a recipe draft
 

@@ -15,11 +15,16 @@ export function PipelineView({ pipeline, current, found = [] }: { pipeline: Pipe
         <li key={index} className={`pipe pipe-${step.kind}`} aria-current={index === current ? 'step' : undefined}>
           <PipeBody step={step} />
           {found[index] !== undefined && <StepOutput verb={step.verb} text={found[index]} />}
-          {step.passes && index < pipeline.steps.length - 1 && <span className="joint">{step.passes}</span>}
+          {jointText(step) && index < pipeline.steps.length - 1 && <span className="joint">{jointText(step)}</span>}
         </li>
       ))}
     </ol>
   )
+}
+
+// A prompt pipe passes nothing on, whatever its `passes` says (D-13, D-30).
+function jointText(step: Step): string {
+  return step.kind === 'prompt' ? 'nothing passed on' : step.passes
 }
 
 export function StepOutput({ verb, text }: { verb: string; text: string }) {
