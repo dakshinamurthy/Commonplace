@@ -217,3 +217,28 @@ describe('retrieve with what chosen chunks lean on', () => {
     expect(found.map((c) => c.file)).not.toContain('pyproject.toml')
   })
 })
+
+const section = (file: string, text: string): NewChunk => ({ file, startLine: 1, endLine: 1, kind: 'section', symbol: null, language: 'markdown', text, calls: [] })
+
+describe('retrieve for a broad question', () => {
+  // A docs repo (mattpocock/dictionary-of-ai-coding, 2026-12-07): no calls to follow, so the top 8
+  // were all a broad question got, and the answer named 3 terms of a whole dictionary.
+  it('fills the budget with more matching chunks, a new file before a second chunk of one', async () => {
+    const db = await newDb()
+    const terms = Array.from({ length: 14 }, (_, n) => section(`dictionary/Term${n}.md`, `Term ${n} is a key idea in AI coding.`))
+    await repo(db, 'a/one', [...terms, section('README.md', 'AI coding terms, AI coding glossary, AI coding again')])
+    const found = await retrieve(db, 'a/one', 'What are the key aspects of AI coding')
+    expect(new Set(found.map((c) => c.file)).size).toBe(15)
+  })
+})
+
+describe('retrieve for a code question', () => {
+  // Eval run 2026-12-07T08-01Z-8e6d6c: extra matches on code questions made traces noisier.
+  it('adds no extra matches when the top chunks hold a code definition', async () => {
+    const db = await newDb()
+    const notes = Array.from({ length: 12 }, (_, n) => section(`docs/n${n}.md`, `retry note ${n}`))
+    await repo(db, 'a/one', [fn('src/retry.ts', 'withRetry', 'function withRetry() { retry retry retry }'), ...notes])
+    const found = await retrieve(db, 'a/one', 'retry')
+    expect(found).toHaveLength(8)
+  })
+})
