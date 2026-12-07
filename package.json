@@ -19,7 +19,8 @@
     "eval:classify": "node --no-warnings tooling/evalClassify/main.ts",
     "eval:recipes": "node --no-warnings tooling/evalRecipes/main.ts",
     "eval:recipes:fixtures": "node --no-warnings tooling/evalRecipes/makeFixtures.ts",
-    "eval:repo-qa": "node --no-warnings tooling/evalRepoQa/main.ts"
+    "eval:repo-qa": "node --no-warnings tooling/evalRepoQa/main.ts",
+    "prepare": "git config core.hooksPath scripts/hooks"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",

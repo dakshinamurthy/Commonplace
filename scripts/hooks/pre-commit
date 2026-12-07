@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lint and typecheck before every commit, so an ESLint limit or a type error shows up at the commit
+# that caused it instead of at the end of a run (retro, 2026-12-07). CI still runs the full suite.
+# Installed by `npm install` through the "prepare" script; skip once with `git commit --no-verify`.
+set -e
+staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' '*.mjs' '*.js')
+if [ -n "$staged" ]; then
+  echo "$staged" | xargs npx eslint --max-warnings 0
+fi
+npx tsc --noEmit
