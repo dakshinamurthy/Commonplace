@@ -38,3 +38,28 @@ test('the note rebuild for PDFs keeps a kept screenshot’s classification and p
   await second.transaction((tx) => tx.run("INSERT INTO note (id, title, body, source, captured_at, updated_at) VALUES ('p', 't', 'b', 'pdf', now(), now())"))
   second.close()
 })
+
+// Guard for every future column: a store old enough to be rebuilt must end with exactly the note
+// columns a fresh store has. A column added by ALTER but missing from REBUILD_NOTE would be dropped
+// with its data, which only a careful read caught during the pdf-ingest merge.
+const NOTE_COLUMNS = `SELECT column_name, data_type, is_nullable FROM duckdb_columns()
+  WHERE table_name = 'note' ORDER BY column_index`
+
+test('the note rebuild keeps every column a fresh store has', async () => {
+  const fresh = await Store.open(join(mkdtempSync(join(tmpdir(), 'commonplace-migrate-')), 'store.duckdb'))
+  const expected = await fresh.transaction((tx) => tx.rows(NOTE_COLUMNS))
+  fresh.close()
+
+  const path = join(mkdtempSync(join(tmpdir(), 'commonplace-migrate-')), 'store.duckdb')
+  const old = await Store.open(path)
+  await old.transaction(async (tx) => {
+    await tx.run('DROP TABLE note')
+    await tx.run(`CREATE TABLE note (id VARCHAR PRIMARY KEY, title VARCHAR NOT NULL, body VARCHAR NOT NULL,
+      source VARCHAR NOT NULL CHECK (source IN ('screenshot', 'link', 'markdown')), attachment_id VARCHAR,
+      captured_at TIMESTAMPTZ NOT NULL, updated_at TIMESTAMPTZ NOT NULL)`)
+  })
+  old.close()
+  const rebuilt = await Store.open(path)
+  expect(await rebuilt.transaction((tx) => tx.rows(NOTE_COLUMNS))).toEqual(expected)
+  rebuilt.close()
+})
