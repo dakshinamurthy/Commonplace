@@ -156,7 +156,7 @@ phases:
     back_propagation_applied: {feature-spec.md: b5287930a35503402e135b2e93af30b209c70f9e8bf6431b503e8a50c1bd5288, technical-design.md: 755fd67742ff5f00adbb0751107fd1c26e1e4dcb757d0d5b7c7cc3d564a01768, security-review.md: ca073fc90a1bbee5aacc109da2453937e0b172e4728412779353fdb53cc8293a, prompt.md: 606762f84f9e20cc038110cf26573b86dda2dc4b2627c1f597426adfca03a2a6}
   eval-plan: {status: pending}
   build:
-    status: in_progress
+    status: completed   # was: in_progress; all 17 tasks done
     current_task: null
     t010_checks: {tsc: clean, lint: clean, vitest: "270 pass", e2e_full: "233/235; 2 flaky (hostile-content, note-attributes) also fail on 0356d4e, before #31 code (4/66 there vs 2/66 here)"}
     commits: {T-001: dc256c6}
@@ -180,7 +180,8 @@ phases:
       - {id: T-010, dod: "DoD-2 partly: prompt pipes run with no tools; offers come in T-003/T-011/T-013"}
       - {id: T-001, approval: {by: agent, mode: moderate, evidence: ["7/7 acceptance criteria ticked", "tsc + eslint clean", "vitest 266 + 26 port tests pass", "E2E-001 4/4 dev+preview"]}, dod: "DoD-1 met for content end to end (recipe/prompt set read and stored; their UI is T-003); DoD-2 not this task; DoD-3 partly (Retry is T-005)"}
   verify: {status: completed, run: verify/20261206-run1, ci: green (47662697535 on 701fe82), launch: up, smoke: pass 5/5, definition_of_done: waived by the user}
-  review: {status: completed, report: review-code.md, verdict: request-changes, fixed: [1, 2], accepted_gap: {finding: 3, by: user, said: "Yes, fix them"}, open: ["#4 renumber ADR 0014 at merge with main"]}
-  ship: {status: completed, prs: [{id: PR-01, url: "https://github.com/dakshinamurthy/Commonplace/pull/49", state: open}], split: "one PR (user)", issues: skipped}
+  review: {status: completed, report: review-code.md, verdict: request-changes, fixed: [1, 2], accepted_gap: {finding: 3, by: user, said: "Yes, fix them"}, open: [], done_at_merge: ["#4 ADR 0014 renumbered 0015 (merges.2026-12-06)"]}
+  ship: {status: completed, prs: [{id: PR-01, url: "https://github.com/dakshinamurthy/Commonplace/pull/49", state: merged, merged_sha: 45a5378, head_sha: 5e20e75, merged_at: 2026-12-06T16:09:05Z}], split: "one PR (user)", issues: skipped}
 merges:
   2026-12-06: {source: origin/main, conflicts: 20, semantic: [adr-0014-renumbered-0015, note-rebuild-keeps-classification, privacy-notice-joined], user_decision: "store guard: Main's rule", checks: "tsc+eslint clean; vitest 1285 passed 1 skipped; playwright 302/307 then 46/46 on the fixed specs", record: merges/2026-12-06-origin-main.md}
+feature_outcome: {outcome: shipped, merged_at: "2026-12-06T16:09:05Z", open: ["eval-plan still pending"]}

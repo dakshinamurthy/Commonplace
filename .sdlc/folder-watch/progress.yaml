@@ -35,7 +35,7 @@ dod_check:
   - {id: DoD-2, met: true, evidence: "e2e: permission 'prompt' -> requestPermission asked; refusal reads nothing and says so"}
   - {id: DoD-3, met: true, evidence: "e2e: Sync reads .md and images into unread notes"}
   - {id: DoD-4, met: true, evidence: "e2e + server/store/folder.test.ts: same path never read twice, even after reload or Delete all"}
-outcome: pending  # keep or throw, the user's call
+outcome: kept  # was: pending. Inferred from the merge of PR #20 on 2026-12-04; no separate keep-or-throw words were recorded
 changes_after_dod:
   - {at: 2026-12-04, by: user, said: "Images via upload or via folder sync, i need it to land in inbox with the same flow.", change: "A folder image is now a pending screenshot draft and goes through the upload's OCR (readScreenshotText); markdown stays an unread note. Replaces the decision 'Do folder files become drafts or notes?'"}
   - {at: 2026-12-04, by: user, change: "+ → Folder adds the folder; Sync is disabled until one is added"}
@@ -43,3 +43,13 @@ changes_after_dod:
   - {at: 2026-12-04, by: user, said: "I have a claude scheduled process that fetches a digest of my emails as a daily newsletter. Can we make that a source for commonplace inbox?", decisions: {hand_off: "the scheduled task writes a digest file into the watched folder (user)", shape: "one link draft per article (user)", folder: "~/Commonplace Inbox (agent)", format: "front matter 'commonplace: digest' + '- [title](url) — why' lines (agent; src/folder/digest.ts)"}}
   - {at: 2026-12-04, by: user, said: "Instead of adding this to our feature, can we do this auto tagging in the batch script and push it to notion as well.", change: "The digest task reads each article (WebFetch) and writes its text and 1-5 tags to the Notion page and to the digest file ('  tags:' and '  text:' lines); Commonplace only reads them. The in-app article reading by the claude CLI was dropped before commit."}
 reviewed_sha: 6752e91
+pr_sync:   # written back 2026-12-07 from main's merge commit; the merge was not recorded at the time
+  status: completed
+  prs:
+    - id: PR-01
+      number: 20
+      state: merged
+      merged_sha: abea4e8
+      head_sha: f9d9343
+      merged_at: 2026-12-04T12:44:21Z
+feature_outcome: {outcome: shipped, merged_at: "2026-12-04T12:44:21Z"}

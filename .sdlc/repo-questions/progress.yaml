@@ -36,7 +36,7 @@ phases:
   requirements_after_signoff:
     - {said: "We also need to extract code and chunk it in a way suitable for RAG.", at: 2026-12-05, kind: requirement, proposal: "issue 33 comment: astchunk (tree-sitter, cAST) chunks; jina-embeddings-v2-base-code via Transformers.js; DuckDB vss + fts hybrid search; retrieval feeds Claude", approved: {by: user, said: "Approved", at: 2026-12-05, includes: ["retrieval feeds Claude; Claude may still read files read-only", "start at ~1,500 non-whitespace chars per chunk and 12 chunks per question", "model downloaded on first use to ~/.commonplace/models"], still_open: ["code chunks in Commonplace search and Related, or repo questions only"]}}
   thin_build:
-    status: waiting
-    blocked_on: "the user starting the build"
+    status: superseded   # was: waiting. #33 was built as the repo-qa spike, promoted to the full lane (PRs #38 and #48, merged 2026-12-06)
+    was_blocked_on: "the user starting the build"
 autonomy:
   mode: moderate

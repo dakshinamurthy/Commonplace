@@ -41,3 +41,13 @@ autonomy_log:
   - {gate: "T-001 approval", mode: aggressive, by: agent, decision: approve, reason: "E2E-001 red then green; 323 unit, 165 E2E; real note thumbnail 112x84 of a 1400x396 image, dialog 732 px, Escape closes", at: 2026-12-03}
   - {gate: "T-002 approval", mode: aggressive, by: agent, decision: approve, reason: "E2E-002, E2E-003 red then green; older edit tests now edit in place, none weakened; 323 unit, 169 E2E; real note: tags 'colab, gpu' typed and saved as chips, then cleared back to none", at: 2026-12-03}
   - {gate: "T-003 approval", mode: aggressive, by: agent, decision: approve, reason: "E2E-005 red then green; one older test uses the new 'Save link' name; 323 unit, 171 E2E; real note page: gear opens Settings, all note actions are icons", at: 2026-12-03}
+pr_sync:   # written back 2026-12-07 from main's merge commit; the merge was not recorded at the time
+  status: completed
+  prs:
+    - id: PR-01
+      number: 11
+      state: merged
+      merged_sha: ce57c4b
+      head_sha: 5d6cee0
+      merged_at: 2026-12-03T06:43:22Z
+feature_outcome: {outcome: shipped, merged_at: "2026-12-03T06:43:22Z"}

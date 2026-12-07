@@ -43,8 +43,8 @@ phases:
       - "Q3 how a prompts note looks and copies"
     v1_smoke: "headless Chromium: no console errors; 4-image batch sorts one at a time to Content, Recipe, Prompt set, Not sorted; Retry sorts it; Keep as prompts shows 4 copyable prompts; Make a recipe opens a 5-pipe draft recipe"
   thin_build:
-    status: waiting
-    blocked_on: "the recipe generator completed and merged to main (PR #30 and the full-lane work on recipe-generator-merge)"
+    status: superseded   # was: waiting on the recipe generator merge. #31 was built in the full lane as image-sorting (PR #49, merged 2026-12-06)
+    was_blocked_on: "the recipe generator completed and merged to main (PR #30 and the full-lane work on recipe-generator-merge)"
     said: "start with build only after Recipe Generator is completed and merged"
     on_unblock: "rebase feature/image-classify on main, then build v1 in the app: one E2E smoke per flow (batch sort, not sorted + Retry, Keep as prompts, Make a recipe), unit tests for the sort queue and the claude answer parser; ADR 0012 and the ADR 0011 allow-list change"
 autonomy:

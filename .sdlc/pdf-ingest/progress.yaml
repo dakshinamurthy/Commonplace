@@ -58,7 +58,7 @@ outcome:
   at: 2026-12-05
   pushed: {by_ok_of: user, said: "Push and open PR", at: 2026-12-05}
   pr: https://github.com/dakshinamurthy/Commonplace/pull/37
-  merge: pending  # the user's call
+  merge: merged   # was: pending. PR #37 merged 2026-12-06T08:22:39Z (5b7eb0c, head 8f4dbc8)
 promotion:
   offered_at: 2026-12-05
   decision: accepted
@@ -165,3 +165,4 @@ source_control:
 stacks_in_scope: [frontend]
 stacks:
   - {name: frontend, language: typescript, framework: react, test_framework: vitest, source_dirs: [src/], test_dir: src/}
+feature_outcome: {outcome: shipped, merged_at: "2026-12-06T08:22:39Z"}

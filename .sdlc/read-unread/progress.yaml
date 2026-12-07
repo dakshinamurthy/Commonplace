@@ -57,3 +57,13 @@ review:
   report: review-code.md
   counts: {critical: 0, major: 0, minor: 5}   # 3 major and 2 minor fixed before the PR
   checks_after_fixes: "lint and typecheck clean; 285 unit; 180 E2E with E2E_STORE_DELAY=300 --repeat-each=2"
+pr_sync:   # written back 2026-12-07 from main's merge commit; the merge was not recorded at the time
+  status: completed
+  prs:
+    - id: PR-01
+      number: 18
+      state: merged
+      merged_sha: c62804c
+      head_sha: 5b0e7e7
+      merged_at: 2026-12-03T15:03:43Z
+feature_outcome: {outcome: shipped, merged_at: "2026-12-03T15:03:43Z"}

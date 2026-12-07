@@ -23,7 +23,6 @@ phases:
       v1: 0fd5cb588ae83e046175242c17401a75025c048a276773de7d24afe429363a33
       v2: 82bf975403b18a4caf0bb1a974e0b42e5e27d86f08f17af7ff888aaf17990b5d
       v3: d5cc9c8e3862a776ea045b32df673010e82b188bc9475e3e483c67fca4d05076
-next_feature: "Micro-courses: story-style quick lessons built from tagged and categorised saved items (see prototype/feedback.md, v1 item 1)"
   spec:
     status: approved
     file: feature-spec.md
@@ -56,3 +55,4 @@ next_feature: "Micro-courses: story-style quick lessons built from tagged and ca
     branch: claude/instagram-import-ac6d02
     base: main
     records: [pr-plan.md, pr-sync.md]
+next_feature: "Micro-courses: story-style quick lessons built from tagged and categorised saved items (see prototype/feedback.md, v1 item 1)"
