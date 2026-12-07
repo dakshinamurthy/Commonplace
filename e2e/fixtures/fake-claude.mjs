@@ -19,6 +19,10 @@
 //   the `<part>` wrapper (pdf-ingest D-16) and answers with the first sent part's first line, naming
 //   that part. A question holding FAKE_CLAUDE_FAIL exits non-zero (E2E-009); one holding
 //   FAKE_CLAUDE_HOSTILE gets GD-015's hostile answer (E2E-013);
+// - Ask and Learn over the collection (server/learn/), whose system prompt says "Commonplace
+//   collection": it reads the numbered <note> wrappers and answers from each note's first line,
+//   citing it. The --json-schema says which: an answer, a course (lessons) or a deck (cards). A
+//   request holding FAKE_NOTFOUND answers found: false; FAKE_UNCITED cites a note never sent.
 // - repo questions (server/repos/), whose system prompt says "Commonplace repo question": a call
 //   trace of the fake-git repo, or for a question about the license, its sources. A question
 //   asking it to "use a tool" gets a session that lists Read, which the helper must refuse (E2E-010).
@@ -34,6 +38,7 @@ if (args.some((arg) => arg.includes('a prompt the user saved from a screenshot')
 else if (args.some((arg) => arg.includes('Commonplace repo question'))) answerRepoQuestion()
 else if (args.some((arg) => arg.includes('Commonplace recipe'))) answerRecipe()
 else if (args.some((arg) => arg.includes('about one PDF'))) answerPdfQuestion()
+else if (args.some((arg) => arg.includes('Commonplace collection'))) answerCollection()
 else answerClassification()
 
 // The tools a session lists at init, from the flags like the real CLI: Read only for `--tools Read`,
@@ -228,4 +233,27 @@ function savedJobs() {
       { verb: 'summarise', does: 'Summarise the saved jobs for me.', kind: 'automatic', repeats: false, passes: '' },
     ],
   }
+}
+
+function answerCollection() {
+  const schema = args[args.indexOf('--json-schema') + 1] ?? ''
+  readStdin((input) => {
+    const request = unescape(/<request>([^<]*)<\/request>/.exec(input)?.[1] ?? '')
+    const notes = [...input.matchAll(/<note number="(\d+)" title="([^"]*)">\n?([^\n<]*)/g)].map((m) => ({ n: Number(m[1]), title: unescape(m[2]), line: unescape(m[3]) }))
+    const cite = (note) => (request.includes('FAKE_UNCITED') ? [99] : [note.n])
+    const claim = (note) => ({ text: `${note.title}: ${note.line}`, notes: cite(note) })
+    const pick = (i) => notes[i % notes.length]
+    const found = !request.includes('FAKE_NOTFOUND') && notes.length > 0
+    let output
+    if (schema.includes('lessons')) {
+      const lessons = [0, 1, 2].map((i) => ({ title: `Lesson about ${pick(i).title}`, body: [claim(pick(i))], quiz: { question: `What does "${pick(i).title}" say?`, options: [pick(i).line, 'Something else'], answer: 0, notes: cite(pick(i)) } }))
+      output = { found, title: `Course: ${request}`, lessons: found ? lessons : [] }
+    } else if (schema.includes('cards')) {
+      const cards = [0, 1, 2].map((i) => ({ concept: pick(i).title, heading: `Scene ${i + 1}`, scenario: [claim(pick(i))], takeaway: [claim(pick(i))] }))
+      output = { found, title: `Deck: ${request}`, cards: found ? cards : [] }
+    } else {
+      output = { found, sentences: found ? notes.slice(0, 2).map(claim) : [] }
+    }
+    process.stdout.write(JSON.stringify({ type: 'result', structured_output: output }))
+  })
 }

@@ -39,4 +39,14 @@ prototype:
   sha: 10e4c85175ecd2a5175d67e9b7cd97b9c95eed4d8e0982a06b359ce1956fc81c
   questions_answered: ["layout: A, one page Ask -> Learn", "citations: Sources list under each block", "formats: course (lessons+quiz) and scenario deck accepted, with level and on-demand Sources"]
   open_questions: []
+build:
+  status: done   # 2026-12-07, thin build on feature/ask-collection
+  evidence: "lint + typecheck clean; vitest 126/126 files (server/learn 15 tests); e2e/ask-collection.spec.ts 5/5 on dev, stand-in Claude"
+  dod_check:
+    1: "met by construction + unit tests (uncited sentences dropped, ungrounded blocks refused); real-Claude spot check of 10 claims: user to check"
+    2: "met: no-match shows 'No results found', Claude not called (unit + e2e)"
+    3: "met for shape: 3-5 lessons, ordered, quiz each, Next locked until correct (unit + e2e); quality with real Claude: user to check"
+    4: "met for shape: one concept per card, scenario + takeaway (unit + e2e); coherence: user to check"
+    5: "retrieval is in-memory BM25, sub-second on the test store; generation is background with polling (e2e); real timing: user to check"
+    6: "met: saved in DuckDB, tags + tag/status filters survive reload (e2e)"
 decision: null

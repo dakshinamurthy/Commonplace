@@ -8,6 +8,10 @@ export type Route =
   | { screen: 'graph' }
   | { screen: 'recipes' }
   | { screen: 'repos' }
+  // Ask & Learn and the Library of courses and decks (ask-collection spike).
+  | { screen: 'ask' }
+  | { screen: 'library' }
+  | { screen: 'learning'; id: string }
   | { screen: 'note'; id: string }
   // A note address that is not exactly one UUID. It carries no id, so a crafted address can neither
   // reach the database nor be shown back (TC-SEC-015, M-11).
@@ -22,6 +26,7 @@ export function parseRoute(hash: string): Route {
   const [prefix, first, second, ...extra] = hash.split('/')
   if (prefix !== '#') return YOU
   if (first === 'notes' && second !== undefined) return parseNoteId(second, extra)
+  if (first === 'library' && second !== undefined) return parseLearningId(second, extra)
   if (second !== undefined || extra.length > 0) return YOU
   return parseTab(first)
 }
@@ -31,17 +36,26 @@ function parseNoteId(id: string, extra: string[]): Route {
   return { screen: 'note-not-found' }
 }
 
+// A course or deck address that is not exactly one UUID goes back to the Library.
+function parseLearningId(id: string, extra: string[]): Route {
+  if (extra.length === 0 && UUID.test(id)) return { screen: 'learning', id: id.toLowerCase() }
+  return { screen: 'library' }
+}
+
 function parseTab(name: string | undefined): Route {
   if (name === 'discover') return { screen: 'discover' }
   if (name === 'graph') return { screen: 'graph' }
   if (name === 'recipes') return { screen: 'recipes' }
   if (name === 'repos') return { screen: 'repos' }
+  if (name === 'ask') return { screen: 'ask' }
+  if (name === 'library') return { screen: 'library' }
   return YOU
 }
 
 export function routeHash(route: Route): string {
   if (route.screen === 'note') return `#/notes/${route.id}`
   if (route.screen === 'note-not-found') return '#/you'
+  if (route.screen === 'learning') return `#/library/${route.id}`
   return `#/${route.screen}`
 }
 

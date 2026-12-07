@@ -4,6 +4,8 @@ import { type BrowserData, counts, deleteAll, importBrowserData, importStatus } 
 import { type Draft, type DraftFields, discardDraft, keepDraft, listDrafts, saveDraft, setDraftRead, updateDraftIfExists } from './draftsStore.ts'
 import { importDrafts, importedDraftsOf } from './importDrafts.ts'
 import { askAboutPdf } from '../pdf/ask.ts'
+import { askCollection, startLearning } from '../learn/learn.ts'
+import { deleteLearning, type LearningEdits, listLearning, readLearning, updateLearning } from '../learn/learnStore.ts'
 import { readPdfDocument } from '../pdf/pdfStore.ts'
 import { claudeCli } from './claude.ts'
 import { readClassifications, startClassifying } from './classify.ts'
@@ -77,6 +79,13 @@ export const ROUTES: Route[] = [
     classifyQueue.cancelAll()
     return deleteAll(store)
   }),
+  // Ask and Learn over the whole collection (ask-collection spike).
+  route('POST', '/ask', (store, _, body) => askCollection(store, body.question, claude)),
+  route('GET', '/learning', (store) => listLearning(store)),
+  route('POST', '/learning', (store, _, body) => startLearning(store, body, claude)),
+  route('GET', '/learning/:id', async (store, [id]) => (await readLearning(store, uuidOf(id!))) ?? null),
+  route('PATCH', '/learning/:id', (store, [id], body) => updateLearning(store, uuidOf(id!), learningEditsOf(body))),
+  route('DELETE', '/learning/:id', (store, [id]) => deleteLearning(store, uuidOf(id!))),
   route('GET', '/counts', (store) => counts(store)),
   route('GET', '/import', (store) => importStatus(store)),
   route('POST', '/folder/new', async (store, _, body) => ({ paths: await newPaths(store, stringsOf(body.paths)) })),
@@ -130,6 +139,34 @@ function folderFileOf(body: Body): FolderFileRequest {
   const image = body.attachment as { mime?: unknown; base64?: unknown } | undefined
   if (image && (typeof image.mime !== 'string' || typeof image.base64 !== 'string')) throw new RequestError(400, 'Send the image as its type and base64 bytes.')
   return { path: body.path as string, note: body.note as FolderFileRequest['note'], image: image && { mime: image.mime as string, data: Buffer.from(image.base64 as string, 'base64') }, links: body.links as FolderFileRequest['links'] }
+}
+
+const STATUSES = ['to start', 'in progress', 'completed']
+const MAX_TAGS = 20
+const MAX_TAG = 40
+
+// Only the user's own progress and tags can change; the content is Claude's, checked once.
+function learningEditsOf(body: Body): LearningEdits {
+  const edits: LearningEdits = {}
+  if (body.status !== undefined) {
+    if (!STATUSES.includes(String(body.status))) throw new RequestError(400, 'Status is to start, in progress or completed.')
+    edits.status = body.status as LearningEdits['status']
+  }
+  if (body.tags !== undefined) edits.tags = tagsOf(body.tags)
+  if (body.done !== undefined) edits.done = indexesOf(body.done)
+  if (body.position !== undefined) edits.position = indexesOf([body.position])[0]
+  return edits
+}
+
+function tagsOf(value: unknown): string[] {
+  const tags = Array.isArray(value) ? value.map((tag) => String(tag).trim().toLowerCase().replace(/^#/, '')) : undefined
+  if (!tags || tags.length > MAX_TAGS || tags.some((tag) => !tag || tag.length > MAX_TAG)) throw new RequestError(400, `Send at most ${MAX_TAGS} tags of at most ${MAX_TAG} characters.`)
+  return [...new Set(tags)]
+}
+
+function indexesOf(value: unknown): number[] {
+  if (!Array.isArray(value) || value.length > 20 || !value.every((n) => Number.isInteger(n) && n >= 0 && n < 20)) throw new RequestError(400, 'Send lesson or card numbers.')
+  return [...new Set(value as number[])]
 }
 
 function importedOf(body: Body): BrowserData {

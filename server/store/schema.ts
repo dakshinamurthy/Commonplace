@@ -79,6 +79,23 @@ CREATE TABLE IF NOT EXISTS pdf_document (
   pages INTEGER,
   parts VARCHAR
 );
+-- Courses and decks made from the collection (ask-collection spike), the Library. server/learn/learnStore.ts
+CREATE TABLE IF NOT EXISTS learning (
+  id VARCHAR PRIMARY KEY,
+  kind VARCHAR NOT NULL CHECK (kind IN ('course', 'deck')),
+  topic VARCHAR NOT NULL,
+  title VARCHAR NOT NULL,
+  level VARCHAR NOT NULL CHECK (level IN ('beginner', 'intermediate', 'advanced')),
+  state VARCHAR NOT NULL CHECK (state IN ('generating', 'ready', 'failed')),
+  failure VARCHAR,
+  status VARCHAR NOT NULL CHECK (status IN ('to start', 'in progress', 'completed')),
+  content VARCHAR,
+  note_ids VARCHAR NOT NULL DEFAULT '[]',
+  tags VARCHAR NOT NULL DEFAULT '[]',
+  done VARCHAR NOT NULL DEFAULT '[]',
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL
+);
 `
 
 // The note's classification columns, added before migrations.ts may rebuild the note table, which
@@ -91,7 +108,7 @@ ALTER TABLE note ADD COLUMN IF NOT EXISTS prompts VARCHAR[];
 // Every data table, children first, for Delete all. `meta` and `folder_file` are left out on
 // purpose: they record what was already imported or read, and losing them would bring deleted
 // notes back from the browser or the folder.
-export const TABLES = ['note_link', 'note_url', 'note_tag', 'pdf_document', 'note', 'url', 'tag', 'draft', 'attachment']
+export const TABLES = ['note_link', 'note_url', 'note_tag', 'pdf_document', 'note', 'url', 'tag', 'draft', 'attachment', 'learning']
 
 // ISO-8601 in UTC with milliseconds, the form the app has always stored (`new Date().toISOString()`).
 export function isoOf(column: string): string {

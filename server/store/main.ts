@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { killRunningDoclings } from '../pdf/docling.ts'
 import { failInterruptedPdfs } from '../pdf/pdfStore.ts'
+import { failInterrupted as failInterruptedLearning } from '../learn/learnStore.ts'
 import { removeLiveTempFolders, sweepTempFolders } from '../pdf/tempFolders.ts'
 import { failInterruptedClassification } from './classify.ts'
 import { Store } from './database.ts'
@@ -18,6 +19,8 @@ const store = await Store.open(path)
 // Runs the last server left open are gone, so their drafts are not classified before anyone reads them (D-10).
 await failInterruptedClassification(store)
 await failInterruptedPdfs(store)
+// A course or deck being made when the last store stopped will never finish.
+await failInterruptedLearning(store)
 // This store converts nothing yet, so its PDF temp folders are left over from a crash or kill
 // (security F-7); another store's are left alone (review finding 1).
 await sweepTempFolders()
