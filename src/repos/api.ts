@@ -1,3 +1,4 @@
+import { fetchLocal } from '../net/fetchLocal'
 import { isRepoAnswer, type RepoAnswer } from './answer'
 
 // Calls to the local repos helper (server/repos). Like recipes, it exists only where Commonplace runs
@@ -47,7 +48,7 @@ const ASK_REFUSED: Record<string, string> = {
 }
 
 export async function listRepos(): Promise<Repo[]> {
-  const value = await answered(await fetch('/api/repos'))
+  const value = await answered(await fetchLocal('/api/repos'))
   if (!Array.isArray(value)) throw new Error('The repos helper answered in the wrong shape.')
   return value.filter(isRepo)
 }
@@ -98,7 +99,7 @@ export function megabytes(bytes: number): string {
 }
 
 function send(path: string, body: object, method = 'POST'): Promise<Response> {
-  return fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  return fetchLocal(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
 // A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo). Any

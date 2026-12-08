@@ -8,6 +8,7 @@ import { Thumbnail } from '../Thumbnail'
 import { ClassificationLine } from './ClassificationLine'
 import { Review } from '../recipes/RecipeDialog'
 import { DraftActions } from './DraftActions'
+import { FollowRepoOffer, isRepoLink } from './FollowRepoOffer'
 import { RepeatedHint } from './RepeatedHint'
 import { useDraftForm } from './useDraftForm'
 import { useMakeRecipe } from './useMakeRecipe'
@@ -43,15 +44,17 @@ export function DraftReview({ draft }: { draft: Draft }) {
       {repeated && <RepeatedHint note={repeated} />}
       {error && <p role="alert">{error}</p>}
       {storageFull && <StorageFull />}
-      <Actions draft={draft} recipe={recipe} onKeep={(asPrompts) => void keep(asPrompts)} onDiscard={() => void discard()} />
+      <Actions draft={draft} recipe={recipe} onKeep={(asPrompts) => void keep(asPrompts)} onDiscard={discard} />
     </section>
   )
 }
 
-type ActionsProps = { draft: Draft; recipe: ReturnType<typeof useMakeRecipe>; onKeep: (asPrompts: boolean) => void; onDiscard: () => void }
+type ActionsProps = { draft: Draft; recipe: ReturnType<typeof useMakeRecipe>; onKeep: (asPrompts: boolean) => void; onDiscard: () => Promise<void> }
 
 // The draft's buttons, or New recipe's Review step while Make a recipe has a pipeline (D-22).
+// A repo link is offered Follow repo first; following it discards the draft.
 function Actions({ draft, recipe, onKeep, onDiscard }: ActionsProps) {
+  const repoUrl = sourceOf(draft) === 'link' && isRepoLink(draft.urls[0]) ? draft.urls[0] : undefined
   return (
     <>
       {recipe.busy && <p role="status">Claude Code is reading the steps…</p>}
@@ -62,7 +65,10 @@ function Actions({ draft, recipe, onKeep, onDiscard }: ActionsProps) {
           <Review pipeline={recipe.pipeline} onSave={recipe.save} onCancel={recipe.cancel} />
         </section>
       ) : (
-        <DraftActions classification={draft.classification} prompts={draft.prompts} onKeep={onKeep} onDiscard={onDiscard} onMakeRecipe={() => void recipe.make()} makingRecipe={recipe.busy} />
+        <>
+          {repoUrl && <FollowRepoOffer url={repoUrl} onFollowed={onDiscard} />}
+          <DraftActions classification={draft.classification} prompts={draft.prompts} offersMore={Boolean(repoUrl)} onKeep={onKeep} onDiscard={() => void onDiscard()} onMakeRecipe={() => void recipe.make()} makingRecipe={recipe.busy} />
+        </>
       )}
     </>
   )

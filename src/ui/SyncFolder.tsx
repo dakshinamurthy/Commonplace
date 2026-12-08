@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { askAccess, checkAccess, type ChosenFolder, chooseFolder, syncFolder } from '../folder'
 import { Icon } from './Icon'
+import { Unreachable } from '../net/fetchLocal'
 import { logFailure } from './logFailure'
 import { notifyDraftsChanged } from './inbox/useDrafts'
 import { reindexNote } from './notes/noteSearch'
@@ -11,6 +12,8 @@ type Outcome = { kind: 'status' | 'alert'; text: string; offerChoose?: boolean }
 
 const NEEDS_PERMISSION = 'Commonplace needs your permission to read the folder.'
 const UNSUPPORTED: Outcome = { kind: 'alert', text: 'This browser cannot open folders. Use Chrome or Edge.' }
+export const ALREADY_WATCHED = 'Folder already added to watchlist.'
+const NOT_SYNCED = "Couldn't reach Commonplace, so the folder wasn't synced. Make sure it's still running, then press Sync."
 
 // + → Folder lives in NewMenu, but what it says belongs beside Sync, so the menu sends this event.
 const ADD_FOLDER = 'commonplace:add-folder'
@@ -42,7 +45,7 @@ export function SyncFolder() {
       else tell(found)
     } catch (failure) {
       logFailure('Could not sync the folder.', failure)
-      tell({ kind: 'alert', text: 'Could not sync the folder.', offerChoose: true })
+      tell(failedSync(failure))
     } finally {
       setBusy(false)
       await refreshHasFolder()
@@ -121,6 +124,11 @@ async function syncAndSay(chosen: ChosenFolder, say: (outcome: Outcome) => void)
   }
 }
 
+// Choosing another folder cannot help when the store is down, so it is offered only otherwise.
+function failedSync(failure: unknown): Outcome {
+  return failure instanceof Unreachable ? { kind: 'alert', text: NOT_SYNCED } : { kind: 'alert', text: 'Could not sync the folder.', offerChoose: true }
+}
+
 // The folder the app may read now, or why there is none.
 async function readableFolder(): Promise<ChosenFolder | Outcome> {
   const access = await checkAccess()
@@ -134,7 +142,9 @@ async function readableFolder(): Promise<ChosenFolder | Outcome> {
 async function addedFolder(): Promise<Outcome> {
   if ((await checkAccess()).state === 'unsupported') return UNSUPPORTED
   const chosen = await chooseFolder()
-  return chosen ? { kind: 'status', text: `Watching ${chosen.folder.name}. Click Sync to read it.` } : { kind: 'status', text: 'No folder chosen.' }
+  if (!chosen) return { kind: 'status', text: 'No folder chosen.' }
+  if (chosen.already) return { kind: 'alert', text: ALREADY_WATCHED }
+  return { kind: 'status', text: `Watching ${chosen.folder.name}. Click Sync to read it.` }
 }
 
 async function pickedFolder(): Promise<ChosenFolder | Outcome> {

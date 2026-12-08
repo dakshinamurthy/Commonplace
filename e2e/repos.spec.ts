@@ -5,19 +5,21 @@ import { expect, type Page, test } from '@playwright/test'
 // the server's disk, so these run in order: the later flows use the repo the first one followed.
 test.describe.configure({ mode: 'serial' })
 
+// A repo is followed from + New › URL with Type "GitHub repo to follow" (2026-12-07 feedback).
 async function openFollowDialog(page: Page) {
   await page.getByRole('button', { name: 'New' }).click()
-  await page.getByRole('menuitem', { name: /Repo/ }).click()
-  return page.getByRole('dialog', { name: 'Follow a repo' })
+  await page.getByRole('menuitem', { name: /URL/ }).click()
+  return page.getByRole('dialog', { name: 'Add a URL' })
 }
 
 async function tryFollow(page: Page, repo: string) {
-  const dialog = page.getByRole('dialog', { name: 'Follow a repo' })
-  await dialog.getByLabel('owner/name or GitHub URL').fill(repo)
+  const dialog = page.getByRole('dialog', { name: 'Add a URL' })
+  await dialog.getByLabel('Link', { exact: true }).fill(repo)
+  await dialog.getByLabel('Type').selectOption({ label: 'GitHub repo to follow' })
   await dialog.getByRole('button', { name: 'Follow' }).click()
 }
 
-test('follows a public repo from + New › Repo, and says why one is refused', async ({ page }) => {
+test('follows a public repo from + New › URL, and says why one is refused', async ({ page }) => {
   await page.goto('/')
   const dialog = await openFollowDialog(page)
 
@@ -155,7 +157,7 @@ test('refreshes a followed repo, then unfollows it', async ({ page }) => {
 
   await card.getByRole('button', { name: 'Unfollow' }).click()
   await expect(card).toHaveCount(0)
-  await expect(page.getByText('No repos yet. Follow a public GitHub repo from + New › Repo.')).toBeVisible()
+  await expect(page.getByText('No repos yet. Follow a public GitHub repo from + New › URL.')).toBeVisible()
 })
 
 // Review #1 (ADR 0012): Delete all data removes the followed repos too, and the index with them.
@@ -171,7 +173,28 @@ test('Delete all data leaves no followed repos', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes, delete everything' }).click()
   await expect(page).toHaveURL(/#\/you$/) // Delete all reloads to the empty You screen when done
   await page.goto('/#/repos')
-  await expect(page.getByText('No repos yet. Follow a public GitHub repo from + New › Repo.')).toBeVisible()
+  await expect(page.getByText('No repos yet. Follow a public GitHub repo from + New › URL.')).toBeVisible()
   await page.reload() // the list comes from the helper, not the tab
   await expect(card).toHaveCount(0)
+})
+
+// 2026-12-07 feedback: a repo link saved as a page (or listed in a digest) is offered Follow repo
+// in its draft; following it clones the repo and takes the draft out of the inbox.
+test('a GitHub repo link picks the repo Type by itself, and its draft offers Follow repo', async ({ page }) => {
+  // No page title fetch leaves the test: the draft offers Follow repo either way.
+  await page.route('**/api/page-meta?**', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: '{}' }))
+  await page.goto('/')
+  const dialog = await openFollowDialog(page)
+  await dialog.getByLabel('Link', { exact: true }).fill('https://github.com/octo-labs/linkkit')
+  await expect(dialog.getByLabel('Type')).toHaveValue('repo')
+  await dialog.getByLabel('Type').selectOption({ label: 'Page, post or video' })
+  await dialog.getByRole('button', { name: 'Add' }).click()
+
+  await expect(page).toHaveURL(/#\/you$/)
+  await expect(page.getByText('This is the GitHub repo octo-labs/linkkit.')).toBeVisible()
+  await page.getByRole('button', { name: 'Follow repo' }).click()
+  await expect(page).toHaveURL(/#\/repos$/)
+  await expect(page.getByRole('article', { name: 'octo-labs/linkkit' })).toContainText(/\d+ chunks/)
+  await page.goto('/#/you')
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem')).toHaveCount(0)
 })

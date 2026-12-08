@@ -5,12 +5,12 @@ import { InstagramDialog } from './InstagramDialog'
 import { requestAddFolder } from './SyncFolder'
 import { UploadDialog } from './UploadDialog'
 import { RecipeDialog } from './recipes/RecipeDialog'
-import { FollowRepoDialog } from './repos/FollowRepoDialog'
 import { UrlDialog } from './UrlDialog'
 
 // + (URL notes R-001, D-8; named "New" for screen readers): on every screen, a menu with Upload,
-// URL, Folder (folder watch), Saved on Instagram (instagram-import R-001), Recipe and Repo (issue #33) as a drop-down list, one row each with an icon and its name (2026-12-03), each its own flow so each can be tried and tested alone.
-type Item = 'upload' | 'url' | 'instagram' | 'recipe' | 'repo'
+// URL, Folder (folder watch), Saved on Instagram (instagram-import R-001) and Recipe as a drop-down list, one row each with an icon and its name (2026-12-03), each its own flow so each can be tried and tested alone.
+// A GitHub repo (issue #33) is followed from URL, by its Type, not a menu row of its own (2026-12-07 feedback).
+type Item = 'upload' | 'url' | 'instagram' | 'recipe'
 
 export function NewMenu() {
   const [dialog, setDialog] = useState<Item>()
@@ -34,7 +34,6 @@ export function NewMenu() {
       {dialog === 'url' && <UrlDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'instagram' && <InstagramDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'recipe' && <RecipeDialog onClose={() => setDialog(undefined)} />}
-      {dialog === 'repo' && <FollowRepoDialog onClose={() => setDialog(undefined)} />}
     </>
   )
 }
@@ -47,7 +46,7 @@ function MenuItems({ onChoose, onAddFolder }: { onChoose: (item: Item) => void; 
       <button type="button" role="menuitem" ref={first} title="Upload a screenshot or PDF" onClick={() => onChoose('upload')}>
         <Icon name="upload" /> Upload
       </button>
-      <button type="button" role="menuitem" title="URL: a page, post or video" onClick={() => onChoose('url')}>
+      <button type="button" role="menuitem" title="URL: a page, post or video, or a GitHub repo to follow" onClick={() => onChoose('url')}>
         <Icon name="link" /> URL
       </button>
       <button type="button" role="menuitem" title="Folder: choose a folder for Sync to read" onClick={onAddFolder}>
@@ -58,9 +57,6 @@ function MenuItems({ onChoose, onAddFolder }: { onChoose: (item: Item) => void; 
       </button>
       <button type="button" role="menuitem" title="Recipe: steps Claude Code runs for you" onClick={() => onChoose('recipe')}>
         <Icon name="repeat" /> Recipe
-      </button>
-      <button type="button" role="menuitem" title="Repo: follow a public GitHub repo and ask it questions" onClick={() => onChoose('repo')}>
-        <Icon name="folder" /> Repo
       </button>
     </div>
   )

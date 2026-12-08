@@ -56,17 +56,37 @@ export async function askAccess(folder: Folder): Promise<boolean> {
   return (await folder.requestPermission(READ)) === 'granted'
 }
 
+// What the user picked: a new folder to watch, or the one already watched (`already`).
+export type PickedFolder = ChosenFolder & { already: boolean }
+
 // The user picks a folder; choosing it grants read access. Undefined when they cancel the picker.
 // Choosing again replaces the folder; files read from the old one stay recorded under its id.
-export async function chooseFolder(): Promise<ChosenFolder | undefined> {
+// Picking the folder already watched keeps its id: a new id would make every file in it look
+// unread, so Sync would read them all again (2026-12-07 feedback).
+export async function chooseFolder(): Promise<PickedFolder | undefined> {
   const pick = picker()
   if (!pick) return undefined
+  let folder: Folder
   try {
-    const chosen = { folder: await pick({ ...READ, id: 'commonplace-folder' }), id: crypto.randomUUID() }
-    await (await handles()).put(HANDLES, chosen, KEY)
-    return chosen
+    folder = await pick({ ...READ, id: 'commonplace-folder' })
   } catch (failure) {
     if (failure instanceof DOMException && failure.name === 'AbortError') return undefined
+    throw failure
+  }
+  const db = await handles()
+  const watched = (await db.get(HANDLES, KEY)) as ChosenFolder | undefined
+  if (watched?.folder && (await isSameFolder(watched.folder, folder))) return { folder, id: watched.id, already: true }
+  const chosen = { folder, id: crypto.randomUUID() }
+  await db.put(HANDLES, chosen, KEY)
+  return { ...chosen, already: false }
+}
+
+// A folder moved or deleted since it was watched cannot be compared; it is not the same folder.
+async function isSameFolder(watched: Folder, picked: Folder): Promise<boolean> {
+  try {
+    return await watched.isSameEntry(picked)
+  } catch (failure) {
+    if (failure instanceof DOMException && failure.name === 'NotFoundError') return false
     throw failure
   }
 }

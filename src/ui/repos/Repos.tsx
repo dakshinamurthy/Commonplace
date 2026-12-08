@@ -13,7 +13,7 @@ export function Repos() {
   const state = useRepos()
   if (state.status === 'loading') return <p role="status">Loading repos…</p>
   if (state.status === 'failed') return <p role="alert">{state.message}</p>
-  if (state.repos.length === 0) return <p className="empty">No repos yet. Follow a public GitHub repo from + New › Repo.</p>
+  if (state.repos.length === 0) return <p className="empty">No repos yet. Follow a public GitHub repo from + New › URL.</p>
   return (
     <section className="repos" aria-label="Repos">
       {state.repos.map((repo) => (

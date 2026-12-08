@@ -1,3 +1,4 @@
+import { fetchLocal } from '../net/fetchLocal'
 import { fieldMessage, type Pipeline, parsePipeline } from './pipeline'
 import type { Recipe } from './recipe'
 import type { Schedule } from './schedule'
@@ -93,7 +94,7 @@ export interface SavedDocument {
 
 // undefined when no document of this name has been saved yet.
 export async function findDocument(name: string): Promise<SavedDocument | undefined> {
-  const response = await fetch(`/api/recipes/documents/${encodeURIComponent(name)}`)
+  const response = await fetchLocal(`/api/recipes/documents/${encodeURIComponent(name)}`)
   if (response.status === 404 && response.headers.get('Content-Type')?.includes('json')) return undefined
   return readSavedDocument(await answered(response))
 }
@@ -170,7 +171,7 @@ async function call(path: string, body?: object, method = 'POST'): Promise<unkno
 
 function fetchJson(path: string, body?: object, method = 'POST'): Promise<Response> {
   const init = body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}
-  return fetch(path, init)
+  return fetchLocal(path, init)
 }
 
 // A 404 that isn't the helper's own JSON means there's no helper (a static host, the demo).

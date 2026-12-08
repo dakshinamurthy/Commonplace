@@ -1,3 +1,4 @@
+import { fetchLocal } from '../net/fetchLocal'
 import { idPath, store, type PdfStatus } from '../notes'
 
 // The store's PDF routes (server/pdf). A PDF is sent as its own bytes, not JSON: there is no size
@@ -24,7 +25,7 @@ export async function uploadPdf(file: File, folderPath?: string): Promise<PdfUpl
   if (!(await isPdf(file))) return { ok: false, message: NOT_A_PDF }
   const headers: Record<string, string> = { 'content-type': 'application/pdf', 'x-file-name': encodeURIComponent(file.name) }
   if (folderPath) headers['x-folder-path'] = encodeURIComponent(folderPath)
-  const response = await fetch('/api/store/pdfs', { method: 'POST', headers, body: file })
+  const response = await fetchLocal('/api/store/pdfs', { method: 'POST', headers, body: file })
   if (!response.ok) return { ok: false, message: await refusal(response) }
   return { ok: true, noteId: ((await response.json()) as { noteId?: string }).noteId }
 }

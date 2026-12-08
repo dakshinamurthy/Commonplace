@@ -21,6 +21,26 @@ export function parseRepoName(input: string): RepoName | undefined {
   return { owner: owner.toLowerCase(), name: name.toLowerCase() }
 }
 
+// GitHub's own pages that sit where an owner would (github.com/features/actions is no repo).
+const NOT_OWNERS = new Set(['about', 'apps', 'collections', 'customer-stories', 'enterprise', 'events', 'explore', 'features', 'issues', 'login', 'marketplace', 'new', 'notifications', 'orgs', 'organizations', 'pricing', 'pulls', 'readme', 'security', 'settings', 'site', 'sponsors', 'topics', 'trending'])
+
+// The repo a link points at, when it is a github.com repo's own page: https://github.com/owner/name,
+// with or without a trailing slash, .git, query or #anchor. A link into a repo (a file, an issue)
+// is a page about the repo, not the repo, so it stays a link. Used to send repo links to Follow
+// (2026-12-07 feedback) instead of saving them as link notes.
+export function repoFromUrl(link: string): RepoName | undefined {
+  let url: URL
+  try {
+    url = new URL(link.trim())
+  } catch {
+    return undefined // not a URL at all, so not a repo link
+  }
+  if (!/^https?:$/.test(url.protocol) || !/^(www\.)?github\.com$/i.test(url.hostname)) return undefined
+  const owner = url.pathname.split('/')[1] ?? ''
+  if (NOT_OWNERS.has(owner.toLowerCase())) return undefined
+  return parseRepoName(url.pathname.slice(1))
+}
+
 export function repoId({ owner, name }: RepoName): string {
   return `${owner}/${name}`
 }

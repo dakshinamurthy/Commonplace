@@ -24,13 +24,12 @@ test('E2E-001 + opens a menu with Upload, URL, Folder and Saved on Instagram on 
     await page.getByRole('button', { name: 'New', exact: true }).click()
     const menu = page.getByRole('menu')
     // Icons since 2026-12-03, so each item is found by its name, not by visible words.
-    await expect(menu.getByRole('menuitem')).toHaveCount(6)
+    await expect(menu.getByRole('menuitem')).toHaveCount(5)
     await expect(menu.getByRole('menuitem').nth(0)).toHaveAccessibleName(/Upload/)
     await expect(menu.getByRole('menuitem').nth(1)).toHaveAccessibleName(/URL/)
     await expect(menu.getByRole('menuitem').nth(2)).toHaveAccessibleName(/Folder/)
     await expect(menu.getByRole('menuitem').nth(3)).toHaveAccessibleName(/Saved on Instagram/)
     await expect(menu.getByRole('menuitem').nth(4)).toHaveAccessibleName(/Recipe/)
-    await expect(menu.getByRole('menuitem').nth(5)).toHaveAccessibleName(/Repo$/)
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
   }
