@@ -223,3 +223,13 @@ autonomy_log:
   - {gate: "T-010 approval", mode: aggressive, by: agent, decision: approve, reason: "all clear checks hold (see build.tasks.T-010)", at: 2026-12-03}
   - {gate: "run verify", mode: aggressive, by: agent, decision: run, reason: "aggressive runs deferrable phases; DoD set by the user", at: 2026-12-03}
   - {gate: "verify approval", mode: aggressive, by: agent, decision: approve, reason: "CI, launch and smoke all green", at: 2026-12-03}
+pr_sync:   # written back 2026-12-07 from main's merge commit; the merge was not recorded at the time
+  status: completed
+  prs:
+    - id: PR-01
+      number: 9
+      state: merged
+      merged_sha: 6c42104
+      head_sha: 7fb8823
+      merged_at: 2026-12-03T03:33:48Z
+feature_outcome: {outcome: shipped, merged_at: "2026-12-03T03:33:48Z"}

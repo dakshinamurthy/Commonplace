@@ -75,7 +75,7 @@ phases:
       security-review.md: 3521455ecd73f89d64aa5cdad759529324b16485f10cc94b05134ea103a88d55
   eval-plan: {status: skipped, reason: not AI-driven}
   build:
-    status: in_progress
+    status: completed   # was: in_progress; required tasks done, T-016 and T-017 skipped by the user
     current_task: null   # required tasks done
     skipped_tasks: {T-016: "skipped", T-017: "skipped", said: "Move to trace test and verify", at: 2026-12-02}
     trace_test: {result: pass, max_hops: 2, deepest: "ui -> capture -> ocr/notes", imports_match_map: true, at: 2026-12-02}
@@ -123,7 +123,7 @@ phases:
     reviewed_sha: 7ce1d21
     pr_reviews: [{pr: 1, scope: "b82f8af..7ce1d21", verdict: Approve, counts: {minor: 1, nit: 2}, report: review-pr-1-7ce1d21.md}]
     approval: {by: agent, mode: moderate, decision: approve, evidence: ["verdict Approve, no Critical/Major", "lint, tsc green"], at: 2026-12-02}
-  ship:     {status: pending}
+  ship:     {status: completed, pr: 1, merged_sha: c27a4f3, head_sha: a0c5636, merged_at: 2026-12-02T04:44:45Z}   # was: pending
 source_control:
   branch: feature/commonplace-prototype
   base_branch: main
@@ -174,3 +174,4 @@ autonomy_log:
   - {gate: "T-018 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-02}
   - {note: "tasks.md T-014 table row corrected to done (bookkeeping missed at T-014 commit)", at: 2026-12-02}
   - {gate: "T-019 approval", mode: moderate, by: agent, decision: approve, reason: "all six clear checks hold", at: 2026-12-02}
+feature_outcome: {outcome: shipped, merged_at: "2026-12-02T04:44:45Z"}
