@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prototype v1 · Ask your collection</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --ui-sans:"Inter","Source Sans 3",system-ui,sans-serif;--ui-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --ui-canvas:#f7f8f5;--ui-surface:#fff;--ui-card-border:#d7e0d8;--ui-card-header:#daeadf;--ui-text:#202923;
+  --ui-muted:#526158;--ui-divider:#d7e0d8;--ui-outline:#748178;--ui-blue:#23624f;--ui-on-blue:#fff;
+  --ui-blue-tint:#e5f2eb;--ui-hover:#f0f5f0;--ui-radius:8px;--ui-card-radius:14px;--ui-card-shadow:0 2px 6px rgb(17 17 17/7%);
+  --warn:#8a5a00;--warn-bg:#fff4dc;--bad:#a12a2a;--bad-bg:#fbe9e9;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--ui-sans);background:var(--ui-canvas);color:var(--ui-text);font-size:1rem;line-height:1.5}
+button,input,select{font:inherit}
+button{cursor:pointer;border-radius:var(--ui-radius);border:1px solid var(--ui-card-border);background:var(--ui-surface);color:var(--ui-text);padding:.45rem .85rem;min-height:40px}
+button:hover{background:var(--ui-hover)}
+button.primary{background:var(--ui-blue);color:var(--ui-on-blue);border-color:var(--ui-blue)}
+button.primary:hover{filter:brightness(1.1)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--ui-blue);outline-offset:2px}
+input[type=text]{border:1px solid var(--ui-outline);border-radius:var(--ui-radius);padding:.5rem .75rem;min-height:40px;width:100%;background:#fff}
+.banner{background:#202923;color:#fff;padding:.35rem 1rem;font-size:.85rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+.banner b{color:#bfe3cf}
+.variants{display:flex;gap:1rem;flex-wrap:wrap;margin-left:auto}
+.variants label{display:flex;gap:.35rem;align-items:center}
+.variants select{border-radius:6px;padding:.1rem .3rem}
+header.app{background:var(--ui-card-header);padding:.75rem 1.5rem;display:flex;align-items:center;gap:1.5rem}
+header.app h1{font-size:1.25rem;margin:0}
+nav{display:flex;gap:.25rem}
+nav button{border:none;background:transparent}
+nav button[aria-current=page]{background:var(--ui-surface);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:1.5rem;display:grid;gap:1.25rem}
+.card{background:var(--ui-surface);border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);box-shadow:var(--ui-card-shadow);overflow:hidden}
+.card>h2{margin:0;background:var(--ui-card-header);font-size:1rem;padding:.6rem 1rem;display:flex;justify-content:space-between;align-items:center}
+.card .body{padding:1rem}
+.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.muted{color:var(--ui-muted)}
+.small{font-size:.875rem}
+.seg{display:inline-flex;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);overflow:hidden}
+.seg button{border:none;border-radius:0;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--ui-blue);color:#fff}
+.hits{display:grid;gap:.5rem}
+.hit{border:1px solid var(--ui-divider);border-radius:var(--ui-radius);padding:.5rem .75rem;cursor:pointer;background:#fff;text-align:left;min-height:0}
+.hit .t{font-weight:600}
+.cite{display:inline-block;font-size:.75rem;font-weight:600;background:var(--ui-blue-tint);color:var(--ui-blue);border-radius:4px;padding:0 .3rem;margin-left:.15rem;cursor:pointer;border:none;min-height:0;vertical-align:super;line-height:1.3}
+.sources{margin-top:.75rem;border-top:1px solid var(--ui-divider);padding-top:.5rem;font-size:.875rem}
+.sources ol{margin:.25rem 0;padding-left:1.25rem}
+.sources a{color:var(--ui-blue);cursor:pointer;text-decoration:underline}
+.empty{text-align:center;padding:2rem;color:var(--ui-muted)}
+.empty b{display:block;font-size:1.25rem;color:var(--ui-text)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--ui-card-border);border-top-color:var(--ui-blue);border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+.split{display:grid;grid-template-columns:220px 1fr;gap:0}
+.lessons{border-right:1px solid var(--ui-divider);padding:.5rem}
+.lessons button{display:block;width:100%;text-align:left;border:none;margin-bottom:.25rem}
+.lessons button[aria-current=step]{background:var(--ui-blue-tint);font-weight:600}
+.quiz{margin-top:1rem;background:var(--ui-canvas);border-radius:var(--ui-radius);padding:.75rem 1rem}
+.quiz label{display:block;padding:.3rem 0}
+.ok{color:var(--ui-blue);font-weight:600}.no{color:var(--bad);font-weight:600}
+.scard{max-width:620px;margin:0 auto;border:1px solid var(--ui-card-border);border-radius:var(--ui-card-radius);padding:1.5rem;min-height:260px;background:linear-gradient(#fff,#fbfcfa)}
+.scard .concept{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ui-blue);font-weight:700}
+.scard h3{margin:.25rem 0 .75rem}
+.scard .takeaway{margin-top:1rem;border-left:3px solid var(--ui-blue);padding-left:.75rem}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.item .body{display:grid;gap:.5rem}
+.pill{font-size:.75rem;border-radius:999px;padding:.05rem .55rem;border:1px solid var(--ui-card-border);background:#fff;min-height:0}
+.pill[aria-pressed=true]{background:var(--ui-blue);color:#fff;border-color:var(--ui-blue)}
+.status{font-size:.75rem;font-weight:600;border-radius:999px;padding:.05rem .55rem}
+.st-todo{background:#eef0ee}.st-prog{background:var(--warn-bg);color:var(--warn)}.st-done{background:var(--ui-blue-tint);color:var(--ui-blue)}.st-gen{background:#e8eef8;color:#2a4a7a}
+.bar{height:6px;background:var(--ui-divider);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ui-blue)}
+aside.note{position:fixed;top:0;right:0;width:min(420px,100%);height:100vh;background:#fff;border-left:1px solid var(--ui-card-border);box-shadow:-4px 0 16px rgb(0 0 0/8%);transform:translateX(100%);transition:transform .2s;z-index:10;display:flex;flex-direction:column}
+aside.note.open{transform:none}
+aside.note header{background:var(--ui-card-header);padding:.6rem 1rem;display:flex;justify-content:space-between;align-items:center}
+aside.note .content{padding:1rem;overflow:auto}
+mark{background:#fff1a8}
+.toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:#202923;color:#fff;padding:.6rem 1rem;border-radius:var(--ui-radius);z-index:20;display:none}
+details.state{position:fixed;bottom:1rem;right:1rem;max-width:380px;background:#fff;border:1px solid var(--ui-card-border);border-radius:var(--ui-radius);font-size:.8rem;z-index:5}
+details.state summary{padding:.4rem .75rem;cursor:pointer}
+details.state pre{margin:0;padding:.5rem .75rem;max-height:260px;overflow:auto;font-family:var(--ui-mono)}
+.examples button{font-size:.85rem;min-height:32px;padding:.2rem .6rem}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="banner"><span><b>Prototype v1</b>: not the real app. Fake notes, nothing is sent or saved.</span>
+  <div class="variants">
+    <label>Q1 Layout <select id="vLayout"><option value="A">A: one page, Ask → Learn</option><option value="B">B: separate Ask / Learn pages</option></select></label>
+    <label>Q2 Citations <select id="vCite"><option value="inline">Inline [n] + note panel</option><option value="list">Sources list under each block</option></select></label>
+  </div>
+</div>
+<header class="app"><h1>Commonplace</h1><nav id="nav"></nav></header>
+<main id="main"></main>
+<aside class="note" id="notePanel" aria-label="Cited note"><header><b id="noteTitle"></b><button id="closeNote" aria-label="Close">✕</button></header><div class="content" id="noteBody"></div></aside>
+<div class="toast" id="toast" role="status"></div>
+<details class="state"><summary>State</summary><pre id="state"></pre></details>
+
+<script>
+// ---------- fake collection ----------
+const NOTES = {
+  n1:{title:"Spaced repetition beats cramming",kind:"URL note",text:"Reviewing material at growing intervals — 1 day, 3 days, a week — keeps it in memory far longer than one long session. The forgetting curve flattens a little after every successful recall."},
+  n2:{title:"Retrieval practice (book highlights)",kind:"PDF",text:"Testing yourself is itself a learning event. Pulling an answer out of memory strengthens it more than re-reading the page. Low-stakes quizzes work best when the feedback comes right after the attempt."},
+  n3:{title:"Interleaving — mixing topics",kind:"Note",text:"Switching between related problem types during practice feels harder but builds the skill of choosing the right method. Blocked practice looks better during the session and worse a week later."},
+  n4:{title:"Anki deck setup notes",kind:"Note",text:"Keep cards atomic: one fact per card. Cards with two facts get half-remembered and keep coming back. Write the question so it can only have one answer."},
+  n5:{title:"Negotiation: anchor first",kind:"URL note",text:"The first number on the table pulls the final deal towards it. Open with a well-reasoned, ambitious anchor and explain the reason behind it."},
+  n6:{title:"BATNA — your walk-away",kind:"PDF",text:"Your best alternative to a negotiated agreement sets your walk-away point. Improve it before you negotiate; the side with the better alternative has the leverage."},
+  n7:{title:"Labelling emotions (podcast)",kind:"Note",text:"Naming the other side's feeling — 'it sounds like the deadline worries you' — lowers tension and gets them to explain more. Say it as an observation, not a question."},
+  n8:{title:"Sourdough starter feeding",kind:"Note",text:"Feed 1:1:1 starter, flour, water by weight. A starter that doubles in 4–6 hours is ready to bake with."}
+};
+const TOPICS = [
+  {key:"learn",words:["learn","memory","remember","study","spaced","retrieval","forget","anki","practice"],notes:["n1","n2","n3","n4"],title:"How to learn so it sticks"},
+  {key:"neg",words:["negotiat","anchor","batna","deal","salary","leverage"],notes:["n5","n6","n7"],title:"Negotiation basics"},
+  {key:"dough",words:["sourdough","starter","bread"],notes:["n8"],title:"Sourdough starter"}
+];
+function match(q){q=q.toLowerCase();return TOPICS.find(t=>t.words.some(w=>q.includes(w)))}
+
+// Every sentence carries its note ids: the shape the real output must have (DoD 1).
+const ANSWERS = {
+  learn:[["Spread your reviews out over growing intervals rather than one long session; each successful recall flattens the forgetting curve.",["n1"]],["Quizzing yourself strengthens memory more than re-reading, especially with feedback straight after.",["n2"]],["Mixing related topics in practice feels harder but holds up better a week later.",["n3"]],["If you use flashcards, keep each card to one fact.",["n4"]]],
+  neg:[["Put a well-reasoned, ambitious first number on the table — the deal tends to settle near the anchor.",["n5"]],["Know and improve your walk-away (BATNA) before you start; the better alternative holds the leverage.",["n6"]],["When things get tense, name the other side's feeling as an observation to lower it.",["n7"]]],
+  dough:[["Feed the starter 1:1:1 by weight; it's ready when it doubles in 4–6 hours.",["n8"]]]
+};
+const COURSES = {
+  learn:[
+    {t:"Why you forget",b:[["Memories fade on a forgetting curve; every successful recall flattens it a little.",["n1"]]],q:{p:"What flattens the forgetting curve?",o:["Re-reading the page","A successful recall","A longer study session"],a:1,c:["n1"]}},
+    {t:"Space it out",b:[["Review at growing intervals — 1 day, 3 days, a week — instead of cramming.",["n1"]]],q:{p:"Which schedule fits spaced repetition?",o:["Day 1, 3, 7","Three hours in one evening","Every hour for a day"],a:0,c:["n1"]}},
+    {t:"Test, don't re-read",b:[["Pulling an answer from memory strengthens it more than re-reading.",["n2"]],["Feedback right after the attempt makes the quiz count.",["n2"]]],q:{p:"When should feedback come?",o:["At the end of the week","Right after the attempt","Never — it's a crutch"],a:1,c:["n2"]}},
+    {t:"Mix it up",b:[["Interleaving related problem types feels harder but builds the skill of choosing a method.",["n3"]],["Blocked practice looks better on the day and worse a week later.",["n3"]]],q:{p:"Blocked practice looks better…",o:["a week later","during the session"],a:1,c:["n3"]}}
+  ],
+  neg:[
+    {t:"Anchor first",b:[["The first number pulls the final deal towards it.",["n5"]],["Make it ambitious and give the reason.",["n5"]]],q:{p:"What should come with your anchor?",o:["A reason","An apology","A deadline"],a:0,c:["n5"]}},
+    {t:"Know your walk-away",b:[["Your BATNA sets the point where you leave the table.",["n6"]],["Improve it before you negotiate.",["n6"]]],q:{p:"Who has the leverage?",o:["Whoever speaks first","The side with the better alternative"],a:1,c:["n6"]}},
+    {t:"Label the feeling",b:[["Naming the other side's emotion lowers tension.",["n7"]],["Say it as an observation, not a question.",["n7"]]],q:{p:"How do you phrase a label?",o:["As a question","As an observation"],a:1,c:["n7"]}}
+  ]
+};
+const DECKS = {
+  learn:[
+    {c:"Spaced repetition",h:"The night before the exam",s:[["Priya has read the chapter four times tonight. Her friend Leo read it once a week ago, again three days later, and once this morning.",["n1"]],["A week later, Leo still remembers it; Priya doesn't.",["n1"]]],k:[["Growing gaps between reviews beat one long session.",["n1"]]]},
+    {c:"Retrieval practice",h:"Close the book",s:[["Leo shuts the book and writes down everything he can recall, then checks.",["n2"]]],k:[["Recalling strengthens memory more than re-reading; check straight after.",["n2"]]]},
+    {c:"Interleaving",h:"The mixed worksheet",s:[["Priya's tutor shuffles three types of problems into one sheet. It feels slower, and Priya grumbles.",["n3"]],["On the test, she spots which method each problem needs.",["n3"]]],k:[["Mixing topics builds the skill of choosing the method.",["n3"]]]},
+    {c:"Atomic cards",h:"The card that kept coming back",s:[["Leo's flashcard asks for two dates at once. He keeps getting one and missing the other.",["n4"]]],k:[["One fact per card.",["n4"]]]}
+  ],
+  neg:[
+    {c:"Anchoring",h:"The first number",s:[["Sam asks for a salary 15% above the range and explains why, citing the role's scope.",["n5"]]],k:[["The first number pulls the deal towards it — back it with a reason.",["n5"]]]},
+    {c:"BATNA",h:"The offer in her pocket",s:[["Sam already has another offer. When the recruiter stalls, she's calm.",["n6"]]],k:[["The better alternative holds the leverage.",["n6"]]]},
+    {c:"Labelling",h:"'It sounds like…'",s:[["The recruiter goes quiet. Sam says: 'It sounds like the budget is worrying you.' The recruiter explains the constraint.",["n7"]]],k:[["Name the feeling as an observation.",["n7"]]]}
+  ]
+};
+
+// ---------- state ----------
+const S = {page:"ask",layout:"A",cite:"inline",ask:null,learnTopic:"",format:"course",
+  library:[
+    {id:"L1",type:"course",topic:"learn",title:"How to learn so it sticks",tags:["learning"],status:"in progress",lesson:1,done:[0],created:"2 Dec"},
+    {id:"L2",type:"deck",topic:"neg",title:"Negotiation basics",tags:["work","career"],status:"to start",lesson:0,done:[],created:"28 Nov"},
+    {id:"L3",type:"course",topic:"neg",title:"Negotiation basics",tags:["work"],status:"completed",lesson:2,done:[0,1,2],created:"20 Nov"}
+  ],
+  filterTag:null,filterStatus:"all",open:null,quizPick:{}};
+let nextId=4;
+
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3000)}
+function cited(sentences){ // returns html of sentences with citations per variant
+  const order=[];sentences.forEach(([,ids])=>ids.forEach(i=>{if(!order.includes(i))order.push(i)}));
+  const num=i=>order.indexOf(i)+1;
+  if(S.cite==="inline"){
+    return sentences.map(([s,ids])=>esc(s)+ids.map(i=>`<button class="cite" data-note="${i}" title="${esc(NOTES[i].title)}">${num(i)}</button>`).join("")).join(" ");
+  }
+  return sentences.map(([s])=>esc(s)).join(" ")+`<div class="sources"><b>Sources</b><ol>${order.map(i=>`<li><a data-note="${i}">${esc(NOTES[i].title)}</a> <span class="muted">· ${NOTES[i].kind}</span></li>`).join("")}</ol></div>`;
+}
+function statusClass(s){return {"to start":"st-todo","in progress":"st-prog","completed":"st-done","generating":"st-gen"}[s]}
+function openNote(id,highlight){S.open=id;const n=NOTES[id];$("#noteTitle").textContent=n.title;$("#noteBody").innerHTML=`<p class="muted small">${n.kind}</p><p>${esc(n.text)}</p>`;$("#notePanel").classList.add("open");$("#closeNote").focus();render(false)}
+
+// ---------- pages ----------
+function renderNav(){
+  const pages=S.layout==="A"?[["ask","Ask & Learn"],["library","Library"]]:[["ask","Ask"],["learn","Learn"],["library","Library"]];
+  if(S.layout==="A"&&S.page==="learn")S.page="ask";
+  $("#nav").innerHTML=pages.map(([k,l])=>`<button data-page="${k}" ${S.page===k||(["course","deck"].includes(S.page)&&k==="library")?'aria-current="page"':""}>${l}</button>`).join("");
+}
+function askCard(){
+  const a=S.ask;let res="";
+  if(a){
+    if(a.phase==="search")res=`<p><span class="spinner"></span> Searching your notes…</p>`;
+    else if(!a.topic)res=`<div class="empty"><b>No results found</b>Nothing in your collection matches “${esc(a.q)}”. Claude was not asked.</div>`;
+    else{
+      const t=TOPICS.find(x=>x.key===a.topic);
+      res=`<p class="small muted">${t.notes.length} matching notes</p><div class="hits">${t.notes.map(i=>`<button class="hit" data-note="${i}"><span class="t">${esc(NOTES[i].title)}</span> <span class="muted small">· ${NOTES[i].kind}</span><br><span class="small muted">${esc(NOTES[i].text.slice(0,90))}…</span></button>`).join("")}</div>`;
+      res+= a.phase==="answer"?`<p style="margin-top:1rem"><span class="spinner"></span> Writing an answer from these notes…</p>`
+        :`<div style="margin-top:1rem"><h3 style="margin:.25rem 0">Answer</h3><p>${cited(ANSWERS[a.topic])}</p><p class="small muted">Every sentence comes from the notes above. Nothing else was used.</p></div>`;
+      if(a.phase==="done"&&S.layout==="A"&&COURSES[a.topic]) res+=`<div class="row" style="margin-top:.75rem;border-top:1px solid var(--ui-divider);padding-top:.75rem"><span>Learn this:</span><button data-gen="course" data-topic="${a.topic}">Make a micro course</button><button data-gen="deck" data-topic="${a.topic}">Make battle cards</button></div>`;
+    }
+  }
+  return `<section class="card"><h2>Ask your collection</h2><div class="body">
+    <form id="askForm" class="row"><input type="text" id="q" placeholder="Ask anything about your notes…" value="${esc(a?a.q:"")}" aria-label="Question" style="flex:1"><button class="primary">Ask</button></form>
+    <p class="row examples small muted">Try: <button type="button" data-ex="How do I remember what I read?">How do I remember what I read?</button><button type="button" data-ex="How should I negotiate my salary?">How should I negotiate my salary?</button><button type="button" data-ex="What is quantum tunnelling?">What is quantum tunnelling? (no match)</button></p>
+    ${res}</div></section>`;
+}
+function learnCard(){
+  return `<section class="card"><h2>Learn a topic</h2><div class="body">
+    <form id="learnForm" style="display:grid;gap:.75rem">
+      <input type="text" id="lt" placeholder="Topic, e.g. negotiation" value="${esc(S.learnTopic)}" aria-label="Topic">
+      <div class="row"><span>Format</span><span class="seg" role="group"><button type="button" data-fmt="course" aria-pressed="${S.format==="course"}">Micro course · 3–5 lessons + quizzes</button><button type="button" data-fmt="deck" aria-pressed="${S.format==="deck"}">Battle cards · one concept each, as scenarios</button></span></div>
+      <div><button class="primary">Generate</button> <span class="small muted">Runs in the background, it's saved to your Library. You can leave this page.</span></div>
+    </form></div></section>`;
+}
+function libraryPage(){
+  const tags=[...new Set(S.library.flatMap(i=>i.tags))].sort();
+  const sts=["all","to start","in progress","completed"];
+  const items=S.library.filter(i=>(!S.filterTag||i.tags.includes(S.filterTag))&&(S.filterStatus==="all"||i.status===S.filterStatus));
+  return `<section class="card"><h2>Library <span class="small muted">${S.library.length} saved</span></h2><div class="body" style="display:grid;gap:.75rem">
+    <div class="row"><span class="small">Status</span>${sts.map(s=>`<button class="pill" data-fstatus="${s}" aria-pressed="${S.filterStatus===s}">${s}</button>`).join("")}</div>
+    <div class="row"><span class="small">Tags</span>${tags.map(t=>`<button class="pill" data-ftag="${t}" aria-pressed="${S.filterTag===t}">#${t}</button>`).join("")}</div>
+    ${items.length?`<div class="lib">${items.map(libItem).join("")}</div>`:`<div class="empty"><b>Nothing here</b>No courses or decks match these filters.</div>`}
+  </div></section>`;
+}
+function libItem(i){
+  const total=(i.type==="course"?COURSES:DECKS)[i.topic]?.length||0;
+  const pct=i.status==="generating"?0:Math.round(i.done.length/total*100);
+  return `<article class="card item"><h2><span>${i.type==="course"?"📘 Course":"🃏 Deck"}</span><span class="status ${statusClass(i.status)}">${i.status==="generating"?'<span class="spinner"></span> generating':i.status}</span></h2><div class="body">
+    <b>${esc(i.title)}</b><span class="small muted">${total} ${i.type==="course"?"lessons":"cards"} · from ${TOPICS.find(t=>t.key===i.topic).notes.length} notes · ${i.created}</span>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="row">${i.tags.map(t=>`<span class="pill">#${t} <button class="cite" style="vertical-align:baseline" data-untag="${i.id}" data-t="${t}" aria-label="Remove tag ${t}">✕</button></span>`).join("")}
+      <form class="row" data-tagform="${i.id}"><input type="text" placeholder="+ tag" aria-label="Add tag" style="width:80px;min-height:30px;padding:.1rem .4rem"></form></div>
+    <div class="row"><button class="primary" data-openitem="${i.id}" ${i.status==="generating"?"disabled":""}>${i.status==="completed"?"Review":i.status==="in progress"?"Continue":"Start"}</button>
+    ${i.status!=="generating"?`<select data-setstatus="${i.id}" aria-label="Status">${["to start","in progress","completed"].map(s=>`<option ${s===i.status?"selected":""}>${s}</option>`).join("")}</select>`:""}</div>
+  </div></article>`;
+}
+function coursePage(){
+  const i=S.library.find(x=>x.id===S.openItem),L=COURSES[i.topic],l=L[i.lesson],pick=S.quizPick[i.id+":"+i.lesson];
+  return `<section class="card"><h2><span>📘 ${esc(i.title)}</span><button data-page="library">← Library</button></h2><div class="split">
+    <div class="lessons">${L.map((x,k)=>`<button data-lesson="${k}" ${k===i.lesson?'aria-current="step"':""}>${i.done.includes(k)?"✓":k+1+"."} ${esc(x.t)}</button>`).join("")}<p class="small muted">${i.done.length}/${L.length} done</p></div>
+    <div class="body"><p class="small muted">Lesson ${i.lesson+1} of ${L.length}</p><h3 style="margin-top:0">${esc(l.t)}</h3><p>${cited(l.b)}</p>
+    <div class="quiz"><b>Quiz</b><p style="margin:.25rem 0">${esc(l.q.p)}</p>${l.q.o.map((o,k)=>`<label><input type="radio" name="qz" data-pick="${k}" ${pick===k?"checked":""}> ${esc(o)}</label>`).join("")}
+      ${pick===undefined?"":pick===l.q.a?`<p class="ok">Correct. ${cited([["From your note.",l.q.c]])}</p>`:`<p class="no">Not quite. Try again.</p>`}</div>
+    <div class="row" style="margin-top:1rem;justify-content:space-between"><button data-lesson="${i.lesson-1}" ${i.lesson===0?"disabled":""}>← Previous</button><button class="primary" data-nextlesson ${pick!==l.q.a?"disabled":""}>${i.lesson===L.length-1?"Finish course":"Next lesson →"}</button></div>
+    </div></div></section>`;
+}
+function deckPage(){
+  const i=S.library.find(x=>x.id===S.openItem),D=DECKS[i.topic],c=D[i.lesson];
+  return `<section class="card"><h2><span>🃏 ${esc(i.title)}</span><button data-page="library">← Library</button></h2><div class="body">
+    <p class="small muted" style="text-align:center">Card ${i.lesson+1} of ${D.length}</p>
+    <div class="scard"><div class="concept">${esc(c.c)}</div><h3>${esc(c.h)}</h3><p>${cited(c.s)}</p><div class="takeaway"><b>Takeaway:</b> ${cited(c.k)}</div></div>
+    <div class="row" style="justify-content:center;margin-top:1rem"><button data-card="${i.lesson-1}" ${i.lesson===0?"disabled":""}>← Previous</button><button class="primary" data-card="${i.lesson+1}">${i.lesson===D.length-1?"Finish deck":"Next card →"}</button></div>
+  </div></section>`;
+}
+
+function render(full=true){
+  renderNav();
+  let h="";
+  if(S.page==="ask")h=S.layout==="A"?askCard()+learnCard():askCard();
+  else if(S.page==="learn")h=learnCard();
+  else if(S.page==="library")h=libraryPage();
+  else if(S.page==="course")h=coursePage();
+  else if(S.page==="deck")h=deckPage();
+  if(full)$("#main").innerHTML=h;
+  const snap={...S,library:S.library.map(({id,type,title,status,tags,lesson,done})=>({id,type,title,status,tags,lesson,done}))};
+  $("#state").textContent=JSON.stringify(snap,null,1);
+}
+
+// ---------- actions ----------
+function ask(q){
+  if(!q.trim())return;
+  const t=match(q);S.ask={q,phase:"search",topic:t?.key};render();
+  setTimeout(()=>{S.ask.phase=t?"answer":"done";render();if(t)setTimeout(()=>{S.ask.phase="done";render()},1200)},900);
+}
+function generate(type,topicText){
+  const t=typeof topicText==="string"&&TOPICS.find(x=>x.key===topicText)||match(topicText||"");
+  if(!t||!(type==="course"?COURSES:DECKS)[t.key]){toast(`No results found for “${topicText}”. Nothing was generated.`);return}
+  const item={id:"L"+nextId++,type,topic:t.key,title:t.title,tags:[],status:"generating",lesson:0,done:[],created:"7 Dec"};
+  S.library.unshift(item);toast(`Generating ${type==="course"?"course":"battle cards"} from ${t.notes.length} notes. It'll appear in your Library.`);render();
+  setTimeout(()=>{item.status="to start";toast(`Ready: ${t.title} (${type})`);render()},4000);
+}
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="askForm")ask($("#q").value);
+  if(e.target.id==="learnForm"){S.learnTopic=$("#lt").value;if(!S.learnTopic.trim())return toast("Type a topic first");generate(S.format,S.learnTopic)}
+  const tf=e.target.dataset.tagform;if(tf){const v=e.target.querySelector("input").value.trim().toLowerCase().replace(/^#/,"");const it=S.library.find(x=>x.id===tf);if(v&&!it.tags.includes(v))it.tags.push(v);render()}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,a,input[type=radio]");if(!b)return;const d=b.dataset;
+  if(d.page){S.page=d.page;render()}
+  if(d.ex){ask(d.ex)}
+  if(d.note){openNote(d.note)}
+  if(d.fmt){S.format=d.fmt;S.learnTopic=$("#lt").value;render()}
+  if(d.gen){generate(d.gen,d.topic)}
+  if(d.fstatus){S.filterStatus=d.fstatus;render()}
+  if(d.ftag){S.filterTag=S.filterTag===d.ftag?null:d.ftag;render()}
+  if(d.untag){const it=S.library.find(x=>x.id===d.untag);it.tags=it.tags.filter(t=>t!==d.t);render()}
+  if(d.openitem){const it=S.library.find(x=>x.id===d.openitem);S.openItem=it.id;if(it.status==="completed")it.lesson=0;S.page=it.type;render()}
+  const it=S.library.find(x=>x.id===S.openItem);
+  if(d.lesson!==undefined&&it){const k=+d.lesson;if(k>=0){it.lesson=k;render()}}
+  if(d.pick!==undefined&&it){S.quizPick[it.id+":"+it.lesson]=+d.pick;render()}
+  if("nextlesson" in d&&it){if(!it.done.includes(it.lesson))it.done.push(it.lesson);const L=COURSES[it.topic];
+    if(it.lesson===L.length-1){it.status="completed";toast("Course completed 🎉");S.page="library"}else{it.lesson++;it.status="in progress"}render()}
+  if(d.card!==undefined&&it){const D=DECKS[it.topic],k=+d.card;if(!it.done.includes(it.lesson))it.done.push(it.lesson);
+    if(k>=D.length){it.status="completed";toast("Deck completed");S.page="library"}else if(k>=0){it.lesson=k;it.status="in progress"}render()}
+});
+document.addEventListener("change",e=>{const id=e.target.dataset.setstatus;if(id){S.library.find(x=>x.id===id).status=e.target.value;render()}});
+$("#closeNote").onclick=()=>{$("#notePanel").classList.remove("open");S.open=null;render(false)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#closeNote").click()});
+$("#vLayout").onchange=e=>{S.layout=e.target.value;render()};
+$("#vCite").onchange=e=>{S.cite=e.target.value;render()};
+render();
+</script>
+</body>
+</html>

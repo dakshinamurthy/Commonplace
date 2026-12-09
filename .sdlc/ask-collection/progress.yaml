@@ -1,0 +1,52 @@
+feature: ask-collection
+lane: spike
+branch: feature/ask-collection
+started: 2026-12-07
+request_verbatim:
+  - "the user asking for a question on the accumulated notes and being able to create a micro course or a set of battle cards like story to be able to learn the concept based on the content in his collection."
+  - "This feature more or less is like a RAG built on my accumulated content, which pulls the relevant content and uses Anthropic as a generator to create micro courses. Any questions the user has on their own content can also be answered by this."
+feature_profile:
+  ai_driven: true
+definition_of_done:   # the user's words 2026-12-07, made checkable by BoB
+  verbatim: |
+    Grounding: Every answer has to be from my corpus. Absolutely no hallucination.
+    Collection is thin: You can answer with a no results found if nothing exists.
+    Quality: Micro Course - 3-5 lessons, a quiz after each lesson and an order.
+    Battle Cards: Coherent content, once concept per card. Talk as a scenario.
+    Speed: Lesson generation can be async. Waits are OK. Retrieval can come up in about 20 seconds.
+    Courses can be re-used. So save them as collection, with user having the ability to tag them and filter them on tags, completed/in-progress/To-start.
+  items:
+    - id: 1
+      text: "Grounding: every claim in an answer, lesson, quiz and card cites at least one note; a spot check of 10 claims finds each stated in its cited note (0 unsupported)."
+    - id: 2
+      text: "Thin collection: when retrieval finds no matching notes, the app shows 'No results found' and Claude is not called."
+    - id: 3
+      text: "Micro course: 3-5 lessons in a set order, each followed by a quiz."
+    - id: 4
+      text: "Battle cards: one concept per card, each told as a scenario; the deck reads coherently in order."
+    - id: 5
+      text: "Speed: matching notes appear within ~20 s; course/deck generation runs in the background and the user can leave and come back."
+    - id: 6
+      text: "Saved: courses and decks persist across restarts as a collection; user can tag them and filter by tag and by status (to start / in progress / completed)."
+scope:    # defaults accepted by the user through the prototype, 2026-12-07
+  surface: one Ask & Learn page (layout A) + Library
+  grounding: notes only, cited; say when the collection is too thin
+  saving: courses and decks saved; Q&A answers not saved
+  sources: every note with text, PDFs through their extracted text
+prototype:
+  status: completed
+  signed_off: v2   # the user, 2026-12-07: "sign off v2"
+  sha: 10e4c85175ecd2a5175d67e9b7cd97b9c95eed4d8e0982a06b359ce1956fc81c
+  questions_answered: ["layout: A, one page Ask -> Learn", "citations: Sources list under each block", "formats: course (lessons+quiz) and scenario deck accepted, with level and on-demand Sources"]
+  open_questions: []
+build:
+  status: done   # 2026-12-07, thin build on feature/ask-collection
+  evidence: "lint + typecheck clean; vitest 126/126 files (server/learn 15 tests); e2e/ask-collection.spec.ts 5/5 on dev, stand-in Claude"
+  dod_check:
+    1: "met by construction + unit tests (uncited sentences dropped, ungrounded blocks refused); real-Claude spot check of 10 claims: user to check"
+    2: "met: no-match shows 'No results found', Claude not called (unit + e2e)"
+    3: "met for shape: 3-5 lessons, ordered, quiz each, Next locked until correct (unit + e2e); quality with real Claude: user to check"
+    4: "met for shape: one concept per card, scenario + takeaway (unit + e2e); coherence: user to check"
+    5: "retrieval is in-memory BM25, sub-second on the test store; generation is background with polling (e2e); real timing: user to check"
+    6: "met: saved in DuckDB, tags + tag/status filters survive reload (e2e)"
+decision: null

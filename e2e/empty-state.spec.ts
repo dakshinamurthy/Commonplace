@@ -31,17 +31,21 @@ test.describe('E2E-014 first-use empty states', () => {
     })
   }
 
-  test('the four tabs navigate between the screens, and Graph is hidden in this version', async ({ page }) => {
+  test('the six tabs navigate between the screens, and Graph is hidden in this version', async ({ page }) => {
     await page.goto('/')
     const nav = page.getByRole('navigation')
 
-    await expect(nav.getByRole('link')).toHaveText([/^You/, 'Discover', 'Recipes', 'Repos'])
+    await expect(nav.getByRole('link')).toHaveText([/^You/, 'Discover', 'Recipes', 'Repos', 'Ask & Learn', 'Library'])
     await nav.getByRole('link', { name: 'Discover' }).click()
     await expect(page).toHaveURL(/#\/discover$/)
     await nav.getByRole('link', { name: 'Recipes' }).click()
     await expect(page).toHaveURL(/#\/recipes$/)
     await nav.getByRole('link', { name: 'Repos' }).click()
     await expect(page).toHaveURL(/#\/repos$/)
+    await nav.getByRole('link', { name: 'Ask & Learn' }).click()
+    await expect(page).toHaveURL(/#\/ask$/)
+    await nav.getByRole('link', { name: 'Library' }).click()
+    await expect(page).toHaveURL(/#\/library$/)
     await nav.getByRole('link', { name: /^You/ }).click()
     await expect(page).toHaveURL(/#\/you$/)
   })

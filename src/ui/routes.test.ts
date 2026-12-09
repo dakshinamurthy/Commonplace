@@ -14,6 +14,12 @@ describe('parseRoute', () => {
     ['#/graph', { screen: 'graph' }],
     [`#/notes/${NOTE_ID}`, { screen: 'note', id: NOTE_ID }],
     [`#/notes/${NOTE_ID.toUpperCase()}`, { screen: 'note', id: NOTE_ID }],
+    ['#/ask', { screen: 'ask' }],
+    ['#/library', { screen: 'library' }],
+    [`#/library/${NOTE_ID}`, { screen: 'learning', id: NOTE_ID }],
+    // A course or deck address that is not one UUID goes back to the Library.
+    ['#/library/<script>', { screen: 'library' }],
+    [`#/library/${NOTE_ID}/extra`, { screen: 'library' }],
   ])('reads %s', (hash, expected) => {
     expect(parseRoute(hash)).toEqual(expected)
   })

@@ -9,6 +9,9 @@ import { NewMenu } from './NewMenu'
 import { PRIVACY_NOTICE } from './privacyNotice'
 import { Recipes } from './recipes/Recipes'
 import { Repos } from './repos/Repos'
+import { AskLearn } from './learn/AskLearn'
+import { Library } from './learn/Library'
+import { Player } from './learn/Player'
 import { recipesTabLabel, useWaitingCount } from './recipes/useWaiting'
 import { useNoteSearch } from './notes/useNoteSearch'
 import { type Route, routeHash, useRoute } from './routes'
@@ -23,6 +26,8 @@ const TABS = [
   { label: 'Discover', screen: 'discover' },
   { label: 'Recipes', screen: 'recipes' },
   { label: 'Repos', screen: 'repos' },
+  { label: 'Ask & Learn', screen: 'ask' },
+  { label: 'Library', screen: 'library' },
 ] as const
 
 
@@ -104,14 +109,17 @@ function useUnreadCount(): number {
   return unreadCount(drafts.drafts, notes.index.all())
 }
 
-// A note is opened from You, so that tab stays active on `#/notes/:id`.
+// A note is opened from You, so that tab stays active on `#/notes/:id`; a course or deck from the Library.
 function isActiveTab(route: Route, screen: Route['screen']): boolean {
-  return route.screen === screen || (route.screen === 'note' && screen === 'you')
+  return route.screen === screen || (route.screen === 'note' && screen === 'you') || (route.screen === 'learning' && screen === 'library')
 }
 
 function Screen({ route }: { route: Route }) {
   if (route.screen === 'recipes') return <Recipes />
   if (route.screen === 'repos') return <Repos />
+  if (route.screen === 'ask') return <AskLearn />
+  if (route.screen === 'library') return <Library />
+  if (route.screen === 'learning') return <Player id={route.id} />
   // One component for both routes, so the search keeps its query while a note is opened beside it.
   if (route.screen === 'you') return <You selectedId={undefined} />
   if (route.screen === 'note') return <You selectedId={route.id} />
