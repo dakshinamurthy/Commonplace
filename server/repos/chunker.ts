@@ -69,16 +69,53 @@ export function lineChunks({ path, text }: RepoFile, language = 'text', from = 1
 // headings inside fenced code ignored; a long section is split by lines.
 export function markdownChunks({ path, text }: RepoFile): NewChunk[] {
   const lines = text.split('\n')
-  const sections: Span[] = []
-  let fenced = false
-  lines.forEach((line, index) => {
-    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced
-    const heading = fenced ? null : /^#{1,6}\s+(.*)$/.exec(line)
-    if (heading || index === 0) sections.push(section(index + 1, heading?.[1]?.trim() || null))
-    const current = sections.at(-1)
-    if (current) current.endLine = index + 1
-  })
+  const sections: Span[] = [section(1, null)]
+  for (const { line, title } of headings(lines)) {
+    if (line === 1) sections[0] = section(1, title)
+    else sections.push(section(line, title))
+  }
+  sections.forEach((span, index) => { span.endLine = (sections[index + 1]?.startLine ?? lines.length + 1) - 1 })
   return sections.flatMap((span) => spanChunks(path, lines, span))
+}
+
+const ATX = /^ {0,3}#{1,6}(?:\s+(.*?))?(?:\s+#+)?\s*$/
+const UNDERLINE = /^ {0,3}(=+|-+)\s*$/
+const FENCE = /^\s*(```|~~~)/
+
+// Headings as CommonMark reads them: `#` lines with up to three spaces of indent and optional
+// closing hashes, and underlined (setext) headings, which older READMEs use. A `---` after a blank
+// line is a rule, and YAML front matter between `---` lines at the top is skipped.
+function headings(lines: string[]): Heading[] {
+  const found: Heading[] = []
+  let fenced = false
+  for (let index = frontMatterEnd(lines); index < lines.length; index++) {
+    if (FENCE.test(lines[index] ?? '')) fenced = !fenced
+    const heading = fenced ? null : headingAt(lines, index)
+    if (heading) found.push(heading)
+  }
+  return found
+}
+
+interface Heading { line: number; title: string | null }
+
+// The heading that line `index` (0-based) ends, if any; an underline's heading starts a line above.
+function headingAt(lines: string[], index: number): Heading | null {
+  const line = lines[index] ?? ''
+  const atx = ATX.exec(line)
+  if (atx) return { line: index + 1, title: atx[1]?.trim() || null }
+  if (UNDERLINE.test(line) && isParagraphLine(lines[index - 1])) return { line: index, title: (lines[index - 1] ?? '').trim() }
+  return null
+}
+
+function isParagraphLine(line: string | undefined): boolean {
+  return !!line?.trim() && !ATX.test(line) && !FENCE.test(line) && !UNDERLINE.test(line)
+}
+
+// The index of the first line after YAML front matter, or 0 when there is none.
+function frontMatterEnd(lines: string[]): number {
+  if (lines[0]?.trim() !== '---') return 0
+  const close = lines.findIndex((line, index) => index > 0 && line.trim() === '---')
+  return close < 0 ? 0 : close + 1
 }
 
 function section(startLine: number, title: string | null): Span {
