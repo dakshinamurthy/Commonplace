@@ -3,7 +3,7 @@ import type { Chunk, IndexDb } from './indexDb.ts'
 
 // The chunks a question is answered from (design D-7): the top 8 of this repo's chunks, then the
 // chunks in the same repo that define the names those 8 call (and what those call, a few levels
-// deep), up to 24 chunks or 60,000 characters.
+// deep), then the next-ranked matches, up to 24 chunks or 60,000 characters.
 // Every value is a bound parameter (security F-14), and every query filters on the repo, so one
 // repo's question never sees another's chunks.
 export const TOP_CHUNKS = 8
@@ -44,15 +44,31 @@ WHERE repo_id = ? AND kind IN ('function', 'method', 'class') AND regexp_matches
 ORDER BY length(symbol), id LIMIT ?`
 
 export async function retrieve(db: IndexDb, repoId: string, question: string): Promise<Chunk[]> {
-  const pool = await candidates(db, repoId, question)
-  const top = rerank(pool, question).slice(0, TOP_CHUNKS).map(withoutScore)
+  const ranked = rerank(await candidates(db, repoId, question), question)
+  const top = ranked.slice(0, TOP_CHUNKS).map(withoutScore)
   const traced = await followCalls(db, repoId, top, questionStems(question))
   const packaging = await packagingChunks(db, repoId, question, traced)
   const constants = await namedConstants(db, repoId, [...traced, ...packaging], questionStems(question))
   // Packaging and constants are small and answer "which versions" and "what default" (C-5 gap,
   // run 2026-12-06T08-47Z-e23a05: GD-025, GD-001), so they go before the hop's tail, which the
   // 24-chunk budget cuts first.
-  return withinBudget([...top, ...packaging, ...constants, ...traced.slice(top.length)])
+  const chosen = [...top, ...packaging, ...constants, ...traced.slice(top.length)]
+  // Only a question that landed on docs gets the fill: on code it made traces noisier and answers
+  // longer (eval run 2026-12-07T08-01Z-8e6d6c: C-6 4.00 -> 3.00, C-8 3.67 -> 3.17).
+  const onDocs = !top.some((chunk) => chunk.kind !== 'lines' && chunk.kind !== 'section')
+  return withinBudget(onDocs ? [...chosen, ...breadth(ranked.slice(TOP_CHUNKS), chosen)] : chosen)
+}
+
+// A docs repo has no calls to follow, so a broad question got only the top 8 and a narrow answer
+// (dictionary-of-ai-coding, 2026-12-07). The budget left after the hop goes to the next-ranked
+// matches, one per file not yet seen before a second from any file; tests and type files stay out.
+function breadth(rest: Ranked[], chosen: Chunk[]): Chunk[] {
+  const ids = new Set(chosen.map((chunk) => chunk.id))
+  const files = new Set(chosen.map((chunk) => chunk.file))
+  const open = rest.filter((chunk) => !ids.has(chunk.id) && !TEST_FILE.test(chunk.file) && !TYPE_FILE.test(chunk.file))
+  const fresh = open.filter((chunk) => !files.has(chunk.file) && files.add(chunk.file))
+  const again = open.filter((chunk) => !fresh.includes(chunk))
+  return [...fresh, ...again].slice(0, Math.max(0, MAX_CHUNKS - chosen.length)).map(withoutScore)
 }
 
 // Packaging and config files state supported versions, install steps and dependencies; no code
