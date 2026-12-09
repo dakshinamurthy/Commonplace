@@ -1,3 +1,4 @@
+import { fetchLocal } from '../net/fetchLocal'
 import { idPath, store } from './api'
 import { orStorageFull, type StorageFull } from './errors'
 import { prepareNoteFields } from './noteFields'
@@ -24,7 +25,7 @@ export function listPdfTexts(): Promise<Array<{ id: string; text: string }>> {
 
 // The stored image, read as bytes; a 404 means the image is gone, which is not an error.
 export async function getAttachment(id: string): Promise<Attachment | undefined> {
-  const response = await fetch(`/api/store/attachments${idPath(id)}`)
+  const response = await fetchLocal(`/api/store/attachments${idPath(id)}`)
   if (response.status === 404) return undefined
   if (!response.ok) throw new Error(`The store answered ${response.status} for an image.`)
   const data = await response.blob()

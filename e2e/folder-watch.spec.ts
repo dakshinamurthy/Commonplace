@@ -11,17 +11,20 @@ import { textScreenshot } from './fixtures/textImage'
 let FOLDER = ''
 const PNG_1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg=='
 
-type Browser = { picks: number; asked: number; permission: string; grant: string }
+// `parent` names a folder the picker's folder sits in, so a test can pick another folder of the same name.
+type Browser = { picks: number; asked: number; permission: string; grant: string; parent: string }
 
 test.beforeEach(async ({ page }) => {
   FOLDER = `Inbox notes ${crypto.randomUUID().slice(0, 8)}`
   await page.addInitScript((folder) => {
-    const state = { picks: 0, asked: 0, permission: 'granted', grant: 'granted' }
+    const state = { picks: 0, asked: 0, permission: 'granted', grant: 'granted', parent: '' }
     Object.assign(window, { folderTest: state })
     Object.assign(window, {
       showDirectoryPicker: async () => {
         state.picks += 1
-        return (await navigator.storage.getDirectory()).getDirectoryHandle(folder, { create: true })
+        const root = await navigator.storage.getDirectory()
+        const parent = state.parent ? await root.getDirectoryHandle(state.parent, { create: true }) : root
+        return parent.getDirectoryHandle(folder, { create: true })
       },
     })
     Object.assign(FileSystemHandle.prototype, {
@@ -35,15 +38,16 @@ test.beforeEach(async ({ page }) => {
   }, FOLDER)
 })
 
-async function putFile(page: Page, name: string, base64: string): Promise<void> {
+async function putFile(page: Page, name: string, base64: string, parent = ''): Promise<void> {
   await page.evaluate(
-    async ({ folder, name, base64 }) => {
-      const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle(folder, { create: true })
+    async ({ folder, name, base64, parent }) => {
+      const root = await navigator.storage.getDirectory()
+      const directory = await (parent ? await root.getDirectoryHandle(parent, { create: true }) : root).getDirectoryHandle(folder, { create: true })
       const writable = await (await directory.getFileHandle(name, { create: true })).createWritable()
       await writable.write(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)))
       await writable.close()
     },
-    { folder: FOLDER, name, base64 },
+    { folder: FOLDER, name, base64, parent },
   )
 }
 
@@ -165,12 +169,29 @@ test('two folders with the same name are two folders: each one is read', async (
   await sync(page)
   await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
 
-  // Choosing again gives a new folder id, though the picker returns a folder of the same name.
+  // Choosing a different folder of the same name gives it its own id, so its file is read too.
+  await putFile(page, 'same.md', text('# Same name, second folder'), 'elsewhere')
   await setBrowser(page, { permission: 'prompt', grant: 'denied' })
   await sync(page)
-  await setBrowser(page, { permission: 'granted' })
+  await setBrowser(page, { permission: 'granted', parent: 'elsewhere' })
   await page.getByRole('button', { name: 'Choose another folder' }).click()
   await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
+})
+
+// 2026-12-07 feedback: adding the watched folder again used to give it a new id, so Sync read
+// every file in it again.
+test('adding the folder already watched says so, and Sync does not read its files again', async ({ page }) => {
+  await page.goto('/#/you')
+  await putFile(page, 'once.md', text('# Read once'))
+  await addFolder(page)
+  await sync(page)
+  await expect(page.getByRole('status')).toHaveText(`Added 1 new item from ${FOLDER}.`)
+
+  await addFolder(page)
+  await expect(page.getByRole('alert')).toHaveText('Folder already added to watchlist.')
+  await sync(page)
+  await expect(page.getByRole('status')).toHaveText(`Nothing new in ${FOLDER}.`)
+  await expect(page.getByRole('list', { name: 'You' }).getByRole('listitem')).toHaveCount(1)
 })
 
 test('a file too large to read is named, and the files after it are still read', async ({ page }) => {

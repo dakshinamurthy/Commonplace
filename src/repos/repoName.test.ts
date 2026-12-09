@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRepoName } from './repoName'
+import { parseRepoName, repoFromUrl } from './repoName'
 
 describe('parseRepoName', () => {
   it.each([
@@ -36,5 +36,32 @@ describe('parseRepoName', () => {
     '%2e%2e/x',
   ])('refuses %j', (input) => {
     expect(parseRepoName(input)).toBeUndefined()
+  })
+})
+
+describe('repoFromUrl', () => {
+  it.each([
+    ['https://github.com/openai/symphony', 'openai/symphony'],
+    ['https://github.com/openai/symphony/', 'openai/symphony'],
+    ['http://www.github.com/OpenAI/Symphony.git', 'openai/symphony'],
+    ['https://github.com/openai/symphony?tab=readme-ov-file#install', 'openai/symphony'],
+  ])('reads %s as %s', (input, id) => {
+    const repo = repoFromUrl(input)
+    expect(repo && `${repo.owner}/${repo.name}`).toBe(id)
+  })
+
+  it.each([
+    'openai/symphony', // a name, not a link
+    'https://github.com/openai',
+    'https://github.com/openai/symphony/blob/main/README.md',
+    'https://github.com/openai/symphony/issues/3',
+    'https://github.com/features/actions',
+    'https://github.com/orgs/openai',
+    'https://gist.github.com/someone/abc123',
+    'https://gitlab.com/owner/name',
+    'https://example.com/openai/symphony',
+    'ftp://github.com/openai/symphony',
+  ])('does not read %j as a repo', (input) => {
+    expect(repoFromUrl(input)).toBeUndefined()
   })
 })

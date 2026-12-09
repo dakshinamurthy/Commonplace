@@ -4,6 +4,7 @@ import { PromptBlocks } from './PromptBlocks'
 type Props = {
   classification: Classification | undefined
   prompts: readonly string[] | undefined
+  offersMore?: boolean // another offer above (Follow repo) holds the primary button
   onKeep: (asPrompts: boolean) => void
   onDiscard: () => void
   onMakeRecipe: () => void
@@ -12,9 +13,9 @@ type Props = {
 
 // The draft's buttons, by what Claude classified it as (R-003, R-004; prototype v1). A recipe or a
 // prompt set is offered more, but stays a note unless the user asks (DoD-2).
-export function DraftActions({ classification, prompts, onKeep, onDiscard, onMakeRecipe, makingRecipe }: Props) {
+export function DraftActions({ classification, prompts, offersMore: offeredAbove, onKeep, onDiscard, onMakeRecipe, makingRecipe }: Props) {
   const isPromptSet = classification === 'prompt-set'
-  const offersMore = isPromptSet || classification === 'recipe'
+  const offersMore = [offeredAbove, isPromptSet, classification === 'recipe'].some(Boolean)
   return (
     <>
       {classification === 'recipe' && (

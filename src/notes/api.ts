@@ -1,3 +1,4 @@
+import { fetchLocal } from '../net/fetchLocal'
 // The one way `notes` reaches storage: the local DuckDB store's JSON API (server/store). The app
 // keeps nothing in the browser. Vite forwards /api/store to the store in dev and preview.
 const BASE = '/api/store'
@@ -6,7 +7,7 @@ const BASE = '/api/store'
 // not JSON. The browser adds Sec-Fetch-Site: same-origin itself.
 export async function store<T>(method: string, path: string, body?: unknown): Promise<T> {
   if (body === undefined && method !== 'GET') body = {}
-  const response = await fetch(`${BASE}${path}`, {
+  const response = await fetchLocal(`${BASE}${path}`, {
     method,
     ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   })
