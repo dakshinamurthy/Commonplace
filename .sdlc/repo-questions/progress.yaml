@@ -40,3 +40,4 @@ phases:
     was_blocked_on: "the user starting the build"
 autonomy:
   mode: moderate
+feature_outcome: {outcome: superseded, by: repo-qa, prs: [38, 48], merged_at: "2026-12-06T12:35:27Z"}   # #33 shipped as the repo-qa spike, promoted to the full lane

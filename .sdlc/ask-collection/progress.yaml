@@ -50,3 +50,4 @@ build:
     5: "retrieval is in-memory BM25, sub-second on the test store; generation is background with polling (e2e); real timing: user to check"
     6: "met: saved in DuckDB, tags + tag/status filters survive reload (e2e)"
 decision: null
+feature_outcome: {outcome: shipped, pr: 56, merged_at: "2026-12-09T11:53:07Z"}   # merged from feat/ask-and-learn; nothing on feature/ask-collection is missing from main

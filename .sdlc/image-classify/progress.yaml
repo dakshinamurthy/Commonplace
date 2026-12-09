@@ -49,3 +49,4 @@ phases:
     on_unblock: "rebase feature/image-classify on main, then build v1 in the app: one E2E smoke per flow (batch sort, not sorted + Retry, Keep as prompts, Make a recipe), unit tests for the sort queue and the claude answer parser; ADR 0012 and the ADR 0011 allow-list change"
 autonomy:
   mode: moderate
+feature_outcome: {outcome: superseded, by: image-sorting, pr: 49, merged_at: "2026-12-06T16:09:05Z"}   # #31 shipped as image-sorting; this spike was the prototype
