@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { gitCli } from '../../server/repos/git.ts'
 import { repoAsker } from './ask.ts'
 import type { GoldenCase } from './cases.ts'
-import { parseJudgePrompt, type RubricCriterion } from './judge.ts'
+import { JUDGE_MODEL, parseJudgePrompt, type RubricCriterion } from './judge.ts'
 import { evalGit, fixtureFiles } from './repos.ts'
 import { promptVersion, questionsFor, runQuestion } from './run.ts'
 
@@ -35,7 +35,7 @@ const events = (tools: string[], model: string, structured: unknown) =>
 function standIn(summary: string) {
   const judgeCalls: string[][] = []
   const claude = async (args: string[]) => {
-    if (args.includes('--model')) {
+    if (args.includes(JUDGE_MODEL)) {
       judgeCalls.push(args)
       return events(['StructuredOutput'], 'claude-sonnet-5-5', { criterion: 'C-7', reasoning: 'Backed by README.', score: 4, confidence: 'high' })
     }

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { askArgs, askPrompt } from './ask.ts'
+import { ASK_MODEL, askArgs, askPrompt } from './ask.ts'
 import type { Chunk } from './indexDb.ts'
 import { readRepoReply } from './reply.ts'
 
@@ -25,6 +25,11 @@ describe('askArgs', () => {
     expect(args[args.indexOf('--permission-mode') + 1]).toBe('dontAsk')
     expect(args[args.indexOf('--setting-sources') + 1]).toBe('')
     expect(args).not.toContain('--allowedTools')
+  })
+
+  it('pins the generation model', () => {
+    const args = askArgs('How?', [])
+    expect(args[args.indexOf('--model') + 1]).toBe(ASK_MODEL)
   })
 
   it('appends prompt.md’s system prompt word for word', async () => {

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { parseArgs } from 'node:util'
 import { claudeCli, findClaude } from '../../server/recipes/claude.ts'
+import { ASK_MODEL } from '../../server/repos/ask.ts'
 import { gitCli } from '../../server/repos/git.ts'
 import { repoAsker } from './ask.ts'
 import { type GoldenCase, selectCases } from './cases.ts'
@@ -57,6 +58,9 @@ try {
 } finally {
   await rm(home, { recursive: true, force: true })
 }
+
+const offModel = records.filter((r) => r.model !== ASK_MODEL).map((r) => `${r.case}: ${r.model}`)
+if (offModel.length) throw new Error(`answers not from the pinned model ${ASK_MODEL}: ${offModel.join(', ')}`)
 
 const summary = summarise(records, baseline?.records)
 const previous = earlier.at(-1)
