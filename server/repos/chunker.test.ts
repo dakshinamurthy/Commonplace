@@ -68,6 +68,16 @@ describe('chunkFile: docs and text', () => {
     ])
   })
 
+  // Underlined (setext) headings, up to three spaces of indent and closing hashes, as CommonMark
+  // reads them; a `---` rule after a blank line and YAML front matter are not headings.
+  it('reads underlined, indented and closed headings', async () => {
+    const text = `---\ntitle: Ky\n---\nInstall\n=======\nnpm i ky\n\n---\n\nUsage\n-----\n   ## Retry ##\nRetries twice.\n`
+    const chunks = await chunkFile({ path: 'README.md', text })
+    expect(chunks.map((c) => [c.symbol, c.startLine, c.endLine])).toEqual([
+      [null, 1, 3], ['Install', 4, 9], ['Usage', 10, 11], ['Retry', 12, 14],
+    ])
+  })
+
   // TC-042: YAML (any other text) gives chunks of about 60 lines, cut at blank lines.
   it('chunks other text by about 60 lines, at blank lines', async () => {
     const block = (n: number) => Array.from({ length: 9 }, (_, i) => `key${n}_${i}: v`).join('\n')
