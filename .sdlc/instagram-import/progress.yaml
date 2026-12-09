@@ -56,3 +56,4 @@ phases:
     base: main
     records: [pr-plan.md, pr-sync.md]
 next_feature: "Micro-courses: story-style quick lessons built from tagged and categorised saved items (see prototype/feedback.md, v1 item 1)"
+feature_outcome: {outcome: shipped, pr: 19, merged_at: "2026-12-04T13:20:39Z"}
